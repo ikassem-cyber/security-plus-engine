@@ -44,6 +44,10 @@ class TestObjective14Coverage(unittest.TestCase):
             raise AssertionError("Objective 1.4 not found")
 
         cls.concepts = cls.objective["concepts"]
+        cls.global_concepts = [
+            c for domain in data["domains"] for objective in domain["objectives"]
+            for c in objective["concepts"]
+        ]
 
     def test_objective_has_39_concepts(self):
         self.assertEqual(len(self.concepts), 39)
@@ -158,7 +162,7 @@ class TestObjective14Coverage(unittest.TestCase):
     def test_related_concepts_reference_valid_ids(self):
         valid_ids = {
             concept["concept_id"]
-            for concept in self.concepts
+            for concept in self.global_concepts
         }
 
         for concept in self.concepts:
@@ -175,7 +179,7 @@ class TestObjective14Coverage(unittest.TestCase):
     def test_relationships_are_reciprocal(self):
         concept_lookup = {
             concept["concept_id"]: concept
-            for concept in self.concepts
+            for concept in self.global_concepts
         }
 
         for concept in self.concepts:

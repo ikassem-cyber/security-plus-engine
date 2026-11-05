@@ -1,7 +1,7 @@
 import argparse
 from io import StringIO
 from unittest.mock import patch
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import json
 from pathlib import Path
 
@@ -14,6 +14,7 @@ from security_plus_engine.history import (
 )
 
 from security_plus_engine.question_bank import load_question_bank
+from security_plus_engine.learning import order_for_review, learning_state
 
 @dataclass
 class Question:
@@ -28,6 +29,8 @@ class Question:
     correct_answer: int
     explanation: str
     source: str
+    option_explanations: list[str] = field(default_factory=list)
+    selection_explanation: str = ""
 
 
 DOMAINS = {
@@ -191,10 +194,7 @@ def get_adaptive_question_order(
         valid_concept_ids,
     )
 
-    return select_adaptive_questions(
-        valid_questions,
-        performance,
-    )
+    return order_for_review(valid_questions, history, performance)
 
 
 def check_answer(question: Question, answer: int) -> bool:
@@ -255,11 +255,21 @@ def run_quiz(
 
             print(f"Please enter a number from 1 to {len(question.options)}.")
 
+        while True:
+            confidence_input = input("Confidence (1 = sure, 2 = unsure, 3 = guess): ").strip().lower()
+            confidence = {"1": "sure", "2": "unsure", "3": "guess"}.get(
+                confidence_input, confidence_input
+            )
+            if confidence in {"sure", "unsure", "guess"}:
+                break
+            print("Please enter 1, 2, 3, sure, unsure, or guess.")
+
         user_answers.append(int(answer))
         attempt = create_attempt_record(
             question,
             answer=int(answer),
             correct=check_answer(question, int(answer)),
+            confidence=confidence,
         )
         session_attempts.append(attempt)
         history.append(attempt)
@@ -273,7 +283,15 @@ def run_quiz(
             correct = question.options[question.correct_answer - 1]
             print(f"Incorrect. Correct answer: {correct}")
 
-        print(f"Explanation: {question.explanation}\n")
+        print(f"Explanation: {question.explanation}")
+        for index, reason in enumerate(question.option_explanations, start=1):
+            print(f"  {index}. {question.options[index - 1]}: {reason}")
+        if question.selection_explanation:
+            print(f"Selection: {question.selection_explanation}")
+        evidence = learning_state(history, {question.concept_id}).get(question.concept_id)
+        if evidence:
+            print(f"Concept evidence: {evidence['status']}; review due {evidence['due'].isoformat()}")
+        print()
 
 
 

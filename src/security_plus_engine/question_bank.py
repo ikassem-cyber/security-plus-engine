@@ -21,6 +21,9 @@ QUESTION_FIELDS = {
     "source",
 }
 
+DEFAULT_OBJECTIVES_PATH = Path(__file__).resolve().parent / "data" / "sy0_701_objectives.json"
+VALID_QUESTION_TYPES = {"MCQ", "scenario", "PBQ", "short_answer"}
+
 VALID_DIFFICULTIES = {
     "foundational",
     "easy",
@@ -34,9 +37,11 @@ def load_question_bank(
     question_class,
     objectives_path: Path | None = None,
 ) -> list:
+    """Load questions and validate mappings against the bundled or supplied blueprint.
 
-    
-    """Load and validate questions from domain JSON files."""
+    Existing two-argument callers use the bundled blueprint. An explicit
+    objectives_path supports custom banks without bypassing mapping validation.
+    """
 
     if not directory.is_dir():
         raise FileNotFoundError(
@@ -46,15 +51,16 @@ def load_question_bank(
     questions = []
     seen_ids = set()
 
-    mappings = (
-        load_objective_mappings(objectives_path)
-        if objectives_path is not None
-        else None
+    mappings = load_objective_mappings(
+        objectives_path if objectives_path is not None else DEFAULT_OBJECTIVES_PATH
     )
 
     for path in sorted(directory.glob("domain_*.json")):
-        with path.open(encoding="utf-8") as file:
-            records = json.load(file)
+        try:
+            with path.open(encoding="utf-8") as file:
+                records = json.load(file)
+        except json.JSONDecodeError as exc:
+            raise ValueError(f"Invalid question JSON in {path}: {exc}") from exc
 
         if not isinstance(records, list):
             raise ValueError(
@@ -88,6 +94,15 @@ def load_question_bank(
 
             seen_ids.add(question_id)
 
+            for field in sorted(QUESTION_FIELDS - {"options", "correct_answer"}):
+                if not isinstance(record[field], str) or not record[field].strip():
+                    raise ValueError(
+                        f"{path.name}, question {number}: {field} must be a nonempty string."
+                    )
+
+            if record["question_type"] not in VALID_QUESTION_TYPES:
+                raise ValueError(f"{path.name}, {question_id}: Invalid question type.")
+
             if record["difficulty"] not in VALID_DIFFICULTIES:
                 raise ValueError(
                     f"Invalid difficulty for {question_id}"
@@ -114,24 +129,39 @@ def load_question_bank(
                     f"Invalid correct answer for {question_id}"
                 )
 
+            extras = {}
+            if "option_explanations" in record:
+                reasons = record["option_explanations"]
+                if (not isinstance(reasons, list) or len(reasons) != len(options)
+                        or any(not isinstance(reason, str) or not reason.strip() for reason in reasons)):
+                    raise ValueError(f"{question_id}: option_explanations must give one nonempty reason per option.")
+                extras["option_explanations"] = reasons
+            if "selection_explanation" in record:
+                if not isinstance(record["selection_explanation"], str) or not record["selection_explanation"].strip():
+                    raise ValueError(f"{question_id}: selection_explanation must be nonempty text.")
+                extras["selection_explanation"] = record["selection_explanation"]
+
             question = question_class(
                 **{
                     field: record[field]
                     for field in QUESTION_FIELDS
-                }
+                },
+                **extras
             )
 
-            if mappings is not None:
-                errors = validate_question_mapping(
-                    question,
-                    mappings,
-                )
+            errors = validate_question_mapping(
+                question,
+                mappings,
+            )
 
-                if errors:
-                    raise ValueError(
-                        "Invalid question mapping:\n"
-                        + "\n".join(errors)
-                    )
+            if errors:
+                raise ValueError(
+                    f"{path.name}, question {number}: Invalid question mapping "
+                    f"against {objectives_path or DEFAULT_OBJECTIVES_PATH}:\n"
+                    + "\n".join(errors)
+                    + "\nCorrect the question domain/objective/concept IDs or map "
+                    "the intended concept in the blueprint."
+                )
 
             questions.append(question)
 

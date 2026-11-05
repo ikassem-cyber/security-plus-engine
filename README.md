@@ -8,9 +8,13 @@ A Python-based study application designed to help learners prepare for the CompT
 - Questions organized by cybersecurity topic
 - Automatic answer validation
 - Input validation
-- Explanations after each answer
+- Confidence (sure / unsure / guess) before feedback; explanations for all four options
 - Automatic score calculation
 - Automated unit tests
+- JSON question-bank loading with required objective/concept mapping checks
+- Persistent local attempt history with atomic saves after each answer
+- Spaced review with conservative concept evidence and optional session limits
+- Concept maps for all 28 SY0-701 objectives with source traceability and uncertainty records
 
 ## Technologies
 
@@ -46,6 +50,7 @@ python -m pip install -e .
 
 ```bash
 python -m security_plus_engine.main
+python -m security_plus_engine.main --adaptive --limit 10
 ```
 
 ## Run Tests
@@ -56,7 +61,22 @@ python -m unittest discover -s tests -v
 
 ## Project Status
 
-Early development. The current version includes a working interactive quiz with a small sample question bank and automated tests.
+Phase 2 mapping implementation and agent source comparison cover all 28 objectives in the official SY0-701 objectives, document version 5.0. There are 682 concepts (677 source-aligned and 5 supplemental). This is not independent SME verification or a claim of exhaustive exam coverage. Generated keyword expansions and relationships remain study aids.
 
+The bank still contains 33 questions, covering 22 distinct concepts in four objectives (1.2, 1.4, 2.1 and 4.5). Concept-map coverage does not imply question coverage or exam readiness. No questions were generated. The next adaptive milestone now adds confidence, per-option explanations, atomic evidence and deterministic spaced review using this existing bank. See [policy v1](docs/adaptive-learning.md) and [question review](docs/question-review.md).
 
+See [the Phase 2 checklist](docs/phase-2-checklist.md) and [source review, uncertainties and compatibility notes](docs/phase-2-review.md). The machine-readable source crosswalk is `src/security_plus_engine/data/sy0_701_coverage.json`.
 
+Run the read-only map/coverage report with the existing environment:
+
+```bash
+PYTHONDONTWRITEBYTECODE=1 .venv/bin/python tools/check_phase2.py
+```
+
+Normal `load_question_bank(directory, Question)` calls now check mappings against the bundled blueprint. Existing `objectives_path` callers can supply a custom blueprint; invalid identities report the file, question, IDs and corrective guidance. No permissive bypass is used by normal loading.
+
+Private progress remains in `data/user/study_history.json` relative to the working directory. Tests use mocks or temporary files. Q0001 retains its question ID but now uses 4.5-C01 for HTTPS protocol selection. Historical 4.1-C01 is reserved as HTTPS and points to its replacement; saved attempts are not migrated or rewritten. Old HTTPS attempts are folded into the corrected identity in memory, once per attempt. For the semantic correction to 1.2-C15, unversioned/older evidence remains in a separate legacy summary; future attempts are stamped with revision 2. No raw progress is rewritten.
+
+The [acronym inventory](docs/acronym-inventory.md) accounts for all 327 official appendix rows, including overloaded abbreviations. Assignments remain explicit: 111 mapped, 166 supplemental, 22 ambiguous, and 28 unresolved. Inventory accounting and structural agreement do not prove content accuracy. Separate source-derived regression tests check 14 selected concepts and important technical distinctions; they do not certify arbitrary explanations or all exam content.
+
+Adaptive ordering prioritizes unseen variants, due reviews, then future reviews. A correct guess is reviewed after ten minutes; sure successes advance through 1/3/7/14/30 days. Concept evidence needs distinct questions at least 24 hours apart; one memorized question cannot establish it. Older missing confidence stays unknown. This heuristic is not an exam-readiness estimate.

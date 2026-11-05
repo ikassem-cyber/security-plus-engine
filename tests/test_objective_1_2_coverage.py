@@ -28,7 +28,7 @@ EXPECTED_CONCEPTS = {
     "1.2-C12": "Adaptive identity",
     "1.2-C13": "Threat scope reduction",
     "1.2-C14": "Policy-driven access control",
-    "1.2-C15": "Secured zones",
+    "1.2-C15": "Implicit trust zones",
     "1.2-C16": "Data plane",
     "1.2-C17": "Subject/system",
     "1.2-C18": "Policy engine",

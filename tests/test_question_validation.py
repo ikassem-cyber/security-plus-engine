@@ -36,7 +36,7 @@ class TestQuestionValidation(unittest.TestCase):
         self.assertEqual(errors, [])
 
     def test_unmapped_concept_detected(self):
-        question = self.questions["Q0001"]
+        question = replace(self.questions["Q0001"], concept_id="4.5-C999")
 
         errors = validate_question_mapping(
             question, self.mappings

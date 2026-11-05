@@ -18,13 +18,18 @@ The project is also intended as a cybersecurity software portfolio project.
 
 ## Current Development Status
 - Phase 1: Initial SY0-701 objective blueprint completed.
-- Phase 2: Concept mapping in progress.
-- Objective 1.1 has an initial concept map.
-- Objective 1.2 has an initial map of 36 concepts and three coverage tests.
-- Objective 1.2 requires a detailed content-quality audit.
-- Objective 1.3 is the next objective to map.
+- Phase 2: All 28 objective maps populated and compared by the agent with the official SY0-701 objectives, document version 5.0.
+- 682 concepts: 677 aligned to reviewed source topics and 5 explicitly supplemental concepts.
+- Objective 1.2 audit implemented; C15 is an explicit semantic correction with revision-separated historical evidence. Existing IDs are preserved.
+- Full 327-row official acronym inventory recorded: 111 mapped, 166 supplemental, 22 ambiguous, 28 unresolved. Inventory is complete; verified study mapping is not.
+- HTTPS historical performance is canonicalized in memory across 4.1-C01/4.5-C01; raw progress is preserved.
+- Source-derived semantic tests cover selected distinctions; structural/count checks are not proof of accuracy.
+- Generated keywords, relationships and question-type suggestions are not independently verified technical content.
+- Source crosswalk, uncertainties, batch checks and remaining review limits: `docs/phase-2-checklist.md` and `docs/phase-2-review.md`.
+- Normal question-bank loading validates mappings. Q0001 now maps to HTTPS under 4.5; historical 4.1-C01 remains reserved with its original meaning.
 - Phase 3: Expanded question bank and validation.
-- Phase 4: Adaptive mastery and spaced repetition.
+- Next adaptive milestone implemented on the existing 33 questions: confidence before reveal, four option rationales, versioned atomic evidence, deterministic spaced-review policy v1. See `docs/adaptive-learning.md` and `docs/question-review.md`. Missing historical confidence remains unknown.
+- Phase 4: Conservative evidence and spaced review implemented as a heuristic; broader mastery validation remains outstanding.
 - Phase 5: Mock exams, PBQs, dashboard and exam readiness.
 
 ## Phase 2 Requirements

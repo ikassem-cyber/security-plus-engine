@@ -164,3 +164,61 @@ class TestQuestionBank(unittest.TestCase):
                 Question,
                 objectives_path=self.get_objectives_path(),
             )
+    def test_normal_loading_rejects_invalid_mapping_with_context(self):
+        question = self.valid_question.copy()
+        question["concept_id"] = "2.1-C999"
+        self.write_questions([question])
+        with self.assertRaises(ValueError) as error:
+            load_question_bank(self.directory, Question)
+        for text in ("domain_2.json", "Q1000", "2.1-C999", "blueprint"):
+            self.assertIn(text, str(error.exception))
+
+    def test_normal_loading_rejects_wrong_domain(self):
+        question = self.valid_question.copy()
+        question["domain"] = "4.0"
+        self.write_questions([question])
+        with self.assertRaisesRegex(ValueError, "expected 2.0"):
+            load_question_bank(self.directory, Question)
+
+    def test_two_argument_loading_remains_compatible(self):
+        self.write_questions([self.valid_question])
+        self.assertEqual(load_question_bank(self.directory, Question)[0].question_id, "Q1000")
+
+    def test_custom_blueprint_is_used(self):
+        blueprint = self.directory / "custom.json"
+        blueprint.write_text(json.dumps({"domains": [{"id": "2.0", "objectives": [
+            {"id": "2.1", "concepts": [{"concept_id": "2.1-C88"}]}
+        ]}]}))
+        question = self.valid_question.copy()
+        question["concept_id"] = "2.1-C88"
+        self.write_questions([question])
+        self.assertEqual(load_question_bank(self.directory, Question, blueprint)[0].concept_id, "2.1-C88")
+
+    def test_duplicate_blueprint_identity_is_rejected(self):
+        blueprint = self.directory / "custom.json"
+        concept = {"concept_id": "2.1-C01"}
+        blueprint.write_text(json.dumps({"domains": [{"id": "2.0", "objectives": [
+            {"id": "2.1", "concepts": [concept, concept]}
+        ]}]}))
+        self.write_questions([self.valid_question])
+        with self.assertRaisesRegex(ValueError, "duplicate concept 2.1-C01"):
+            load_question_bank(self.directory, Question, blueprint)
+
+    def test_invalid_question_type_is_rejected(self):
+        question = self.valid_question.copy()
+        question["question_type"] = "unknown"
+        self.write_questions([question])
+        with self.assertRaisesRegex(ValueError, "question type"):
+            load_question_bank(self.directory, Question)
+
+    def test_normal_loading_rejects_unknown_objective(self):
+        question = self.valid_question.copy()
+        question["objective_id"] = "9.9"
+        self.write_questions([question])
+        with self.assertRaisesRegex(ValueError, "Q1000: Unknown objective 9.9"):
+            load_question_bank(self.directory, Question)
+
+    def test_malformed_json_identifies_file(self):
+        (self.directory / "domain_2.json").write_text("[{ invalid")
+        with self.assertRaisesRegex(ValueError, "Invalid question JSON.*domain_2.json"):
+            load_question_bank(self.directory, Question)

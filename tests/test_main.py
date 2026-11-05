@@ -144,7 +144,7 @@ class TestInteractiveQuiz(unittest.TestCase):
         """A limited quiz asks only the requested number of questions."""
         from security_plus_engine.main import run_quiz
 
-        with patch("builtins.input", side_effect=["2", "2"]):
+        with patch("builtins.input", side_effect=["2", "sure", "2", "unsure"]):
             with patch("sys.stdout", new_callable=StringIO) as output:
                 run_quiz(limit=2)
 
@@ -168,7 +168,7 @@ class TestInteractiveQuiz(unittest.TestCase):
 
         from security_plus_engine.main import run_quiz
 
-        with patch("builtins.input", side_effect=["2", "1", KeyboardInterrupt]):
+        with patch("builtins.input", side_effect=["2", "sure", "1", "guess", KeyboardInterrupt]):
             with self.assertRaises(KeyboardInterrupt):
                 run_quiz()
 
@@ -203,7 +203,7 @@ class TestInteractiveQuiz(unittest.TestCase):
             "security_plus_engine.main.QUESTIONS",
             [authorization_question, authentication_question],
         ):
-            with patch("builtins.input", side_effect=["2", "2"]):
+            with patch("builtins.input", side_effect=["2", "sure", "2", "unsure"]):
                 with patch("sys.stdout", new_callable=StringIO) as output:
                     run_quiz(adaptive=True)
 
@@ -264,29 +264,29 @@ class TestInteractiveQuiz(unittest.TestCase):
 
 
     def test_adaptive_quiz_uses_validated_questions(self):
-        with patch("builtins.input", side_effect=["2", "3"]):
+        with patch("builtins.input", side_effect=["2", "sure", "2", "sure", "3", "sure"]):
             with patch("sys.stdout", new_callable=StringIO) as output:
                 run_quiz(adaptive=True)
 
         text = output.getvalue()
 
-        self.assertIn("You have 2 questions.", text)
-        self.assertIn("Score: 2/2", text)
+        self.assertIn("You have 3 questions.", text)
+        self.assertIn("Score: 3/3", text)
         self.assertIn("Percentage: 100.0%", text)
 
         self.assertIn("1.2-C06: 1/1 correct", text)
         self.assertIn("1.4-C11: 1/1 correct", text)
 
-        self.assertNotIn("Which protocol is commonly used", text)
+        self.assertIn("4.5-C01: 1/1 correct", text)
 
-        self.assertEqual(self.mock_save_history.call_count, 2)
+        self.assertEqual(self.mock_save_history.call_count, 3)
 
         saved_history = self.mock_save_history.call_args.args[0]
 
-        self.assertEqual(len(saved_history), 2)
+        self.assertEqual(len(saved_history), 3)
         self.assertEqual(
             [attempt["question_id"] for attempt in saved_history],
-            ["Q0002", "Q0003"],
+            ["Q0001", "Q0002", "Q0003"],
         )
         self.assertTrue(
             all(attempt["correct"] for attempt in saved_history)
@@ -321,7 +321,7 @@ class TestInteractiveQuiz(unittest.TestCase):
     def test_quiz_runs_without_crashing(self):
         from security_plus_engine.main import run_quiz
 
-        simulated_answers = ["2", "2", "3"]
+        simulated_answers = ["2", "sure", "2", "sure", "3", "sure"]
 
         with patch("builtins.input", side_effect=simulated_answers):
             with patch("sys.stdout", new_callable=StringIO) as output:
@@ -342,7 +342,14 @@ class TestInteractiveQuiz(unittest.TestCase):
     def test_unmapped_concepts_are_excluded_from_report(self):
         from security_plus_engine.main import run_quiz
 
-        simulated_answers = ["2", "2", "3"]
+        self.questions_patcher.stop()
+        self.questions_patcher = patch(
+            "security_plus_engine.main.QUESTIONS",
+            [replace(SAMPLE_QUESTIONS[0], concept_id="4.5-C999"), *SAMPLE_QUESTIONS[1:]],
+        )
+        self.questions_patcher.start()
+        self.addCleanup(self.questions_patcher.stop)
+        simulated_answers = ["2", "sure", "2", "sure", "3", "sure"]
 
         with patch("builtins.input", side_effect=simulated_answers):
             with patch("sys.stdout", new_callable=StringIO) as output:
@@ -356,13 +363,13 @@ class TestInteractiveQuiz(unittest.TestCase):
 
         self.assertIn("1.2-C06:", concept_report)
         self.assertIn("1.4-C11:", concept_report)
-        self.assertNotIn("4.1-C01:", concept_report)
+        self.assertNotIn("4.5-C999:", concept_report)
 
 
     def test_quiz_saves_all_attempts(self):
         from security_plus_engine.main import run_quiz
 
-        simulated_answers = ["2", "1", "3"]
+        simulated_answers = ["2", "sure", "1", "guess", "3", "unsure"]
 
         with patch("builtins.input", side_effect=simulated_answers):
             with patch("sys.stdout", new_callable=StringIO):
@@ -409,13 +416,8 @@ class TestQuestionConceptMapping(unittest.TestCase):
             for concept in objective["concepts"]
         }
 
-        provisional_question_ids = {"Q0001", "Q0003"}
-
         for question in QUESTIONS:
             with self.subTest(question_id=question.question_id):
-                if question.question_id in provisional_question_ids:
-                    continue
-
                 self.assertIn(
                     (question.objective_id, question.concept_id),
                     valid_mappings,
@@ -485,12 +487,20 @@ class TestConceptValidation(unittest.TestCase):
         valid_concepts = load_valid_concept_ids()
 
         self.assertNotIn("1.4-C40", valid_concepts)
-        self.assertNotIn("4.1-C01", valid_concepts)
+        self.assertNotIn("4.1-C999", valid_concepts)
 
     def test_all_mapped_concepts_are_loaded(self):
         valid_concepts = load_valid_concept_ids()
 
-        self.assertEqual(len(valid_concepts), 122)
+        path = Path(__file__).resolve().parents[1] / "src/security_plus_engine/data/sy0_701_objectives.json"
+        blueprint = json.loads(path.read_text())
+        expected = {
+            concept["concept_id"]
+            for domain in blueprint["domains"]
+            for objective in domain["objectives"]
+            for concept in objective["concepts"]
+        }
+        self.assertEqual(valid_concepts, expected)
 
 
 class TestAdaptiveQuestionSelection(unittest.TestCase):
@@ -604,7 +614,7 @@ class TestHistoricalAdaptiveOrdering(unittest.TestCase):
 
     def test_unmapped_questions_are_excluded(self):
         selected = get_adaptive_question_order(
-            SAMPLE_QUESTIONS,
+            [replace(SAMPLE_QUESTIONS[0], concept_id="4.5-C999"), *SAMPLE_QUESTIONS[1:]],
             [],
         )
 

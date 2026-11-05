@@ -1,0 +1,214 @@
+from copy import deepcopy
+from dataclasses import replace
+from datetime import datetime, timedelta, timezone
+from io import StringIO
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch
+
+from security_plus_engine.history import create_attempt_record, save_history, load_history
+from security_plus_engine.learning import learning_state, order_for_review
+from security_plus_engine.main import QUESTIONS, run_quiz
+from security_plus_engine.question_bank import load_question_bank
+from security_plus_engine.main import Question
+
+T0 = datetime(2026, 1, 1, tzinfo=timezone.utc)
+CID = '2.1-C01'
+
+
+def row(qid='Q0004', when=T0, confidence='sure', correct=True, cid=CID):
+    return dict(question_id=qid, concept_id=cid, timestamp=when.isoformat(), confidence=confidence, correct=correct)
+
+
+def state(rows, now=T0):
+    return learning_state(rows, {CID}, now)[CID]
+
+
+class TestLearning(unittest.TestCase):
+    def test_intervals_and_due_boundary(self):
+        rows = [row()]
+        for days, expected in [(1, 3), (4, 7), (11, 14), (25, 30), (55, 30)]:
+            now = T0 + timedelta(days=days)
+            rows.append(row(when=now))
+            result = state(rows, now)['questions']['Q0004']
+            self.assertEqual(result['due'], now + timedelta(days=expected))
+        self.assertEqual(state(rows, now)['status'], 'learning')  # Still one memorized item.
+
+    def test_confidence_grading_and_wrong_sure_reset(self):
+        for confidence, correct, interval in [('sure', True, timedelta(days=1)), ('unsure', True, timedelta(days=1)), ('guess', True, timedelta(minutes=10)), (None, True, timedelta(days=1)), ('sure', False, timedelta(minutes=10))]:
+            with self.subTest(confidence=confidence, correct=correct):
+                evidence = state([row(confidence=confidence, correct=correct)])['questions']['Q0004']
+                self.assertEqual(evidence['due'], T0 + interval)
+                self.assertEqual(evidence['stage'], int(correct and confidence == 'sure'))
+        rows = [row(), row(when=T0+timedelta(days=1)), row(when=T0+timedelta(days=2), correct=False)]
+        self.assertEqual(state(rows, T0+timedelta(days=2))['questions']['Q0004']['stage'], 0)
+
+    def test_early_repeats_cannot_grow_interval_or_refresh_mastery(self):
+        rows = [row(), row(when=T0+timedelta(hours=1))]
+        evidence = state(rows, T0+timedelta(hours=1))['questions']['Q0004']
+        self.assertEqual(evidence['stage'], 1)
+        self.assertEqual(evidence['due'], T0+timedelta(days=1))
+        self.assertEqual(evidence['strong_at'], T0)
+
+    def test_concept_requires_distinct_questions_separated_in_time(self):
+        rows = [row(), row(qid='Q0024')]
+        self.assertEqual(state(rows)['status'], 'learning')
+        rows.append(row(qid='Q0024', when=T0+timedelta(days=1)))
+        self.assertEqual(state(rows, T0+timedelta(days=1))['status'], 'supported')
+        self.assertEqual(state(rows, T0+timedelta(days=32))['status'], 'learning')
+        rows.append(row(qid='Q0024', when=T0+timedelta(days=2), confidence='guess'))
+        self.assertEqual(state(rows, T0+timedelta(days=2))['status'], 'learning')
+
+    def test_legacy_unknown_confidence_never_becomes_mastery(self):
+        rows = [row(confidence=None), row(qid='Q0024', when=T0+timedelta(days=2))]
+        del rows[0]['confidence']
+        before = deepcopy(rows)
+        result = state(rows, T0+timedelta(days=2))
+        self.assertIsNone(result['questions']['Q0004']['confidence'])
+        self.assertEqual(result['status'], 'learning')
+        self.assertEqual(rows, before)
+
+    def test_replay_orders_timestamps_and_ignores_invalid_or_future_dates(self):
+        rows = [row(), row(when=T0+timedelta(days=1))]
+        self.assertEqual(state(rows, T0+timedelta(days=1)), state(rows[::-1], T0+timedelta(days=1)))
+        invalid = [dict(row(), timestamp='bad'), dict(row(), timestamp='2026-01-01'), row(when=T0+timedelta(days=10))]
+        self.assertEqual(learning_state(invalid, {CID}, T0), {})
+        with self.assertRaises(ValueError):
+            learning_state([], {CID}, datetime(2026, 1, 1))
+
+    def test_alias_and_revision_boundaries_apply_to_scheduling(self):
+        rows = [row(cid='4.1-C01'), row(cid='1.2-C15')]
+        result = learning_state(rows, {'4.5-C01', '1.2-C15'}, T0)
+        self.assertIn('4.5-C01', result)
+        self.assertNotIn('1.2-C15', result)
+        rows[1]['concept_revision'] = 2
+        self.assertIn('1.2-C15', learning_state(rows, {'4.5-C01', '1.2-C15'}, T0))
+
+    def test_adaptive_due_new_and_future_order(self):
+        q = next(q for q in QUESTIONS if q.question_id == 'Q0004')
+        unseen = replace(q, question_id='unseen', concept_id='2.1-C02')
+        future = replace(q, question_id='future')
+        rows = [row(correct=False), row(qid='future')]
+        ordered = order_for_review([future, q, unseen], rows, {}, T0+timedelta(minutes=10))
+        self.assertEqual([q.question_id for q in ordered], ['unseen', 'Q0004', 'future'])
+
+    def test_attempt_roundtrip_is_atomic_including_confidence_and_evidence(self):
+        for confidence in ['sure', 'unsure', 'guess', None]:
+            attempt = create_attempt_record(QUESTIONS[0], 2, True, confidence)
+            with TemporaryDirectory() as directory:
+                path = Path(directory)/'history.json'
+                save_history([attempt], path)
+                self.assertEqual(load_history(path), [attempt])
+                changed = dict(attempt, confidence='guess')
+                with patch('security_plus_engine.history.os.replace', side_effect=OSError('failure')):
+                    with self.assertRaises(OSError):
+                        save_history([changed], path)
+                self.assertEqual(load_history(path), [attempt])
+                self.assertEqual(list(path.parent.glob('*.tmp')), [])
+        with self.assertRaises(ValueError):
+            create_attempt_record(QUESTIONS[0], 2, True, 'certain')
+
+    def test_quiz_confidence_validated_and_saved_before_reveal(self):
+        output = StringIO()
+        def answer(prompt):
+            self.assertNotIn('Correct!', output.getvalue())
+            self.assertNotIn('Explanation:', output.getvalue())
+            return next(inputs)
+        inputs = iter(['2', 'invalid', ' SURE '])
+        def save(rows):
+            self.assertNotIn('Correct!', output.getvalue())
+            self.assertEqual(rows[-1]['confidence'], 'sure')
+            self.assertTrue(rows[-1]['mastery_evidence']['sure_correct'])
+        with patch('security_plus_engine.main.load_history', return_value=[]), patch('security_plus_engine.main.save_history', side_effect=save) as saved, patch('builtins.input', side_effect=answer), patch('sys.stdout', output):
+            run_quiz(limit=1)
+        saved.assert_called_once()
+        for reason in QUESTIONS[0].option_explanations:
+            self.assertIn(reason, output.getvalue())
+
+    def test_confidence_numeric_and_text_inputs_normalize_before_feedback(self):
+        cases = [('1', 'sure'), ('2', 'unsure'), ('3', 'guess'),
+                 (' SuRe ', 'sure'), ('UNSURE', 'unsure'), ('gUeSs', 'guess'),
+                 (' 2 ', 'unsure')]
+        prompt = 'Confidence (1 = sure, 2 = unsure, 3 = guess): '
+        for entered, expected in cases:
+            with self.subTest(entered=entered):
+                output = StringIO()
+                def save(rows):
+                    self.assertNotIn('Correct!', output.getvalue())
+                    self.assertNotIn('Explanation:', output.getvalue())
+                    self.assertEqual(rows[-1]['confidence'], expected)
+                    self.assertEqual(rows[-1]['mastery_evidence']['sure_correct'], expected == 'sure')
+                with patch('security_plus_engine.main.load_history', return_value=[]), patch('security_plus_engine.main.save_history', side_effect=save) as saved, patch('builtins.input', side_effect=['2', entered]) as inputs, patch('sys.stdout', output):
+                    run_quiz(limit=1)
+                self.assertEqual(inputs.call_args_list[-1].args, (prompt,))
+                saved.assert_called_once()
+                self.assertIn('Correct!', output.getvalue())
+
+    def test_invalid_confidence_inputs_retry_until_numeric_choice(self):
+        output = StringIO()
+        with patch('security_plus_engine.main.load_history', return_value=[]), patch('security_plus_engine.main.save_history') as saved, patch('builtins.input', side_effect=['2', '', '0', '4', '1.0', 'certain', '3']) as inputs, patch('sys.stdout', output):
+            run_quiz(limit=1)
+        self.assertEqual(inputs.call_count, 7)
+        self.assertEqual(output.getvalue().count('Please enter 1, 2, 3, sure, unsure, or guess.'), 5)
+        saved.assert_called_once()
+        self.assertEqual(saved.call_args.args[0][-1]['confidence'], 'guess')
+        self.assertFalse(saved.call_args.args[0][-1]['mastery_evidence']['sure_correct'])
+
+    def test_interrupt_during_confidence_does_not_save_incomplete_answer(self):
+        with patch('security_plus_engine.main.load_history', return_value=[]), patch('security_plus_engine.main.save_history') as saved, patch('builtins.input', side_effect=['2', KeyboardInterrupt]), patch('sys.stdout', StringIO()):
+            with self.assertRaises(KeyboardInterrupt):
+                run_quiz(limit=1)
+        saved.assert_not_called()
+
+    def test_bank_option_schema_and_legacy_records(self):
+        from dataclasses import asdict
+        record = asdict(QUESTIONS[0])
+        with TemporaryDirectory() as directory:
+            path = Path(directory)/'domain_4.json'
+            for invalid in [None, 'reason', [], ['x']*3, ['x', 'x', 'x', '']]:
+                path.write_text(json.dumps([dict(record, option_explanations=invalid)]))
+                with self.assertRaisesRegex(ValueError, 'option_explanations'):
+                    load_question_bank(Path(directory), Question)
+            record.pop('option_explanations')
+            record.pop('selection_explanation')
+            path.write_text(json.dumps([record]))
+            self.assertEqual(load_question_bank(Path(directory), Question)[0].option_explanations, [])
+
+    def test_all_production_options_and_selection_cues_explained(self):
+        self.assertEqual(len(QUESTIONS), 33)
+        for q in QUESTIONS:
+            self.assertEqual(len(q.option_explanations), len(q.options), q.question_id)
+            self.assertTrue(all(reason.strip() for reason in q.option_explanations))
+            if any(cue in q.prompt for cue in ['BEST', 'MOST', 'FIRST']):
+                self.assertTrue(q.selection_explanation, q.question_id)
+        first = next(q for q in QUESTIONS if q.question_id == 'Q0023')
+        self.assertIn('not a universal', first.selection_explanation)
+
+    def test_save_failure_stops_before_answer_feedback(self):
+        output = StringIO()
+        with patch('security_plus_engine.main.load_history', return_value=[]), patch('security_plus_engine.main.save_history', side_effect=OSError('disk failure')), patch('builtins.input', side_effect=['0', '2', 'guess']), patch('sys.stdout', output):
+            with self.assertRaises(OSError):
+                run_quiz(limit=1)
+        self.assertIn('Please enter a number', output.getvalue())
+        self.assertNotIn('Correct!', output.getvalue())
+        self.assertNotIn('Explanation:', output.getvalue())
+
+    def test_selected_option_distinctions_from_reviewed_sources(self):
+        # Independent bounded facts; completeness tests alone cannot detect a role swap.
+        expected = {
+            'Q0001': {1: ['files'], 2: ['HTTP', 'TLS'], 3: ['terminal'], 4: ['monitors', 'not a web']},
+            'Q0002': {1: ['divides', 'tasks'], 2: ['permissions', 'necessary'], 3: ['evidence'], 4: ['removes restrictions']},
+            'Q0003': {1: ['public/private'], 2: ['not reversible'], 3: ['same secret'], 4: ['signing', 'verification', 'not shared-key']},
+            'Q0014': {1: ['does not establish'], 2: ['remains external'], 3: ['do not turn'], 4: ['not evidence']},
+            'Q0029': {1: ['nonmonetary'], 2: ['disclosure', 'cancellation', 'blackmail'], 3: ['more specific'], 4: ['does not make']},
+            'Q0032': {2: ['war', 'motive', 'disruption', 'effect']},
+            'Q0033': {1: ['resources', 'unproven'], 2: ['not exclusive'], 3: ['many skill'], 4: ['does not establish']},
+        }
+        bank = {q.question_id: q for q in QUESTIONS}
+        for qid, options in expected.items():
+            for number, facts in options.items():
+                for fact in facts:
+                    with self.subTest(question=qid, option=number, fact=fact):
+                        self.assertIn(fact.lower(), bank[qid].option_explanations[number-1].lower())
