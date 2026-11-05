@@ -2,7 +2,7 @@
 
 [Official source](https://assets.ctfassets.net/82ripq7fjls2/6TYWUym0Nudqa8nGEnegjG/0f9b974d3b1837fe85ab8e6553f4d623/CompTIA-Security-Plus-SY0-701-Exam-Objectives.pdf), PDF pages 17–20; source checksum and retrieval date are recorded in the JSON inventory. The separately reviewable TSV transcription preserves all 327 printed rows, including repeated abbreviations with different expansions. The transcription is agent-checked against the official PDF text; it has no independent human audit. The PDF screenshot service was unavailable.
 
-Implementation is complete for inventory and disposition recording. This does **not** mean all appendix terms have verified study mappings: 22 ambiguous, 111 mapped, 166 supplemental, 28 unresolved.
+Implementation is complete for inventory and disposition recording. This does **not** mean all appendix terms have verified study mappings: 22 ambiguous, 111 mapped, 182 supplemental, 12 unresolved.
 
 Mapped means represented in an existing concept/component/keyword; it does not mean the body explicitly names the abbreviation. Supplemental means a generated contextual study link. Ambiguous means overloaded wording, source discrepancy or uncertain interpretation. Unresolved means no specific defensible assignment was selected. An ambiguous entry may list candidate concept IDs; those are not exclusive verified mappings.
 
@@ -10,7 +10,7 @@ Every JSON entry records expansion, source page/row, disposition, related IDs, r
 
 ## Open assignments
 
-- Unresolved: AI, BPDU, CIO, CMS, CSO, CSU, CTO, DSL, ERP, ESN, IDF, IEEE, ISP, ISSO, MDF, ML, MPLS, MTU, P2P, PBX, POTS, PPP, RACE, RAD, SDLM, SHTTP, UAV, VLSM.
+- Unresolved: AI, CIO, CMS, CSO, CTO, ERP, ISSO, ML, MTU, PBX, SHTTP, UAV. Each was individually reviewed on 2026-11-05; the JSON rationale states the specific reason.
 - Ambiguous: CTM (Counter Mode), CVE (Common Vulnerability Enumeration), DMARC (Domain Message Authentication Reporting and Conformance), FIM (File Integrity Management), FTPS (Secured File Transfer Protocol), ISO (International Standards Organization), MAC (Mandatory Access Control), MAC (Media Access Control), MAC (Message Authentication Code), MTTR (Mean Time to Recover), PAM (Privileged Access Management), PAM (Pluggable Authentication Modules), RA (Recovery Agent), RA (Registration Authority), RBAC (Role-based Access Control), RBAC (Rule-based Access Control), RFID (Radio Frequency Identifier), SAN (Storage Area Network), SAN (Subject Alternative Name), SFTP (Secured File Transfer Protocol), SHA (Secure Hashing Algorithm), URL (Universal Resource Locator).
 
 ## Complete row inventory
@@ -40,7 +40,7 @@ Every JSON entry records expansion, source page/row, disposition, related IDs, r
 | ACR-021 | BIA | Business Impact Analysis | 17 | mapped | 5.2-C30, 5.2-C31, 5.2-C32, 5.2-C33 |
 | ACR-022 | BIOS | Basic Input/Output System | 17 | supplemental | 2.3-C11 |
 | ACR-023 | BPA | Business Partners Agreement | 17 | mapped | 5.3-C14 |
-| ACR-024 | BPDU | Bridge Protocol Data Unit | 17 | unresolved | Unassigned |
+| ACR-024 | BPDU | Bridge Protocol Data Unit | 17 | supplemental | 4.1-C07 |
 | ACR-025 | BYOD | Bring Your Own Device | 17 | mapped | 4.1-C18 |
 | ACR-026 | CA | Certificate Authority | 17 | mapped | 1.4-C29 |
 | ACR-027 | CAPTCHA | Completely Automated Public Turing Test to Tell Computers and Humans Apart | 17 | supplemental | 2.4-C31 |
@@ -65,7 +65,7 @@ Every JSON entry records expansion, source page/row, disposition, related IDs, r
 | ACR-046 | CSP | Cloud Service Provider | 17 | supplemental | 3.1-C01 |
 | ACR-047 | CSR | Certificate Signing Request | 17 | mapped | 1.4-C35 |
 | ACR-048 | CSRF | Cross-site Request Forgery | 17 | supplemental | 2.4-C25 |
-| ACR-049 | CSU | Channel Service Unit | 17 | unresolved | Unassigned |
+| ACR-049 | CSU | Channel Service Unit | 17 | supplemental | 3.2-C04 |
 | ACR-050 | CTM | Counter Mode | 17 | ambiguous | Unassigned |
 | ACR-051 | CTO | Chief Technology Officer | 17 | unresolved | Unassigned |
 | ACR-052 | CVE | Common Vulnerability Enumeration | 17 | ambiguous | 4.3-C18 |
@@ -88,7 +88,7 @@ Every JSON entry records expansion, source page/row, disposition, related IDs, r
 | ACR-069 | DPO | Data Privacy Officer | 17 | supplemental | 5.4-C12 |
 | ACR-070 | DRP | Disaster Recovery Plan | 18 | mapped | 5.1-C06 |
 | ACR-071 | DSA | Digital Signature Algorithm | 18 | supplemental | 1.4-C25 |
-| ACR-072 | DSL | Digital Subscriber Line | 18 | unresolved | Unassigned |
+| ACR-072 | DSL | Digital Subscriber Line | 18 | supplemental | 3.2-C04 |
 | ACR-073 | EAP | Extensible Authentication Protocol | 18 | mapped | 3.2-C17 |
 | ACR-074 | ECB | Electronic Code Book | 18 | supplemental | 1.4-C14 |
 | ACR-075 | ECC | Elliptic Curve Cryptography | 18 | mapped | 1.4-C12 |
@@ -97,7 +97,7 @@ Every JSON entry records expansion, source page/row, disposition, related IDs, r
 | ACR-078 | EDR | Endpoint Detection and Response | 18 | mapped | 4.5-C27 |
 | ACR-079 | EFS | Encrypted File System | 18 | mapped | 1.4-C06 |
 | ACR-080 | ERP | Enterprise Resource Planning | 18 | unresolved | Unassigned |
-| ACR-081 | ESN | Electronic Serial Number | 18 | unresolved | Unassigned |
+| ACR-081 | ESN | Electronic Serial Number | 18 | supplemental | 4.1-C21 |
 | ACR-082 | ESP | Encapsulated Security Payload | 18 | supplemental | 3.2-C26 |
 | ACR-083 | FACL | File System Access Control List | 18 | supplemental | 2.5-C12 |
 | ACR-084 | FDE | Full Disk Encryption | 18 | mapped | 1.4-C04 |
@@ -130,10 +130,10 @@ Every JSON entry records expansion, source page/row, disposition, related IDs, r
 | ACR-111 | ICMP | Internet Control Message Protocol | 18 | supplemental | 2.4-C18 |
 | ACR-112 | ICS | Industrial Control Systems | 18 | mapped | 3.1-C10 |
 | ACR-113 | IDEA | International Data Encryption Algorithm | 18 | supplemental | 1.4-C14 |
-| ACR-114 | IDF | Intermediate Distribution Frame | 18 | unresolved | Unassigned |
+| ACR-114 | IDF | Intermediate Distribution Frame | 18 | supplemental | 3.2-C04 |
 | ACR-115 | IdP | Identity Provider | 18 | mapped | 4.6-C04 |
 | ACR-116 | IDS | Intrusion Detection System | 18 | mapped | 3.2-C13 |
-| ACR-117 | IEEE | Institute of Electrical and Electronics Engineers | 18 | unresolved | Unassigned |
+| ACR-117 | IEEE | Institute of Electrical and Electronics Engineers | 18 | supplemental | 3.2-C16, 4.1-C22 |
 | ACR-118 | IKE | Internet Key Exchange | 18 | supplemental | 3.2-C26 |
 | ACR-119 | IM | Instant Messaging | 18 | mapped | 2.2-C03 |
 | ACR-120 | IMAP | Internet Message Access Protocol | 18 | supplemental | 4.5-C16 |
@@ -146,7 +146,7 @@ Every JSON entry records expansion, source page/row, disposition, related IDs, r
 | ACR-127 | IRC | Internet Relay Chat | 18 | supplemental | 2.2-C03 |
 | ACR-128 | IRP | Incident Response Plan | 18 | mapped | 4.8-C01 |
 | ACR-129 | ISO | International Standards Organization | 18 | ambiguous | Unassigned |
-| ACR-130 | ISP | Internet Service Provider | 18 | unresolved | Unassigned |
+| ACR-130 | ISP | Internet Service Provider | 18 | supplemental | 3.2-C04, 2.3-C16 |
 | ACR-131 | ISSO | Information Systems Security Officer | 18 | unresolved | Unassigned |
 | ACR-132 | IV | Initialization Vector | 18 | supplemental | 1.4-C11 |
 | ACR-133 | KDC | Key Distribution Center | 18 | supplemental | 4.1-C27 |
@@ -162,7 +162,7 @@ Every JSON entry records expansion, source page/row, disposition, related IDs, r
 | ACR-143 | MAN | Metropolitan Area Network | 18 | supplemental | 3.2-C04 |
 | ACR-144 | MBR | Master Boot Record | 18 | supplemental | 2.4-C09 |
 | ACR-145 | MD5 | Message Digest 5 | 18 | supplemental | 1.4-C23 |
-| ACR-146 | MDF | Main Distribution Frame | 18 | unresolved | Unassigned |
+| ACR-146 | MDF | Main Distribution Frame | 18 | supplemental | 3.2-C04 |
 | ACR-147 | MDM | Mobile Device Management | 18 | mapped | 4.1-C17 |
 | ACR-148 | MFA | Multifactor Authentication | 18 | mapped | 4.6-C21, 4.6-C22, 4.6-C23, 4.6-C24 |
 | ACR-149 | MFD | Multifunction Device | 18 | supplemental | 4.2-C04 |
@@ -171,7 +171,7 @@ Every JSON entry records expansion, source page/row, disposition, related IDs, r
 | ACR-152 | MMS | Multimedia Message Service | 18 | supplemental | 2.2-C03 |
 | ACR-153 | MOA | Memorandum of Agreement | 18 | mapped | 5.3-C09 |
 | ACR-154 | MOU | Memorandum of Understanding | 18 | mapped | 5.3-C10 |
-| ACR-155 | MPLS | Multi-protocol Label Switching | 18 | unresolved | Unassigned |
+| ACR-155 | MPLS | Multi-protocol Label Switching | 18 | supplemental | 3.2-C04 |
 | ACR-156 | MSA | Master Service Agreement | 18 | mapped | 5.3-C11 |
 | ACR-157 | MSCHAP | Microsoft Challenge Handshake Authentication Protocol | 18 | supplemental | 4.1-C27 |
 | ACR-158 | MSP | Managed Service Provider | 18 | mapped | 2.2-C16 |
@@ -201,7 +201,7 @@ Every JSON entry records expansion, source page/row, disposition, related IDs, r
 | ACR-182 | OTA | Over the Air | 19 | supplemental | 2.3-C11 |
 | ACR-183 | OVAL | Open Vulnerability Assessment Language | 19 | supplemental | 4.4-C12 |
 | ACR-184 | P12 | PKCS #12 | 19 | supplemental | 1.4-C37 |
-| ACR-185 | P2P | Peer to Peer | 19 | unresolved | Unassigned |
+| ACR-185 | P2P | Peer to Peer | 19 | supplemental | 3.1-C06 |
 | ACR-186 | PaaS | Platform as a Service | 19 | supplemental | 3.1-C01 |
 | ACR-187 | PAC | Proxy Auto Configuration | 19 | supplemental | 4.5-C09 |
 | ACR-188 | PAM | Privileged Access Management | 19 | ambiguous | 4.6-C32, 4.6-C33, 4.6-C34 |
@@ -224,16 +224,16 @@ Every JSON entry records expansion, source page/row, disposition, related IDs, r
 | ACR-205 | PKCS | Public Key Cryptography Standards | 19 | supplemental | 1.4-C37 |
 | ACR-206 | PKI | Public Key Infrastructure | 19 | mapped | 1.4-C01, 1.4-C02, 1.4-C03 |
 | ACR-207 | POP | Post Office Protocol | 19 | supplemental | 4.5-C16 |
-| ACR-208 | POTS | Plain Old Telephone Service | 19 | unresolved | Unassigned |
-| ACR-209 | PPP | Point-to-Point Protocol | 19 | unresolved | Unassigned |
+| ACR-208 | POTS | Plain Old Telephone Service | 19 | supplemental | 3.2-C04 |
+| ACR-209 | PPP | Point-to-Point Protocol | 19 | supplemental | 4.1-C27 |
 | ACR-210 | PPTP | Point-to-Point Tunneling Protocol | 19 | supplemental | 3.2-C24 |
 | ACR-211 | PSK | Pre-shared Key | 19 | supplemental | 1.4-C11 |
 | ACR-212 | PTZ | Pan-tilt-zoom | 19 | supplemental | 1.2-C24 |
 | ACR-213 | PUP | Potentially Unwanted Program | 19 | supplemental | 2.4-C05 |
 | ACR-214 | RA | Recovery Agent | 19 | ambiguous | 1.4-C03 |
 | ACR-215 | RA | Registration Authority | 19 | ambiguous | 1.4-C29 |
-| ACR-216 | RACE | Research and Development in Advanced Communications Technologies in Europe | 19 | unresolved | Unassigned |
-| ACR-217 | RAD | Rapid Application Development | 19 | unresolved | Unassigned |
+| ACR-216 | RACE | Research and Development in Advanced Communications Technologies in Europe | 19 | supplemental | 1.4-C23 |
+| ACR-217 | RAD | Rapid Application Development | 19 | supplemental | 5.1-C08 |
 | ACR-218 | RADIUS | Remote Authentication Dial-in User Service | 19 | mapped | 4.1-C25 |
 | ACR-219 | RAID | Redundant Array of Inexpensive Disks | 19 | supplemental | 3.4-C20 |
 | ACR-220 | RAS | Remote Access Server | 19 | supplemental | 3.2-C23 |
@@ -264,7 +264,7 @@ Every JSON entry records expansion, source page/row, disposition, related IDs, r
 | ACR-245 | SD-WAN | Software-defined Wide Area Network | 19 | mapped | 3.2-C27 |
 | ACR-246 | SDK | Software Development Kit | 19 | supplemental | 5.1-C08 |
 | ACR-247 | SDLC | Software Development Lifecycle | 19 | mapped | 5.1-C08 |
-| ACR-248 | SDLM | Software Development Lifecycle Methodology | 19 | unresolved | Unassigned |
+| ACR-248 | SDLM | Software Development Lifecycle Methodology | 19 | supplemental | 5.1-C08 |
 | ACR-249 | SDN | Software-defined Networking | 20 | mapped | 3.1-C20 |
 | ACR-250 | SE Linux | Security-enhanced Linux | 20 | mapped | 4.5-C15 |
 | ACR-251 | SED | Self-encrypting Drives | 20 | supplemental | 1.4-C04 |
@@ -324,7 +324,7 @@ Every JSON entry records expansion, source page/row, disposition, related IDs, r
 | ACR-305 | VDE | Virtual Desktop Environment | 20 | supplemental | 3.1-C08 |
 | ACR-306 | VDI | Virtual Desktop Infrastructure | 20 | supplemental | 3.1-C08 |
 | ACR-307 | VLAN | Virtual Local Area Network | 20 | mapped | 3.1-C19 |
-| ACR-308 | VLSM | Variable Length Subnet Masking | 20 | unresolved | Unassigned |
+| ACR-308 | VLSM | Variable Length Subnet Masking | 20 | supplemental | 3.1-C19 |
 | ACR-309 | VM | Virtual Machine | 20 | mapped | 3.1-C08 |
 | ACR-310 | VoIP | Voice over IP | 20 | supplemental | 3.2-C04 |
 | ACR-311 | VPC | Virtual Private Cloud | 20 | supplemental | 3.1-C01 |

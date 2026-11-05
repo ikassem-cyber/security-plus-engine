@@ -52,10 +52,11 @@ def learning_state(history, valid_concept_ids, now=None, compatibility=None):
             interval = timedelta(days=1)
         else:
             interval = timedelta(days=INTERVAL_DAYS[max(stage - 1, 0)])
-        # Early repeats cannot postpone review or grow intervals.
+        # Early repeats (any response before the existing due time) cannot postpone
+        # review or grow intervals; weaker responses may still shorten it.
         due = stamp + interval
-        if previous and strong and stamp < previous["due"]:
-            due = previous["due"]
+        if previous and stamp < previous["due"]:
+            due = min(due, previous["due"])
         strong_at = stamp if strong else None
         if previous and strong and stamp < previous["due"] and previous["strong_at"] is not None:
             strong_at = previous["strong_at"]

@@ -119,7 +119,7 @@ Resolved three previously unassigned rows as **supplemental** contextual links, 
 - OSPF → 4.1-C08 Routers: [RFC 2328 §1](https://www.rfc-editor.org/rfc/rfc2328#section-1) describes intra-AS link-state routing. BGP and OSPF are different router-configuration examples, not required features of every router.
 - OID → 1.4-C37 Certificate chain: [RFC 5280 §§4.1.1.2, 4.2](https://www.rfc-editor.org/rfc/rfc5280#section-4.2) identifies certificate algorithm/extension structures using OIDs. This is a certificate-validation enrichment link, not a claim that OIDs are exclusive to certificates or that C37 is an official standalone bullet.
 
-Current inventory: **111 mapped, 166 supplemental, 22 ambiguous, 28 unresolved**. Technical references support those three contextual links; CompTIA remains the coverage authority and does not supply the crosswalk.
+Inventory after that batch: **111 mapped, 166 supplemental, 22 ambiguous, 28 unresolved** (superseded by the C1 closeout below). Technical references support those three contextual links; CompTIA remains the coverage authority and does not supply the crosswalk.
 
 The remaining unassigned rows were considered by review category rather than forced into broad concepts:
 
@@ -134,10 +134,39 @@ Overloaded acronyms and wording discrepancies remain explicitly ambiguous; their
 
 | Documented requirement | Acceptance evidence and limit |
 |---|---|
-| Concepts/keywords/acronyms/technologies for each objective | 28 populated maps and source crosswalk, 682 concepts; complete 327-row appendix accounting. 28 acronym assignments still deferred and 22 ambiguous. |
+| Concepts/keywords/acronyms/technologies for each objective | 28 populated maps and source crosswalk, 682 concepts; complete 327-row appendix accounting. All formerly deferred rows individually reviewed; 12 remain unresolved with specific reasons and 22 ambiguous. |
 | Correct objective IDs, structure, unique IDs | Mapping validators and source comparison; all 33 question mappings valid. Automated checks cannot certify prose. |
 | Related concepts and question types | Existing generated relationship IDs/rationales and format suggestions retained; empty relationships allowed. Not independently verified. |
 | Completeness checked against official document | Official v5.0 topic comparison and traceability retained; examples are non-exhaustive. |
 | Uncertainty and generated content distinguished | 18 concept caveats, C15 semantic correction and acronym dispositions remain visible; no independent-verification flags promoted. |
 
 The adaptive milestone is separately documented in [policy v1](adaptive-learning.md). It does not close later question-coverage or independent technical-review gaps.
+
+## C1 closeout — individual review of the 28 deferred acronym rows (2026-11-05)
+
+Each previously deferred row was reviewed on its own. Criterion for a **supplemental** link: the term is a direct instance or component of the linked concept's subject, preferably consistent with an existing precedent. Otherwise the row stays **unresolved** with a row-specific reason. Terms, printed expansions, source rows and `independently_verified=false` are unchanged; the full rationale/notes are in `sy0_701_acronyms.json`.
+
+| Term | Decision | Basis |
+|---|---|---|
+| BPDU | supplemental → 4.1-C07 Switches | STP frame; BPDU guard is switch hardening. Cisco reference fetch failed (login); recorded as not fetched. |
+| CSU, DSL, IDF, MDF, POTS | supplemental → 3.2-C04 Connectivity | WAN/cabling/line connectivity infrastructure; follows the LAN/UTP/TCP/IP/VoIP precedent. Recognition-level only. |
+| MPLS | supplemental → 3.2-C04 | RFC 3031 architecture; RFC 4364 §1.6 "do not by themselves encrypt the data" recorded so MPLS is not mistaken for an encrypted VPN. SD-WAN is a comparison, not a component. |
+| ISP | supplemental → 3.2-C04, 2.3-C16 | Upstream connectivity dependency and supply-chain service provider; not inherently untrusted. |
+| ESN | supplemental → 4.1-C21 Cellular | Handset identifier; follows SIM precedent. eCFR fetch was blocked; recorded as not fetched. |
+| IEEE | supplemental → 3.2-C16 802.1X, 4.1-C22 Wi-Fi | IEEE 802.1X-2020 scope page fetched; standards body, not a technology. |
+| PPP | supplemental → 4.1-C27 | RFC 1661/1994: PPP carries peer authentication; CHAP/PAP already link here. Wired/serial caveat recorded. |
+| RACE | supplemental → 1.4-C23 Hashing | Appendix expands RIPEMD via RACE; RIPEMD-160 page confirms the RIPE/RACE origin. Background only. |
+| RAD, SDLM | supplemental → 5.1-C08 SDLC policy | NIST SP 800-218: secure practices are added to each SDLC model. |
+| P2P | supplemental → 3.1-C06 | Decentralized architecture meaning only; file-sharing/C2 contexts not implied. |
+| VLSM | supplemental → 3.1-C19 | Subnet sizing supports segmentation; follows VLAN precedent; not a boundary by itself. |
+| AI, ML | unresolved | No v5.0 body topic in the recorded crosswalk; candidate uses are product/scenario dependent. |
+| CIO, CSO, CTO, ISSO | unresolved | Titles do not identify 5.1 system/data roles or governance structures. |
+| CMS, ERP | unresolved | Generic application categories; generic links would not be specific. |
+| MTU | unresolved | Operational packet-size parameter; a tunneling link would overstate it. |
+| PBX | unresolved | No telephony-system topic; voice-call vectors concern the channel. |
+| SHTTP | unresolved | RFC 2660 Experimental (RFC Editor now shows Historic); distinct from HTTPS, deliberately not linked to 4.5-C01. |
+| UAV | unresolved | No v5.0 drone topic; an embedded-systems link would rest on earlier-exam framing. |
+
+Result: **111 mapped, 182 supplemental, 22 ambiguous, 12 unresolved** (327 rows). Regression tests pin the new links, the precedent consistency (PPP/CHAP, RACE/RIPEMD, ESN/SIM), the MPLS/SHTTP caveats, and require every unresolved row to state a specific reviewed reason.
+
+**Acceptance, stated separately.** *Implementation/traceability:* accepted — every appendix row has a reviewed disposition and rationale, the crosswalk reconciles with all 28 maps (`tools/check_phase2.py`), and all original IDs are retained. *Independently verified content:* **not established** — links are generated agent judgments; two references could not be fetched; the 22 ambiguous rows (overloaded terms and the MTTR/CVE discrepancies) and 18 concept caveats remain open by design; there is no human/SME review. The C1 review this cycle was a coordinator self-review, not a separate-agent review.

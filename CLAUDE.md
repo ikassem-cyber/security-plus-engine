@@ -21,7 +21,7 @@ The project is also intended as a cybersecurity software portfolio project.
 - Phase 2: All 28 objective maps populated and compared by the agent with the official SY0-701 objectives, document version 5.0.
 - 682 concepts: 677 aligned to reviewed source topics and 5 explicitly supplemental concepts.
 - Objective 1.2 audit implemented; C15 is an explicit semantic correction with revision-separated historical evidence. Existing IDs are preserved.
-- Full 327-row official acronym inventory recorded: 111 mapped, 166 supplemental, 22 ambiguous, 28 unresolved. Inventory is complete; verified study mapping is not.
+- Full 327-row official acronym inventory recorded: 111 mapped, 182 supplemental, 22 ambiguous, 12 unresolved (each open row individually reviewed with a stated reason). Inventory is complete; verified study mapping is not.
 - HTTPS historical performance is canonicalized in memory across 4.1-C01/4.5-C01; raw progress is preserved.
 - Source-derived semantic tests cover selected distinctions; structural/count checks are not proof of accuracy.
 - Generated keywords, relationships and question-type suggestions are not independently verified technical content.

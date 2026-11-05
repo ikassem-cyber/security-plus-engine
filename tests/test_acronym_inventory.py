@@ -63,6 +63,48 @@ class TestAcronymInventory(unittest.TestCase):
         broken["entries"][0]["concept_ids"] = []
         self.assertTrue(any("defensible concept" in e for e in validate_acronyms(broken, self.valid, self.rows)))
 
+    def test_individually_reviewed_deferred_rows_have_scoped_links(self):
+        expected = {
+            "BPDU": ["4.1-C07"], "CSU": ["3.2-C04"], "DSL": ["3.2-C04"], "ESN": ["4.1-C21"],
+            "IDF": ["3.2-C04"], "MDF": ["3.2-C04"], "IEEE": ["3.2-C16", "4.1-C22"],
+            "ISP": ["3.2-C04", "2.3-C16"], "MPLS": ["3.2-C04"], "P2P": ["3.1-C06"],
+            "POTS": ["3.2-C04"], "PPP": ["4.1-C27"], "RACE": ["1.4-C23"],
+            "RAD": ["5.1-C08"], "SDLM": ["5.1-C08"], "VLSM": ["3.1-C19"],
+        }
+        for term, ids in expected.items():
+            with self.subTest(term=term):
+                entry = next(r for r in self.inventory["entries"] if r["term"] == term)
+                self.assertEqual(entry["disposition"], "supplemental")
+                self.assertEqual(entry["concept_ids"], ids)
+                self.assertIs(entry["independently_verified"], False)
+                self.assertIn("not an objective crosswalk supplied by CompTIA", entry["rationale"])
+        # Consistency with pre-existing precedents for the same study context.
+        by_term = {r["term"]: r for r in self.inventory["entries"]}
+        self.assertEqual(by_term["PPP"]["concept_ids"], by_term["CHAP"]["concept_ids"])
+        self.assertEqual(by_term["RACE"]["concept_ids"], by_term["RIPEMD"]["concept_ids"])
+        self.assertEqual(by_term["ESN"]["concept_ids"], by_term["SIM"]["concept_ids"])
+
+    def test_link_caveats_prevent_known_misconceptions(self):
+        by_term = {r["term"]: r for r in self.inventory["entries"]}
+        self.assertTrue(any("not by themselves encrypt" in n for n in by_term["MPLS"]["notes"]))
+        self.assertNotIn("4.5-C01", by_term["SHTTP"]["concept_ids"])
+        self.assertIn("distinct from HTTPS", by_term["SHTTP"]["rationale"])
+        for term in ("BPDU", "ESN"):
+            self.assertTrue(any("fetch failed" in n for n in by_term[term]["notes"]), term)
+
+    def test_remaining_unresolved_rows_state_a_specific_review_reason(self):
+        unresolved = [r for r in self.inventory["entries"] if r["disposition"] == "unresolved"]
+        self.assertEqual(
+            sorted(r["term"] for r in unresolved),
+            ["AI", "CIO", "CMS", "CSO", "CTO", "ERP", "ISSO", "ML", "MTU", "PBX", "SHTTP", "UAV"],
+        )
+        for entry in unresolved:
+            with self.subTest(term=entry["term"]):
+                self.assertEqual(entry["concept_ids"], [])
+                self.assertNotIn("Retain for focused review rather than force", entry["rationale"])
+                reviewed = entry["rationale"] + " ".join(entry["notes"])
+                self.assertIn("Reviewed 2026-11-05", reviewed)
+
     def test_uncertain_terms_can_remain_unassigned(self):
         entry = next(r for r in self.inventory["entries"] if r["term"] == "UAV")
         self.assertEqual(entry["disposition"], "unresolved")

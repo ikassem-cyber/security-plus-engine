@@ -52,6 +52,31 @@ class TestLearning(unittest.TestCase):
         self.assertEqual(evidence['due'], T0+timedelta(days=1))
         self.assertEqual(evidence['strong_at'], T0)
 
+    def test_early_weaker_response_cannot_postpone_existing_review(self):
+        # Regression: an early unsure answer after a wrong one previously moved review
+        # from 10 minutes to ~1 day, later than an early sure answer would.
+        for confidence in ('sure', 'unsure', None):
+            with self.subTest(confidence=confidence):
+                rows = [row(correct=False), row(when=T0+timedelta(minutes=1), confidence=confidence)]
+                evidence = state(rows, T0+timedelta(minutes=1))['questions']['Q0004']
+                self.assertEqual(evidence['due'], T0+timedelta(minutes=10))
+                self.assertEqual(evidence['stage'], 0)
+        # Early weaker answers before a long due date still shorten it.
+        rows = [row(), row(when=T0+timedelta(days=1)), row(when=T0+timedelta(days=2), confidence='unsure')]
+        self.assertEqual(state(rows, T0+timedelta(days=2))['questions']['Q0004']['due'], T0+timedelta(days=3))
+        rows[-1] = row(when=T0+timedelta(days=2), correct=False)
+        self.assertEqual(state(rows, T0+timedelta(days=2))['questions']['Q0004']['due'], T0+timedelta(days=2, minutes=10))
+        # On-time answers are unaffected: a due unsure answer schedules a fresh day.
+        rows = [row(correct=False), row(when=T0+timedelta(minutes=10), confidence='unsure')]
+        self.assertEqual(state(rows, T0+timedelta(minutes=10))['questions']['Q0004']['due'], T0+timedelta(days=1, minutes=10))
+
+    def test_support_window_boundaries(self):
+        rows = [row(), row(qid='Q0024', when=T0+timedelta(days=1))]
+        self.assertEqual(state(rows, T0+timedelta(days=30))['status'], 'supported')
+        self.assertEqual(state(rows, T0+timedelta(days=30, seconds=1))['status'], 'learning')
+        rows = [row(), row(qid='Q0024', when=T0+timedelta(days=1, seconds=-1))]
+        self.assertEqual(state(rows, T0+timedelta(days=1))['status'], 'learning')
+
     def test_concept_requires_distinct_questions_separated_in_time(self):
         rows = [row(), row(qid='Q0024')]
         self.assertEqual(state(rows)['status'], 'learning')

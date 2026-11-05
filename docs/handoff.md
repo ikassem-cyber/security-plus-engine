@@ -2,6 +2,20 @@
 
 This section supersedes the historical handoff below. The latest user explicitly authorized Phase 2 closeout plus confidence, per-option explanations, atomic mastery evidence and spaced review using the existing bank. No further specification/permission question is pending. All work remains uncommitted; preserve the original dirty tree and six scripts.
 
+## C1–C3 closeout — 2026-11-05 (latest; supersedes counts below)
+
+Authorized Phase 2 closeout scope (C1–C3 in `docs/coordinator-checklist.md`) is complete. All work is uncommitted on `wip/phase2-recovery-2026-11-05` on top of `ad50dbb`.
+
+- **C1:** all 28 deferred acronym rows individually reviewed; 16 now supplemental, 12 unresolved with specific reasons. Dispositions **111 mapped, 182 supplemental, 22 ambiguous, 12 unresolved**. Per-row table: `docs/phase-2-review.md` (C1 closeout section). ESN and BPDU links rest on standard definitions; their reference fetches failed.
+- **C2:** one scheduling defect fixed in `learning.py` (early weaker answers could postpone review); documented in `docs/adaptive-learning.md`; regression and boundary tests added.
+- **C3:** 166 tests pass; Phase 2 report, diff check, temp-directory CLI smoke and preservation checks pass (details in checklist batch log).
+
+Files changed: `sy0_701_acronyms.json` (dispositions/rationale/notes of the 28 rows only), `learning.py`, `tests/test_acronym_inventory.py`, `tests/test_learning.py`, `docs/acronym-inventory.md`, `docs/phase-2-review.md`, `docs/phase-2-checklist.md`, `docs/adaptive-learning.md`, `docs/coordinator-checklist.md`, `docs/handoff.md`, `README.md`, `CLAUDE.md` (status counts).
+
+Still open (not blockers to using the engine, but block verified-completeness claims): 22 ambiguous and 12 unresolved acronym rows, 18 concept caveats, no human/SME review of generated content, 33 questions covering only 22 of 682 concepts. Reviews this cycle were coordinator self-reviews, not separate-agent reviews.
+
+Next action: user review and decision on committing this batch; then the Phase 3 question-expansion milestone (see recommendation in the closeout report).
+
 ## Local coordinator run — 2026-11-05
 
 User explicitly authorized native subagent coordination within Phase 2 and the existing adaptive milestone. Persistent acceptance checklist: `docs/coordinator-checklist.md`. C0 accepted: checklist established; C1 Phase 2 source review is in progress with one implementation worker, while a separate no-edit reviewer examines the adaptive loop. Coordinator owns handoff/checklist updates; no concurrent implementation writers.

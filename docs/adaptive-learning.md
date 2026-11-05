@@ -17,8 +17,9 @@ Scheduling is per question, with UTC-aware times injected into `learning_state` 
 | Correct unsure or unknown | 1 day | Reset to 0 |
 | Correct sure, first or at/after due time | 1, 3, 7, 14, then 30 days | Advance one stage, capped at 5 |
 | Correct sure before due | Keep previous due date and stage | No advancement or refreshed strong-evidence time |
+| Any answer before due | Earlier of the normal interval (rows above) and the existing due date | Never postpones an existing review |
 
-Intervals run from the qualifying answer time. A new sure success following an unsure/guess/wrong response starts at one day when eligible. Early sure practice can restore a strong observation after a non-strong response but cannot advance the schedule. Wrong/guess answers always shorten review to ten minutes. A session presents each available question at most once; it never loops to fill the ten-minute interval.
+Intervals run from the qualifying answer time. A new sure success following an unsure/guess/wrong response starts at one day when eligible. Early sure practice can restore a strong observation after a non-strong response but cannot advance the schedule. Wrong/guess answers always shorten review to ten minutes. An answer given before the current due time can shorten but never postpone that review: an early unsure, unknown or sure correct answer after a wrong one keeps the ten-minute review (corrected 2026-11-05; previously an early unsure answer moved it to one day, later than an early sure answer). A session presents each available question at most once; it never loops to fill the ten-minute interval.
 
 `--adaptive` prioritizes unseen question variants, then due items, then not-yet-due items. Within due items, weaker concept accuracy comes first, then older due time. Future items sort by due time, then accuracy. Ties preserve bank order. Undated legacy evidence retains the previous unseen-concept/weak-concept priority; it does not create invented schedules. All questions remain available even if none are due. `--limit` continues to cap the session. Ordinary mode retains bank order while collecting the same evidence and feedback.
 
