@@ -31,6 +31,7 @@ The project is also intended as a cybersecurity software portfolio project.
 - Next adaptive milestone implemented on the existing 33 questions: confidence before reveal, four option rationales, versioned atomic evidence, deterministic spaced-review policy v1. See `docs/adaptive-learning.md` and `docs/question-review.md`. Missing historical confidence remains unknown.
 - Phase 4: Conservative evidence and spaced review implemented as a heuristic; broader mastery validation remains outstanding.
 - Phase 5: Mock exams, PBQs, dashboard and exam readiness.
+- Full-platform roadmap: `docs/full-platform-roadmap.md` (milestones M1–M9, verification levels L0–L5). M1 done: curriculum architecture and 1.1 module (Q0034–Q0053). M1b done: official-objective coverage matrix (`data/sy0_701_official_items.json`, 797 items, 756 mapped, 41 substantive headings missing concepts; see `docs/coverage-audit.md`; `--coverage`). 1.2 Part A (20/36 concepts, Q0054–Q0095) at L3. 95 questions total. L3 = independent AI-agent review, not SME verification.
 
 ## Phase 2 Requirements
 For every official SY0-701 objective:

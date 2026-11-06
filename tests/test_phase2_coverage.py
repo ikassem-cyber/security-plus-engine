@@ -80,7 +80,8 @@ class TestPhase2Coverage(unittest.TestCase):
         for oid, count in [("1.1", 10), ("1.2", 36), ("1.3", 18), ("1.4", 39), ("2.1", 19)]:
             expected = {f"{oid}-C{i:02d}" for i in range(1, count + 1)}
             self.assertTrue(expected.issubset(self.concepts))
-        self.assertEqual({q.question_id for q in QUESTIONS}, {f"Q{i:04d}" for i in range(1, 34)})
+        # Original IDs preserved; later batches (e.g. the 1.1 pilot) may add new IDs.
+        self.assertTrue({f"Q{i:04d}" for i in range(1, 34)} <= {q.question_id for q in QUESTIONS})
         self.assertEqual(self.concepts["1.2-C15"]["name"], "Implicit trust zones")
         correction = self.concepts["1.2-C15"]["semantic_correction"]
         self.assertEqual(correction["previous_name"], "Secured zones")

@@ -1,0 +1,684 @@
+{
+  "schema_version": 1,
+  "objective_id": "1.2",
+  "title": "Summarize fundamental security concepts",
+  "module_status": "independent_agent_reviewed",
+  "scope": {
+    "status": "partial",
+    "planned_batches": [
+      {
+        "name": "Part B (next batch)",
+        "concept_ids": ["1.2-C21", "1.2-C22", "1.2-C23", "1.2-C24", "1.2-C25", "1.2-C26", "1.2-C27", "1.2-C28", "1.2-C29", "1.2-C30", "1.2-C31", "1.2-C32", "1.2-C33", "1.2-C34", "1.2-C35", "1.2-C36"],
+        "concept_names": ["Bollards", "Access control vestibule", "Fencing", "Video surveillance", "Security guards", "Access badges", "Lighting", "Physical security sensors", "Infrared sensors", "Pressure sensors", "Microwave sensors", "Ultrasonic sensors", "Honeypot", "Honeynet", "Honeyfile", "Honeytoken"]
+      }
+    ]
+  },
+  "independently_verified": false,
+  "estimated_minutes": 90,
+  "learning_outcomes": [
+    "Explain confidentiality, integrity and availability, and identify which one a control or attack affects.",
+    "Explain non-repudiation and why digital signatures provide it while shared-key HMACs do not.",
+    "Distinguish identification, authentication, authorization and accounting, for both people and systems.",
+    "Compare DAC, MAC, RBAC and ABAC authorization models and choose the one a scenario describes.",
+    "Explain what a gap analysis is and when it is used.",
+    "Describe zero trust and the roles of the control plane, data plane, policy engine, policy administrator, policy enforcement point, subjects and implicit trust zones."
+  ],
+  "prerequisites": {
+    "objectives": [],
+    "knowledge": [
+      "No earlier objective is required. Objective 1.1 (security controls) is helpful background.",
+      "Helpful: knowing that encryption hides data from people without the key, and that a hash is a fixed-length fingerprint of data. Objective 1.4 covers both in depth."
+    ]
+  },
+  "overview": "This objective introduces the vocabulary that the rest of Security+ builds on. The CIA triad names the three things security protects: confidentiality (no unauthorized disclosure), integrity (no improper modification or destruction) and availability (timely, reliable access), using the NIST/FIPS 200 definitions. Non-repudiation adds proof of who did something. AAA describes how access works: a subject is authenticated (identity proven), authorized (permissions decided) and accounted for (activity recorded). Authorization models such as DAC, MAC, RBAC and ABAC are different ways to make the authorization decision. A gap analysis compares where an organization is with where it wants to be. Zero trust, described in NIST SP 800-207, removes trust based on network location and checks every request: decision-making components on the control plane (policy engine and policy administrator) tell an enforcement point on the data plane what to allow. This module is PARTIAL: physical security and deception technology (also part of 1.2) are planned for the next batch.",
+  "overview_source_refs": ["comptia-sy0-701-v5", "nist-confidentiality", "nist-zero-trust", "nist-sp-800-207"],
+  "diagrams": [
+    {
+      "title": "CIA, non-repudiation and AAA at a glance",
+      "text": "WHAT security protects (CIA)        HOW access works (AAA)\n+-----------------+                 1. Identify       \"I am alice\"\n| Confidentiality |  no disclosure  2. Authenticate   prove it: password + code\n| Integrity       |  no tampering   3. Authorize      may alice open payroll?\n| Availability    |  stays usable   4. Account        log what alice did\n+-----------------+\n+ Non-repudiation: proof of who did it (digital signature)",
+      "text_alternative": "Two lists side by side. Left, what security protects: confidentiality (no unauthorized disclosure), integrity (no tampering) and availability (systems stay usable), plus non-repudiation (proof of who did something, for example with a digital signature). Right, how access works, in four steps: identify (claim an identity such as a username), authenticate (prove it, for example with a password and a one-time code), authorize (decide what the identity may access) and account (record what it did)."
+    },
+    {
+      "title": "Zero trust logical components (after NIST SP 800-207, Figure 2)",
+      "text": "                 CONTROL PLANE (decisions)\n  inputs: CDM, threat intel,   +-----------------+\n  activity logs, policies ---> |  Policy Engine  |  decides grant/deny/revoke\n                               +--------+--------+\n                                        | decision\n                               +--------v--------+\n                               |  Policy Admin.  |  opens/closes path,\n                               +-----------------+  issues session token\n                                   ^         |\n                  forwards         |         |  commands\n                  requests         |         |\n  - - - - - - - - - - - - - - - - -|- - - - -|- - - - - - - - - - - -\n  DATA PLANE (traffic)             |         v\n  +-----------+    request    +-----------------+    +---------------+\n  |  Subject  | ------------> |  Policy         | -> |  Resource     |\n  | user/dev/ |               |  Enforcement    |    | (implicit     |\n  | service   | <------------ |  Point (PEP)    |    |  trust zone)  |\n  +-----------+               +-----------------+    +---------------+",
+      "text_alternative": "A two-layer diagram. The top layer is the control plane. Inputs (continuous diagnostics and mitigation data, threat intelligence, activity logs and access policies) flow into the policy engine, which decides whether to grant, deny or revoke access. The policy engine passes its decision to the policy administrator, which opens or closes the communication path and issues session credentials by sending commands down to the enforcement point. An upward arrow shows the enforcement point forwarding a new request to the policy administrator, and the policy engine then decides on it; SP 800-207 says the PEP communicates with the PA to forward requests and receive policy updates. The bottom layer is the data plane. A subject (a user, device or service) sends its request to the policy enforcement point, which sits between the subject and the resource and allows, monitors or ends the connection. Behind the enforcement point is the resource, in an implicit trust zone. The policy engine and policy administrator together form the policy decision point. This is a simplified teaching version of SP 800-207 Figure 2."
+    }
+  ],
+  "concepts": [
+    {
+      "concept_id": "1.2-C01",
+      "name": "Confidentiality",
+      "definition": "Preserving authorized restrictions on information access and disclosure, including protecting personal privacy and proprietary information (FIPS 200). In short: only authorized people and systems can read the data.",
+      "definition_basis": "primary_source",
+      "explanation": "Confidentiality is about who can see information. It is violated when data is disclosed to someone who should not have it, for example through a stolen laptop, an over-permissive file share or traffic read on a network. Common controls are encryption (at rest and in transit), access controls and least privilege, data masking, and physical protections. Confidentiality does not say whether data is correct or reachable; those are integrity and availability.",
+      "examples": [
+        "Encrypting files in a cloud storage bucket so the provider's staff cannot read them.",
+        "Limiting a support tool so agents see only tickets from their own region.",
+        "Using TLS so passwords are not readable on the network.",
+        "Masking all but the last four digits of a card number on screen."
+      ],
+      "misconceptions": [
+        "\"Encryption protects everything.\" Encryption mainly protects confidentiality; it does not, on its own, prove data was unchanged or keep a service online.",
+        "\"Confidentiality and privacy are identical.\" Privacy concerns personal data and how it is used; confidentiality is the broader protection of any information from disclosure."
+      ],
+      "exam_cues": [
+        "Words such as disclosure, leak, read, view, eavesdrop, exposed or stolen data usually point to confidentiality.",
+        "Ask: did someone see something they should not have?"
+      ],
+      "source_refs": ["comptia-sy0-701-v5", "nist-confidentiality"]
+    },
+    {
+      "concept_id": "1.2-C02",
+      "name": "Integrity",
+      "definition": "Guarding against improper information modification or destruction, including ensuring non-repudiation and authenticity (FIPS 200). In short: data and systems are not changed in unauthorized or undetected ways.",
+      "definition_basis": "primary_source",
+      "explanation": "Integrity is about whether data can be trusted to be accurate and unaltered. It is violated when someone changes a message in transit, edits a record without permission, or corrupts files. Hashes detect changes; message authentication codes and digital signatures detect changes and link the data to a key holder; permissions, change control and version history limit who can change data. Note that FIPS 200's definition of integrity includes non-repudiation and authenticity, which is why digital signatures are often called integrity controls.",
+      "examples": [
+        "Comparing a configuration file's checksum before and after a change window.",
+        "A database rule that blocks edits to records in a closed financial period.",
+        "File integrity monitoring alerting when a system file changes.",
+        "Database permissions that let only payroll staff edit salary records."
+      ],
+      "misconceptions": [
+        "\"A hash alone proves who sent the data.\" A plain hash only shows whether data changed. Anyone can recompute it, so the reference hash must come from a trusted place, and it proves nothing about the sender.",
+        "\"Integrity only matters for data at rest.\" Messages in transit and software updates also need integrity protection."
+      ],
+      "exam_cues": [
+        "Words such as modified, altered, tampered, corrupted, hash, checksum or unchanged usually point to integrity.",
+        "Ask: was something changed, or could we tell if it were?"
+      ],
+      "source_refs": ["comptia-sy0-701-v5", "nist-integrity"]
+    },
+    {
+      "concept_id": "1.2-C03",
+      "name": "Availability",
+      "definition": "Ensuring timely and reliable access to and use of information (FIPS 200). In short: systems and data are usable when authorized people need them.",
+      "definition_basis": "primary_source",
+      "explanation": "Availability is violated by outages, denial-of-service attacks, ransomware that locks systems, hardware failure and natural disasters. Controls include redundancy (spare power supplies, clustered servers), load balancing, backups and tested recovery, patching and capacity planning, and DDoS protection. Availability must be balanced with the other goals; for example, very strict access checks that often fail can make a system unusable.",
+      "examples": [
+        "A clustered database that keeps serving requests when one node fails.",
+        "A DDoS mitigation service absorbing attack traffic.",
+        "Restoring a database from backups after a failure.",
+        "A failed storage array taking the order system offline for a morning (an availability impact)."
+      ],
+      "misconceptions": [
+        "\"Availability is only an IT operations concern, not security.\" Attacks such as DDoS and ransomware deliberately target availability.",
+        "\"Backups guarantee availability.\" Backups help only if restores are tested and fast enough for the business."
+      ],
+      "exam_cues": [
+        "Words such as outage, downtime, unreachable, DoS, redundancy, failover or uptime usually point to availability.",
+        "Ask: could authorized users use the system when they needed it?"
+      ],
+      "source_refs": ["comptia-sy0-701-v5", "nist-availability"]
+    },
+    {
+      "concept_id": "1.2-C04",
+      "name": "Non-repudiation",
+      "definition": "Protection against an individual falsely denying having performed an action, such as creating information, sending a message or approving something (NIST SP 800-53 Rev. 5).",
+      "definition_basis": "primary_source",
+      "explanation": "Non-repudiation produces evidence that a specific party did something, strong enough that a third party can check it. The classic tool is a digital signature: only the holder of the private key can create it, and anyone with the public key can verify it (FIPS 186-5 describes this third-party verifiability). A shared-key HMAC cannot provide non-repudiation, because both parties hold the same key and either could have produced it. Logs and audit trails support accountability, but they are weaker evidence because administrators may be able to change them unless the logs are protected.",
+      "examples": [
+        "A developer signing a source-code commit with a personal private key.",
+        "A code-signing signature showing which publisher released software.",
+        "A signed email that the sender cannot credibly deny sending.",
+        "A tamper-evident, centrally stored audit log supporting evidence of who approved a payment."
+      ],
+      "misconceptions": [
+        "\"An HMAC provides non-repudiation.\" It provides integrity and authenticity between the parties who share the key, but it cannot single out one of them.",
+        "\"Non-repudiation means confidentiality.\" A signed message can be completely public; non-repudiation is about proof of origin, not secrecy."
+      ],
+      "exam_cues": [
+        "Words such as deny, dispute, prove who sent or approved, or signed usually point to non-repudiation.",
+        "Look for a private key that only one party holds."
+      ],
+      "source_refs": ["comptia-sy0-701-v5", "nist-non-repudiation"]
+    },
+    {
+      "concept_id": "1.2-C05",
+      "name": "Authentication",
+      "definition": "Verifying the identity of a user, process or device, often as a prerequisite to allowing access to resources (FIPS 200).",
+      "definition_basis": "primary_source",
+      "explanation": "Identification is claiming an identity, such as typing a username. Authentication is proving it. The objective lists two cases. AUTHENTICATING PEOPLE uses factors: something you know (password, PIN), something you have (phone authenticator, hardware key, smart card), something you are (fingerprint, face) and somewhere you are (location). Using two or more different factor types is multifactor authentication; objective 4.6 covers factors in depth. AUTHENTICATING SYSTEMS (devices, servers, services, scripts) uses credentials such as certificates and private keys, API keys or tokens; mutual TLS, where both sides present certificates, is a common example. In zero trust, authentication is repeated as context changes, not done once.",
+      "examples": [
+        "A user approving a push prompt on an enrolled phone after entering a PIN (authenticating a person with two factors).",
+        "A build pipeline authenticating to a cloud API with a short-lived workload token (authenticating a system).",
+        "A VPN gateway accepting a branch-office router only after it presents a valid device certificate (authenticating a device).",
+        "A fingerprint scan to unlock a phone."
+      ],
+      "misconceptions": [
+        "\"Typing a username is authentication.\" A username is only a claim (identification); something must prove it.",
+        "\"A password plus a security question is MFA.\" Both are something you know, so it is still a single factor type.",
+        "\"Being on the internal network authenticates a system.\" Network location is not identity."
+      ],
+      "exam_cues": [
+        "Words such as verify identity, prove, credentials, MFA, certificate, biometric or sign in usually point to authentication.",
+        "Check whether the subject is a person or a system: people use factors; systems use certificates, keys or tokens."
+      ],
+      "source_refs": ["comptia-sy0-701-v5", "nist-authentication"]
+    },
+    {
+      "concept_id": "1.2-C06",
+      "name": "Authorization",
+      "definition": "Access privileges granted to a user, program or process, or the act of granting those privileges (NIST SP 800-53 Rev. 5, from CNSSI 4009). In short: deciding what an authenticated subject may do.",
+      "definition_basis": "primary_source",
+      "explanation": "Authorization happens after authentication. Once the system knows who you are, it decides what you may read, change or run, using permissions, roles or policies. Least privilege means granting only what a task needs. A successful sign-in followed by 'access denied' is the classic sign that authentication succeeded but authorization did not grant access.",
+      "examples": [
+        "A wiki letting a signed-in employee view a page but not edit it.",
+        "A cloud policy letting a service read, but not delete, objects in a bucket.",
+        "Removing a contractor's write access to a share they only need to read.",
+        "An application hiding an 'Approve payment' button from non-managers."
+      ],
+      "misconceptions": [
+        "\"If you can sign in, you can access everything.\" Authentication and authorization are separate checks.",
+        "\"Authorization proves identity.\" It relies on identity already being verified."
+      ],
+      "exam_cues": [
+        "Words such as permissions, access rights, allowed, denied, least privilege or roles usually point to authorization.",
+        "If identity is already proven and the question is about what the user may do, think authorization."
+      ],
+      "source_refs": ["comptia-sy0-701-v5", "nist-authorization"]
+    },
+    {
+      "concept_id": "1.2-C07",
+      "name": "Accounting",
+      "definition": "Recording what authenticated subjects do, such as when they connected, for how long and which resources they used, so actions can be traced to them.",
+      "definition_basis": "official_term_only",
+      "explanation": "Accounting creates the records that make accountability possible. NIST SP 800-12 Rev. 1 describes accountability as the goal that actions of an entity can be traced uniquely to that entity. Examples are VPN and RADIUS accounting records, application audit logs and session logs. Accounting only works if each identity belongs to one person or system: shared accounts make the records point to an account rather than a person. Accounting records support investigations, billing, capacity planning and non-repudiation, especially when logs are protected from tampering.",
+      "examples": [
+        "A web application recording each user's sign-in time and the pages they visited.",
+        "A badge system recording which badge opened the server room door and when.",
+        "RADIUS accounting messages recording when a Wi-Fi session started and stopped.",
+        "A cloud audit trail listing every configuration change and who made it."
+      ],
+      "misconceptions": [
+        "\"Accounting means finance.\" In AAA, accounting means tracking activity.",
+        "\"Logging blocks attacks.\" Accounting records activity; it does not stop it (see detective controls in 1.1)."
+      ],
+      "exam_cues": [
+        "Words such as logged, recorded, audit trail, session time, usage or trace usually point to accounting.",
+        "Shared accounts weaken accounting; look for that as the root problem in investigation scenarios."
+      ],
+      "source_refs": ["comptia-sy0-701-v5", "nist-accountability"]
+    },
+    {
+      "concept_id": "1.2-C08",
+      "name": "Authorization models",
+      "definition": "Approaches for deciding access: discretionary (DAC), mandatory (MAC), role-based (RBAC) and attribute-based (ABAC) access control, among others such as rule-based access control.",
+      "definition_basis": "primary_source",
+      "explanation": "An authorization model is a way of organizing permissions so access scales: instead of granting rights to each user one by one, permissions are attached to roles, groups, labels or attributes, and users receive them through those. DAC: the resource owner decides who gets access and can pass access on (typical file sharing). MAC: the system enforces security labels and clearances uniformly, and users cannot change labels or pass access to others (government classification systems); NIST glossary entries describe MAC as a type of nondiscretionary access control. RBAC: permissions are grouped into roles that match job functions, and users get permissions by being assigned roles. ABAC: each request is decided by evaluating attributes of the subject (department, clearance), the object (owner, sensitivity), environment conditions (time, device, location) and policies written in terms of them (NIST SP 800-162). Rule-based access control applies administrator-defined conditions, such as ACL rules or time-of-day limits. Objective 4.6 covers access control models, time-of-day restrictions and least privilege in more depth. Watch for the acronym clash: MAC also means media access control address and message authentication code.",
+      "examples": [
+        "DAC: a user sharing their own document with a colleague.",
+        "MAC: a military messaging system lets only users cleared for a label read messages carrying it, and senders cannot downgrade the label.",
+        "RBAC: every help desk technician gets password-reset rights through the Help Desk role.",
+        "ABAC: a contractor can edit design files only for projects named in their contract, from a managed laptop, during business hours."
+      ],
+      "misconceptions": [
+        "\"RBAC and ABAC are the same.\" RBAC decides by role membership; ABAC can combine many attributes and conditions in a single decision.",
+        "\"In MAC, the data owner decides access.\" That is DAC. In MAC, the system enforces labels and users cannot override them."
+      ],
+      "exam_cues": [
+        "Owner decides = DAC. Labels and clearance = MAC. Job role or group = RBAC. Multiple conditions such as department, device, time or location = ABAC.",
+        "Read every condition in the scenario: if a role alone cannot express them, the answer is usually ABAC."
+      ],
+      "source_refs": ["comptia-sy0-701-v5", "nist-dac", "nist-mac", "nist-rbac", "nist-abac"]
+    },
+    {
+      "concept_id": "1.2-C09",
+      "name": "Gap analysis",
+      "definition": "Comparing an organization's current state with a desired or required state, such as a framework, standard or policy, to identify what is missing.",
+      "definition_basis": "official_term_only",
+      "explanation": "A gap analysis answers 'where are we, where do we want to be, and what is in between?' The target is usually a framework or standard (for example the NIST Cybersecurity Framework or ISO/IEC 27001) or the organization's own policy. The steps are to define the target, assess the current state, list the gaps, prioritize them by risk and cost, and build a remediation plan. It often comes before a formal audit or certification, so gaps can be fixed first. It differs from a vulnerability scan (which finds technical flaws on systems), a penetration test (which simulates attacks) and an audit (which formally verifies compliance).",
+      "examples": [
+        "Comparing cloud account settings with the configuration benchmarks the company has adopted.",
+        "Measuring current practices against the NIST Cybersecurity Framework to plan next year's budget.",
+        "Checking whether a newly acquired company meets the parent company's security policies.",
+        "Comparing current staff security training with the training a new regulation requires."
+      ],
+      "misconceptions": [
+        "\"A gap analysis is a vulnerability scan.\" A scan finds technical flaws; a gap analysis compares practices with a target state.",
+        "\"A gap analysis certifies compliance.\" It is a planning tool; certification comes from a formal audit."
+      ],
+      "exam_cues": [
+        "Words such as current state versus desired state, compare against a framework, what is missing or before the audit usually point to gap analysis.",
+        "If a question asks what to do FIRST before adopting a framework or being audited, gap analysis is often the answer."
+      ],
+      "source_refs": ["comptia-sy0-701-v5", "nist-gap-analysis"]
+    },
+    {
+      "concept_id": "1.2-C10",
+      "name": "Zero Trust architecture",
+      "definition": "A security approach that removes trust based on network location and makes least-privilege, per-request access decisions while treating the network as compromised (NIST SP 800-207).",
+      "definition_basis": "primary_source",
+      "explanation": "Traditional networks trusted anything inside the perimeter. Zero trust assumes attackers may already be inside, so every request is verified using identity, device health and other context, and only the minimum access is granted. NIST SP 800-207 defines zero trust as 'a collection of concepts and ideas designed to minimize uncertainty in enforcing accurate, least privilege per-request access decisions in information systems and services in the face of a network viewed as compromised,' and a zero trust architecture as the plan that applies those concepts. It is a design approach, not a single product.",
+      "examples": [
+        "An office laptop's request to the HR app is checked against identity, device health and policy, not trusted because it is on the LAN.",
+        "Remote and on-site users go through the same access checks.",
+        "Each application sits behind its own enforcement gateway instead of one perimeter firewall.",
+        "A session is re-evaluated and ended when the device's health changes."
+      ],
+      "misconceptions": [
+        "\"Zero trust means trusting no one, so nothing is allowed.\" Access is allowed when a request passes verification; the point is no implicit trust.",
+        "\"Buying one zero trust product makes a network zero trust.\" It is an architecture and set of principles applied across identity, devices, networks and data."
+      ],
+      "exam_cues": [
+        "Phrases such as never trust always verify, no implicit trust, per-request, continuous verification, assume breach or network location is not trust point to zero trust.",
+        "Answers that trust internal traffic by default are usually wrong in zero trust questions."
+      ],
+      "source_refs": ["comptia-sy0-701-v5", "nist-zero-trust", "nist-sp-800-207"]
+    },
+    {
+      "concept_id": "1.2-C11",
+      "name": "Control plane",
+      "definition": "In zero trust, the part of the architecture where access decisions are made and communicated. Its components use a control plane that is separate from the data plane that carries application data (NIST SP 800-207, Section 3).",
+      "definition_basis": "primary_source",
+      "explanation": "The control plane is the decision layer. The policy engine decides and the policy administrator carries out the decision by commanding enforcement points; that PA-to-PEP communication travels on the control plane. CompTIA groups five items under the control plane: adaptive identity, threat scope reduction, policy-driven access control, the policy administrator and the policy engine. A useful memory aid: the control plane thinks and instructs; the data plane carries the traffic.",
+      "examples": [
+        "A policy change pushed from the central policy store to the decision components.",
+        "The policy engine receiving threat intelligence and device health data.",
+        "Central access policies being updated and pushed to enforcement points.",
+        "A revocation command sent to an enforcement point when a device fails a health check."
+      ],
+      "misconceptions": [
+        "\"The control plane carries user data.\" User and application data travel on the data plane.",
+        "\"The PEP is a control plane component.\" CompTIA places the PEP in the data plane, although it receives instructions from the control plane."
+      ],
+      "exam_cues": [
+        "Decision, policy, PE, PA or instructions to enforcement points means control plane.",
+        "Application traffic between user and resource means data plane."
+      ],
+      "source_refs": ["comptia-sy0-701-v5", "nist-sp-800-207"]
+    },
+    {
+      "concept_id": "1.2-C12",
+      "name": "Adaptive identity",
+      "definition": "Adjusting how strongly an identity must be verified, and what it may do, based on real-time context and risk, such as location, device health, time and behavior.",
+      "definition_basis": "official_term_only",
+      "explanation": "Instead of one fixed sign-in check, adaptive identity treats identity as something to reassess. A normal sign-in from a known managed device may proceed smoothly, while the same account signing in from an unusual country on an unknown device is asked for additional verification or blocked. This fits SP 800-207's tenet that access is determined by dynamic policy that can include the subject's behavior and environment. The term 'adaptive identity' itself is CompTIA's label.",
+      "examples": [
+        "Requiring a hardware security key when an administrator signs in from a network never seen before.",
+        "Allowing email from a personal phone but requiring a managed laptop for finance systems.",
+        "Ending a session when a user's behavior suddenly changes, for example mass downloads at 3 a.m.",
+        "Skipping a repeat MFA prompt for a low-risk request from a healthy managed device."
+      ],
+      "misconceptions": [
+        "\"Adaptive identity means users can change their own identity.\" It means verification adapts to risk.",
+        "\"It replaces authentication.\" It decides how much authentication is needed, so authentication still happens."
+      ],
+      "exam_cues": [
+        "Phrases such as risk-based, context-aware, step-up authentication, unusual location or device posture point to adaptive identity.",
+        "If the scenario changes the authentication challenge because of context, choose adaptive identity."
+      ],
+      "source_refs": ["comptia-sy0-701-v5", "nist-sp-800-207"]
+    },
+    {
+      "concept_id": "1.2-C13",
+      "name": "Threat scope reduction",
+      "definition": "Limiting what any single subject, account or device can reach, so a compromise affects as little as possible (reducing the 'blast radius').",
+      "definition_basis": "official_term_only",
+      "explanation": "Zero trust assumes some compromise will happen. Threat scope reduction makes sure an attacker who controls one account or host cannot move freely, by granting only necessary access (least privilege), segmenting networks into small zones (microsegmentation) and giving each resource its own enforcement point. It reduces lateral movement. SP 800-207 supports the idea by making access rules as granular as possible and focusing on shrinking implicit trust zones; the term itself is CompTIA's label.",
+      "examples": [
+        "Giving a reporting tool read-only access to a single database view.",
+        "Separating point-of-sale terminals from office PCs so a compromised workstation cannot reach them.",
+        "Granting a contractor access to one project folder rather than the whole share.",
+        "Issuing short-lived access tokens scoped to one application."
+      ],
+      "misconceptions": [
+        "\"Threat scope reduction means detecting threats.\" It limits what an attacker can reach; detection is a separate function.",
+        "\"Segmentation is only a network concern.\" Scope can also be reduced through identity permissions and per-application access."
+      ],
+      "exam_cues": [
+        "Phrases such as blast radius, lateral movement, microsegmentation or least privilege to limit damage point to threat scope reduction.",
+        "Ask: does the change limit how far an attacker can get after a compromise?"
+      ],
+      "source_refs": ["comptia-sy0-701-v5", "nist-sp-800-207"]
+    },
+    {
+      "concept_id": "1.2-C14",
+      "name": "Policy-driven access control",
+      "definition": "Granting or denying each access request by evaluating it against centrally defined policies about identity, device, resource and context, rather than trusting location or a one-time check.",
+      "definition_basis": "official_term_only",
+      "explanation": "Policies such as 'administrator consoles require a hardware security key and a corporate device' are written once and applied to every request. The policy engine evaluates them, using inputs such as device state and threat intelligence. This makes decisions consistent and auditable. SP 800-207 says access is determined by dynamic policy and that enterprise access policies are the starting point for authorizing access; 'policy-driven access control' is CompTIA's label for this control plane idea.",
+      "examples": [
+        "A conditional access rule requiring a managed device and phishing-resistant MFA for source-code repositories.",
+        "A policy denying administrative access from personal devices.",
+        "A rule allowing a developer to reach production only during an approved change window.",
+        "Central policy updated once and enforced at every application gateway."
+      ],
+      "misconceptions": [
+        "\"Firewall IP allow lists are policy-driven access control in the zero trust sense.\" Trusting an IP range alone is location-based trust; zero trust policy evaluates identity and context.",
+        "\"Policies are set per device by each administrator.\" The idea is central, consistent policy."
+      ],
+      "exam_cues": [
+        "Phrases such as conditional access, centrally defined rules, every request evaluated against policy or device compliance requirement point to policy-driven access control.",
+        "Trusting a request only because of its IP address conflicts with this concept."
+      ],
+      "source_refs": ["comptia-sy0-701-v5", "nist-sp-800-207"]
+    },
+    {
+      "concept_id": "1.2-C15",
+      "name": "Implicit trust zones",
+      "definition": "An area where all entities are trusted to at least the level of the last policy decision/enforcement gateway they passed (NIST SP 800-207, Section 2).",
+      "definition_basis": "primary_source",
+      "explanation": "SP 800-207 compares this to airport security: once passengers pass the checkpoint, everyone in the boarding area is treated as screened. In networks, a large implicit trust zone means a device that passes one check can reach many resources without further verification. Zero trust aims to shrink these zones, ideally so each resource sits behind its own enforcement point. SP 800-207 also states that the enterprise private network as a whole should not be considered an implicit trust zone. CompTIA lists implicit trust zones under the data plane.",
+      "examples": [
+        "A site-to-site VPN that gives a partner office open access to the whole headquarters network (a large implicit trust zone).",
+        "An application segment behind its own gateway, so only that application is trusted after the check (a small zone).",
+        "Placing each database behind an enforcement point instead of trusting the whole data center network.",
+        "The airport boarding area in SP 800-207's analogy."
+      ],
+      "misconceptions": [
+        "\"Zero trust has no trust zones at all.\" Some implicit trust remains behind each enforcement point; the goal is to make the zones as small as possible.",
+        "\"An implicit trust zone is a list of trusted certificate authorities.\" That is a PKI trust store."
+      ],
+      "exam_cues": [
+        "Phrases such as trusted after passing the gateway, flat network or area behind the PEP point to implicit trust zones.",
+        "The zero trust answer is usually to shrink or remove large implicit trust zones."
+      ],
+      "source_refs": ["comptia-sy0-701-v5", "nist-sp-800-207"]
+    },
+    {
+      "concept_id": "1.2-C16",
+      "name": "Data plane",
+      "definition": "In zero trust, the part of the architecture that carries application data between subjects and resources, separate from the control plane used by the decision components (NIST SP 800-207, Section 3).",
+      "definition_basis": "primary_source",
+      "explanation": "The data plane is where the actual work happens: a user downloading a report, a service calling an API, an application querying its database. CompTIA lists three items under the data plane: implicit trust zones, subjects/systems and the policy enforcement point. The PEP sits on the data path and enforces what the control plane decided. Keeping decisions (control plane) separate from traffic (data plane) means policy can change centrally without redesigning every network path.",
+      "examples": [
+        "A mobile app uploading a claim photo to an insurance service.",
+        "An API call from a mobile app to a back-end service.",
+        "Traffic passing through an enforcement gateway to reach a database.",
+        "A sensor streaming telemetry to an analytics platform."
+      ],
+      "misconceptions": [
+        "\"The data plane makes access decisions.\" It carries and enforces; decisions come from the control plane.",
+        "\"Data plane means stored data.\" Here it means the path that application traffic takes, not data at rest."
+      ],
+      "exam_cues": [
+        "Subject, PEP, resource access traffic or implicit trust zone means data plane.",
+        "PE, PA, policy decisions or session instructions means control plane."
+      ],
+      "source_refs": ["comptia-sy0-701-v5", "nist-sp-800-207"]
+    },
+    {
+      "concept_id": "1.2-C17",
+      "name": "Subject/system",
+      "definition": "The entity requesting access to a resource. NIST SP 800-207 describes subjects as 'end users, applications and other non-human entities that request information from resources,' and an approved subject as a 'combination of user, application (or service), and device.'",
+      "definition_basis": "primary_source",
+      "explanation": "SP 800-207 enforces access on connections 'between a subject and an enterprise resource.' Subjects are not only people: a backup job, a microservice or an IoT device is also a subject that must be authenticated and authorized. Every subject's request is evaluated on its own merits. The objective's 'Subject/System' wording reflects that systems can be requesters.",
+      "examples": [
+        "An employee on a laptop requesting the HR application.",
+        "A build server pulling source code from a repository.",
+        "A microservice calling a payment API.",
+        "A badge-reader controller requesting a configuration update."
+      ],
+      "misconceptions": [
+        "\"The subject is the protected resource.\" The resource is what the subject wants to reach.",
+        "\"Only users are subjects.\" Devices, services and scripts are subjects too."
+      ],
+      "exam_cues": [
+        "Phrases such as the requesting user, device or service, or the entity asking for access, point to the subject.",
+        "Non-human requesters are still subjects."
+      ],
+      "source_refs": ["comptia-sy0-701-v5", "nist-sp-800-207"]
+    },
+    {
+      "concept_id": "1.2-C18",
+      "name": "Policy engine",
+      "definition": "The zero trust component responsible for the ultimate decision to grant, deny or revoke a subject's access to a resource, using enterprise policy and external inputs (NIST SP 800-207, Section 3).",
+      "definition_basis": "primary_source",
+      "explanation": "The policy engine (PE) is the brain. It takes the request plus inputs such as continuous diagnostics and mitigation (CDM) data about the device, threat intelligence, activity logs and access policies, runs a trust algorithm, and decides. SP 800-207 says the PE makes and logs the decision and the policy administrator executes it. The PE and PA together form the policy decision point (PDP); some products combine them into one service.",
+      "examples": [
+        "Denying access because threat intelligence lists the user's IP as malicious.",
+        "Revoking access mid-session after a device fails a health check.",
+        "Granting read-only access to a low-risk request that meets policy.",
+        "Receiving CDM data showing a laptop is missing patches, and denying its request."
+      ],
+      "misconceptions": [
+        "\"The policy engine opens the connection.\" It decides; the policy administrator executes and the PEP enforces.",
+        "\"The PE sits in the traffic path.\" The PE is on the control plane, not inline with user traffic."
+      ],
+      "exam_cues": [
+        "Decides, evaluates, grants, denies, revokes or uses threat intelligence means policy engine.",
+        "Where should risk data go so decisions use it? The policy engine."
+      ],
+      "source_refs": ["comptia-sy0-701-v5", "nist-sp-800-207"]
+    },
+    {
+      "concept_id": "1.2-C19",
+      "name": "Policy administrator",
+      "definition": "The zero trust component that executes the policy engine's decision by establishing or shutting down the communication path between a subject and a resource, through commands to enforcement points (NIST SP 800-207, Section 3).",
+      "definition_basis": "primary_source",
+      "explanation": "The policy administrator (PA) is the executor. When the PE approves a request, the PA generates any session-specific authentication token or credential and configures the PEP to allow the session. When a request is denied, or an earlier approval is revoked, the PA signals the PEP to shut down the connection. PA-to-PEP communication uses the control plane.",
+      "examples": [
+        "Configuring an application gateway with the parameters of a newly approved session.",
+        "Opening a communication path between a contractor's laptop and one project server.",
+        "Updating enforcement points when the allowed scope of a session changes.",
+        "Coordinating several enforcement points for one multi-tier application session."
+      ],
+      "misconceptions": [
+        "\"The PA makes the access decision.\" It relies on the PE's decision.",
+        "\"The PA is the gateway users connect through.\" That is the PEP; the PA instructs it."
+      ],
+      "exam_cues": [
+        "Establishes or terminates session, issues session token or credential, or configures the PEP means policy administrator.",
+        "Decision already made, now carry it out: the PA."
+      ],
+      "source_refs": ["comptia-sy0-701-v5", "nist-sp-800-207"]
+    },
+    {
+      "concept_id": "1.2-C20",
+      "name": "Policy enforcement point",
+      "definition": "The zero trust component that enables, monitors and eventually terminates connections between a subject and an enterprise resource (NIST SP 800-207, Section 3).",
+      "definition_basis": "primary_source",
+      "explanation": "The policy enforcement point (PEP) is the gatekeeper on the data path. It forwards requests to the PA and receives instructions from it, then allows, watches or ends the connection. SP 800-207 notes it is one logical component that may be split into a client side (such as an agent on a laptop) and a resource side (such as a gateway in front of an application), or be a single portal. Behind the PEP is the implicit trust zone that hosts the resource.",
+      "examples": [
+        "A reverse proxy in front of an internal wiki that checks each session before passing traffic.",
+        "A host firewall on a database server that admits connections only when the PA says so.",
+        "An identity-aware proxy in front of an internal web app.",
+        "A gateway terminating a connection when instructed by the PA."
+      ],
+      "misconceptions": [
+        "\"The PEP decides who gets access.\" It enforces decisions made by the PE and passed on by the PA.",
+        "\"There can only be one PEP.\" Many PEPs can exist, ideally one close to each resource."
+      ],
+      "exam_cues": [
+        "In the path, gatekeeper, allows or blocks the connection, gateway, proxy or agent that enforces means policy enforcement point.",
+        "PE decides, PA executes, PEP enforces."
+      ],
+      "source_refs": ["comptia-sy0-701-v5", "nist-sp-800-207"]
+    }
+  ],
+  "comparisons": [
+    {
+      "title": "Confidentiality, integrity, availability",
+      "concept_ids": ["1.2-C01", "1.2-C02", "1.2-C03"],
+      "points": [
+        "Confidentiality: who can SEE it. Integrity: can it be CHANGED without detection? Availability: can authorized people USE it when needed?",
+        "One attack can hit several goals. Ransomware that locks data and also steals it affects availability, integrity and confidentiality. Exam questions usually signal which impact they mean, for example 'no data was copied out'.",
+        "Typical controls: encryption and access control (confidentiality); hashes, signatures and change control (integrity); redundancy, backups and DDoS protection (availability)."
+      ]
+    },
+    {
+      "title": "Hash vs HMAC vs digital signature",
+      "concept_ids": ["1.2-C02", "1.2-C04"],
+      "points": [
+        "Hash: detects change, but anyone can compute it, so it proves nothing about who created the data.",
+        "HMAC: a hash keyed with a shared secret. It detects change and shows the message came from a key holder, but both parties hold the key, so there is no non-repudiation.",
+        "Digital signature: made with a private key only the signer holds and verified with the public key. It detects change and provides non-repudiation."
+      ]
+    },
+    {
+      "title": "Identification, authentication, authorization, accounting",
+      "concept_ids": ["1.2-C05", "1.2-C06", "1.2-C07"],
+      "points": [
+        "Identification: claim an identity (a username). Authentication: prove it (password plus code, certificate). Authorization: decide what it may do (permissions). Accounting: record what it did (logs).",
+        "'Signed in successfully but got access denied' means authentication passed and authorization denied.",
+        "Shared accounts break accounting: records show the account, not the person."
+      ]
+    },
+    {
+      "title": "DAC vs MAC vs RBAC vs ABAC",
+      "concept_ids": ["1.2-C08"],
+      "points": [
+        "DAC: the owner decides. MAC: the system enforces labels and clearances; users cannot override. RBAC: permissions come from job roles. ABAC: attributes of subject, object and environment, evaluated by policy.",
+        "If a scenario lists several conditions (project, device, time), a role alone cannot express them, so the answer is ABAC.",
+        "MAC (mandatory access control) is not MAC address or message authentication code; read the context."
+      ]
+    },
+    {
+      "title": "Policy engine vs policy administrator vs policy enforcement point",
+      "concept_ids": ["1.2-C18", "1.2-C19", "1.2-C20"],
+      "points": [
+        "PE decides. PA executes: opens or closes the path and issues session credentials. PEP enforces on the connection itself.",
+        "PE and PA are on the control plane and together form the policy decision point. The PEP is in the data plane.",
+        "Risk inputs (CDM, threat intelligence) go to the PE; session commands go from the PA to the PEP."
+      ]
+    },
+    {
+      "title": "Control plane vs data plane",
+      "concept_ids": ["1.2-C11", "1.2-C16"],
+      "points": [
+        "Control plane: adaptive identity, threat scope reduction, policy-driven access control, policy administrator, policy engine (CompTIA's list).",
+        "Data plane: implicit trust zones, subject/system, policy enforcement point (CompTIA's list).",
+        "Control plane traffic is decisions and instructions; data plane traffic is application data."
+      ]
+    },
+    {
+      "title": "Gap analysis vs vulnerability scan vs audit",
+      "concept_ids": ["1.2-C09"],
+      "points": [
+        "Gap analysis: compares current practices with a target framework or policy to plan improvements.",
+        "Vulnerability scan: finds known technical flaws on systems.",
+        "Audit: formally checks and reports compliance, often for certification. A gap analysis usually comes first."
+      ]
+    }
+  ],
+  "worked_examples": [
+    {
+      "scenario": "A bank's online portal is hit by a DDoS attack and customers cannot log in for three hours. Separately, an employee emails a spreadsheet of customer balances to a personal address. Which CIA goals were affected?",
+      "analysis": "The DDoS affected availability: customers could not use the service. The spreadsheet email affected confidentiality: data was disclosed outside authorized channels. Neither event says data was changed, so integrity is not indicated. Expect exam questions to describe one event and ask for its single main impact."
+    },
+    {
+      "scenario": "A user signs in with a password and a hardware key, opens the CRM successfully, then gets 'access denied' on the finance report. The next day an auditor asks who exported a customer list last month.",
+      "analysis": "The password plus hardware key is authentication with two factor types. Opening the CRM and being denied the finance report are authorization decisions. Answering the auditor depends on accounting, which works only if each person has their own account."
+    },
+    {
+      "scenario": "A contractor's laptop on the office Wi-Fi requests the engineering wiki. The access system checks the contractor's identity and finds the laptop is missing critical patches. It allows read-only access to one project page, then ends the session an hour later when the CDM system reports malware.",
+      "analysis": "This is zero trust. The contractor's laptop is the subject. The policy engine used policy plus CDM input to decide on limited access, which is policy-driven access control and threat scope reduction. The policy administrator issued the session and later told the enforcement point (the PEP, for example a gateway in front of the wiki) to end it when the PE revoked access. Being on the office Wi-Fi earned no trust by itself."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "1.2-EX01",
+      "type": "classification",
+      "title": "Which security goal?",
+      "instructions": "For each situation, choose the goal it MOST directly protects or affects.",
+      "axes": [
+        {"name": "Goal", "options": ["1.2-C01", "1.2-C02", "1.2-C03", "1.2-C04"]}
+      ],
+      "items": [
+        {"prompt": "Requiring a VPN so remote staff traffic cannot be read on hotel Wi-Fi.", "accepted": [["1.2-C01"]], "explanation": "Encrypting traffic in transit prevents disclosure: confidentiality."},
+        {"prompt": "A backup system checks each restored file against the checksum taken at backup time.", "accepted": [["1.2-C02"]], "explanation": "Matching checksums show the restored file is unchanged: integrity."},
+        {"prompt": "Adding a second internet connection from a different provider.", "accepted": [["1.2-C03"]], "explanation": "Redundant links keep services reachable: availability."},
+        {"prompt": "A software publisher's code-signing signature lets anyone confirm who released an update.", "accepted": [["1.2-C04"]], "explanation": "A signature made with the publisher's private key is verifiable proof of origin: non-repudiation."},
+        {"prompt": "Version history lets an editor spot and reverse an unauthorized change to a contract draft.", "accepted": [["1.2-C02"]], "explanation": "Detecting and undoing unauthorized changes supports integrity."},
+        {"prompt": "A DDoS attack makes the customer portal unreachable.", "accepted": [["1.2-C03"]], "explanation": "Loss of access is an availability impact."},
+        {"prompt": "Blurring customer names on a support dashboard shown in a public area.", "accepted": [["1.2-C01"]], "explanation": "Hiding data from people who should not see it protects confidentiality."},
+        {"prompt": "File integrity monitoring alerts when a system binary changes.", "accepted": [["1.2-C02"]], "explanation": "Detecting changes supports integrity."}
+      ]
+    },
+    {
+      "id": "1.2-EX02",
+      "type": "classification",
+      "title": "Authentication, authorization or accounting?",
+      "instructions": "For each step, choose the AAA function it performs.",
+      "axes": [
+        {"name": "AAA function", "options": ["1.2-C05", "1.2-C06", "1.2-C07"]}
+      ],
+      "items": [
+        {"prompt": "A help desk caller gives an employee ID and reads back a code sent to their registered phone.", "accepted": [["1.2-C05"]], "explanation": "The employee ID is the claim; the code sent to the registered phone proves it. That is authentication."},
+        {"prompt": "A smart meter proves its identity to the utility's server with a key stored in its chip.", "accepted": [["1.2-C05"]], "explanation": "A key held by the device proves the system's identity: authenticating a system."},
+        {"prompt": "A point-of-sale app checks whether the signed-in clerk may issue refunds over $500.", "accepted": [["1.2-C06"]], "explanation": "Deciding what an authenticated user may do is authorization."},
+        {"prompt": "RADIUS records when a Wi-Fi session started and stopped.", "accepted": [["1.2-C07"]], "explanation": "Recording session activity is accounting."},
+        {"prompt": "A cloud policy allows a service to read, but not write, a storage bucket.", "accepted": [["1.2-C06"]], "explanation": "Granting specific privileges is authorization."},
+        {"prompt": "An audit log shows which account changed a firewall rule at 02:14.", "accepted": [["1.2-C07"]], "explanation": "Tracing an action to an account is accounting."},
+        {"prompt": "A phone checks a fingerprint before unlocking.", "accepted": [["1.2-C05"]], "explanation": "A biometric proves identity: authentication."}
+      ]
+    },
+    {
+      "id": "1.2-EX03",
+      "type": "classification",
+      "title": "Zero trust roles",
+      "instructions": "For each description, choose the zero trust role it describes.",
+      "axes": [
+        {"name": "Role", "options": ["1.2-C17", "1.2-C18", "1.2-C19", "1.2-C20"]}
+      ],
+      "items": [
+        {"prompt": "Evaluates the request against policy, threat intelligence and device data, and decides to grant access.", "accepted": [["1.2-C18"]], "explanation": "Making the decision is the policy engine's job."},
+        {"prompt": "Acting on an approval, sets up the communication path for the new session.", "accepted": [["1.2-C19"]], "explanation": "Executing the decision and configuring the PEP is the policy administrator's job."},
+        {"prompt": "A gateway in front of the application that lets approved traffic through and cuts off sessions when told.", "accepted": [["1.2-C20"]], "explanation": "Enforcing on the connection path is the policy enforcement point."},
+        {"prompt": "A smart thermostat asking an update server for new firmware.", "accepted": [["1.2-C17"]], "explanation": "The requesting entity is the subject, even when it is a device rather than a person."},
+        {"prompt": "Uses threat intelligence showing an IP address is malicious to deny a request.", "accepted": [["1.2-C18"]], "explanation": "Data sources such as threat intelligence feed the policy engine, because it decides."},
+        {"prompt": "Converts an approval into the session setup that a gateway needs.", "accepted": [["1.2-C19"]], "explanation": "Carrying out the PE's decision by configuring the PEP is the PA's job."},
+        {"prompt": "An employee's laptop requesting the HR application.", "accepted": [["1.2-C17"]], "explanation": "The laptop (and its user) is the subject making the request."}
+      ]
+    }
+  ],
+  "check_questions": [
+    "Q0002",
+    "Q0054", "Q0055", "Q0056", "Q0057", "Q0058", "Q0059", "Q0060", "Q0061", "Q0062", "Q0063",
+    "Q0064", "Q0065", "Q0066", "Q0067", "Q0068", "Q0069", "Q0070", "Q0071", "Q0072", "Q0073",
+    "Q0074", "Q0075", "Q0076", "Q0077", "Q0078", "Q0079", "Q0080", "Q0081", "Q0082", "Q0083",
+    "Q0084", "Q0085", "Q0086", "Q0087", "Q0088", "Q0089", "Q0090", "Q0091", "Q0092", "Q0093",
+    "Q0094", "Q0095"
+  ],
+  "summary": [
+    "CIA: confidentiality (who can see), integrity (unchanged), availability (usable when needed). Non-repudiation: proof of who did it, from a private-key signature, not a shared-key HMAC.",
+    "AAA: authentication proves identity (people by factors, systems by certificates, keys or tokens), authorization decides permissions, accounting records activity. Shared accounts break accounting.",
+    "Authorization models: DAC (owner decides), MAC (labels and clearance), RBAC (roles), ABAC (attributes and conditions).",
+    "Gap analysis compares current state with a target framework or policy, usually before remediation or an audit.",
+    "Zero trust: no trust from network location; verify every request. Control plane: PE decides, PA executes, plus adaptive identity, threat scope reduction and policy-driven access control. Data plane: subjects, PEP and implicit trust zones, which should be kept small."
+  ],
+  "caveats": [
+    "PARTIAL MODULE: physical security (bollards, vestibules, fencing, video surveillance, guards, badges, lighting, sensors) and deception technology (honeypots, honeynets, honeyfiles, honeytokens) are not taught here yet. Use another resource for those until Part B is published.",
+    "The definitions of accounting, gap analysis, adaptive identity, threat scope reduction and policy-driven access control are written by an AI agent. No fetched primary definitional source defines these terms as CompTIA uses them. Accounting cites NIST's 'accountability' definition as related support. Gap analysis cites NIST SP 800-50r1, which defines it only for learning programs. Adaptive identity, threat scope reduction and policy-driven access control are CompTIA labels connected here to SP 800-207 tenets. The lesson marks each of these definitions with a note.",
+    "Control plane and data plane membership follows the official SY0-701 outline. SP 800-207 describes the planes but does not assign every CompTIA term to one.",
+    "NIST SP 800-207 was extracted from the PDF with this project's own text tool. Quotations were checked against that extraction, not against a printed copy.",
+    "Concept 1.2-C05 covers both 'authenticating people' and 'authenticating systems'. Both are taught and each has its own question; splitting the concept is an open design decision (see docs/coverage-audit.md).",
+    "This module has not been reviewed by a human subject-matter expert. Its review status is shown at the top of the lesson."
+  ],
+  "sources": [
+    {"id": "comptia-sy0-701-v5", "title": "CompTIA Security+ SY0-701 Exam Objectives, version 5.0, objective 1.2 (PDF page 4)", "url": "https://assets.ctfassets.net/82ripq7fjls2/6TYWUym0Nudqa8nGEnegjG/0f9b974d3b1837fe85ab8e6553f4d623/CompTIA-Security-Plus-SY0-701-Exam-Objectives.pdf#page=4", "authority": "official_objective", "used_for": "Objective title and every 1.2 item, including which zero trust terms sit under the control plane and the data plane (docs/sources/sy0-701-v5-objectives.tsv).", "retrieved_on": "2026-11-05"},
+    {"id": "nist-confidentiality", "title": "NIST CSRC Glossary: confidentiality (FIPS 200)", "url": "https://csrc.nist.gov/glossary/term/confidentiality", "authority": "primary_technical_reference", "used_for": "Definition of confidentiality.", "retrieved_on": "2026-11-05"},
+    {"id": "nist-integrity", "title": "NIST CSRC Glossary: integrity (FIPS 200)", "url": "https://csrc.nist.gov/glossary/term/integrity", "authority": "primary_technical_reference", "used_for": "Definition of integrity, including non-repudiation and authenticity.", "retrieved_on": "2026-11-05"},
+    {"id": "nist-availability", "title": "NIST CSRC Glossary: availability (FIPS 200)", "url": "https://csrc.nist.gov/glossary/term/availability", "authority": "primary_technical_reference", "used_for": "Definition of availability.", "retrieved_on": "2026-11-05"},
+    {"id": "nist-non-repudiation", "title": "NIST CSRC Glossary: non-repudiation (SP 800-53 Rev. 5; FIPS 186-5)", "url": "https://csrc.nist.gov/glossary/term/non_repudiation", "authority": "primary_technical_reference", "used_for": "Definition of non-repudiation and third-party verifiability of signatures.", "retrieved_on": "2026-11-05"},
+    {"id": "nist-authentication", "title": "NIST CSRC Glossary: authentication (FIPS 200)", "url": "https://csrc.nist.gov/glossary/term/authentication", "authority": "primary_technical_reference", "used_for": "Authentication verifies the identity of a user, process or device.", "retrieved_on": "2026-11-05"},
+    {"id": "nist-authorization", "title": "NIST CSRC Glossary: authorization (SP 800-53 Rev. 5)", "url": "https://csrc.nist.gov/glossary/term/authorization", "authority": "primary_technical_reference", "used_for": "Authorization as access privileges granted, or the act of granting them.", "retrieved_on": "2026-11-05"},
+    {"id": "nist-accountability", "title": "NIST CSRC Glossary: accountability (SP 800-12 Rev. 1)", "url": "https://csrc.nist.gov/glossary/term/accountability", "authority": "primary_technical_reference", "used_for": "Related support for accounting: actions traced uniquely to an entity.", "retrieved_on": "2026-11-05"},
+    {"id": "nist-dac", "title": "NIST CSRC Glossary: discretionary access control (SP 800-53 Rev. 5; SP 800-192 owner-discretion wording)", "url": "https://csrc.nist.gov/glossary/term/discretionary_access_control", "authority": "primary_technical_reference", "used_for": "DAC definition.", "retrieved_on": "2026-11-05"},
+    {"id": "nist-mac", "title": "NIST CSRC Glossary: mandatory access control (SP 800-53 Rev. 5)", "url": "https://csrc.nist.gov/glossary/term/mandatory_access_control", "authority": "primary_technical_reference", "used_for": "MAC definition; the glossary page describes MAC as nondiscretionary (attribution shown on the page).", "retrieved_on": "2026-11-05"},
+    {"id": "nist-rbac", "title": "NIST CSRC Glossary: role-based access control (SP 800-53 Rev. 5)", "url": "https://csrc.nist.gov/glossary/term/role_based_access_control", "authority": "primary_technical_reference", "used_for": "RBAC definition.", "retrieved_on": "2026-11-05"},
+    {"id": "nist-abac", "title": "NIST CSRC Glossary: attribute-based access control (SP 800-162)", "url": "https://csrc.nist.gov/glossary/term/attribute_based_access_control", "authority": "primary_technical_reference", "used_for": "ABAC definition: subject and object attributes, environment conditions and policies.", "retrieved_on": "2026-11-05"},
+    {"id": "nist-gap-analysis", "title": "NIST CSRC Glossary: gap analysis (SP 800-50r1)", "url": "https://csrc.nist.gov/glossary/term/gap_analysis", "authority": "supplemental_reference", "used_for": "Related support only: defines gap analysis for learning programs (current versus desired performance).", "retrieved_on": "2026-11-05"},
+    {"id": "nist-zero-trust", "title": "NIST CSRC Glossary: zero trust and zero trust architecture (SP 800-207)", "url": "https://csrc.nist.gov/glossary/term/zero_trust", "authority": "primary_technical_reference", "used_for": "Zero trust definition: least-privilege, per-request decisions with the network viewed as compromised.", "retrieved_on": "2026-11-05"},
+    {"id": "nist-sp-800-207", "title": "NIST SP 800-207, Zero Trust Architecture (August 2020), Sections 2 and 3 (PDF pages 13-19)", "url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-207.pdf", "authority": "primary_technical_reference", "used_for": "Implicit trust zone (Section 2); the PE, PA and PEP descriptions, the PE/PA pairing as PDP, the separate control and data planes, CDM and threat-intelligence inputs, and the client/resource-side PEP (Section 3).", "retrieved_on": "2026-11-05"}
+  ],
+  "review": {
+    "content_origin": "generated",
+    "author": "Claude Code (AI agent), 2026-11-05",
+    "reviews": [
+      {
+        "type": "agent_self_review",
+        "reviewer": "Claude Code author agent",
+        "date": "2026-11-05",
+        "outcome": "Checked definitions against the fetched NIST glossary entries and extracted SP 800-207 Sections 2 and 3, and checked item placement against the official outline transcription. Recorded unsourced CompTIA labels as caveats.",
+        "findings": [
+          {"summary": "The NIST glossary pages for policy engine and policy administrator contain only abbreviations, and the implicit_trust_zone page returned 404. Definitions were taken from the SP 800-207 PDF instead.", "resolution": "fixed"},
+          {"summary": "No primary source defines adaptive identity, threat scope reduction or policy-driven access control as CompTIA uses them.", "resolution": "retained_as_caveat"}
+        ]
+      },
+      {"type": "independent_agent_review", "reviewer": "Separate read-only Claude Code reviewer agent (no-edit instruction), content review", "date": "2026-11-05", "outcome": "No wrong answer keys and no technical errors in NIST/SP 800-207 definitions or CompTIA plane placement. Found 2 rationale defects, a length give-away pattern, lesson/exercise reuse of check questions, single-fact question pairs, inflated difficulty labels and several attribution/wording issues. All addressed.", "findings": [{"summary": "Q0077 selection explanation named the wrong option position.", "resolution": "fixed"}, {"summary": "Q0072 option-4 rationale did not match its option.", "resolution": "fixed"}, {"summary": "Correct option was the longest in most sentence-style questions.", "resolution": "fixed"}, {"summary": "Lesson examples and exercise items reused check-question scenarios; same-concept pairs tested one fact (Q0088/89, Q0090/91, Q0072/73).", "resolution": "fixed"}, {"summary": "Difficulty labels inflated on several items.", "resolution": "fixed"}, {"summary": "Q0068 wording pointed toward ABAC.", "resolution": "fixed"}, {"summary": "Zero trust diagram lacked the PEP-to-PA request flow.", "resolution": "fixed"}, {"summary": "Inconsistent Correct./Incorrect. rationale prefixes.", "resolution": "fixed"}, {"summary": "Authorization models lacked the permission-abstraction idea and 4.6 cross-reference.", "resolution": "fixed"}, {"summary": "Factor list lacked 'somewhere you are'; authenticating systems had one question (Q0095 added).", "resolution": "fixed"}, {"summary": "DAC/MAC attribution overstated; C17 definition not quoted from SP 800-207.", "resolution": "fixed"}, {"summary": "C06 gloss inside an attributed definition; Q0069, Q0059, Q0054 wording.", "resolution": "fixed"}, {"summary": "Q0076/Q0077 test the same concept as scenario versus definition application.", "resolution": "rejected_with_reason"}]},
+      {"type": "independent_agent_review", "reviewer": "Separate read-only Claude Code reviewer agent (no-edit instruction), content re-review", "date": "2026-11-05", "outcome": "All first-round fixes verified; rewritten Q0073, Q0089, Q0091 and new Q0095 each have exactly one defensible key. Remaining duplicates of check questions in lesson examples, the C19 single-fact pair and diagram wording were fixed; a final pass found three more duplicates (C05, C06, C14), fixed and now guarded by an automated test.", "findings": [{"summary": "Further lesson examples duplicated check questions (C02, C03, C04, C05, C06, C07, C08, C09, C11, C14, C15, C16, C19, C20).", "resolution": "fixed"}, {"summary": "Q0090/Q0091 both tested 'PA issues the token'; Q0090 now tests PA shutting down a countermanded session.", "resolution": "fixed"}, {"summary": "Diagram text alternative implied an undrawn PA-to-PE arrow; Q0072 option wording; C17 quote hyphen.", "resolution": "fixed"}]}
+    ]
+  }
+}

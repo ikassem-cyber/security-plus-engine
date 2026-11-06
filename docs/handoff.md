@@ -1,3 +1,70 @@
+# Batch 2 checkpoint — official coverage framework + objective 1.2 Part A (2026-11-05, latest; supersedes counts below)
+
+Branch `wip/phase2-recovery-2026-11-05`, uncommitted on top of `0766bd8`. Nothing committed or pushed. No dependencies installed.
+
+**Delivered**
+- Official-objective audit (`docs/coverage-audit.md`):
+  - Re-fetched the v5.0 PDF (checksum verified; not committed).
+  - Standard-library extraction tools in `tools/`, which handle object streams and ASCII85.
+  - 797-item transcription `docs/sources/sy0-701-v5-objectives.tsv`.
+  - Matrix `src/security_plus_engine/data/sy0_701_official_items.json`: 675 direct, 81 grouping, 41 missing-concept headings; 756/797 mapped. The acronym split is recorded per row.
+- `coverage.py` and the `--coverage [OBJECTIVE]` CLI. History is read-only; invalid data is reported, not rendered.
+- Curriculum: partial-scope modules, single-axis classification exercises, stricter validation.
+- 1.2 Part A module (`data/curriculum/objective_1_2.json`, partial 20/36) and Q0054–Q0095 (`data/questions/domain_1_objective_1_2.json`), at L3.
+- 1.1 lesson examples and exercise items rewritten; 1.1 questions unchanged.
+- New tests: `test_coverage.py`, `test_objective_1_2_curriculum.py`, `test_content_independence.py`. Count assertions updated, keeping original-ID preservation checks.
+
+**Validation (exact):**
+- `PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m unittest discover -s tests < /dev/null`: **282 tests OK (1 skipped)**.
+- With `SY0701_PDF=<pdf>` and `-W error::ResourceWarning`: **282 OK**.
+- `tools/check_phase2.py` passes (682 concepts, 95 valid questions). `git diff --check` passes.
+- Six scripts match the SHA-256 baselines.
+- Original question files, blueprint, acronym inventory and crosswalk are unchanged against HEAD.
+- Scratch-directory CLI smoke passed for lessons, lesson, exercise (writes nothing), objective quiz, coverage and mode conflicts.
+
+**Review:** separate read-only reviewer agents.
+- Coverage: review and re-review. The reviewer rebuilt the outline independently and agreed on all 797 items.
+- Content: review, re-review and two verification passes.
+- Every confirmed defect is fixed. **No human/SME verification.**
+
+**Open:**
+- 41 missing-concept headings.
+- 1.2 Part B not written.
+- 8 appendix rows used in objective text that are not `mapped`.
+- C05 covers both people and systems, and question counts are per concept.
+- Q0002 has no review record, so the 1.2 authorization item shows draft-level review.
+- 1.4-C05 keyword blur.
+- The opt-in PDF test needs a local copy of the PDF.
+- The 1.2 question generator was a scratch script; the committed JSON is the source of truth.
+
+**Next action:**
+1. The user studies 1.1 and 1.2 Part A and gives feedback.
+2. The user decides whether to commit.
+3. Then 1.2 Part B.
+
+---
+
+# M1 checkpoint — curriculum architecture + objective 1.1 pilot (2026-11-05, latest; supersedes counts below)
+
+Branch `wip/phase2-recovery-2026-11-05`, uncommitted on top of `0766bd8`. Nothing committed or pushed.
+
+**Delivered**
+- `docs/full-platform-roadmap.md`: milestones M1–M9 with separate software/educational acceptance criteria, L0–L5 verification levels, program metrics, study-now guidance, risks.
+- `src/security_plus_engine/curriculum.py`: module loader (`LessonNotFound`, path confinement), validator (coverage exactly once with blueprint names, sources/authority/https, `overview_source_refs`, per-concept `definition_basis`, sourcing caveats naming each unsourced term, diagrams with text alternatives, two-axis exercises, ≥2 check questions per concept, review/status consistency, independent reviewer ≠ author, unknown-field detection), plain-text renderer wrapped to 88 columns, interactive exercise (not saved).
+- `data/curriculum/index.json`, `data/curriculum/objective_1_1.json`; `data/questions/domain_1_objective_1_1.json` (Q0034–Q0053).
+- `question_bank.py`: optional `content_review` validated (`{}` = absent). `main.py`: `Question.content_review`, quiz shows review status ("not recorded" for Q0001–Q0033), `--lessons/--lesson/--exercise/--objective`, conflicting modes exit 2, malformed modules reported not rendered.
+- Tests: new `tests/test_curriculum.py`; `test_learning.py` and `test_phase2_coverage.py` count/equality assertions changed to "original 33 preserved" (exact set now asserted in test_curriculum).
+
+**Validation (exact)**: `PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m unittest discover -s tests < /dev/null` → **226 tests OK (2.27 s)**. `tools/check_phase2.py` passes: 1.1 | 10 concepts | 20 questions | 10 questioned; 682 concepts, 53 valid questions. `git diff --check` passes. Scratch-dir subprocess smoke passed. Six scripts match baselines.
+
+**Review**: independent read-only agent review + re-review (records in module `review.reviews`). Status L3 `independent_agent_reviewed`; **not human/SME verified**. 6/10 concept definitions are `official_term_only` (physical + five types) — agent-written from common usage, caveated. Patching "corrective when no timing given" rests on reviewer recollection, flagged unverified.
+
+**Known limits**: one module of 28; exercise results not persisted; pilot not yet learner-tested; `--limit` with empty filter prints the empty message (pre-existing order). Open Phase 2 items unchanged (22 ambiguous, 12 unresolved acronyms, 18 caveats).
+
+**Next action**: user studies `--lesson 1.1`, `--exercise 1.1`, `--objective 1.1 --adaptive` and reports what was unclear; then decide on committing this batch; then M2 (1.2 module in sub-batches).
+
+---
+
 # Current continuation checkpoint — 2026-11-05
 
 This section supersedes the historical handoff below. The latest user explicitly authorized Phase 2 closeout plus confidence, per-option explanations, atomic mastery evidence and spaced review using the existing bank. No further specification/permission question is pending. All work remains uncommitted; preserve the original dirty tree and six scripts.

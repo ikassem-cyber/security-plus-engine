@@ -1,5 +1,41 @@
 # Coordinator task checklist — 2026-11-05
 
+## Batch 2 — Official coverage framework + objective 1.2 Part A (latest)
+
+Authorized: exhaustive official-objective audit and coverage matrix, then the next curriculum batch starting with 1.2, independent review, docs. No commits, pushes, installs, deletions, permission or private-progress changes.
+
+- [x] B2.0 Official source re-fetched; SHA-256 matches recorded v5.0 PDF (`64e5a75d…`). No PDF tools installed; standard-library extractor written (`tools/pdf_text.py`, `tools/official_objectives.py`).
+- [x] B2.1 Transcription `docs/sources/sy0-701-v5-objectives.tsv`: 797 items (176/533/87/1 by level). Verified by a word-level bag-of-words check against the PDF (test, opt-in via `SY0701_PDF`), title assertion, and an independent reviewer rebuild that agreed on all 797 rows.
+- [x] B2.2 Matrix `data/sy0_701_official_items.json` (`tools/build_coverage_matrix.py`): 675 direct links (614 crosswalk, 61 listed manual decisions), 81 grouping headings, **41 substantive headings with no concept (gaps)**; 756/797 mapped. Acronyms: 81 acronym / 13 expansion / 233 appendix-only. All 675 links identity-checked by the reviewer.
+- [x] B2.3 `coverage.py` + `--coverage [OBJ]`: mapped / missing_concept / taught / assessed / reviewed / evidence kept separate; evidence computed from local history at run time only, never stored; invalid modules or matrix block reporting.
+- [x] B2.4 Curriculum schema: explicit partial scope with planned batches; single-axis classification exercises; unique exercise IDs; option checks.
+- [x] B2.5 Objective 1.2 Part A: 20/36 concepts, 2 diagrams, 7 comparisons, 3 worked examples, 3 exercises (22 items), 42 new questions Q0054–Q0095 (plus Q0002). Sources: NIST glossary (FIPS 200, SP 800-53r5, SP 800-162, SP 800-12r1, SP 800-50r1) and NIST SP 800-207 PDF §2–3.
+- [x] B2.6 Independent read-only reviews: coverage/code (review + re-review) and content (review, re-review, two verification passes). All confirmed defects fixed; findings recorded in module `review.reviews` and `docs/coverage-audit.md`. 1.2 Part A at L3, not SME-verified.
+- [x] B2.7 Content independence: automated test blocks lesson examples/exercise items that copy a same-concept check question. It exposed the same flaw in the already-reviewed 1.1 module; 1.1 lesson-side text rewritten (questions unchanged) and re-verified.
+- [x] B2.8 Tests: 226 → 282, all passing (with PDF: 282 OK; without: 281 + 1 skipped). `check_phase2.py` passes; `git diff --check` passes; six scripts match baselines; scratch-dir CLI smoke passed; private progress not read.
+
+Next: 1.2 Part B (physical security, sensors, deception, plus concepts for the two 1.2 gap headings), after the learner's feedback on 1.1/1.2 Part A.
+
+---
+
+## M1 — Curriculum architecture and pilot objective 1.1 (latest)
+
+Authorized by the user's full-platform instruction: roadmap, curriculum architecture, one complete pilot objective; small representative batch before scaling. No commits, pushes, installs, deletions or permission changes.
+
+- [x] M1.0 Roadmap `docs/full-platform-roadmap.md` with software vs educational completeness, verification levels L0–L5, per-milestone acceptance criteria.
+- [x] M1.1 Lesson schema/validator `curriculum.py`; index + module under `data/curriculum/`; CLI `--lessons`, `--lesson`, `--exercise`, `--objective`. Lessons/exercises never write history.
+- [x] M1.2 Objective 1.1 module: 10/10 concepts, 2 diagrams with text alternatives, 6 comparisons, 3 worked examples, 9-item classification exercise, caveats, 6 sources (official PDF + 5 fetched NIST glossary pages; corrective_action 404 and physical_security without definition recorded).
+- [x] M1.3 20 original questions Q0034–Q0053 (2 per concept, answer keys 5/5/5/5, all option rationales, cue explanations, `content_review` metadata validated by loader).
+- [x] M1.4 Tests: 166 → 226, all passing. Subprocess smoke in scratch dir (quiz `--objective 1.1`, exercise 9/9, clean EOF exit, exercise writes nothing).
+- [x] M1.5 Independent read-only agent review: no wrong keys; 4 code/test defects + 15 improvements → all fixed. Re-review: all verified, 5 suggestions → applied. Recorded in module `review.reviews`.
+- [x] M1.6 Status promoted to `independent_agent_reviewed` (L3). `independently_verified=false`. Not SME-verified.
+- [x] M1.7 Preservation: Q0001–Q0033 files untouched; 682 concepts unchanged; six scripts match SHA-256 baselines; private progress not read.
+
+Next (not started, needs user input): learner studies the 1.1 pilot and gives feedback before M2 template changes and the 1.2 module.
+
+---
+
+
 Authorized scope: Phase 2 closeout and review/completion of the existing adaptive-learning milestone. No mass question generation or later phases. One implementation worker at a time; separate reviewer receives a no-edit instruction (not a separate sandbox guarantee). Preserve existing work, IDs, six untracked mutation scripts and private progress. No installations, settings/permission changes, spending, deletion, commits, pushes or publishing.
 
 ## Acceptance criteria and task states

@@ -202,7 +202,9 @@ class TestLearning(unittest.TestCase):
             self.assertEqual(load_question_bank(Path(directory), Question)[0].option_explanations, [])
 
     def test_all_production_options_and_selection_cues_explained(self):
-        self.assertEqual(len(QUESTIONS), 33)
+        # 33 original + 20 objective 1.1 pilot (Q0034-Q0053) + 42 objective 1.2 Part A (Q0054-Q0095).
+        self.assertEqual(len(QUESTIONS), 95)
+        self.assertTrue({f'Q{n:04d}' for n in range(1, 34)} <= {q.question_id for q in QUESTIONS})
         for q in QUESTIONS:
             self.assertEqual(len(q.option_explanations), len(q.options), q.question_id)
             self.assertTrue(all(reason.strip() for reason in q.option_explanations))

@@ -15,6 +15,7 @@ from security_plus_engine.history import (
 
 from security_plus_engine.question_bank import load_question_bank
 from security_plus_engine.learning import order_for_review, learning_state
+from security_plus_engine import coverage, curriculum
 
 @dataclass
 class Question:
@@ -31,6 +32,7 @@ class Question:
     source: str
     option_explanations: list[str] = field(default_factory=list)
     selection_explanation: str = ""
+    content_review: dict = field(default_factory=dict)
 
 
 DOMAINS = {
@@ -208,6 +210,7 @@ def check_answer(question: Question, answer: int) -> bool:
 def run_quiz(
     adaptive: bool = False,
     limit: int | None = None,
+    objective: str | None = None,
 ) -> None:
     score = 0
     user_answers = []
@@ -222,6 +225,9 @@ def run_quiz(
         )
     else:
         quiz_questions = QUESTIONS
+
+    if objective is not None:
+        quiz_questions = [q for q in quiz_questions if q.objective_id == objective]
 
     if not quiz_questions:
         print("No validated questions are available for this quiz mode.")
@@ -242,6 +248,9 @@ def run_quiz(
         print(f"Question {number}: {domain_name}")
         print(f"Objective: {question.objective_id}")
         print(f"Concept: {question.concept_id}")
+        review_status = question.content_review.get("status")
+        print("Content review: " + (curriculum.STATUS_LABELS[review_status] if review_status
+                                    else "not recorded (question predates review tracking)"))
         print(question.prompt)
 
         for index, option in enumerate(question.options, start=1):
@@ -352,6 +361,92 @@ def run_quiz(
 
 
 
+def list_lessons() -> None:
+    rows = curriculum.curriculum_status()
+    authored = sum(status != "not_started" for _, _, status in rows)
+    print(f"Lesson modules: {authored} of {len(rows)} objectives authored.")
+    for objective_id, title, status in rows:
+        status, _, partial = status.partition("|")
+        suffix = f" [{partial} concepts]" if partial else ""
+        label = curriculum.STATUS_LABELS.get(status, f"INVALID status {status!r} (run the tests)")
+        print(f"  {objective_id}  {label}{suffix}: {title}")
+
+
+def show_coverage(objective: str) -> int:
+    """Print coverage. Local history is read (never written) for the evidence column."""
+    if objective != "ALL" and objective not in curriculum.load_blueprint():
+        print(f"Unknown objective {objective}.")
+        return 1
+    matrix = coverage.load_matrix()
+    errors = coverage.validate_matrix(matrix, curriculum.load_blueprint())
+    if errors:
+        print("The coverage matrix failed validation:")
+        print("\n".join(f"  - {e}" for e in errors[:20]))
+        return 1
+    try:
+        history = load_history()
+    except (ValueError, OSError) as exc:  # includes json.JSONDecodeError
+        print(f"Could not read study history ({exc}); nothing was changed.")
+        return 1
+    try:
+        rows = coverage.item_status(matrix, QUESTIONS, history=history)
+    except ValueError as exc:
+        print(exc)
+        return 1
+    print(coverage.render_report(rows, None if objective == "ALL" else objective, include_evidence=True))
+    return 0
+
+
+def main(args) -> int:
+    """Dispatch CLI modes. Lessons and exercises never write study history."""
+    modes = [name for name in ("lessons", "lesson", "exercise", "coverage") if getattr(args, name, None)]
+    quiz_flags = [flag for flag, used in (("--adaptive", args.adaptive), ("--limit", args.limit is not None),
+                                          ("--objective", args.objective is not None)) if used]
+    if len(modes) > 1 or (modes and quiz_flags):
+        print("Choose one mode: --lessons, --lesson, --exercise, --coverage, or a quiz "
+              "(quiz options --adaptive, --limit and --objective apply only to quizzes).")
+        return 2
+    if getattr(args, "coverage", None):
+        return show_coverage(args.coverage)
+    lesson_id = None
+    try:
+        if args.lessons:
+            list_lessons()
+            return 0
+        lesson_id = args.lesson or args.exercise
+        if lesson_id:
+            module = curriculum.load_module(lesson_id)
+    except curriculum.LessonNotFound as exc:
+        print(exc.args[0])
+        print("Run with --lessons to see which objectives have modules.")
+        return 1
+    except (ValueError, OSError) as exc:  # includes json.JSONDecodeError and unsafe index paths
+        print(f"Lesson module {lesson_id} could not be loaded: {exc}")
+        return 1
+    if lesson_id:
+        errors = curriculum.validate_module(module, curriculum.load_blueprint(), QUESTIONS)
+        if errors:
+            print(f"Lesson module {lesson_id} failed validation and was not shown:")
+            print("\n".join(f"  - {e}" for e in errors))
+            return 1
+        if args.lesson:
+            print(curriculum.render_lesson(module))
+            return 0
+        try:
+            for number, exercise in enumerate(module["exercises"], start=1):
+                if number > 1:
+                    print()
+                curriculum.run_exercise(module, exercise["id"])
+        except (EOFError, KeyboardInterrupt):
+            print("\nExercise ended. Nothing was saved.")
+        return 0
+    if args.objective is not None and args.objective not in curriculum.load_blueprint():
+        print(f"Unknown objective {args.objective}.")
+        return 1
+    run_quiz(adaptive=args.adaptive, limit=args.limit, objective=args.objective)
+    return 0
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(
         description="CompTIA Security+ SY0-701 Study Engine"
@@ -370,10 +465,39 @@ if __name__ == "__main__":
         help="Maximum number of questions in the quiz session",
     )
 
-    args = parser.parse_args()
-
-    run_quiz(
-        adaptive=args.adaptive,
-        limit=args.limit,
+    parser.add_argument(
+        "--objective",
+        default=None,
+        help="Only ask questions for one objective, for example 1.1",
     )
 
+    parser.add_argument(
+        "--lessons",
+        action="store_true",
+        help="List lesson modules and their review status for all 28 objectives",
+    )
+
+    parser.add_argument(
+        "--lesson",
+        metavar="OBJECTIVE",
+        help="Print the lesson module for an objective, for example 1.1",
+    )
+
+    parser.add_argument(
+        "--coverage",
+        nargs="?",
+        const="ALL",
+        metavar="OBJECTIVE",
+        help="Report official-item coverage (mapped/taught/assessed/reviewed/evidence); "
+             "give an objective such as 1.2 for item detail. Reads history, never writes it",
+    )
+
+    parser.add_argument(
+        "--exercise",
+        metavar="OBJECTIVE",
+        help="Run the practice exercise for an objective (results are not saved)",
+    )
+
+    args = parser.parse_args()
+
+    raise SystemExit(main(args))

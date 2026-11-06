@@ -24,6 +24,8 @@ QUESTION_FIELDS = {
 DEFAULT_OBJECTIVES_PATH = Path(__file__).resolve().parent / "data" / "sy0_701_objectives.json"
 VALID_QUESTION_TYPES = {"MCQ", "scenario", "PBQ", "short_answer"}
 
+CONTENT_REVIEW_STATUSES = {"agent_draft", "independent_agent_reviewed", "human_verified"}
+
 VALID_DIFFICULTIES = {
     "foundational",
     "easy",
@@ -140,6 +142,19 @@ def load_question_bank(
                 if not isinstance(record["selection_explanation"], str) or not record["selection_explanation"].strip():
                     raise ValueError(f"{question_id}: selection_explanation must be nonempty text.")
                 extras["selection_explanation"] = record["selection_explanation"]
+            # An empty object (e.g. a serialized default) means no review metadata.
+            if record.get("content_review", {}) != {}:
+                review = record["content_review"]
+                if (not isinstance(review, dict) or set(review) != {"batch", "status", "independently_verified"}
+                        or not isinstance(review["batch"], str) or not review["batch"].strip()
+                        or review["status"] not in CONTENT_REVIEW_STATUSES
+                        or review["independently_verified"] is not (review["status"] == "human_verified")):
+                    raise ValueError(
+                        f"{question_id}: content_review must have exactly batch, status and "
+                        "independently_verified; status must be a known review status and "
+                        "independently_verified must be true only for human_verified."
+                    )
+                extras["content_review"] = review
 
             question = question_class(
                 **{

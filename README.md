@@ -15,6 +15,7 @@ A Python-based study application designed to help learners prepare for the CompT
 - Persistent local attempt history with atomic saves after each answer
 - Spaced review with conservative concept evidence and optional session limits
 - Concept maps for all 28 SY0-701 objectives with source traceability and uncertainty records
+- Lesson modules with definitions, examples, comparisons, text diagrams, worked examples and a classification exercise (pilot: objective 1.1)
 
 ## Technologies
 
@@ -51,7 +52,20 @@ python -m pip install -e .
 ```bash
 python -m security_plus_engine.main
 python -m security_plus_engine.main --adaptive --limit 10
+
+# Lessons (reading lessons and doing exercises never writes study history)
+python -m security_plus_engine.main --lessons          # status of all 28 objectives
+python -m security_plus_engine.main --lesson 1.1       # read a lesson
+python -m security_plus_engine.main --exercise 1.1     # classification practice
+python -m security_plus_engine.main --objective 1.1 --adaptive   # quiz one objective
+python -m security_plus_engine.main --coverage 1.2     # official-item coverage (reads history, never writes)
 ```
+
+Lessons so far:
+- **1.1** (complete): 20 questions, Q0034–Q0053.
+- **1.2 Part A** (partial, 20 of 36 concepts): CIA, AAA, authorization models, gap analysis and zero trust; 42 questions, Q0054–Q0095. Physical security and deception technology are in Part B, not yet written.
+
+Both were reviewed by independent AI agents, not by a human subject-matter expert. See [the full-platform roadmap](docs/full-platform-roadmap.md) and the [official coverage audit](docs/coverage-audit.md).
 
 ## Run Tests
 
@@ -63,7 +77,7 @@ python -m unittest discover -s tests -v
 
 Phase 2 mapping implementation and agent source comparison cover all 28 objectives in the official SY0-701 objectives, document version 5.0. There are 682 concepts (677 source-aligned and 5 supplemental). This is not independent SME verification or a claim of exhaustive exam coverage. Generated keyword expansions and relationships remain study aids.
 
-The bank still contains 33 questions, covering 22 distinct concepts in four objectives (1.2, 1.4, 2.1 and 4.5). Concept-map coverage does not imply question coverage or exam readiness. No questions were generated. The next adaptive milestone now adds confidence, per-option explanations, atomic evidence and deterministic spaced review using this existing bank. See [policy v1](docs/adaptive-learning.md) and [question review](docs/question-review.md).
+The bank now contains 95 questions: the original 33, plus 62 written with the 1.1 and 1.2 lessons. Most of the 28 objectives still have no questions; run `--coverage` for current counts. Concept-map coverage does not imply question coverage or exam readiness. The adaptive milestone (policy v1) added confidence, per-option explanations, atomic evidence and deterministic spaced review; it added no questions itself. See [policy v1](docs/adaptive-learning.md) and [question review](docs/question-review.md).
 
 See [the Phase 2 checklist](docs/phase-2-checklist.md) and [source review, uncertainties and compatibility notes](docs/phase-2-review.md). The machine-readable source crosswalk is `src/security_plus_engine/data/sy0_701_coverage.json`.
 
