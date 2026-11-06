@@ -49,13 +49,17 @@ class TestObjective14Coverage(unittest.TestCase):
             for c in objective["concepts"]
         ]
 
-    def test_objective_has_39_concepts(self):
-        self.assertEqual(len(self.concepts), 39)
+    # Batch 3 added overview concepts for four official headings (PKI, Encryption,
+    # Obfuscation, Certificates); the original 39 IDs are unchanged.
+    HEADING_CONCEPTS = {"1.4-C40", "1.4-C41", "1.4-C42", "1.4-C43"}
+
+    def test_objective_has_43_concepts(self):
+        self.assertEqual(len(self.concepts), 43)
 
     def test_all_expected_concept_ids_exist(self):
         expected = {
             f"1.4-C{number:02d}"
-            for number in range(1, 40)
+            for number in range(1, 44)
         }
 
         actual = {
@@ -184,6 +188,9 @@ class TestObjective14Coverage(unittest.TestCase):
 
         for concept in self.concepts:
             concept_id = concept["concept_id"]
+            if concept_id in self.HEADING_CONCEPTS:
+                # Heading overviews link one way, down to the components listed under them.
+                continue
 
             for related_id in concept["related_concepts"]:
                 with self.subTest(

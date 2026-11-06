@@ -15,7 +15,7 @@ from security_plus_engine.history import (
 
 from security_plus_engine.question_bank import load_question_bank
 from security_plus_engine.learning import order_for_review, learning_state
-from security_plus_engine import coverage, curriculum
+from security_plus_engine import coverage, curriculum, study, workflow
 
 @dataclass
 class Question:
@@ -33,6 +33,7 @@ class Question:
     option_explanations: list[str] = field(default_factory=list)
     selection_explanation: str = ""
     content_review: dict = field(default_factory=dict)
+    purpose: str = "assessment"
 
 
 DOMAINS = {
@@ -211,6 +212,7 @@ def run_quiz(
     adaptive: bool = False,
     limit: int | None = None,
     objective: str | None = None,
+    question_ids: list[str] | None = None,
 ) -> None:
     score = 0
     user_answers = []
@@ -218,13 +220,19 @@ def run_quiz(
 
     history = load_history()
 
+    # Knowledge checks belong to lessons (--study); quizzes and spaced review use the rest.
+    pool = [q for q in QUESTIONS if getattr(q, "purpose", "assessment") != "knowledge_check"]
+    if question_ids is not None:  # an explicit set, e.g. a module's objective assessment
+        wanted = set(question_ids)
+        pool = [q for q in pool if q.question_id in wanted]
+
     if adaptive:
         quiz_questions = get_adaptive_question_order(
-            QUESTIONS,
+            pool,
             history,
         )
     else:
-        quiz_questions = QUESTIONS
+        quiz_questions = pool
 
     if objective is not None:
         quiz_questions = [q for q in quiz_questions if q.objective_id == objective]
@@ -372,6 +380,36 @@ def list_lessons() -> None:
         print(f"  {objective_id}  {label}{suffix}: {title}")
 
 
+def run_study_mode(module) -> int:
+    """Guided study; an objective assessment is an ordinary (saved) adaptive quiz."""
+    by_id = {q.question_id: q for q in QUESTIONS}
+    oid = module["objective_id"]
+    try:
+        outcome = study.run_study(module, by_id,
+                                  assessment_remaining=lambda: len(study.remaining_assessment(module, load_history())))
+        if outcome == "assessment":
+            remaining = study.remaining_assessment(module, load_history())
+            if remaining:
+                run_quiz(adaptive=True, objective=oid, question_ids=remaining)
+            if not study.remaining_assessment(module, load_history()):
+                study.mark_assessment_done(module, by_id)
+                print(f"Objective {oid} assessment complete. Use --objective {oid} --adaptive for spaced review.")
+            else:
+                print(f"Assessment paused; run --study {oid} to continue with the remaining questions.")
+        elif outcome == "paused":
+            print(f"Progress saved. Run --study {oid} again to start the assessment.")
+    except (EOFError, KeyboardInterrupt):
+        print("\nStopped. Your progress is saved; run --study again to resume.")
+        return 0
+    except ValueError as exc:  # unreadable or unusable progress/history: report, never overwrite
+        print(exc)
+        return 1
+    except OSError as exc:
+        print(f"Could not save study progress ({exc}). The last step may not have been saved; nothing else was changed.")
+        return 1
+    return 0
+
+
 def show_coverage(objective: str) -> int:
     """Print coverage. Local history is read (never written) for the evidence column."""
     if objective != "ALL" and objective not in curriculum.load_blueprint():
@@ -399,11 +437,11 @@ def show_coverage(objective: str) -> int:
 
 def main(args) -> int:
     """Dispatch CLI modes. Lessons and exercises never write study history."""
-    modes = [name for name in ("lessons", "lesson", "exercise", "coverage") if getattr(args, name, None)]
+    modes = [name for name in ("lessons", "lesson", "exercise", "coverage", "study") if getattr(args, name, None)]
     quiz_flags = [flag for flag, used in (("--adaptive", args.adaptive), ("--limit", args.limit is not None),
                                           ("--objective", args.objective is not None)) if used]
     if len(modes) > 1 or (modes and quiz_flags):
-        print("Choose one mode: --lessons, --lesson, --exercise, --coverage, or a quiz "
+        print("Choose one mode: --lessons, --lesson, --exercise, --study, --coverage, or a quiz "
               "(quiz options --adaptive, --limit and --objective apply only to quizzes).")
         return 2
     if getattr(args, "coverage", None):
@@ -413,7 +451,7 @@ def main(args) -> int:
         if args.lessons:
             list_lessons()
             return 0
-        lesson_id = args.lesson or args.exercise
+        lesson_id = args.lesson or args.exercise or getattr(args, "study", None)
         if lesson_id:
             module = curriculum.load_module(lesson_id)
     except curriculum.LessonNotFound as exc:
@@ -432,6 +470,8 @@ def main(args) -> int:
         if args.lesson:
             print(curriculum.render_lesson(module))
             return 0
+        if getattr(args, "study", None):
+            return run_study_mode(module)
         try:
             for number, exercise in enumerate(module["exercises"], start=1):
                 if number > 1:
@@ -490,6 +530,13 @@ if __name__ == "__main__":
         metavar="OBJECTIVE",
         help="Report official-item coverage (mapped/taught/assessed/reviewed/evidence); "
              "give an objective such as 1.2 for item detail. Reads history, never writes it",
+    )
+
+    parser.add_argument(
+        "--study",
+        metavar="OBJECTIVE",
+        help="Guided path: learn each section, answer immediate knowledge checks with feedback, "
+             "then take the objective assessment. Progress is saved and resumable",
     )
 
     parser.add_argument(

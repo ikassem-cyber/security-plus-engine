@@ -5,7 +5,8 @@ These are separate dimensions and are never collapsed into one score:
             heading is mapped through its children; a substantive heading with
             no concept of its own is NOT mapped (mapping_basis missing_concept)
 - taught:   every linked concept has a lesson section
-- assessed: every linked concept has at least one question
+- assessed: every linked concept has at least one assessment question (immediate
+            knowledge checks are counted separately and never count as assessment)
 - reviewed: lowest review status of the lesson module and questions involved
 - evidence: computed only from local history at run time; never written anywhere
 
@@ -156,16 +157,17 @@ def _teaching_index(questions, directory=curriculum.CURRICULUM_DIRECTORY):
         for section in module["concepts"]:
             taught[section["concept_id"]] = module["objective_id"]
         module_status[module["objective_id"]] = module["module_status"]
-    assessed = {}
+    assessed, checks = {}, {}
     for question in questions:
         status = getattr(question, "content_review", {}).get("status")
-        assessed.setdefault(question.concept_id, []).append(status)
-    return taught, module_status, assessed
+        target = checks if getattr(question, "purpose", "assessment") == "knowledge_check" else assessed
+        target.setdefault(question.concept_id, []).append(status)
+    return taught, module_status, assessed, checks
 
 
 def item_status(matrix, questions, history=None, now=None, directory=curriculum.CURRICULUM_DIRECTORY):
     """Per-item report rows. `history` is read only; evidence is never stored."""
-    taught, module_status, assessed = _teaching_index(questions, directory)
+    taught, module_status, assessed, checks = _teaching_index(questions, directory)
     evidence = {}
     if history is not None:
         from security_plus_engine.learning import learning_state
@@ -196,6 +198,7 @@ def item_status(matrix, questions, history=None, now=None, directory=curriculum.
             "taught": is_taught,
             "assessed": is_assessed,
             "question_count": sum(counts.values()),
+            "knowledge_check_count": sum(len(checks.get(cid, [])) for cid in ids),
             "reviewed": reviewed,
             "evidence_supported": None if history is None else (bool(ids) and len(supported) == len(ids)),
         })
@@ -227,6 +230,7 @@ def render_report(rows, objective=None, include_evidence=False):
              "and 'supported' evidence is a study heuristic, not proof of mastery.",
              "missing_concept = a testable heading with no concept of its own yet (not mapped, not taught).",
              "taught/assessed/question counts are per linked concept: items sharing a concept share its questions.",
+             "assessed counts assessment questions only; immediate knowledge checks are listed separately.",
              "reviewed_L3_or_better = taught and assessed, and every lesson/question involved was reviewed by an",
              "independent AI agent (L3) or a human expert (L4). L3 is not human verification.", "", header]
     totals = {c: 0 for c in columns}
@@ -246,5 +250,6 @@ def render_report(rows, objective=None, include_evidence=False):
             review = row["reviewed"] or "-"
             extra = f", evidence {'supported' if row['evidence_supported'] else 'learning/none'}" if include_evidence else ""
             lines.append(f"  {row['item_id']} {row['text']}: {', '.join(flags) or 'mapped only'}; "
-                         f"{row['question_count']} question(s); review {review}{extra}")
+                         f"{row['question_count']} assessment question(s), {row['knowledge_check_count']} knowledge check(s); "
+                         f"review {review}{extra}")
     return "\n".join(lines)

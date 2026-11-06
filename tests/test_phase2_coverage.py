@@ -107,12 +107,13 @@ class TestPhase2Coverage(unittest.TestCase):
         # Reviewed leaf/topic inventory sizes; grouped comparisons remain one entry.
         # These numbers guard crosswalk drift, not external exam completeness.
         counts = {
-            "1.1": 10, "1.2": 41, "1.3": 18, "1.4": 36,
-            "2.1": 19, "2.2": 28, "2.3": 23, "2.4": 40, "2.5": 19,
-            "3.1": 32, "3.2": 29, "3.3": 25, "3.4": 24,
-            "4.1": 32, "4.2": 9, "4.3": 32, "4.4": 20, "4.5": 27,
-            "4.6": 34, "4.7": 21, "4.8": 18, "4.9": 11,
-            "5.1": 30, "5.2": 33, "5.3": 17, "5.4": 19, "5.5": 17, "5.6": 18,
+            # Batch 3 added one topic per new heading concept (37 in total).
+            "1.1": 10, "1.2": 43, "1.3": 18, "1.4": 40,
+            "2.1": 19, "2.2": 30, "2.3": 23, "2.4": 40, "2.5": 20,
+            "3.1": 32, "3.2": 30, "3.3": 25, "3.4": 27,
+            "4.1": 33, "4.2": 10, "4.3": 33, "4.4": 20, "4.5": 31,
+            "4.6": 36, "4.7": 21, "4.8": 20, "4.9": 11,
+            "5.1": 33, "5.2": 38, "5.3": 18, "5.4": 21, "5.5": 18, "5.6": 19,
         }
         for oid, count in counts.items():
             with self.subTest(objective=oid):

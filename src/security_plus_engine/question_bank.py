@@ -25,6 +25,9 @@ DEFAULT_OBJECTIVES_PATH = Path(__file__).resolve().parent / "data" / "sy0_701_ob
 VALID_QUESTION_TYPES = {"MCQ", "scenario", "PBQ", "short_answer"}
 
 CONTENT_REVIEW_STATUSES = {"agent_draft", "independent_agent_reviewed", "human_verified"}
+# knowledge_check: immediate checks inside lessons (never used in quizzes, assessments or
+# spaced review). assessment: objective assessment and review questions (the default).
+QUESTION_PURPOSES = {"knowledge_check", "assessment"}
 
 VALID_DIFFICULTIES = {
     "foundational",
@@ -142,6 +145,10 @@ def load_question_bank(
                 if not isinstance(record["selection_explanation"], str) or not record["selection_explanation"].strip():
                     raise ValueError(f"{question_id}: selection_explanation must be nonempty text.")
                 extras["selection_explanation"] = record["selection_explanation"]
+            if "purpose" in record:
+                if not isinstance(record["purpose"], str) or record["purpose"] not in QUESTION_PURPOSES:
+                    raise ValueError(f"{question_id}: purpose must be one of {sorted(QUESTION_PURPOSES)}.")
+                extras["purpose"] = record["purpose"]
             # An empty object (e.g. a serialized default) means no review metadata.
             if record.get("content_review", {}) != {}:
                 review = record["content_review"]

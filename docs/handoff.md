@@ -1,3 +1,36 @@
+# Batch 3 checkpoint — 1.2 complete, immediate knowledge checks, coverage gaps closed (2026-11-05, latest)
+
+Branch `wip/phase2-recovery-2026-11-05`, uncommitted on top of `5eed7db`. Nothing committed or pushed. No dependencies installed.
+
+**Delivered**
+- **Objective 1.2 complete:** 38 concepts, including the new C37 Physical security and C38 Deception and disruption technology, organized as 12 study sections. Part B adds 36 assessment questions, Q0096–Q0131.
+- **Immediate knowledge checks:** 11 for 1.1 (Q0132–Q0142) and 41 for 1.2 (Q0143–Q0183).
+  - Questions carry a `purpose` (`knowledge_check` or `assessment`), and the two pools are disjoint.
+  - Quizzes never use knowledge checks.
+- **Guided study workflow:** `--study`, built from `workflow.py` (a pure state machine) and `study.py` (the CLI adapter), documented in `docs/study-workflow.md`.
+  - Progress lives in `data/user/learning_progress.json`. Study history semantics are unchanged.
+  - The objective assessment is explicit and resumable.
+- **Coverage gaps closed:** 37 heading concepts were appended (the original 682 are unchanged) and 4 exceptions documented, with 3 more borderline headings recorded. 797/797 items are mapped. The acronym resolution table is in `docs/coverage-audit.md`.
+
+**Validation**
+- Tests: 339 run (338 pass, 1 PDF-dependent skip).
+- `check_phase2.py` and `git diff --check` pass.
+- Scratch-directory workflow demo passed.
+
+**Review:** three read-only reviewer agents (content, workflow code, coverage gaps), with re-reviews until no defects remained. 1.1 and 1.2 are at L3. Nothing is human/SME verified.
+- Process note: in its first pass, the coverage reviewer re-ran the matrix builder (the output was identical) and ran `--coverage`, which reads private study history (it saw aggregate output only).
+
+**Open**
+- 1.3 and 1.4 are not started.
+- Q0002 has no review record, so the 1.2 Authorization item shows draft-level review.
+- 22 of 38 concepts in 1.2 have agent-written definitions (`official_term_only`).
+- The question generators are scratch scripts; the committed JSON is the source of truth.
+- Knowledge checks are not spaced-reviewed.
+
+**Next:** user tries `--study 1.1` and `--study 1.2`; decide on committing this batch; then objective 1.3, then 1.4 in sub-batches.
+
+---
+
 # Batch 2 checkpoint — official coverage framework + objective 1.2 Part A (2026-11-05, latest; supersedes counts below)
 
 Branch `wip/phase2-recovery-2026-11-05`, uncommitted on top of `0766bd8`. Nothing committed or pushed. No dependencies installed.

@@ -486,7 +486,7 @@ class TestConceptValidation(unittest.TestCase):
     def test_unmapped_concepts_are_not_recognized(self):
         valid_concepts = load_valid_concept_ids()
 
-        self.assertNotIn("1.4-C40", valid_concepts)
+        self.assertNotIn("1.4-C99", valid_concepts)  # 1.4-C40 now exists (PKI heading concept, batch 3)
         self.assertNotIn("4.1-C999", valid_concepts)
 
     def test_all_mapped_concepts_are_loaded(self):

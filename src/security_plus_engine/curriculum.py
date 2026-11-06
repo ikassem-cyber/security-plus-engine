@@ -30,8 +30,9 @@ MODULE_FIELDS = {
     "schema_version", "objective_id", "title", "module_status", "independently_verified",
     "estimated_minutes", "learning_outcomes", "prerequisites", "overview", "overview_source_refs",
     "diagrams", "concepts", "comparisons", "worked_examples", "exercises", "check_questions",
-    "summary", "caveats", "sources", "review", "scope",
+    "summary", "caveats", "sources", "review", "scope", "sections",
 }
+MIN_CHECKS_PER_SECTION, MAX_CHECKS_PER_SECTION = 2, 5
 SCOPE_STATUSES = ("complete", "partial")
 EXERCISE_TYPES = {"two_axis_classification": (2,), "classification": (1, 2)}
 CONCEPT_FIELDS = {"concept_id", "name", "definition", "definition_basis", "explanation", "examples",
@@ -258,6 +259,9 @@ def validate_module(module, blueprint, questions):
                 errors.append(f"{where}: planned batch {batch.get('name')!r} concept_names must match blueprint names in order")
 
     by_id = {q.question_id: q for q in questions}
+    errors.extend(f"{where}: {e}" for e in validate_sections(
+        module.get("sections"), covered, oid, by_id, module.get("check_questions"),
+        {d.get("title") for d in module.get("diagrams", []) if isinstance(d, dict)}))
     check_ids = module.get("check_questions")
     if not isinstance(check_ids, list) or not check_ids:
         errors.append(f"{where}: check_questions must list question IDs")
@@ -269,6 +273,8 @@ def validate_module(module, blueprint, questions):
             errors.append(f"{where}: unknown check question {qid}")
         elif question.objective_id != oid:
             errors.append(f"{where}: check question {qid} belongs to objective {question.objective_id}")
+        elif getattr(question, "purpose", "assessment") != "assessment":
+            errors.append(f"{where}: check question {qid} is a knowledge check; assessments must use unseen assessment questions")
         elif question.concept_id not in per_concept:
             errors.append(f"{where}: check question {qid} targets {question.concept_id}, which this module does not teach yet")
         else:
@@ -288,6 +294,64 @@ def validate_module(module, blueprint, questions):
             if term not in sourcing_caveats:
                 errors.append(f"{where}: {section.get('concept_id')} has an official_term_only definition; "
                               f"a caveat mentioning 'primary definitional source' must name {term!r}")
+    return errors
+
+
+def validate_sections(sections, taught, objective_id, by_id, check_questions, diagram_titles=()):
+    """Short lesson sections, each followed by 2-5 immediate knowledge checks.
+
+    Every taught concept is in exactly one section and gets at least one immediate check.
+    Knowledge checks are never reused across sections or as assessment questions.
+    """
+    errors = []
+    if not isinstance(sections, list) or not sections:
+        return ["sections must be a nonempty list"]
+    seen_ids, seen_concepts, seen_checks = set(), [], []
+    assessment = {q for q in check_questions if isinstance(q, str)} if isinstance(check_questions, list) else set()
+    for section in sections:
+        if not isinstance(section, dict) or not _text(section.get("id")) or not _text(section.get("title")):
+            errors.append("each section needs an id and a title")
+            continue
+        sid = section["id"]
+        if sid in seen_ids:
+            errors.append(f"duplicate section id {sid}")
+        seen_ids.add(sid)
+        concepts, checks = section.get("concept_ids"), section.get("knowledge_checks")
+        if not _text_list(concepts) or not isinstance(checks, list) or not all(isinstance(c, str) for c in checks):
+            errors.append(f"section {sid}: needs concept_ids and knowledge_checks lists")
+            continue
+        seen_concepts += concepts
+        if not MIN_CHECKS_PER_SECTION <= len(checks) <= MAX_CHECKS_PER_SECTION:
+            errors.append(f"section {sid}: needs {MIN_CHECKS_PER_SECTION}-{MAX_CHECKS_PER_SECTION} knowledge checks, has {len(checks)}")
+        checked = set()
+        for qid in checks:
+            seen_checks.append(qid)
+            question = by_id.get(qid)
+            if question is None:
+                errors.append(f"section {sid}: unknown knowledge check {qid}")
+            elif getattr(question, "purpose", "assessment") != "knowledge_check":
+                errors.append(f"section {sid}: {qid} is not a knowledge_check question")
+            elif question.objective_id != objective_id or question.concept_id not in concepts:
+                errors.append(f"section {sid}: {qid} targets {question.concept_id}, outside this section")
+            else:
+                checked.add(question.concept_id)
+            if qid in assessment:
+                errors.append(f"section {sid}: {qid} is also an assessment question")
+        shown = section.get("diagram_titles", [])
+        if not isinstance(shown, list) or any(t not in diagram_titles for t in shown):
+            errors.append(f"section {sid}: diagram_titles must name diagrams in this module")
+        unchecked = [c for c in concepts if c not in checked]
+        if unchecked:
+            errors.append(f"section {sid}: concepts without an immediate knowledge check: {unchecked}")
+    duplicates = sorted({c for c in seen_concepts if seen_concepts.count(c) > 1})
+    if duplicates:
+        errors.append(f"concepts in more than one section: {duplicates}")
+    if set(seen_concepts) != set(taught):
+        errors.append(f"sections must cover exactly the taught concepts; missing {sorted(set(taught) - set(seen_concepts))}, "
+                      f"extra {sorted(set(seen_concepts) - set(taught))}")
+    reused = sorted({q for q in seen_checks if seen_checks.count(q) > 1})
+    if reused:
+        errors.append(f"knowledge checks used in more than one section: {reused}")
     return errors
 
 

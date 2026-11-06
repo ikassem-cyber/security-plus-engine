@@ -1,5 +1,22 @@
 # Coordinator task checklist — 2026-11-05
 
+## Batch 3 — Objective 1.2 complete, immediate knowledge checks, coverage gaps (latest)
+
+Authorized: finish 1.2 Part B; immediate knowledge-check workflow; close the 41 heading gaps and the acronym issues; then 1.3/1.4 when stable; independent review per objective. No commits, pushes, installs, deletions or private-progress changes.
+
+- [x] B3.1 Gaps: 37 heading concepts appended (existing 682 byte-identical) and 4 documented exceptions; 3 borderline grouping headings recorded with reasons; 797/797 mapped. Acronym resolution table (8 rows, dispositions unchanged, reasons documented).
+- [x] B3.2 Workflow: `workflow.py` (pure state machine; pending work derived from answer records), `study.py` (CLI adapter), `--study`. Separate `learning_progress.json`; knowledge checks never enter study history or quizzes. Explicit, resumable objective assessment.
+- [x] B3.3 Schema: question `purpose` (knowledge_check/assessment); module `sections` with 2–5 checks, every concept checked, pools disjoint; optional `diagram_titles`.
+- [x] B3.4 1.2 Part B: 18 concepts (incl. C37/C38), diagram, comparisons, worked examples, EX04/EX05; 36 assessment questions Q0096–Q0131. 1.2 now complete (38 concepts, 12 sections).
+- [x] B3.5 Knowledge checks: 11 for 1.1 (Q0132–Q0142), 41 for 1.2 (Q0143–Q0183).
+- [x] B3.6 Reviews (read-only): content (review, two re-reviews, final check), workflow code (review, three verification passes), coverage gaps (review, re-review). All defects fixed with regression tests; findings recorded in module `review.reviews`. Modules and new questions at L3; not SME-verified.
+- [x] B3.7 Tests 282 → 339 (338 pass + 1 PDF-dependent skip). `check_phase2.py` and `git diff --check` pass. Scratch-dir workflow demo passed.
+- [ ] B3.8 1.3 and 1.4: not started this batch (deferred to keep review quality; see roadmap).
+
+Note: during the first coverage review, the reviewer accidentally re-ran the matrix builder (identical output; reproducibility test passes) and ran `--coverage`, which reads private study history for the evidence column (aggregate output only). The re-review was instructed to avoid both.
+
+---
+
 ## Batch 2 — Official coverage framework + objective 1.2 Part A (latest)
 
 Authorized: exhaustive official-objective audit and coverage matrix, then the next curriculum batch starting with 1.2, independent review, docs. No commits, pushes, installs, deletions, permission or private-progress changes.

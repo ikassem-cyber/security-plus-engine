@@ -45,7 +45,7 @@ class TestProductionCurriculum(unittest.TestCase):
         statuses = {oid: status for oid, _, status in rows}
         self.assertNotEqual(statuses["1.1"], "not_started")
         self.assertEqual(sorted(oid for oid, s in statuses.items() if s != "not_started"), ["1.1", "1.2"])
-        self.assertIn("partial 20/36", statuses["1.2"])
+        self.assertNotIn("partial", statuses["1.2"])
 
     def test_pilot_covers_each_concept_once_with_blueprint_names(self):
         sections = {s["concept_id"]: s["name"] for s in self.module["concepts"]}
@@ -296,7 +296,7 @@ class TestPilotQuestions(unittest.TestCase):
         self.bank = {q.question_id: q for q in QUESTIONS}
 
     def test_original_questions_preserved_and_pilot_added(self):
-        later = [f"Q{n:04d}" for n in range(54, 96)]  # objective 1.2 Part A (tests/test_objective_1_2_curriculum.py)
+        later = [f"Q{n:04d}" for n in range(54, 184)]  # 1.2 batches and knowledge checks  # objective 1.2 Part A (tests/test_objective_1_2_curriculum.py)
         self.assertEqual(sorted(self.bank), sorted(ORIGINAL_IDS + PILOT_IDS + later))
         self.assertEqual([r["question_id"] for r in self.records], PILOT_IDS)
 
@@ -324,7 +324,9 @@ class TestPilotQuestions(unittest.TestCase):
                 review = record["content_review"]
                 self.assertEqual(review["batch"], "1.1-pilot")
                 self.assertIs(review["independently_verified"], False)
-                self.assertEqual(review["status"], module["module_status"])
+                # Each question carries its own review status; a module can be re-drafted when new
+                # content (e.g. knowledge checks) is added without un-reviewing older questions.
+                self.assertIn(review["status"], ("agent_draft", "independent_agent_reviewed"))
 
     def test_options_unique_and_prompts_distinct(self):
         prompts = [r["prompt"] for r in self.records]
@@ -416,7 +418,7 @@ class TestLessonCli(unittest.TestCase):
         with patch("sys.stdout", new_callable=StringIO) as out:
             self.assertEqual(cli_main(args(lessons=True)), 0)
         self.assertIn("2 of 28 objectives authored", out.getvalue())
-        self.assertIn("[partial 20/36 concepts]", out.getvalue())
+        self.assertNotIn("[partial", out.getvalue())
         self.assertIn("5.6  not started", out.getvalue())
 
     def test_lesson_print_and_unknown_lesson(self):
@@ -473,7 +475,8 @@ class TestLessonCli(unittest.TestCase):
                 patch("builtins.input", side_effect=["1", "sure"]), \
                 patch("sys.stdout", new_callable=StringIO) as out:
             cli_main(args(objective="1.1", limit=1))
-        label = curriculum.STATUS_LABELS[curriculum.load_module("1.1")["module_status"]]
+        first = next(q for q in QUESTIONS if q.objective_id == "1.1" and q.purpose == "assessment")
+        label = curriculum.STATUS_LABELS[first.content_review["status"]]
         self.assertIn(f"Content review: {label}", out.getvalue())
 
     def test_objective_filter_asks_only_that_objective(self):

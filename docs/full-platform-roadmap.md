@@ -88,13 +88,17 @@ Software:
 - `coverage.py` reports mapped, missing_concept, taught, assessed, reviewed and evidence as separate dimensions. Evidence is computed at run time from local history and never stored. CLI: `--coverage [OBJECTIVE]`.
 
 Educational / traceability:
-- 797 items: 675 linked directly to concepts, 81 grouping headings, and **41 substantive headings with no concept of their own (gaps)**. 756/797 mapped.
+- 797 items. At the audit: 675 linked directly to concepts, 81 grouping headings, and **41 substantive headings with no concept of their own (gaps)**; 756/797 mapped.
+- Batch 3 resolved the gaps: 37 new concepts and 4 documented exceptions, giving 797/797 mapped.
 - Acronyms: 81 appear in objective text as the acronym, 13 as the expansion, 233 are appendix-only.
 - Independent agent review: the reviewer rebuilt the outline itself and agreed on all 797 items; it found no wrong direct links. Its findings (the overclaimed "797/797", acronym misses, validator gaps) were fixed. Not human-verified. Details in `docs/coverage-audit.md`.
 
 Acceptance for every later module: its objective's `missing_concept` headings get a concept and lesson section, or a recorded reason why the children carry the full meaning.
 
 ### M2 — Pilot evaluation and Domain 1 modules (1.2, 1.3, 1.4)
+
+- **1.2 complete (batch 3):** Part B plus study sections and immediate knowledge checks for 1.1 and 1.2, at L3.
+- **Next: 1.3, then 1.4** (1.4 is large and will be split). Each needs sections with knowledge checks and lessons for its heading concepts (1.4-C40 to C43).
 
 Progress:
 - **1.2 Part A done (2026-11-05):** 20/36 concepts (CIA through Policy Enforcement Point), 3 exercises and 42 new questions (Q0054–Q0095). L3 after content review, re-review and final checks.
@@ -111,8 +115,8 @@ Progress:
 
 Suggested order (foundation first, then exam weight): 2.1–2.5 → 3.1–3.4 → 4.1–4.9 → 5.1–5.6. One objective per batch; large objectives split.
 
-- Acceptance per module: as M1 educational criteria. Program acceptance: 28/28 modules at L3, every one of 682 concepts covered by a lesson section and ≥2 questions, coverage report shows zero gaps.
-- Expected question volume: ~1,400 minimum (2 × 682) before multi-concept scenarios. This is many batches; do not compress review to go faster.
+- Acceptance per module: as M1 educational criteria, plus sections with immediate knowledge checks. Program acceptance: 28/28 modules at L3, every one of 719 concepts covered by a lesson section and ≥2 assessment questions, and the coverage report shows every item taught and assessed.
+- Expected question volume: ~1,440 assessment questions minimum (2 × 719), plus about one knowledge check per concept, before multi-concept scenarios. This is many batches; do not compress review to go faster.
 
 ### M4 — Practical exercises and PBQ-style simulations
 
@@ -157,8 +161,8 @@ Inputs: correctness, confidence (calibration), repeated exposure, retention acro
 | Dimension | Metric | Target for "platform complete" |
 |---|---|---|
 | Objective coverage | Modules at ≥L3 | 28/28 |
-| Concept coverage | Concepts with lesson section + ≥2 questions | 682/682 (or documented exclusion with reason) |
-| Official item coverage | Items mapped / taught / assessed / reviewed (`--coverage`) | 797/797 on every dimension, with the 41 missing concepts resolved; currently 756 mapped, 30 taught |
+| Concept coverage | Concepts with lesson section + ≥2 assessment questions | 719/719 (or documented exclusion with reason) |
+| Official item coverage | Items mapped / taught / assessed / reviewed (`--coverage`) | 797/797 on every dimension; currently 797 mapped, 48 taught, 71 assessed, 47 reviewed at L3 |
 | Question independence | Lesson examples that copy a same-concept check question | 0 (enforced by test) |
 | Instructional quality | Lesson criteria in §3 pass validator + reviewer | 100% of modules |
 | Question validity | Independent review defects open | 0 confirmed open; ambiguities documented |
@@ -191,4 +195,5 @@ Inputs: correctness, confidence (calibration), repeated exposure, retention acro
 | 2026-11-05 | Roadmap created | — |
 | 2026-11-05 | M1b official coverage framework | 797-item transcription verified against the PDF word-for-word and by an independent rebuild. Matrix 756/797 mapped, 41 gaps. 282 tests. |
 | 2026-11-05 | M2: 1.2 Part A | 20 concepts, 42 questions, 3 exercises, L3. 1.1 examples rewritten after the duplicate finding. |
+| 2026-11-05 | Batch 3: 1.2 complete, immediate knowledge checks, gaps closed | 1.2 Part B (18 concepts incl. 2 heading concepts, 36 assessments); 52 knowledge checks for 1.1/1.2; `--study` workflow; 37 heading concepts and 4 exceptions closed the 41 gaps (797/797 mapped). Three independent reviews with re-reviews. 339 tests. |
 | 2026-11-05 | M1 curriculum architecture + 1.1 pilot | Software complete; 1.1 module + Q0034–Q0053 at **L3** (independent agent review + re-review, all findings resolved). Not L4. 226 tests pass. Definition sourcing: 4/10 concepts `primary_source`, 6/10 `official_term_only` (caveated). Next: learner pilot feedback (M2 step 1). |

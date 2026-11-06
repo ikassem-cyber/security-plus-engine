@@ -98,12 +98,12 @@ MANUAL = {
 
 # Headings that name a technology, process, document or activity testable in its own
 # right, beyond their children. All other headings are treated as grouping labels.
-# Reviewed one by one (2026-11-05); none of these has a dedicated concept yet.
+# Reviewed one by one (2026-11-05). Batch 3 added a concept for each, except the
+# documented exceptions below.
 SUBSTANTIVE_HEADINGS = {
     ("1.2", "Physical security"), ("1.2", "Deception and disruption technology"),
     ("1.4", "Public key infrastructure (PKI)"), ("1.4", "Encryption"), ("1.4", "Obfuscation"), ("1.4", "Certificates"),
     ("2.2", "Supply chain"), ("2.2", "Human vectors/social engineering"),
-    ("2.3", "Supply chain"),
     ("2.5", "Hardening techniques"),
     ("3.2", "Infrastructure considerations / Port security"),
     ("3.4", "High availability"), ("3.4", "Capacity planning"), ("3.4", "Backups"),
@@ -116,11 +116,26 @@ SUBSTANTIVE_HEADINGS = {
     ("5.1", "Policies"), ("5.1", "Standards"), ("5.1", "Procedures"),
     ("5.2", "Risk assessment"), ("5.2", "Risk analysis"), ("5.2", "Risk register"),
     ("5.2", "Risk management strategies"), ("5.2", "Business impact analysis"),
-    ("5.3", "Vendor assessment"), ("5.3", "Vendor selection"),
+    ("5.3", "Vendor assessment"),
     ("5.4", "Compliance monitoring"), ("5.4", "Privacy"),
-    ("5.5", "Penetration testing"), ("5.5", "Penetration testing / Reconnaissance"),
-    ("5.6", "Phishing"), ("5.6", "Anomalous behavior recognition"),
+    ("5.5", "Penetration testing"),
+    ("5.6", "Phishing"),
 }
+
+# Headings first judged substantive, then reviewed (batch 3) as fully carried by their
+# children: no exam question targets the heading term in a way a child concept does not
+# answer. They are treated as grouping headings and keep this reason in the matrix.
+HEADING_EXCEPTIONS = {
+    ("2.3", "Supply chain"): "Children (service, hardware and software provider) carry the vulnerability meaning; supply chain as an attack vector is concept 2.2-C29.",
+    ("5.3", "Vendor selection"): "Children (due diligence, conflict of interest) are the testable content; the heading names the activity they belong to.",
+    ("5.5", "Penetration testing / Reconnaissance"): "Children (passive, active) define the testable distinction; penetration testing itself is concept 5.5-C18.",
+    ("5.6", "Anomalous behavior recognition"): "Children (risky, unexpected, unintentional) are the behaviors users are trained to recognize; the heading names the training topic.",
+    # Borderline grouping headings recorded explicitly after the batch 3 review.
+    ("5.4", "Compliance reporting"): "Children (internal, external) are the testable distinction; reporting itself has no content beyond them, unlike compliance monitoring (5.4-C20).",
+    ("3.3", "Data classifications"): "The six classification labels are the testable content; why organizations classify data is taught with them.",
+    ("4.6", "Access controls"): "Each access control model and restriction is its own concept; the heading groups them, and 1.2-C08 covers authorization models as a whole.",
+}
+assert not set(HEADING_EXCEPTIONS) & SUBSTANTIVE_HEADINGS, "a heading cannot be both substantive and an exception"
 
 
 def norm(text):
@@ -217,6 +232,10 @@ def build():
             if ids is None:
                 raise SystemExit(f"Ambiguous crosswalk match needs a MANUAL entry: {key}")
             basis, note = ("crosswalk", "") if ids else ("children", "") if has_children else ("unmapped", "")
+            if key in HEADING_EXCEPTIONS:
+                if basis != "children":
+                    raise SystemExit(f"Exception {key} must be a heading carried by its children, got basis {basis}")
+                note = "Reviewed exception: " + HEADING_EXCEPTIONS[key]
         role = None
         if has_children:
             role = "substantive" if key in SUBSTANTIVE_HEADINGS else "grouping"
@@ -237,7 +256,8 @@ def build():
             **({"mapping_note": note} if note else {}),
         })
     inventory = json.loads((DATA / "sy0_701_acronyms.json").read_text(encoding="utf-8"))
-    unused = (set(MANUAL) - used_manual) | (SUBSTANTIVE_HEADINGS - used_substantive)
+    unused = (set(MANUAL) - used_manual) | (SUBSTANTIVE_HEADINGS - used_substantive) \
+        | {k for k in HEADING_EXCEPTIONS if not any((i["objective_id"], i["path"]) == k and i["kind"] == "heading" for i in items)}
     if unused:
         raise SystemExit(f"MANUAL/SUBSTANTIVE entries that match no official heading or item: {sorted(unused)}")
     return {

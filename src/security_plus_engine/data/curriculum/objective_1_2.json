@@ -4,24 +4,20 @@
   "title": "Summarize fundamental security concepts",
   "module_status": "independent_agent_reviewed",
   "scope": {
-    "status": "partial",
-    "planned_batches": [
-      {
-        "name": "Part B (next batch)",
-        "concept_ids": ["1.2-C21", "1.2-C22", "1.2-C23", "1.2-C24", "1.2-C25", "1.2-C26", "1.2-C27", "1.2-C28", "1.2-C29", "1.2-C30", "1.2-C31", "1.2-C32", "1.2-C33", "1.2-C34", "1.2-C35", "1.2-C36"],
-        "concept_names": ["Bollards", "Access control vestibule", "Fencing", "Video surveillance", "Security guards", "Access badges", "Lighting", "Physical security sensors", "Infrared sensors", "Pressure sensors", "Microwave sensors", "Ultrasonic sensors", "Honeypot", "Honeynet", "Honeyfile", "Honeytoken"]
-      }
-    ]
+    "status": "complete"
   },
   "independently_verified": false,
-  "estimated_minutes": 90,
+  "estimated_minutes": 150,
   "learning_outcomes": [
     "Explain confidentiality, integrity and availability, and identify which one a control or attack affects.",
     "Explain non-repudiation and why digital signatures provide it while shared-key HMACs do not.",
     "Distinguish identification, authentication, authorization and accounting, for both people and systems.",
     "Compare DAC, MAC, RBAC and ABAC authorization models and choose the one a scenario describes.",
     "Explain what a gap analysis is and when it is used.",
-    "Describe zero trust and the roles of the control plane, data plane, policy engine, policy administrator, policy enforcement point, subjects and implicit trust zones."
+    "Describe zero trust and the roles of the control plane, data plane, policy engine, policy administrator, policy enforcement point, subjects and implicit trust zones.",
+    "Explain layered physical security and choose among bollards, vestibules, fencing, video surveillance, guards, badges and lighting for a scenario.",
+    "Distinguish infrared, pressure, microwave and ultrasonic sensors by how they work and what causes their false alarms.",
+    "Explain how honeypots, honeynets, honeyfiles and honeytokens detect attackers, and how to deploy them safely."
   ],
   "prerequisites": {
     "objectives": [],
@@ -30,8 +26,13 @@
       "Helpful: knowing that encryption hides data from people without the key, and that a hash is a fixed-length fingerprint of data. Objective 1.4 covers both in depth."
     ]
   },
-  "overview": "This objective introduces the vocabulary that the rest of Security+ builds on. The CIA triad names the three things security protects: confidentiality (no unauthorized disclosure), integrity (no improper modification or destruction) and availability (timely, reliable access), using the NIST/FIPS 200 definitions. Non-repudiation adds proof of who did something. AAA describes how access works: a subject is authenticated (identity proven), authorized (permissions decided) and accounted for (activity recorded). Authorization models such as DAC, MAC, RBAC and ABAC are different ways to make the authorization decision. A gap analysis compares where an organization is with where it wants to be. Zero trust, described in NIST SP 800-207, removes trust based on network location and checks every request: decision-making components on the control plane (policy engine and policy administrator) tell an enforcement point on the data plane what to allow. This module is PARTIAL: physical security and deception technology (also part of 1.2) are planned for the next batch.",
-  "overview_source_refs": ["comptia-sy0-701-v5", "nist-confidentiality", "nist-zero-trust", "nist-sp-800-207"],
+  "overview": "This objective introduces the vocabulary that the rest of Security+ builds on. The CIA triad names the three things security protects: confidentiality (no unauthorized disclosure), integrity (no improper modification or destruction) and availability (timely, reliable access), using the NIST/FIPS 200 definitions. Non-repudiation adds proof of who did something. AAA describes how access works: a subject is authenticated (identity proven), authorized (permissions decided) and accounted for (activity recorded). Authorization models such as DAC, MAC, RBAC and ABAC are different ways to make the authorization decision. A gap analysis compares where an organization is with where it wants to be. Zero trust, described in NIST SP 800-207, removes trust based on network location and checks every request: decision-making components on the control plane (policy engine and policy administrator) tell an enforcement point on the data plane what to allow. Physical security protects the places and equipment everything else runs on, in layers from the perimeter inward. Deception technology plants decoys that only an attacker would touch, giving early, high-confidence alerts.",
+  "overview_source_refs": [
+    "comptia-sy0-701-v5",
+    "nist-confidentiality",
+    "nist-zero-trust",
+    "nist-sp-800-207"
+  ],
   "diagrams": [
     {
       "title": "CIA, non-repudiation and AAA at a glance",
@@ -42,6 +43,11 @@
       "title": "Zero trust logical components (after NIST SP 800-207, Figure 2)",
       "text": "                 CONTROL PLANE (decisions)\n  inputs: CDM, threat intel,   +-----------------+\n  activity logs, policies ---> |  Policy Engine  |  decides grant/deny/revoke\n                               +--------+--------+\n                                        | decision\n                               +--------v--------+\n                               |  Policy Admin.  |  opens/closes path,\n                               +-----------------+  issues session token\n                                   ^         |\n                  forwards         |         |  commands\n                  requests         |         |\n  - - - - - - - - - - - - - - - - -|- - - - -|- - - - - - - - - - - -\n  DATA PLANE (traffic)             |         v\n  +-----------+    request    +-----------------+    +---------------+\n  |  Subject  | ------------> |  Policy         | -> |  Resource     |\n  | user/dev/ |               |  Enforcement    |    | (implicit     |\n  | service   | <------------ |  Point (PEP)    |    |  trust zone)  |\n  +-----------+               +-----------------+    +---------------+",
       "text_alternative": "A two-layer diagram. The top layer is the control plane. Inputs (continuous diagnostics and mitigation data, threat intelligence, activity logs and access policies) flow into the policy engine, which decides whether to grant, deny or revoke access. The policy engine passes its decision to the policy administrator, which opens or closes the communication path and issues session credentials by sending commands down to the enforcement point. An upward arrow shows the enforcement point forwarding a new request to the policy administrator, and the policy engine then decides on it; SP 800-207 says the PEP communicates with the PA to forward requests and receive policy updates. The bottom layer is the data plane. A subject (a user, device or service) sends its request to the policy enforcement point, which sits between the subject and the resource and allows, monitors or ends the connection. Behind the enforcement point is the resource, in an implicit trust zone. The policy engine and policy administrator together form the policy decision point. This is a simplified teaching version of SP 800-207 Figure 2."
+    },
+    {
+      "title": "Layered physical security (outside in)",
+      "text": "+-----------------------------------------------------------------+\n| PERIMETER: fencing, bollards, lighting, cameras                 |\n|  +-----------------------------------------------------------+  |\n|  | BUILDING ENTRY: guards, badges, access control vestibule  |  |\n|  |  +-----------------------------------------------------+  |  |\n|  |  | INTERIOR: locked rooms, sensors, cameras            |  |  |\n|  |  |  +-----------------------------------------------+  |  |  |\n|  |  |  | ASSETS: server racks, network closets         |  |  |  |\n|  |  |  +-----------------------------------------------+  |  |  |\n|  |  +-----------------------------------------------------+  |  |\n|  +-----------------------------------------------------------+  |\n+-----------------------------------------------------------------+",
+      "text_alternative": "Four nested boxes, from outside to inside. The outermost layer is the perimeter, protected by fencing, bollards, lighting and cameras. Inside it is building entry, protected by guards, badges and an access control vestibule. Inside that is the interior, protected by locked rooms, sensors and cameras. At the center are the assets, such as server racks and network closets. An intruder must get through every layer to reach the assets, which is defense in depth."
     }
   ],
   "concepts": [
@@ -65,7 +71,10 @@
         "Words such as disclosure, leak, read, view, eavesdrop, exposed or stolen data usually point to confidentiality.",
         "Ask: did someone see something they should not have?"
       ],
-      "source_refs": ["comptia-sy0-701-v5", "nist-confidentiality"]
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-confidentiality"
+      ]
     },
     {
       "concept_id": "1.2-C02",
@@ -87,7 +96,10 @@
         "Words such as modified, altered, tampered, corrupted, hash, checksum or unchanged usually point to integrity.",
         "Ask: was something changed, or could we tell if it were?"
       ],
-      "source_refs": ["comptia-sy0-701-v5", "nist-integrity"]
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-integrity"
+      ]
     },
     {
       "concept_id": "1.2-C03",
@@ -109,7 +121,10 @@
         "Words such as outage, downtime, unreachable, DoS, redundancy, failover or uptime usually point to availability.",
         "Ask: could authorized users use the system when they needed it?"
       ],
-      "source_refs": ["comptia-sy0-701-v5", "nist-availability"]
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-availability"
+      ]
     },
     {
       "concept_id": "1.2-C04",
@@ -131,7 +146,10 @@
         "Words such as deny, dispute, prove who sent or approved, or signed usually point to non-repudiation.",
         "Look for a private key that only one party holds."
       ],
-      "source_refs": ["comptia-sy0-701-v5", "nist-non-repudiation"]
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-non-repudiation"
+      ]
     },
     {
       "concept_id": "1.2-C05",
@@ -154,7 +172,10 @@
         "Words such as verify identity, prove, credentials, MFA, certificate, biometric or sign in usually point to authentication.",
         "Check whether the subject is a person or a system: people use factors; systems use certificates, keys or tokens."
       ],
-      "source_refs": ["comptia-sy0-701-v5", "nist-authentication"]
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-authentication"
+      ]
     },
     {
       "concept_id": "1.2-C06",
@@ -176,7 +197,10 @@
         "Words such as permissions, access rights, allowed, denied, least privilege or roles usually point to authorization.",
         "If identity is already proven and the question is about what the user may do, think authorization."
       ],
-      "source_refs": ["comptia-sy0-701-v5", "nist-authorization"]
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-authorization"
+      ]
     },
     {
       "concept_id": "1.2-C07",
@@ -198,7 +222,10 @@
         "Words such as logged, recorded, audit trail, session time, usage or trace usually point to accounting.",
         "Shared accounts weaken accounting; look for that as the root problem in investigation scenarios."
       ],
-      "source_refs": ["comptia-sy0-701-v5", "nist-accountability"]
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-accountability"
+      ]
     },
     {
       "concept_id": "1.2-C08",
@@ -220,7 +247,13 @@
         "Owner decides = DAC. Labels and clearance = MAC. Job role or group = RBAC. Multiple conditions such as department, device, time or location = ABAC.",
         "Read every condition in the scenario: if a role alone cannot express them, the answer is usually ABAC."
       ],
-      "source_refs": ["comptia-sy0-701-v5", "nist-dac", "nist-mac", "nist-rbac", "nist-abac"]
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-dac",
+        "nist-mac",
+        "nist-rbac",
+        "nist-abac"
+      ]
     },
     {
       "concept_id": "1.2-C09",
@@ -242,7 +275,10 @@
         "Words such as current state versus desired state, compare against a framework, what is missing or before the audit usually point to gap analysis.",
         "If a question asks what to do FIRST before adopting a framework or being audited, gap analysis is often the answer."
       ],
-      "source_refs": ["comptia-sy0-701-v5", "nist-gap-analysis"]
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-gap-analysis"
+      ]
     },
     {
       "concept_id": "1.2-C10",
@@ -264,7 +300,11 @@
         "Phrases such as never trust always verify, no implicit trust, per-request, continuous verification, assume breach or network location is not trust point to zero trust.",
         "Answers that trust internal traffic by default are usually wrong in zero trust questions."
       ],
-      "source_refs": ["comptia-sy0-701-v5", "nist-zero-trust", "nist-sp-800-207"]
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-zero-trust",
+        "nist-sp-800-207"
+      ]
     },
     {
       "concept_id": "1.2-C11",
@@ -286,7 +326,10 @@
         "Decision, policy, PE, PA or instructions to enforcement points means control plane.",
         "Application traffic between user and resource means data plane."
       ],
-      "source_refs": ["comptia-sy0-701-v5", "nist-sp-800-207"]
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-sp-800-207"
+      ]
     },
     {
       "concept_id": "1.2-C12",
@@ -308,7 +351,10 @@
         "Phrases such as risk-based, context-aware, step-up authentication, unusual location or device posture point to adaptive identity.",
         "If the scenario changes the authentication challenge because of context, choose adaptive identity."
       ],
-      "source_refs": ["comptia-sy0-701-v5", "nist-sp-800-207"]
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-sp-800-207"
+      ]
     },
     {
       "concept_id": "1.2-C13",
@@ -330,7 +376,10 @@
         "Phrases such as blast radius, lateral movement, microsegmentation or least privilege to limit damage point to threat scope reduction.",
         "Ask: does the change limit how far an attacker can get after a compromise?"
       ],
-      "source_refs": ["comptia-sy0-701-v5", "nist-sp-800-207"]
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-sp-800-207"
+      ]
     },
     {
       "concept_id": "1.2-C14",
@@ -352,7 +401,10 @@
         "Phrases such as conditional access, centrally defined rules, every request evaluated against policy or device compliance requirement point to policy-driven access control.",
         "Trusting a request only because of its IP address conflicts with this concept."
       ],
-      "source_refs": ["comptia-sy0-701-v5", "nist-sp-800-207"]
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-sp-800-207"
+      ]
     },
     {
       "concept_id": "1.2-C15",
@@ -374,7 +426,10 @@
         "Phrases such as trusted after passing the gateway, flat network or area behind the PEP point to implicit trust zones.",
         "The zero trust answer is usually to shrink or remove large implicit trust zones."
       ],
-      "source_refs": ["comptia-sy0-701-v5", "nist-sp-800-207"]
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-sp-800-207"
+      ]
     },
     {
       "concept_id": "1.2-C16",
@@ -396,7 +451,10 @@
         "Subject, PEP, resource access traffic or implicit trust zone means data plane.",
         "PE, PA, policy decisions or session instructions means control plane."
       ],
-      "source_refs": ["comptia-sy0-701-v5", "nist-sp-800-207"]
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-sp-800-207"
+      ]
     },
     {
       "concept_id": "1.2-C17",
@@ -418,7 +476,10 @@
         "Phrases such as the requesting user, device or service, or the entity asking for access, point to the subject.",
         "Non-human requesters are still subjects."
       ],
-      "source_refs": ["comptia-sy0-701-v5", "nist-sp-800-207"]
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-sp-800-207"
+      ]
     },
     {
       "concept_id": "1.2-C18",
@@ -440,7 +501,10 @@
         "Decides, evaluates, grants, denies, revokes or uses threat intelligence means policy engine.",
         "Where should risk data go so decisions use it? The policy engine."
       ],
-      "source_refs": ["comptia-sy0-701-v5", "nist-sp-800-207"]
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-sp-800-207"
+      ]
     },
     {
       "concept_id": "1.2-C19",
@@ -462,7 +526,10 @@
         "Establishes or terminates session, issues session token or credential, or configures the PEP means policy administrator.",
         "Decision already made, now carry it out: the PA."
       ],
-      "source_refs": ["comptia-sy0-701-v5", "nist-sp-800-207"]
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-sp-800-207"
+      ]
     },
     {
       "concept_id": "1.2-C20",
@@ -484,13 +551,441 @@
         "In the path, gatekeeper, allows or blocks the connection, gateway, proxy or agent that enforces means policy enforcement point.",
         "PE decides, PA executes, PEP enforces."
       ],
-      "source_refs": ["comptia-sy0-701-v5", "nist-sp-800-207"]
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-sp-800-207"
+      ]
+    },
+    {
+      "concept_id": "1.2-C37",
+      "name": "Physical security",
+      "definition": "Protecting facilities, equipment and people from physical threats such as unauthorized entry, theft and damage, usually with several layers of physical controls.",
+      "definition_basis": "official_term_only",
+      "explanation": "Many cyberattacks start with physical access: walking in behind an employee, plugging a device into a network port, or taking a laptop. Physical security is designed from the outside in. The perimeter (fencing, bollards, lighting) delays and deters. The building entrance (badges, guards, access control vestibules) controls who gets in. The interior (locked rooms, sensors, cameras) detects and limits movement. Each layer backs up the others, which is defense in depth applied to the physical world. The controls in this section use the categories and types from objective 1.1: most are physical controls, and their types range from deterrent and preventive to detective.",
+      "examples": [
+        "A branch office whose network closet is locked and has a door sensor.",
+        "Visitors signing in, wearing a visitor badge and being escorted.",
+        "Port locks on unused network wall jacks in public meeting rooms.",
+        "A hospital pharmacy with a fenced loading area, a badge-controlled door and locked medicine cabinets."
+      ],
+      "misconceptions": [
+        "\"Physical security is separate from cybersecurity.\" Physical access often defeats logical controls, so the two are planned together.",
+        "\"One strong control is enough.\" Every physical control can fail or be bypassed; layers make failure less likely to expose assets."
+      ],
+      "exam_cues": [
+        "Scenarios where an attacker walks in, tailgates or plugs in a device point to physical security weaknesses.",
+        "Layered perimeter, building and interior controls describe defense in depth."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "1.2-C21",
+      "name": "Bollards",
+      "definition": "Short, sturdy posts installed to stop vehicles from reaching an entrance, storefront or piece of equipment while letting pedestrians pass.",
+      "definition_basis": "official_term_only",
+      "explanation": "Bollards protect against vehicle ramming attacks and accidental crashes. They are usually concrete or steel, may be fixed or retractable, and can be disguised as planters or benches. They are a physical control whose main type is preventive; their visible presence also deters.",
+      "examples": [
+        "Posts around an outdoor ATM so a vehicle cannot hit it.",
+        "Retractable posts that lower only for authorized delivery trucks.",
+        "Heavy decorative planters that double as vehicle barriers outside a stadium.",
+        "Posts protecting a fuel pump or electrical transformer from being hit."
+      ],
+      "misconceptions": [
+        "\"Bollards stop people.\" They are spaced to let pedestrians through; people are controlled at doors.",
+        "\"Bollards replace other perimeter controls.\" They address vehicles only."
+      ],
+      "exam_cues": [
+        "Vehicle, ramming or crash protection at an entrance points to bollards."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "1.2-C22",
+      "name": "Access control vestibule",
+      "definition": "A small space with two interlocking doors, where the second door opens only after the first has closed and the person is authorized. Often called a mantrap.",
+      "definition_basis": "official_term_only",
+      "explanation": "Vestibules stop tailgating (following someone through a door without their knowledge) and piggybacking (following with their consent, such as when someone holds the door). Because only one door opens at a time, one person passes per authentication. Some designs can hold a person who fails the second check until security arrives, but life-safety rules still require a way out in an emergency. Turnstiles also limit passage, but a vestibule offers stronger control for high-security areas.",
+      "examples": [
+        "The entrance to a bank's vault area that admits one badge holder at a time.",
+        "A data center entry where a badge opens the outer door and a fingerprint opens the inner one.",
+        "A pharmacy storeroom entrance that keeps the inner door locked until the outer door shuts.",
+        "A secure lab where the vestibule's floor sensor detects if two people step in together."
+      ],
+      "misconceptions": [
+        "\"A vestibule is just two doors.\" The doors are interlocked and tied to authentication; ordinary double doors do not stop tailgating.",
+        "\"Tailgating and piggybacking are always the same thing.\" Many sources, including CompTIA training, distinguish them: tailgating happens without the employee's knowledge, piggybacking with their consent. Some sources use the terms interchangeably."
+      ],
+      "exam_cues": [
+        "Tailgating, piggybacking or 'one person at a time' points to an access control vestibule."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "1.2-C23",
+      "name": "Fencing",
+      "definition": "A physical barrier that marks a property's boundary and deters or delays unauthorized entry.",
+      "definition_basis": "official_term_only",
+      "explanation": "A low fence mainly marks the boundary and stops casual trespassers. A tall fence with anti-climb features (such as barbed or razor wire, or mesh too fine to grip) delays determined intruders, buying time for detection and response. Fences are physical controls that are preventive and deterrent. They do not detect anyone by themselves, so they are paired with lighting, cameras, sensors and patrols, and with gates that control entry.",
+      "examples": [
+        "A tall mesh fence with a locked gate around an electrical substation.",
+        "A low decorative fence that marks the edge of an office campus.",
+        "A perimeter fence with intrusion sensors mounted along it.",
+        "Temporary fencing around a construction site to keep the public out."
+      ],
+      "misconceptions": [
+        "\"A fence detects intruders.\" A plain fence only delays or deters; detection needs sensors, cameras or guards.",
+        "\"Any fence stops a determined intruder.\" Fences mainly add delay; height and anti-climb features decide how much."
+      ],
+      "exam_cues": [
+        "Boundary, perimeter, delay or deter at the property line points to fencing."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "1.2-C24",
+      "name": "Video surveillance",
+      "definition": "Cameras that monitor and record areas, often called CCTV (closed-circuit television), so events can be watched live or reviewed later.",
+      "definition_basis": "official_term_only",
+      "explanation": "Video surveillance is mainly a detective control: it records events and can alert on motion or objects. Visible cameras are also deterrent. Its value depends on placement, image quality, lighting, retention and whether anyone watches or reviews the footage. Footage only helps if it still exists, and is looked at, when it is needed. Modern systems can detect motion, recognize objects or send alerts, and pan-tilt-zoom (PTZ) cameras can be steered to follow activity.",
+      "examples": [
+        "Cameras at every building exit with footage kept for 90 days.",
+        "A motion-triggered camera that records only when someone enters a storeroom.",
+        "Security staff watching live feeds of a loading dock during deliveries.",
+        "A camera aimed at a server rack so that anyone opening it is recorded."
+      ],
+      "misconceptions": [
+        "\"Cameras prevent theft.\" They record and deter, but they cannot physically stop anyone.",
+        "\"Installing cameras is enough.\" Without adequate retention, lighting and review, footage may be useless."
+      ],
+      "exam_cues": [
+        "Recording, footage, CCTV, monitoring or evidence for investigations points to video surveillance.",
+        "Check retention and monitoring when a scenario asks why cameras failed to help."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "1.2-C25",
+      "name": "Security guards",
+      "definition": "Trained people who protect a facility by checking identities, patrolling, monitoring and responding to incidents.",
+      "definition_basis": "official_term_only",
+      "explanation": "Guards bring human judgment: they can question unusual visitors, escort guests, respond to alarms and adapt to situations no automated system expects. Category-wise they are usually operational (people performing a task), and some sources call them physical; their types include preventive, deterrent and detective. Their weaknesses are cost and vulnerability to social engineering, such as fake authority or urgency. Clear procedures (for example, always verifying visitors through a trusted channel) and two-person rules for sensitive areas reduce that risk.",
+      "examples": [
+        "A guard at reception who checks every visitor against the visitor list.",
+        "Night patrols that check doors and respond to sensor alarms.",
+        "A guard who checks each delivery against the day's expected-deliveries list.",
+        "Two guards required together to open the cash room (two-person integrity)."
+      ],
+      "misconceptions": [
+        "\"Guards cannot be fooled.\" Social engineering targets people; procedures and training are essential.",
+        "\"Guards are cheaper than technology.\" Staffing is usually one of the most expensive physical controls."
+      ],
+      "exam_cues": [
+        "Judgment, response, escort, patrol or verifying visitors points to security guards.",
+        "Urgency or claimed authority at an entrance are classic social engineering cues."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "1.2-C26",
+      "name": "Access badges",
+      "definition": "Physical credentials, such as proximity, smart or magnetic-stripe cards, that identify a person and open doors through badge readers. Proximity cards are read by radio over a short distance (RFID, radio-frequency identification); smart cards contain a chip that can perform cryptographic checks.",
+      "definition_basis": "official_term_only",
+      "explanation": "A badge is something you have. Badge systems also log which badge opened which door, which supports accounting. Badges are often combined with a photo for visual checks, and with a PIN or biometric at sensitive doors for multifactor authentication. Risks include lost badges, shared badges and cloning: many simple proximity badges just transmit a fixed number that can be copied (RFID cloning, objective 2.4). Smart cards that use cryptographic challenges are much harder to copy.",
+      "examples": [
+        "A proximity card that opens the office front door.",
+        "A smart card plus PIN required for the data center.",
+        "A temporary visitor badge that expires at the end of the day.",
+        "Badge reader logs used to see who entered a lab overnight."
+      ],
+      "misconceptions": [
+        "\"A badge proves who is holding it.\" A badge proves possession of the card, not identity; adding a PIN or photo check helps.",
+        "\"A lost badge is low risk.\" Anyone who finds it holds a working credential until it is revoked."
+      ],
+      "exam_cues": [
+        "Badge, card reader, proximity card or smart card points to access badges.",
+        "Badge cloning is an RFID attack; objective 2.4 covers it."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "1.2-C27",
+      "name": "Lighting",
+      "definition": "Illumination of grounds, entrances and interiors that discourages intruders and helps people and cameras see.",
+      "definition_basis": "official_term_only",
+      "explanation": "Good lighting reduces hiding places and makes intruders feel exposed, so it deters. It also supports detective controls: cameras need adequate light for usable footage, and guards can see further. Lighting should be even, cover entrances and parking areas, avoid deep shadows and glare, and suit the cameras in use. Motion-activated lights add a startle effect and save energy.",
+      "examples": [
+        "Floodlights covering a loading dock at night.",
+        "Motion-activated lights above a rear exit.",
+        "Even lighting on a footpath between buildings so guards can see its full length.",
+        "Lighting along a fence line to help patrols spot anyone climbing."
+      ],
+      "misconceptions": [
+        "\"Lighting stops intruders.\" It discourages and helps detection but does not physically block anyone.",
+        "\"Brighter is always better.\" Glare and uneven lighting can blind cameras and create shadows."
+      ],
+      "exam_cues": [
+        "Visibility, deterring night-time intrusion or improving camera images points to lighting."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "1.2-C28",
+      "name": "Physical security sensors",
+      "definition": "Devices that detect presence, movement or contact in a protected area and trigger an alarm or alert.",
+      "definition_basis": "official_term_only",
+      "explanation": "Sensors are detective controls. The objective lists four types: infrared, pressure, microwave and ultrasonic. Each has strengths and typical false-alarm sources, so the right choice depends on the space. False alarms cause alert fatigue, which leads people to ignore real alarms. Common fixes are choosing the right sensor for the room, careful placement, and dual-technology sensors that alarm only when two methods (for example, passive infrared and microwave) agree.",
+      "examples": [
+        "A door contact sensor that alarms when a server room door opens after hours (a common sensor type beyond the four the objective lists).",
+        "Motion sensors in a closed retail store connected to a monitoring company.",
+        "A dual-technology sensor in a warehouse with heaters and moving air.",
+        "A sensor on a cabinet that alerts when it is opened."
+      ],
+      "misconceptions": [
+        "\"Sensors stop intruders.\" They detect; people or systems must respond.",
+        "\"More sensitivity is always better.\" Oversensitive sensors create false alarms that people learn to ignore."
+      ],
+      "exam_cues": [
+        "Detect, alarm, motion or presence in an area points to sensors.",
+        "False-alarm questions test whether you know what each sensor type reacts to."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "1.2-C29",
+      "name": "Infrared sensors",
+      "definition": "Sensors that use infrared energy to detect people. Passive infrared (PIR) sensors detect changes in heat as a warm body moves; active infrared sensors detect when an emitted beam is interrupted.",
+      "definition_basis": "official_term_only",
+      "explanation": "A passive infrared sensor emits nothing. It watches zones in its field of view and triggers when the infrared (heat) pattern changes, as when a person walks across the room. It cannot see through walls or glass. An active infrared sensor sends an infrared beam to a receiver; breaking the beam triggers the alarm, which suits doorways and fence lines. PIR false alarms can come from sudden heat changes such as heaters or direct sunlight.",
+      "examples": [
+        "A ceiling motion detector in an office that senses people walking through.",
+        "A beam across a loading dock door that alarms when broken.",
+        "A PIR sensor that turns on lights when someone enters a stairwell.",
+        "An outdoor beam pair along a fence line."
+      ],
+      "misconceptions": [
+        "\"All infrared sensors send out a beam.\" Passive sensors only receive; active ones transmit a beam.",
+        "\"PIR sensors detect motion through walls.\" Infrared does not pass through walls."
+      ],
+      "exam_cues": [
+        "Heat, body temperature or passive points to passive infrared; a beam that is broken points to active infrared."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "1.2-C30",
+      "name": "Pressure sensors",
+      "definition": "Sensors that detect weight or force on a surface, such as pressure mats, floor sensors or sensors under protected objects.",
+      "definition_basis": "official_term_only",
+      "explanation": "Pressure sensors detect contact at a specific point rather than motion across a room. A mat under carpet near a door detects someone stepping on it, and a sensor beneath an object can detect when its weight changes. Because they react only to force on their own surface, they are not triggered by movement elsewhere in a room.",
+      "examples": [
+        "A pressure mat hidden under the carpet inside an emergency exit.",
+        "A mat inside a ground-floor window that alarms when someone climbs in.",
+        "A floor sensor in a vestibule that detects two people standing on it.",
+        "A sensor on a window ledge that alarms when weight is placed on it."
+      ],
+      "misconceptions": [
+        "\"Pressure sensors detect anyone in the room.\" They detect force only on their own surface.",
+        "\"Pressure sensors only detect added weight.\" They can also detect removed weight, which protects objects."
+      ],
+      "exam_cues": [
+        "Weight, force, stepping on or lifting an object points to pressure sensors."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "1.2-C31",
+      "name": "Microwave sensors",
+      "definition": "Active motion sensors that emit microwave (radio-frequency) signals and detect motion from changes in the reflections, often using the Doppler effect: a moving object slightly shifts the frequency of the reflected signal, which the sensor notices.",
+      "definition_basis": "official_term_only",
+      "explanation": "Microwave sensors can cover larger areas than passive infrared and are not affected by heat changes. Their signals can pass through some non-metallic materials, such as thin walls or glass, which extends coverage but can also cause false alarms from movement outside the protected space. Because anything that moves and reflects the signal can trigger them, swaying blinds or a spinning fan can set them off even though they give off no heat for a passive infrared sensor to notice. They are often combined with passive infrared in dual-technology sensors.",
+      "examples": [
+        "A sensor covering a large warehouse floor.",
+        "A dual-technology sensor that combines microwave and passive infrared.",
+        "A microwave sensor covering a loading yard where heaters would confuse passive infrared.",
+        "A sensor mounted at one end of a long corridor, where its range is an advantage."
+      ],
+      "misconceptions": [
+        "\"Microwave sensors are passive.\" They actively transmit signals.",
+        "\"Microwave coverage stops at the walls.\" Signals can pass through some materials, causing alarms from outside the room."
+      ],
+      "exam_cues": [
+        "Active, radio signals, Doppler or detection through thin walls points to microwave sensors."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "1.2-C32",
+      "name": "Ultrasonic sensors",
+      "definition": "Active motion sensors that emit high-frequency sound above human hearing and detect motion from changes in the reflected sound.",
+      "definition_basis": "official_term_only",
+      "explanation": "Ultrasonic sensors fill a space with sound waves and watch the echo pattern. Movement changes the pattern and triggers an alarm. Sound is largely contained by walls, so coverage stays in the room. Strong air movement, such as from vents and fans, can disturb the pattern and cause false alarms, so placement matters.",
+      "examples": [
+        "A sensor in an enclosed vault room.",
+        "A sensor in a small office closed at night.",
+        "A sensor relocated away from a ceiling fan to reduce false alarms.",
+        "A sensor protecting an interior room with no windows."
+      ],
+      "misconceptions": [
+        "\"Ultrasonic sensors use light.\" They use sound.",
+        "\"Ultrasonic means passive.\" Ultrasonic sensors are active: they emit sound."
+      ],
+      "exam_cues": [
+        "Sound people cannot hear, echoes or false alarms from air movement points to ultrasonic sensors."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "1.2-C38",
+      "name": "Deception and disruption technology",
+      "definition": "Tools that place decoys among real assets, such as fake systems, networks, files, credentials or data, to detect attackers early, waste their time and reveal their methods.",
+      "definition_basis": "official_term_only",
+      "explanation": "Decoys have no legitimate business use, so almost any interaction with one is suspicious. That only holds if routine activity, such as vulnerability scans, backups and monitoring jobs, is configured to leave the decoys alone. That makes deception alerts high-confidence, with few false positives. Deception also disrupts attackers: time spent on decoys is time not spent on real assets, and defenders learn attackers' tools and techniques. It complements, rather than replaces, preventive controls. The objective names only honeypots, honeynets, honeyfiles and honeytokens; other disruption techniques sometimes grouped here (for example tarpits or DNS sinkholes) are supplemental and not covered as objective content. Decoys must be isolated and contain no real sensitive data, so they cannot become a real risk.",
+      "examples": [
+        "Fake servers placed among real servers on an internal network.",
+        "A fake 'admin_passwords.txt' file on a file share.",
+        "A fake database connection string left in an old script.",
+        "Fake user accounts that no one uses, with sign-in alerts."
+      ],
+      "misconceptions": [
+        "\"Deception blocks attacks.\" It mainly detects and slows attackers; it does not replace firewalls or patching.",
+        "\"Decoys should hold real data so they look convincing.\" Real data on a decoy creates a real breach."
+      ],
+      "exam_cues": [
+        "Decoy, lure, bait, fake system or fake credential points to deception technology.",
+        "Any interaction with a decoy is suspicious because legitimate users have no reason to touch it."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "1.2-C33",
+      "name": "Honeypot",
+      "definition": "A system or system resource designed to be attractive to potential attackers (CNSSI 4009-2022, via the NIST glossary). In practice, a decoy that looks like a real target.",
+      "definition_basis": "primary_source",
+      "explanation": "A honeypot can imitate a web server, database or other service. Low-interaction honeypots emulate a few services and are safer and simpler; high-interaction honeypots are real systems that reveal more about attackers but need stronger containment. Because a honeypot has no production use, any activity on it is suspicious. Because it invites attack, it needs careful containment and monitoring.",
+      "examples": [
+        "A fake SSH server exposed on the internet to collect attackers' passwords and tools.",
+        "An internal decoy database server that alerts on any connection.",
+        "An emulated industrial controller that lures attackers targeting factory systems.",
+        "A research honeypot that records malware samples dropped by attackers."
+      ],
+      "misconceptions": [
+        "\"Honeypots must contain real data.\" They should contain no real sensitive data.",
+        "\"A honeypot is a single file.\" A decoy file is a honeyfile; a honeypot is a decoy system or service."
+      ],
+      "exam_cues": [
+        "Decoy system, decoy server or attracting attackers to study them points to a honeypot."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-honeypot"
+      ]
+    },
+    {
+      "concept_id": "1.2-C34",
+      "name": "Honeynet",
+      "definition": "A network of decoy systems (several honeypots) that imitates part of a real environment so defenders can observe attackers moving between systems.",
+      "definition_basis": "official_term_only",
+      "explanation": "A single honeypot shows what an attacker does on one machine. A honeynet shows how attackers move between machines: scanning, lateral movement, privilege escalation and the tools they use. To look lived-in, honeynets often generate believable traffic and activity between the decoys. They also need strong containment, so a compromised decoy cannot be used to attack real systems or third parties.",
+      "examples": [
+        "A segment of decoy workstations, servers and a fake domain controller.",
+        "A research network of honeypots used to study botnet behavior.",
+        "Decoy cloud instances that imitate a production application tier.",
+        "A fake OT network with emulated controllers and engineering workstations."
+      ],
+      "misconceptions": [
+        "\"A honeynet is any network with a honeypot on it.\" A honeynet is made of decoys; real networks with one decoy are not honeynets.",
+        "\"Honeynets are only for research.\" Organizations also use them to detect internal attackers."
+      ],
+      "exam_cues": [
+        "Network of honeypots, observing lateral movement or several decoy systems points to a honeynet."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "1.2-C35",
+      "name": "Honeyfile",
+      "definition": "A decoy file, often with a tempting name, that triggers an alert when someone opens or copies it.",
+      "definition_basis": "official_term_only",
+      "explanation": "Honeyfiles sit among real files on shares, laptops or cloud storage. Names such as 'passwords.xlsx' or 'network_diagram_final.vsdx' attract intruders and snooping insiders. Because no one has a business reason to open them, an access alert is a strong signal. They contain no real data, so triggering one causes no real exposure.",
+      "examples": [
+        "A decoy 'VPN_credentials.txt' file on a shared drive.",
+        "A fake 'merger_plans.pdf' in an executive's cloud folder.",
+        "A decoy spreadsheet whose opening sends an alert to the SIEM.",
+        "A bait file placed on laptops that alerts if copied to removable media."
+      ],
+      "misconceptions": [
+        "\"A honeyfile protects the real files.\" It detects access; it does not block it.",
+        "\"Honeyfiles and honeytokens are identical.\" Rule of thumb: a honeyfile alerts when the document is opened or copied; a honeytoken alerts when a planted credential or data item is used. A fake credential inside a decoy file can be both."
+      ],
+      "exam_cues": [
+        "Decoy document, bait file or alert when a file is opened points to a honeyfile."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "1.2-C36",
+      "name": "Honeytoken",
+      "definition": "A decoy piece of data, such as a fake credential, API key, database record or email address, that has no legitimate use and alerts when someone uses it.",
+      "definition_basis": "official_term_only",
+      "explanation": "Honeytokens reveal that a specific dataset or system was exposed. A fake password left in a configuration script shows the script was read if anyone tries it; a fake record in a mailing list shows the list leaked if the address starts receiving mail. Some vendors call them canary tokens. The response to an alert is to investigate the exposure and rotate any real secrets in the same place.",
+      "examples": [
+        "A unique fake database login string left in an old backup file.",
+        "A fake API key embedded in a configuration file.",
+        "A fake customer record whose email address receives no legitimate mail.",
+        "A unique fake document link that alerts when someone visits it."
+      ],
+      "misconceptions": [
+        "\"A honeytoken is a type of honeypot system.\" It is a piece of data, not a whole system.",
+        "\"Honeytoken alerts are usually false positives.\" Legitimate systems never use the token, so alerts are usually meaningful."
+      ],
+      "exam_cues": [
+        "Fake credential, fake API key, fake record or canary token points to a honeytoken."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
     }
   ],
   "comparisons": [
     {
       "title": "Confidentiality, integrity, availability",
-      "concept_ids": ["1.2-C01", "1.2-C02", "1.2-C03"],
+      "concept_ids": [
+        "1.2-C01",
+        "1.2-C02",
+        "1.2-C03"
+      ],
       "points": [
         "Confidentiality: who can SEE it. Integrity: can it be CHANGED without detection? Availability: can authorized people USE it when needed?",
         "One attack can hit several goals. Ransomware that locks data and also steals it affects availability, integrity and confidentiality. Exam questions usually signal which impact they mean, for example 'no data was copied out'.",
@@ -499,7 +994,10 @@
     },
     {
       "title": "Hash vs HMAC vs digital signature",
-      "concept_ids": ["1.2-C02", "1.2-C04"],
+      "concept_ids": [
+        "1.2-C02",
+        "1.2-C04"
+      ],
       "points": [
         "Hash: detects change, but anyone can compute it, so it proves nothing about who created the data.",
         "HMAC: a hash keyed with a shared secret. It detects change and shows the message came from a key holder, but both parties hold the key, so there is no non-repudiation.",
@@ -508,7 +1006,11 @@
     },
     {
       "title": "Identification, authentication, authorization, accounting",
-      "concept_ids": ["1.2-C05", "1.2-C06", "1.2-C07"],
+      "concept_ids": [
+        "1.2-C05",
+        "1.2-C06",
+        "1.2-C07"
+      ],
       "points": [
         "Identification: claim an identity (a username). Authentication: prove it (password plus code, certificate). Authorization: decide what it may do (permissions). Accounting: record what it did (logs).",
         "'Signed in successfully but got access denied' means authentication passed and authorization denied.",
@@ -517,7 +1019,9 @@
     },
     {
       "title": "DAC vs MAC vs RBAC vs ABAC",
-      "concept_ids": ["1.2-C08"],
+      "concept_ids": [
+        "1.2-C08"
+      ],
       "points": [
         "DAC: the owner decides. MAC: the system enforces labels and clearances; users cannot override. RBAC: permissions come from job roles. ABAC: attributes of subject, object and environment, evaluated by policy.",
         "If a scenario lists several conditions (project, device, time), a role alone cannot express them, so the answer is ABAC.",
@@ -526,7 +1030,11 @@
     },
     {
       "title": "Policy engine vs policy administrator vs policy enforcement point",
-      "concept_ids": ["1.2-C18", "1.2-C19", "1.2-C20"],
+      "concept_ids": [
+        "1.2-C18",
+        "1.2-C19",
+        "1.2-C20"
+      ],
       "points": [
         "PE decides. PA executes: opens or closes the path and issues session credentials. PEP enforces on the connection itself.",
         "PE and PA are on the control plane and together form the policy decision point. The PEP is in the data plane.",
@@ -535,7 +1043,10 @@
     },
     {
       "title": "Control plane vs data plane",
-      "concept_ids": ["1.2-C11", "1.2-C16"],
+      "concept_ids": [
+        "1.2-C11",
+        "1.2-C16"
+      ],
       "points": [
         "Control plane: adaptive identity, threat scope reduction, policy-driven access control, policy administrator, policy engine (CompTIA's list).",
         "Data plane: implicit trust zones, subject/system, policy enforcement point (CompTIA's list).",
@@ -544,11 +1055,54 @@
     },
     {
       "title": "Gap analysis vs vulnerability scan vs audit",
-      "concept_ids": ["1.2-C09"],
+      "concept_ids": [
+        "1.2-C09"
+      ],
       "points": [
         "Gap analysis: compares current practices with a target framework or policy to plan improvements.",
         "Vulnerability scan: finds known technical flaws on systems.",
         "Audit: formally checks and reports compliance, often for certification. A gap analysis usually comes first."
+      ]
+    },
+    {
+      "title": "Infrared vs pressure vs microwave vs ultrasonic sensors",
+      "concept_ids": [
+        "1.2-C29",
+        "1.2-C30",
+        "1.2-C31",
+        "1.2-C32"
+      ],
+      "points": [
+        "Passive infrared: receives heat changes, emits nothing, does not see through walls. Active infrared: a beam that alarms when broken.",
+        "Pressure: weight or force on its own surface only; good for doorways and individual objects.",
+        "Microwave: active radio-frequency signals; large coverage; can pass through thin non-metallic walls, causing outside false alarms.",
+        "Ultrasonic: active sound above human hearing; stays within the room; air movement can cause false alarms."
+      ]
+    },
+    {
+      "title": "Honeypot vs honeynet vs honeyfile vs honeytoken",
+      "concept_ids": [
+        "1.2-C33",
+        "1.2-C34",
+        "1.2-C35",
+        "1.2-C36"
+      ],
+      "points": [
+        "Honeypot: one decoy system or service.",
+        "Honeynet: a network of decoy systems, for watching movement between them.",
+        "Honeyfile: a decoy document that alerts when opened.",
+        "Honeytoken: a decoy piece of data or credential that alerts when used."
+      ]
+    },
+    {
+      "title": "Tailgating vs piggybacking",
+      "concept_ids": [
+        "1.2-C22"
+      ],
+      "points": [
+        "Tailgating: following an authorized person through a door without their knowledge (as many sources, including CompTIA training, define it).",
+        "Piggybacking: following with their consent, for example when they hold the door.",
+        "An access control vestibule stops both by letting one authenticated person through at a time."
       ]
     }
   ],
@@ -564,6 +1118,14 @@
     {
       "scenario": "A contractor's laptop on the office Wi-Fi requests the engineering wiki. The access system checks the contractor's identity and finds the laptop is missing critical patches. It allows read-only access to one project page, then ends the session an hour later when the CDM system reports malware.",
       "analysis": "This is zero trust. The contractor's laptop is the subject. The policy engine used policy plus CDM input to decide on limited access, which is policy-driven access control and threat scope reduction. The policy administrator issued the session and later told the enforcement point (the PEP, for example a gateway in front of the wiki) to end it when the PE revoked access. Being on the office Wi-Fi earned no trust by itself."
+    },
+    {
+      "scenario": "A gym's office motion sensor alarms every winter morning when the heating comes on before anyone arrives.",
+      "analysis": "Heat-related false alarms fit a passive infrared sensor, which reacts to changes in infrared energy. Options include repositioning it away from heat sources, using a dual-technology sensor that needs two methods to agree, or a different sensor type for that room. Turning the sensor off would remove detection, and alert fatigue is itself a risk."
+    },
+    {
+      "scenario": "A company wants early warning if an attacker who gets into the network starts looking for credentials.",
+      "analysis": "Deception fits. Honeytokens (fake credentials in places attackers search, such as scripts or a password vault decoy) and honeyfiles (tempting decoy documents) alert on use or access. Because no legitimate user touches them, alerts are high-confidence. They must contain nothing real."
     }
   ],
   "exercises": [
@@ -573,17 +1135,89 @@
       "title": "Which security goal?",
       "instructions": "For each situation, choose the goal it MOST directly protects or affects.",
       "axes": [
-        {"name": "Goal", "options": ["1.2-C01", "1.2-C02", "1.2-C03", "1.2-C04"]}
+        {
+          "name": "Goal",
+          "options": [
+            "1.2-C01",
+            "1.2-C02",
+            "1.2-C03",
+            "1.2-C04"
+          ]
+        }
       ],
       "items": [
-        {"prompt": "Requiring a VPN so remote staff traffic cannot be read on hotel Wi-Fi.", "accepted": [["1.2-C01"]], "explanation": "Encrypting traffic in transit prevents disclosure: confidentiality."},
-        {"prompt": "A backup system checks each restored file against the checksum taken at backup time.", "accepted": [["1.2-C02"]], "explanation": "Matching checksums show the restored file is unchanged: integrity."},
-        {"prompt": "Adding a second internet connection from a different provider.", "accepted": [["1.2-C03"]], "explanation": "Redundant links keep services reachable: availability."},
-        {"prompt": "A software publisher's code-signing signature lets anyone confirm who released an update.", "accepted": [["1.2-C04"]], "explanation": "A signature made with the publisher's private key is verifiable proof of origin: non-repudiation."},
-        {"prompt": "Version history lets an editor spot and reverse an unauthorized change to a contract draft.", "accepted": [["1.2-C02"]], "explanation": "Detecting and undoing unauthorized changes supports integrity."},
-        {"prompt": "A DDoS attack makes the customer portal unreachable.", "accepted": [["1.2-C03"]], "explanation": "Loss of access is an availability impact."},
-        {"prompt": "Blurring customer names on a support dashboard shown in a public area.", "accepted": [["1.2-C01"]], "explanation": "Hiding data from people who should not see it protects confidentiality."},
-        {"prompt": "File integrity monitoring alerts when a system binary changes.", "accepted": [["1.2-C02"]], "explanation": "Detecting changes supports integrity."}
+        {
+          "prompt": "Requiring a VPN so remote staff traffic cannot be read on hotel Wi-Fi.",
+          "accepted": [
+            [
+              "1.2-C01"
+            ]
+          ],
+          "explanation": "Encrypting traffic in transit prevents disclosure: confidentiality."
+        },
+        {
+          "prompt": "A backup system checks each restored file against the checksum taken at backup time.",
+          "accepted": [
+            [
+              "1.2-C02"
+            ]
+          ],
+          "explanation": "Matching checksums show the restored file is unchanged: integrity."
+        },
+        {
+          "prompt": "Adding a second internet connection from a different provider.",
+          "accepted": [
+            [
+              "1.2-C03"
+            ]
+          ],
+          "explanation": "Redundant links keep services reachable: availability."
+        },
+        {
+          "prompt": "A software publisher's code-signing signature lets anyone confirm who released an update.",
+          "accepted": [
+            [
+              "1.2-C04"
+            ]
+          ],
+          "explanation": "A signature made with the publisher's private key is verifiable proof of origin: non-repudiation."
+        },
+        {
+          "prompt": "Version history lets an editor spot and reverse an unauthorized change to a contract draft.",
+          "accepted": [
+            [
+              "1.2-C02"
+            ]
+          ],
+          "explanation": "Detecting and undoing unauthorized changes supports integrity."
+        },
+        {
+          "prompt": "A DDoS attack makes the customer portal unreachable.",
+          "accepted": [
+            [
+              "1.2-C03"
+            ]
+          ],
+          "explanation": "Loss of access is an availability impact."
+        },
+        {
+          "prompt": "Blurring customer names on a support dashboard shown in a public area.",
+          "accepted": [
+            [
+              "1.2-C01"
+            ]
+          ],
+          "explanation": "Hiding data from people who should not see it protects confidentiality."
+        },
+        {
+          "prompt": "File integrity monitoring alerts when a system binary changes.",
+          "accepted": [
+            [
+              "1.2-C02"
+            ]
+          ],
+          "explanation": "Detecting changes supports integrity."
+        }
       ]
     },
     {
@@ -592,16 +1226,79 @@
       "title": "Authentication, authorization or accounting?",
       "instructions": "For each step, choose the AAA function it performs.",
       "axes": [
-        {"name": "AAA function", "options": ["1.2-C05", "1.2-C06", "1.2-C07"]}
+        {
+          "name": "AAA function",
+          "options": [
+            "1.2-C05",
+            "1.2-C06",
+            "1.2-C07"
+          ]
+        }
       ],
       "items": [
-        {"prompt": "A help desk caller gives an employee ID and reads back a code sent to their registered phone.", "accepted": [["1.2-C05"]], "explanation": "The employee ID is the claim; the code sent to the registered phone proves it. That is authentication."},
-        {"prompt": "A smart meter proves its identity to the utility's server with a key stored in its chip.", "accepted": [["1.2-C05"]], "explanation": "A key held by the device proves the system's identity: authenticating a system."},
-        {"prompt": "A point-of-sale app checks whether the signed-in clerk may issue refunds over $500.", "accepted": [["1.2-C06"]], "explanation": "Deciding what an authenticated user may do is authorization."},
-        {"prompt": "RADIUS records when a Wi-Fi session started and stopped.", "accepted": [["1.2-C07"]], "explanation": "Recording session activity is accounting."},
-        {"prompt": "A cloud policy allows a service to read, but not write, a storage bucket.", "accepted": [["1.2-C06"]], "explanation": "Granting specific privileges is authorization."},
-        {"prompt": "An audit log shows which account changed a firewall rule at 02:14.", "accepted": [["1.2-C07"]], "explanation": "Tracing an action to an account is accounting."},
-        {"prompt": "A phone checks a fingerprint before unlocking.", "accepted": [["1.2-C05"]], "explanation": "A biometric proves identity: authentication."}
+        {
+          "prompt": "A help desk caller gives an employee ID and reads back a code sent to their registered phone.",
+          "accepted": [
+            [
+              "1.2-C05"
+            ]
+          ],
+          "explanation": "The employee ID is the claim; the code sent to the registered phone proves it. That is authentication."
+        },
+        {
+          "prompt": "A smart meter proves its identity to the utility's server with a key stored in its chip.",
+          "accepted": [
+            [
+              "1.2-C05"
+            ]
+          ],
+          "explanation": "A key held by the device proves the system's identity: authenticating a system."
+        },
+        {
+          "prompt": "A point-of-sale app checks whether the signed-in clerk may issue refunds over $500.",
+          "accepted": [
+            [
+              "1.2-C06"
+            ]
+          ],
+          "explanation": "Deciding what an authenticated user may do is authorization."
+        },
+        {
+          "prompt": "RADIUS records when a Wi-Fi session started and stopped.",
+          "accepted": [
+            [
+              "1.2-C07"
+            ]
+          ],
+          "explanation": "Recording session activity is accounting."
+        },
+        {
+          "prompt": "A cloud policy allows a service to read, but not write, a storage bucket.",
+          "accepted": [
+            [
+              "1.2-C06"
+            ]
+          ],
+          "explanation": "Granting specific privileges is authorization."
+        },
+        {
+          "prompt": "An audit log shows which account changed a firewall rule at 02:14.",
+          "accepted": [
+            [
+              "1.2-C07"
+            ]
+          ],
+          "explanation": "Tracing an action to an account is accounting."
+        },
+        {
+          "prompt": "A phone checks a fingerprint before unlocking.",
+          "accepted": [
+            [
+              "1.2-C05"
+            ]
+          ],
+          "explanation": "A biometric proves identity: authentication."
+        }
       ]
     },
     {
@@ -610,58 +1307,431 @@
       "title": "Zero trust roles",
       "instructions": "For each description, choose the zero trust role it describes.",
       "axes": [
-        {"name": "Role", "options": ["1.2-C17", "1.2-C18", "1.2-C19", "1.2-C20"]}
+        {
+          "name": "Role",
+          "options": [
+            "1.2-C17",
+            "1.2-C18",
+            "1.2-C19",
+            "1.2-C20"
+          ]
+        }
       ],
       "items": [
-        {"prompt": "Evaluates the request against policy, threat intelligence and device data, and decides to grant access.", "accepted": [["1.2-C18"]], "explanation": "Making the decision is the policy engine's job."},
-        {"prompt": "Acting on an approval, sets up the communication path for the new session.", "accepted": [["1.2-C19"]], "explanation": "Executing the decision and configuring the PEP is the policy administrator's job."},
-        {"prompt": "A gateway in front of the application that lets approved traffic through and cuts off sessions when told.", "accepted": [["1.2-C20"]], "explanation": "Enforcing on the connection path is the policy enforcement point."},
-        {"prompt": "A smart thermostat asking an update server for new firmware.", "accepted": [["1.2-C17"]], "explanation": "The requesting entity is the subject, even when it is a device rather than a person."},
-        {"prompt": "Uses threat intelligence showing an IP address is malicious to deny a request.", "accepted": [["1.2-C18"]], "explanation": "Data sources such as threat intelligence feed the policy engine, because it decides."},
-        {"prompt": "Converts an approval into the session setup that a gateway needs.", "accepted": [["1.2-C19"]], "explanation": "Carrying out the PE's decision by configuring the PEP is the PA's job."},
-        {"prompt": "An employee's laptop requesting the HR application.", "accepted": [["1.2-C17"]], "explanation": "The laptop (and its user) is the subject making the request."}
+        {
+          "prompt": "Evaluates the request against policy, threat intelligence and device data, and decides to grant access.",
+          "accepted": [
+            [
+              "1.2-C18"
+            ]
+          ],
+          "explanation": "Making the decision is the policy engine's job."
+        },
+        {
+          "prompt": "Acting on an approval, sets up the communication path for the new session.",
+          "accepted": [
+            [
+              "1.2-C19"
+            ]
+          ],
+          "explanation": "Executing the decision and configuring the PEP is the policy administrator's job."
+        },
+        {
+          "prompt": "A gateway in front of the application that lets approved traffic through and cuts off sessions when told.",
+          "accepted": [
+            [
+              "1.2-C20"
+            ]
+          ],
+          "explanation": "Enforcing on the connection path is the policy enforcement point."
+        },
+        {
+          "prompt": "A smart thermostat asking an update server for new firmware.",
+          "accepted": [
+            [
+              "1.2-C17"
+            ]
+          ],
+          "explanation": "The requesting entity is the subject, even when it is a device rather than a person."
+        },
+        {
+          "prompt": "Uses threat intelligence showing an IP address is malicious to deny a request.",
+          "accepted": [
+            [
+              "1.2-C18"
+            ]
+          ],
+          "explanation": "Data sources such as threat intelligence feed the policy engine, because it decides."
+        },
+        {
+          "prompt": "Converts an approval into the session setup that a gateway needs.",
+          "accepted": [
+            [
+              "1.2-C19"
+            ]
+          ],
+          "explanation": "Carrying out the PE's decision by configuring the PEP is the PA's job."
+        },
+        {
+          "prompt": "An employee's laptop requesting the HR application.",
+          "accepted": [
+            [
+              "1.2-C17"
+            ]
+          ],
+          "explanation": "The laptop (and its user) is the subject making the request."
+        }
+      ]
+    },
+    {
+      "id": "1.2-EX04",
+      "type": "classification",
+      "title": "Which sensor?",
+      "instructions": "For each situation, choose the sensor type it describes.",
+      "axes": [
+        {
+          "name": "Sensor",
+          "options": [
+            "1.2-C29",
+            "1.2-C30",
+            "1.2-C31",
+            "1.2-C32"
+          ]
+        }
+      ],
+      "items": [
+        {
+          "prompt": "A tripwire made of invisible light across a rooftop hatch that alarms if anything cuts through it.",
+          "accepted": [
+            [
+              "1.2-C29"
+            ]
+          ],
+          "explanation": "An interrupted infrared light path is active infrared."
+        },
+        {
+          "prompt": "A mat at a loading dock door that alarms when stepped on.",
+          "accepted": [
+            [
+              "1.2-C30"
+            ]
+          ],
+          "explanation": "Weight on a surface is a pressure sensor."
+        },
+        {
+          "prompt": "Covers a large open warehouse using reflected radio-frequency signals.",
+          "accepted": [
+            [
+              "1.2-C31"
+            ]
+          ],
+          "explanation": "Active radio-frequency sensing is microwave."
+        },
+        {
+          "prompt": "Mounted in a sealed vault, it notices when the pattern of returning echoes changes.",
+          "accepted": [
+            [
+              "1.2-C32"
+            ]
+          ],
+          "explanation": "Watching echo patterns of emitted sound is ultrasonic sensing."
+        },
+        {
+          "prompt": "Emits nothing and reacts to the warmth of a person entering a stairwell.",
+          "accepted": [
+            [
+              "1.2-C29"
+            ]
+          ],
+          "explanation": "Passive sensing of body heat is passive infrared."
+        }
+      ]
+    },
+    {
+      "id": "1.2-EX05",
+      "type": "classification",
+      "title": "Which decoy?",
+      "instructions": "For each decoy, choose the deception tool it is.",
+      "axes": [
+        {
+          "name": "Decoy",
+          "options": [
+            "1.2-C33",
+            "1.2-C34",
+            "1.2-C35",
+            "1.2-C36"
+          ]
+        }
+      ],
+      "items": [
+        {
+          "prompt": "A fake mail server that logs every connection attempt.",
+          "accepted": [
+            [
+              "1.2-C33"
+            ]
+          ],
+          "explanation": "A single decoy system or service is a honeypot."
+        },
+        {
+          "prompt": "A fake branch-office subnet made of decoy PCs and a decoy file server.",
+          "accepted": [
+            [
+              "1.2-C34"
+            ]
+          ],
+          "explanation": "A network of several decoys is a honeynet."
+        },
+        {
+          "prompt": "A bait slide deck named 'acquisition_targets.pptx' that alerts security when anyone opens it.",
+          "accepted": [
+            [
+              "1.2-C35"
+            ]
+          ],
+          "explanation": "A decoy document with alerting is a honeyfile."
+        },
+        {
+          "prompt": "A fake email address planted in a customer list that should never receive mail.",
+          "accepted": [
+            [
+              "1.2-C36"
+            ]
+          ],
+          "explanation": "A decoy piece of data is a honeytoken."
+        }
       ]
     }
   ],
   "check_questions": [
     "Q0002",
-    "Q0054", "Q0055", "Q0056", "Q0057", "Q0058", "Q0059", "Q0060", "Q0061", "Q0062", "Q0063",
-    "Q0064", "Q0065", "Q0066", "Q0067", "Q0068", "Q0069", "Q0070", "Q0071", "Q0072", "Q0073",
-    "Q0074", "Q0075", "Q0076", "Q0077", "Q0078", "Q0079", "Q0080", "Q0081", "Q0082", "Q0083",
-    "Q0084", "Q0085", "Q0086", "Q0087", "Q0088", "Q0089", "Q0090", "Q0091", "Q0092", "Q0093",
-    "Q0094", "Q0095"
+    "Q0054",
+    "Q0055",
+    "Q0056",
+    "Q0057",
+    "Q0058",
+    "Q0059",
+    "Q0060",
+    "Q0061",
+    "Q0062",
+    "Q0063",
+    "Q0064",
+    "Q0065",
+    "Q0066",
+    "Q0067",
+    "Q0068",
+    "Q0069",
+    "Q0070",
+    "Q0071",
+    "Q0072",
+    "Q0073",
+    "Q0074",
+    "Q0075",
+    "Q0076",
+    "Q0077",
+    "Q0078",
+    "Q0079",
+    "Q0080",
+    "Q0081",
+    "Q0082",
+    "Q0083",
+    "Q0084",
+    "Q0085",
+    "Q0086",
+    "Q0087",
+    "Q0088",
+    "Q0089",
+    "Q0090",
+    "Q0091",
+    "Q0092",
+    "Q0093",
+    "Q0094",
+    "Q0095",
+    "Q0096",
+    "Q0097",
+    "Q0098",
+    "Q0099",
+    "Q0100",
+    "Q0101",
+    "Q0102",
+    "Q0103",
+    "Q0104",
+    "Q0105",
+    "Q0106",
+    "Q0107",
+    "Q0108",
+    "Q0109",
+    "Q0110",
+    "Q0111",
+    "Q0112",
+    "Q0113",
+    "Q0114",
+    "Q0115",
+    "Q0116",
+    "Q0117",
+    "Q0118",
+    "Q0119",
+    "Q0120",
+    "Q0121",
+    "Q0122",
+    "Q0123",
+    "Q0124",
+    "Q0125",
+    "Q0126",
+    "Q0127",
+    "Q0128",
+    "Q0129",
+    "Q0130",
+    "Q0131"
   ],
   "summary": [
     "CIA: confidentiality (who can see), integrity (unchanged), availability (usable when needed). Non-repudiation: proof of who did it, from a private-key signature, not a shared-key HMAC.",
     "AAA: authentication proves identity (people by factors, systems by certificates, keys or tokens), authorization decides permissions, accounting records activity. Shared accounts break accounting.",
     "Authorization models: DAC (owner decides), MAC (labels and clearance), RBAC (roles), ABAC (attributes and conditions).",
     "Gap analysis compares current state with a target framework or policy, usually before remediation or an audit.",
-    "Zero trust: no trust from network location; verify every request. Control plane: PE decides, PA executes, plus adaptive identity, threat scope reduction and policy-driven access control. Data plane: subjects, PEP and implicit trust zones, which should be kept small."
+    "Zero trust: no trust from network location; verify every request. Control plane: PE decides, PA executes, plus adaptive identity, threat scope reduction and policy-driven access control. Data plane: subjects, PEP and implicit trust zones, which should be kept small.",
+    "Physical security works in layers: perimeter (fencing, bollards, lighting), entry (guards, badges, vestibules) and interior (sensors, cameras, locks).",
+    "Sensors: passive infrared senses heat and active infrared detects a broken beam; pressure senses weight; microwave and ultrasonic are active and watch reflections of radio or sound energy.",
+    "Deception: honeypot (system), honeynet (network), honeyfile (document), honeytoken (data or credential). Any interaction is suspicious; decoys must be isolated and hold nothing real."
   ],
   "caveats": [
-    "PARTIAL MODULE: physical security (bollards, vestibules, fencing, video surveillance, guards, badges, lighting, sensors) and deception technology (honeypots, honeynets, honeyfiles, honeytokens) are not taught here yet. Use another resource for those until Part B is published.",
-    "The definitions of accounting, gap analysis, adaptive identity, threat scope reduction and policy-driven access control are written by an AI agent. No fetched primary definitional source defines these terms as CompTIA uses them. Accounting cites NIST's 'accountability' definition as related support. Gap analysis cites NIST SP 800-50r1, which defines it only for learning programs. Adaptive identity, threat scope reduction and policy-driven access control are CompTIA labels connected here to SP 800-207 tenets. The lesson marks each of these definitions with a note.",
+    "The definitions of accounting, gap analysis, adaptive identity, threat scope reduction, policy-driven access control, physical security, bollards, access control vestibule, fencing, video surveillance, security guards, access badges, lighting, physical security sensors, infrared sensors, pressure sensors, microwave sensors, ultrasonic sensors, deception and disruption technology, honeynet, honeyfile and honeytoken are written by an AI agent. No fetched primary definitional source defines these terms as CompTIA uses them (NIST glossary pages for honeynet, honeytoken, deception, mantrap and tailgating returned 404; physical security, physical access control and CCTV pages had no definition). Accounting cites NIST's 'accountability' definition as related support; gap analysis cites NIST SP 800-50r1, which defines it only for learning programs. The lesson marks each of these definitions with a note.",
     "Control plane and data plane membership follows the official SY0-701 outline. SP 800-207 describes the planes but does not assign every CompTIA term to one.",
     "NIST SP 800-207 was extracted from the PDF with this project's own text tool. Quotations were checked against that extraction, not against a printed copy.",
     "Concept 1.2-C05 covers both 'authenticating people' and 'authenticating systems'. Both are taught and each has its own question; splitting the concept is an open design decision (see docs/coverage-audit.md).",
-    "This module has not been reviewed by a human subject-matter expert. Its review status is shown at the top of the lesson."
+    "This module has not been reviewed by a human subject-matter expert. Its review status is shown at the top of the lesson.",
+    "Sensor behavior (passive infrared, microwave Doppler sensing and wall penetration, ultrasonic sensitivity to air movement, dual-technology sensors) is described from general physical-security practice; no manufacturer or standards document was fetched for this module.",
+    "Tailgating and piggybacking definitions follow common Security+ training usage; the NIST glossary pages for both returned 404, and some sources use the terms interchangeably."
   ],
   "sources": [
-    {"id": "comptia-sy0-701-v5", "title": "CompTIA Security+ SY0-701 Exam Objectives, version 5.0, objective 1.2 (PDF page 4)", "url": "https://assets.ctfassets.net/82ripq7fjls2/6TYWUym0Nudqa8nGEnegjG/0f9b974d3b1837fe85ab8e6553f4d623/CompTIA-Security-Plus-SY0-701-Exam-Objectives.pdf#page=4", "authority": "official_objective", "used_for": "Objective title and every 1.2 item, including which zero trust terms sit under the control plane and the data plane (docs/sources/sy0-701-v5-objectives.tsv).", "retrieved_on": "2026-11-05"},
-    {"id": "nist-confidentiality", "title": "NIST CSRC Glossary: confidentiality (FIPS 200)", "url": "https://csrc.nist.gov/glossary/term/confidentiality", "authority": "primary_technical_reference", "used_for": "Definition of confidentiality.", "retrieved_on": "2026-11-05"},
-    {"id": "nist-integrity", "title": "NIST CSRC Glossary: integrity (FIPS 200)", "url": "https://csrc.nist.gov/glossary/term/integrity", "authority": "primary_technical_reference", "used_for": "Definition of integrity, including non-repudiation and authenticity.", "retrieved_on": "2026-11-05"},
-    {"id": "nist-availability", "title": "NIST CSRC Glossary: availability (FIPS 200)", "url": "https://csrc.nist.gov/glossary/term/availability", "authority": "primary_technical_reference", "used_for": "Definition of availability.", "retrieved_on": "2026-11-05"},
-    {"id": "nist-non-repudiation", "title": "NIST CSRC Glossary: non-repudiation (SP 800-53 Rev. 5; FIPS 186-5)", "url": "https://csrc.nist.gov/glossary/term/non_repudiation", "authority": "primary_technical_reference", "used_for": "Definition of non-repudiation and third-party verifiability of signatures.", "retrieved_on": "2026-11-05"},
-    {"id": "nist-authentication", "title": "NIST CSRC Glossary: authentication (FIPS 200)", "url": "https://csrc.nist.gov/glossary/term/authentication", "authority": "primary_technical_reference", "used_for": "Authentication verifies the identity of a user, process or device.", "retrieved_on": "2026-11-05"},
-    {"id": "nist-authorization", "title": "NIST CSRC Glossary: authorization (SP 800-53 Rev. 5)", "url": "https://csrc.nist.gov/glossary/term/authorization", "authority": "primary_technical_reference", "used_for": "Authorization as access privileges granted, or the act of granting them.", "retrieved_on": "2026-11-05"},
-    {"id": "nist-accountability", "title": "NIST CSRC Glossary: accountability (SP 800-12 Rev. 1)", "url": "https://csrc.nist.gov/glossary/term/accountability", "authority": "primary_technical_reference", "used_for": "Related support for accounting: actions traced uniquely to an entity.", "retrieved_on": "2026-11-05"},
-    {"id": "nist-dac", "title": "NIST CSRC Glossary: discretionary access control (SP 800-53 Rev. 5; SP 800-192 owner-discretion wording)", "url": "https://csrc.nist.gov/glossary/term/discretionary_access_control", "authority": "primary_technical_reference", "used_for": "DAC definition.", "retrieved_on": "2026-11-05"},
-    {"id": "nist-mac", "title": "NIST CSRC Glossary: mandatory access control (SP 800-53 Rev. 5)", "url": "https://csrc.nist.gov/glossary/term/mandatory_access_control", "authority": "primary_technical_reference", "used_for": "MAC definition; the glossary page describes MAC as nondiscretionary (attribution shown on the page).", "retrieved_on": "2026-11-05"},
-    {"id": "nist-rbac", "title": "NIST CSRC Glossary: role-based access control (SP 800-53 Rev. 5)", "url": "https://csrc.nist.gov/glossary/term/role_based_access_control", "authority": "primary_technical_reference", "used_for": "RBAC definition.", "retrieved_on": "2026-11-05"},
-    {"id": "nist-abac", "title": "NIST CSRC Glossary: attribute-based access control (SP 800-162)", "url": "https://csrc.nist.gov/glossary/term/attribute_based_access_control", "authority": "primary_technical_reference", "used_for": "ABAC definition: subject and object attributes, environment conditions and policies.", "retrieved_on": "2026-11-05"},
-    {"id": "nist-gap-analysis", "title": "NIST CSRC Glossary: gap analysis (SP 800-50r1)", "url": "https://csrc.nist.gov/glossary/term/gap_analysis", "authority": "supplemental_reference", "used_for": "Related support only: defines gap analysis for learning programs (current versus desired performance).", "retrieved_on": "2026-11-05"},
-    {"id": "nist-zero-trust", "title": "NIST CSRC Glossary: zero trust and zero trust architecture (SP 800-207)", "url": "https://csrc.nist.gov/glossary/term/zero_trust", "authority": "primary_technical_reference", "used_for": "Zero trust definition: least-privilege, per-request decisions with the network viewed as compromised.", "retrieved_on": "2026-11-05"},
-    {"id": "nist-sp-800-207", "title": "NIST SP 800-207, Zero Trust Architecture (August 2020), Sections 2 and 3 (PDF pages 13-19)", "url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-207.pdf", "authority": "primary_technical_reference", "used_for": "Implicit trust zone (Section 2); the PE, PA and PEP descriptions, the PE/PA pairing as PDP, the separate control and data planes, CDM and threat-intelligence inputs, and the client/resource-side PEP (Section 3).", "retrieved_on": "2026-11-05"}
+    {
+      "id": "comptia-sy0-701-v5",
+      "title": "CompTIA Security+ SY0-701 Exam Objectives, version 5.0, objective 1.2 (PDF page 4)",
+      "url": "https://assets.ctfassets.net/82ripq7fjls2/6TYWUym0Nudqa8nGEnegjG/0f9b974d3b1837fe85ab8e6553f4d623/CompTIA-Security-Plus-SY0-701-Exam-Objectives.pdf#page=4",
+      "authority": "official_objective",
+      "used_for": "Objective title and every 1.2 item, including which zero trust terms sit under the control plane and the data plane (docs/sources/sy0-701-v5-objectives.tsv).",
+      "retrieved_on": "2026-11-05"
+    },
+    {
+      "id": "nist-confidentiality",
+      "title": "NIST CSRC Glossary: confidentiality (FIPS 200)",
+      "url": "https://csrc.nist.gov/glossary/term/confidentiality",
+      "authority": "primary_technical_reference",
+      "used_for": "Definition of confidentiality.",
+      "retrieved_on": "2026-11-05"
+    },
+    {
+      "id": "nist-integrity",
+      "title": "NIST CSRC Glossary: integrity (FIPS 200)",
+      "url": "https://csrc.nist.gov/glossary/term/integrity",
+      "authority": "primary_technical_reference",
+      "used_for": "Definition of integrity, including non-repudiation and authenticity.",
+      "retrieved_on": "2026-11-05"
+    },
+    {
+      "id": "nist-availability",
+      "title": "NIST CSRC Glossary: availability (FIPS 200)",
+      "url": "https://csrc.nist.gov/glossary/term/availability",
+      "authority": "primary_technical_reference",
+      "used_for": "Definition of availability.",
+      "retrieved_on": "2026-11-05"
+    },
+    {
+      "id": "nist-non-repudiation",
+      "title": "NIST CSRC Glossary: non-repudiation (SP 800-53 Rev. 5; FIPS 186-5)",
+      "url": "https://csrc.nist.gov/glossary/term/non_repudiation",
+      "authority": "primary_technical_reference",
+      "used_for": "Definition of non-repudiation and third-party verifiability of signatures.",
+      "retrieved_on": "2026-11-05"
+    },
+    {
+      "id": "nist-authentication",
+      "title": "NIST CSRC Glossary: authentication (FIPS 200)",
+      "url": "https://csrc.nist.gov/glossary/term/authentication",
+      "authority": "primary_technical_reference",
+      "used_for": "Authentication verifies the identity of a user, process or device.",
+      "retrieved_on": "2026-11-05"
+    },
+    {
+      "id": "nist-authorization",
+      "title": "NIST CSRC Glossary: authorization (SP 800-53 Rev. 5)",
+      "url": "https://csrc.nist.gov/glossary/term/authorization",
+      "authority": "primary_technical_reference",
+      "used_for": "Authorization as access privileges granted, or the act of granting them.",
+      "retrieved_on": "2026-11-05"
+    },
+    {
+      "id": "nist-accountability",
+      "title": "NIST CSRC Glossary: accountability (SP 800-12 Rev. 1)",
+      "url": "https://csrc.nist.gov/glossary/term/accountability",
+      "authority": "primary_technical_reference",
+      "used_for": "Related support for accounting: actions traced uniquely to an entity.",
+      "retrieved_on": "2026-11-05"
+    },
+    {
+      "id": "nist-dac",
+      "title": "NIST CSRC Glossary: discretionary access control (SP 800-53 Rev. 5; SP 800-192 owner-discretion wording)",
+      "url": "https://csrc.nist.gov/glossary/term/discretionary_access_control",
+      "authority": "primary_technical_reference",
+      "used_for": "DAC definition.",
+      "retrieved_on": "2026-11-05"
+    },
+    {
+      "id": "nist-mac",
+      "title": "NIST CSRC Glossary: mandatory access control (SP 800-53 Rev. 5)",
+      "url": "https://csrc.nist.gov/glossary/term/mandatory_access_control",
+      "authority": "primary_technical_reference",
+      "used_for": "MAC definition; the glossary page describes MAC as nondiscretionary (attribution shown on the page).",
+      "retrieved_on": "2026-11-05"
+    },
+    {
+      "id": "nist-rbac",
+      "title": "NIST CSRC Glossary: role-based access control (SP 800-53 Rev. 5)",
+      "url": "https://csrc.nist.gov/glossary/term/role_based_access_control",
+      "authority": "primary_technical_reference",
+      "used_for": "RBAC definition.",
+      "retrieved_on": "2026-11-05"
+    },
+    {
+      "id": "nist-abac",
+      "title": "NIST CSRC Glossary: attribute-based access control (SP 800-162)",
+      "url": "https://csrc.nist.gov/glossary/term/attribute_based_access_control",
+      "authority": "primary_technical_reference",
+      "used_for": "ABAC definition: subject and object attributes, environment conditions and policies.",
+      "retrieved_on": "2026-11-05"
+    },
+    {
+      "id": "nist-gap-analysis",
+      "title": "NIST CSRC Glossary: gap analysis (SP 800-50r1)",
+      "url": "https://csrc.nist.gov/glossary/term/gap_analysis",
+      "authority": "supplemental_reference",
+      "used_for": "Related support only: defines gap analysis for learning programs (current versus desired performance).",
+      "retrieved_on": "2026-11-05"
+    },
+    {
+      "id": "nist-zero-trust",
+      "title": "NIST CSRC Glossary: zero trust and zero trust architecture (SP 800-207)",
+      "url": "https://csrc.nist.gov/glossary/term/zero_trust",
+      "authority": "primary_technical_reference",
+      "used_for": "Zero trust definition: least-privilege, per-request decisions with the network viewed as compromised.",
+      "retrieved_on": "2026-11-05"
+    },
+    {
+      "id": "nist-sp-800-207",
+      "title": "NIST SP 800-207, Zero Trust Architecture (August 2020), Sections 2 and 3 (PDF pages 13-19)",
+      "url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-207.pdf",
+      "authority": "primary_technical_reference",
+      "used_for": "Implicit trust zone (Section 2); the PE, PA and PEP descriptions, the PE/PA pairing as PDP, the separate control and data planes, CDM and threat-intelligence inputs, and the client/resource-side PEP (Section 3).",
+      "retrieved_on": "2026-11-05"
+    },
+    {
+      "id": "nist-honeypot",
+      "title": "NIST CSRC Glossary: honeypot (CNSSI 4009-2022, from RFC 4949)",
+      "url": "https://csrc.nist.gov/glossary/term/honeypot",
+      "authority": "primary_technical_reference",
+      "used_for": "Honeypot definition: a system or system resource designed to be attractive to potential attackers.",
+      "retrieved_on": "2026-11-05"
+    }
   ],
   "review": {
     "content_origin": "generated",
@@ -673,12 +1743,350 @@
         "date": "2026-11-05",
         "outcome": "Checked definitions against the fetched NIST glossary entries and extracted SP 800-207 Sections 2 and 3, and checked item placement against the official outline transcription. Recorded unsourced CompTIA labels as caveats.",
         "findings": [
-          {"summary": "The NIST glossary pages for policy engine and policy administrator contain only abbreviations, and the implicit_trust_zone page returned 404. Definitions were taken from the SP 800-207 PDF instead.", "resolution": "fixed"},
-          {"summary": "No primary source defines adaptive identity, threat scope reduction or policy-driven access control as CompTIA uses them.", "resolution": "retained_as_caveat"}
+          {
+            "summary": "The NIST glossary pages for policy engine and policy administrator contain only abbreviations, and the implicit_trust_zone page returned 404. Definitions were taken from the SP 800-207 PDF instead.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "No primary source defines adaptive identity, threat scope reduction or policy-driven access control as CompTIA uses them.",
+            "resolution": "retained_as_caveat"
+          }
         ]
       },
-      {"type": "independent_agent_review", "reviewer": "Separate read-only Claude Code reviewer agent (no-edit instruction), content review", "date": "2026-11-05", "outcome": "No wrong answer keys and no technical errors in NIST/SP 800-207 definitions or CompTIA plane placement. Found 2 rationale defects, a length give-away pattern, lesson/exercise reuse of check questions, single-fact question pairs, inflated difficulty labels and several attribution/wording issues. All addressed.", "findings": [{"summary": "Q0077 selection explanation named the wrong option position.", "resolution": "fixed"}, {"summary": "Q0072 option-4 rationale did not match its option.", "resolution": "fixed"}, {"summary": "Correct option was the longest in most sentence-style questions.", "resolution": "fixed"}, {"summary": "Lesson examples and exercise items reused check-question scenarios; same-concept pairs tested one fact (Q0088/89, Q0090/91, Q0072/73).", "resolution": "fixed"}, {"summary": "Difficulty labels inflated on several items.", "resolution": "fixed"}, {"summary": "Q0068 wording pointed toward ABAC.", "resolution": "fixed"}, {"summary": "Zero trust diagram lacked the PEP-to-PA request flow.", "resolution": "fixed"}, {"summary": "Inconsistent Correct./Incorrect. rationale prefixes.", "resolution": "fixed"}, {"summary": "Authorization models lacked the permission-abstraction idea and 4.6 cross-reference.", "resolution": "fixed"}, {"summary": "Factor list lacked 'somewhere you are'; authenticating systems had one question (Q0095 added).", "resolution": "fixed"}, {"summary": "DAC/MAC attribution overstated; C17 definition not quoted from SP 800-207.", "resolution": "fixed"}, {"summary": "C06 gloss inside an attributed definition; Q0069, Q0059, Q0054 wording.", "resolution": "fixed"}, {"summary": "Q0076/Q0077 test the same concept as scenario versus definition application.", "resolution": "rejected_with_reason"}]},
-      {"type": "independent_agent_review", "reviewer": "Separate read-only Claude Code reviewer agent (no-edit instruction), content re-review", "date": "2026-11-05", "outcome": "All first-round fixes verified; rewritten Q0073, Q0089, Q0091 and new Q0095 each have exactly one defensible key. Remaining duplicates of check questions in lesson examples, the C19 single-fact pair and diagram wording were fixed; a final pass found three more duplicates (C05, C06, C14), fixed and now guarded by an automated test.", "findings": [{"summary": "Further lesson examples duplicated check questions (C02, C03, C04, C05, C06, C07, C08, C09, C11, C14, C15, C16, C19, C20).", "resolution": "fixed"}, {"summary": "Q0090/Q0091 both tested 'PA issues the token'; Q0090 now tests PA shutting down a countermanded session.", "resolution": "fixed"}, {"summary": "Diagram text alternative implied an undrawn PA-to-PE arrow; Q0072 option wording; C17 quote hyphen.", "resolution": "fixed"}]}
+      {
+        "type": "independent_agent_review",
+        "reviewer": "Separate read-only Claude Code reviewer agent (no-edit instruction), content review",
+        "date": "2026-11-05",
+        "outcome": "No wrong answer keys and no technical errors in NIST/SP 800-207 definitions or CompTIA plane placement. Found 2 rationale defects, a length give-away pattern, lesson/exercise reuse of check questions, single-fact question pairs, inflated difficulty labels and several attribution/wording issues. All addressed.",
+        "findings": [
+          {
+            "summary": "Q0077 selection explanation named the wrong option position.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Q0072 option-4 rationale did not match its option.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Correct option was the longest in most sentence-style questions.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Lesson examples and exercise items reused check-question scenarios; same-concept pairs tested one fact (Q0088/89, Q0090/91, Q0072/73).",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Difficulty labels inflated on several items.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Q0068 wording pointed toward ABAC.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Zero trust diagram lacked the PEP-to-PA request flow.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Inconsistent Correct./Incorrect. rationale prefixes.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Authorization models lacked the permission-abstraction idea and 4.6 cross-reference.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Factor list lacked 'somewhere you are'; authenticating systems had one question (Q0095 added).",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "DAC/MAC attribution overstated; C17 definition not quoted from SP 800-207.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "C06 gloss inside an attributed definition; Q0069, Q0059, Q0054 wording.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Q0076/Q0077 test the same concept as scenario versus definition application.",
+            "resolution": "rejected_with_reason"
+          }
+        ]
+      },
+      {
+        "type": "independent_agent_review",
+        "reviewer": "Separate read-only Claude Code reviewer agent (no-edit instruction), content re-review",
+        "date": "2026-11-05",
+        "outcome": "All first-round fixes verified; rewritten Q0073, Q0089, Q0091 and new Q0095 each have exactly one defensible key. Remaining duplicates of check questions in lesson examples, the C19 single-fact pair and diagram wording were fixed; a final pass found three more duplicates (C05, C06, C14), fixed and now guarded by an automated test.",
+        "findings": [
+          {
+            "summary": "Further lesson examples duplicated check questions (C02, C03, C04, C05, C06, C07, C08, C09, C11, C14, C15, C16, C19, C20).",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Q0090/Q0091 both tested 'PA issues the token'; Q0090 now tests PA shutting down a countermanded session.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Diagram text alternative implied an undrawn PA-to-PE arrow; Q0072 option wording; C17 quote hyphen.",
+            "resolution": "fixed"
+          }
+        ]
+      },
+      {
+        "type": "independent_agent_review",
+        "reviewer": "Separate read-only Claude Code reviewer agent (no-edit instruction), Part B and knowledge checks",
+        "date": "2026-11-05",
+        "outcome": "No wrong answer keys or technical errors in Part B on first review. Found systematic knowledge-check/assessment duplication, lesson text revealing scenario answers, diagram misalignment, beginner terminology gaps, inflated difficulty, weak distractors and several wording issues. Two re-review rounds found and confirmed fixes for a second defensible key (Q0175), an untaught key (Q0126) and remaining near-copies.",
+        "findings": [
+          {
+            "summary": "Most knowledge checks were reversed copies of same-concept assessment questions; rewritten to test different facets, with an automated reversed-copy detector added.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Layered physical security diagram borders misaligned; test added for boxed diagrams.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Lesson explanations, cues, examples and a worked example revealed Part B assessment scenarios.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Exercise items EX04/EX05 near-copied assessments; active infrared missing from EX04.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Same-fact question pairs (Q0098/Q0099, Q0122/Q0123, Q0126/Q0127).",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Doppler effect, RFID, proximity and smart cards not explained; C37 listed a technical control as physical; summary omitted active infrared.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Tailgating/piggybacking distinction stated too absolutely.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Study path did not show diagrams or comparisons.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Inflated difficulty labels; absolute-word distractors; 'Which TWO' wording on single-answer items; Q0109 key scope.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Q0175 had a second defensible answer (drafts affect PIR); EX04 fan item ambiguous with microwave.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Q0126 key not taught; Q0177 inaccurate rationale and same fact as Q0175.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Some checks still close to lesson examples or Part A assessments (Q0171, Q0159).",
+            "resolution": "fixed"
+          }
+        ]
+      },
+      {
+        "type": "independent_agent_review",
+        "reviewer": "Separate read-only Claude Code reviewer agent (no-edit instruction), coverage-gap decisions",
+        "date": "2026-11-05",
+        "outcome": "Verified the two heading concepts added for 1.2 (C37, C38) and their links; no defects specific to this module after fixes.",
+        "findings": [
+          {
+            "summary": "Heading concepts must link all concepts under their heading at any depth (1.2-C37 already did).",
+            "resolution": "fixed"
+          }
+        ]
+      }
     ]
-  }
+  },
+  "sections": [
+    {
+      "id": "1.2-S01",
+      "title": "Confidentiality, integrity and availability",
+      "concept_ids": [
+        "1.2-C01",
+        "1.2-C02",
+        "1.2-C03"
+      ],
+      "knowledge_checks": [
+        "Q0143",
+        "Q0144",
+        "Q0145"
+      ],
+      "diagram_titles": [
+        "CIA, non-repudiation and AAA at a glance"
+      ]
+    },
+    {
+      "id": "1.2-S02",
+      "title": "Non-repudiation",
+      "concept_ids": [
+        "1.2-C04"
+      ],
+      "knowledge_checks": [
+        "Q0146",
+        "Q0147"
+      ]
+    },
+    {
+      "id": "1.2-S03",
+      "title": "Authentication, authorization and accounting",
+      "concept_ids": [
+        "1.2-C05",
+        "1.2-C06",
+        "1.2-C07"
+      ],
+      "knowledge_checks": [
+        "Q0148",
+        "Q0149",
+        "Q0150"
+      ]
+    },
+    {
+      "id": "1.2-S04",
+      "title": "Authorization models",
+      "concept_ids": [
+        "1.2-C08"
+      ],
+      "knowledge_checks": [
+        "Q0151",
+        "Q0152"
+      ]
+    },
+    {
+      "id": "1.2-S05",
+      "title": "Gap analysis",
+      "concept_ids": [
+        "1.2-C09"
+      ],
+      "knowledge_checks": [
+        "Q0153",
+        "Q0154"
+      ]
+    },
+    {
+      "id": "1.2-S06",
+      "title": "Zero trust and its two planes",
+      "concept_ids": [
+        "1.2-C10",
+        "1.2-C11",
+        "1.2-C16"
+      ],
+      "knowledge_checks": [
+        "Q0155",
+        "Q0156",
+        "Q0157"
+      ]
+    },
+    {
+      "id": "1.2-S07",
+      "title": "Control plane concepts",
+      "concept_ids": [
+        "1.2-C12",
+        "1.2-C13",
+        "1.2-C14"
+      ],
+      "knowledge_checks": [
+        "Q0158",
+        "Q0159",
+        "Q0160"
+      ]
+    },
+    {
+      "id": "1.2-S08",
+      "title": "Zero trust components and trust zones",
+      "concept_ids": [
+        "1.2-C15",
+        "1.2-C17",
+        "1.2-C18",
+        "1.2-C19",
+        "1.2-C20"
+      ],
+      "knowledge_checks": [
+        "Q0161",
+        "Q0162",
+        "Q0163",
+        "Q0164",
+        "Q0165"
+      ],
+      "diagram_titles": [
+        "Zero trust logical components (after NIST SP 800-207, Figure 2)"
+      ]
+    },
+    {
+      "id": "1.2-S09",
+      "title": "Physical security and perimeter barriers",
+      "concept_ids": [
+        "1.2-C37",
+        "1.2-C21",
+        "1.2-C22",
+        "1.2-C23"
+      ],
+      "knowledge_checks": [
+        "Q0166",
+        "Q0167",
+        "Q0168",
+        "Q0169"
+      ],
+      "diagram_titles": [
+        "Layered physical security (outside in)"
+      ]
+    },
+    {
+      "id": "1.2-S10",
+      "title": "Surveillance, guards, badges and lighting",
+      "concept_ids": [
+        "1.2-C24",
+        "1.2-C25",
+        "1.2-C26",
+        "1.2-C27"
+      ],
+      "knowledge_checks": [
+        "Q0170",
+        "Q0171",
+        "Q0172",
+        "Q0173"
+      ]
+    },
+    {
+      "id": "1.2-S11",
+      "title": "Physical security sensors",
+      "concept_ids": [
+        "1.2-C28",
+        "1.2-C29",
+        "1.2-C30",
+        "1.2-C31",
+        "1.2-C32"
+      ],
+      "knowledge_checks": [
+        "Q0174",
+        "Q0175",
+        "Q0176",
+        "Q0177",
+        "Q0178"
+      ]
+    },
+    {
+      "id": "1.2-S12",
+      "title": "Deception and disruption technology",
+      "concept_ids": [
+        "1.2-C38",
+        "1.2-C33",
+        "1.2-C34",
+        "1.2-C35",
+        "1.2-C36"
+      ],
+      "knowledge_checks": [
+        "Q0179",
+        "Q0180",
+        "Q0181",
+        "Q0182",
+        "Q0183"
+      ]
+    }
+  ]
 }

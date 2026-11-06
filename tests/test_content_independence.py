@@ -51,6 +51,23 @@ class TestLessonExamplesAreIndependent(unittest.TestCase):
             with self.subTest(module=entry["objective_id"]):
                 self.assertEqual(near_copies(module, QUESTIONS), [])
 
+    def test_worked_examples_do_not_reuse_assessment_scenarios(self):
+        for entry in curriculum.load_index()["modules"]:
+            module = curriculum.load_module(entry["objective_id"])
+            bank = {q.question_id: q for q in QUESTIONS}
+            for example in module["worked_examples"]:
+                for qid in module["check_questions"]:
+                    with self.subTest(module=entry["objective_id"], question=qid):
+                        self.assertLess(overlap(example["scenario"], bank[qid].prompt), 0.6)
+
+    def test_boxed_diagrams_have_aligned_borders(self):
+        for entry in curriculum.load_index()["modules"]:
+            for diagram in curriculum.load_module(entry["objective_id"])["diagrams"]:
+                lines = [line for line in diagram["text"].splitlines() if line.strip()]
+                if all(line[0] in "+|" for line in lines):
+                    with self.subTest(diagram=diagram["title"]):
+                        self.assertEqual(len({len(line) for line in lines}), 1)
+
     def test_detector_catches_a_copied_example(self):
         module = curriculum.load_module("1.1")
         q = next(q for q in QUESTIONS if q.question_id == "Q0039")

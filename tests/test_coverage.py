@@ -218,18 +218,48 @@ class TestStatusDimensions(unittest.TestCase):
         text = coverage.render_report(list(self.rows.values()))
         self.assertIn("not human-verified", text)
         self.assertIn("not proof of mastery", text)
-        self.assertIn("Total | 797 | 756 | 41 |", text)
+        self.assertIn("Total | 797 | 797 | 0 |", text)
         self.assertIn("missing_concept = a testable heading with no concept of its own", text)
         self.assertIn("counts are per linked concept", text)
 
-    def test_substantive_headings_without_concepts_are_gaps(self):
-        gaps = [r for r in self.rows.values() if r["missing_concept"]]
-        self.assertEqual(len(gaps), 41)
-        self.assertIn("Physical security", {r["text"] for r in gaps})  # made consistent with its sibling in review
-        register = next(r for r in gaps if r["text"] == "Risk register")
-        self.assertEqual((register["mapped"], register["taught"], register["assessed"]), (False, False, False))
-        grouping = self.rows["1.1-T06"]  # Control types: a grouping label carried by its children
-        self.assertTrue(grouping["mapped"] and not grouping["missing_concept"])
+    def test_former_gaps_resolved_by_concepts_or_documented_exceptions(self):
+        self.assertEqual([r for r in self.rows.values() if r["missing_concept"]], [])
+        register = next(i for i in self.matrix["items"] if i["text"] == "Risk register")
+        self.assertEqual((register["heading_role"], register["concept_ids"]), ("substantive", ["5.2-C36"]))
+        register_row = self.rows[register["item_id"]]
+        self.assertEqual((register_row["mapped"], register_row["taught"]), (True, False))  # mapped is not taught
+        exceptions = [i for i in self.matrix["items"] if i.get("mapping_note", "").startswith("Reviewed exception")]
+        # Four former gaps plus three borderline grouping headings recorded after the batch 3 review.
+        self.assertEqual(sorted(i["item_id"] for i in exceptions),
+                         ["2.3-T20", "3.3-T08", "4.6-T11", "5.3-T07", "5.4-T01", "5.5-T19", "5.6-T05"])
+        self.assertTrue(all(i["heading_role"] == "grouping" and i["mapping_basis"] == "children" for i in exceptions))
+
+    def test_missing_concept_status_dimensions(self):
+        """No live gaps remain, so check the behavior on a synthetic gap."""
+        broken = deepcopy(self.matrix)
+        register = next(i for i in broken["items"] if i["text"] == "Risk register")
+        register.update(concept_ids=[], mapping_basis="missing_concept")
+        rows = {r["item_id"]: r for r in coverage.item_status(broken, QUESTIONS)}
+        row = rows[register["item_id"]]
+        self.assertEqual((row["mapped"], row["missing_concept"], row["taught"], row["assessed"]), (False, True, False, False))
+        self.assertIn("Total | 797 | 796 | 1 |", coverage.render_report(list(rows.values())))
+
+    def test_heading_concepts_link_exactly_their_official_descendants(self):
+        blueprint = json.loads((ROOT / "src/security_plus_engine/data/sy0_701_objectives.json").read_text())
+        concepts = {c["concept_id"]: c for d in blueprint["domains"] for o in d["objectives"] for c in o["concepts"]}
+        items = self.matrix["items"]
+        for index, item in enumerate(items):
+            if item.get("heading_role") != "substantive":
+                continue
+            cid = item["concept_ids"][0]
+            descendants = set()
+            for child in items[index + 1:]:
+                if child["objective_id"] != item["objective_id"] or child["level"] <= item["level"]:
+                    break
+                descendants |= set(child["concept_ids"])
+            same_objective = {c for c in concepts[cid]["related_concepts"] if c.startswith(item["objective_id"] + "-")}
+            with self.subTest(heading=item["path"]):
+                self.assertEqual(same_objective, descendants - {cid})
 
     def test_invalid_lesson_module_blocks_coverage(self):
         broken = curriculum.load_module("1.1")
