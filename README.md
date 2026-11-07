@@ -15,6 +15,8 @@ A Python-based study application designed to help learners prepare for the CompT
 - Persistent local attempt history with atomic saves after each answer
 - Spaced review with conservative concept evidence and optional session limits
 - Concept maps for all 28 SY0-701 objectives with source traceability and uncertainty records
+- Progress report across all 28 objectives: weak, learning, supported, not started, and untested (no questions yet), with misconception flags, confidence calibration and next steps (`--progress`)
+- Due-only spaced review, weakest concepts first (`--review`)
 - Lesson modules with definitions, examples, comparisons, text diagrams, worked examples and a classification exercise (pilot: objective 1.1)
 
 ## Technologies
@@ -59,11 +61,17 @@ python -m security_plus_engine.main --lesson 1.1       # read a lesson
 python -m security_plus_engine.main --exercise 1.1     # classification practice
 python -m security_plus_engine.main --objective 1.1 --adaptive   # quiz one objective
 python -m security_plus_engine.main --coverage 1.2     # official-item coverage (reads history, never writes)
+python -m security_plus_engine.main --progress         # what is weak, due, untested; next steps (reads only)
+python -m security_plus_engine.main --review --limit 10  # only questions due for spaced review
 ```
 
-Lessons so far (both complete):
+Lessons so far (complete):
 - **1.1** Security controls: 20 assessment questions (Q0034–Q0053) and 11 knowledge checks.
 - **1.2** Fundamental security concepts: CIA, AAA, authorization models, gap analysis, zero trust, physical security and deception technology. 79 assessment questions (Q0002, Q0054–Q0131) and 41 knowledge checks.
+- **1.3** Change management: approval, ownership, stakeholders, impact analysis, testing, backout plans, maintenance windows, SOPs, technical implications, documentation and version control. 40 scenario-based assessment questions (Q0184–Q0223) and 18 knowledge checks (Q0224–Q0241). See [the 1.3 coverage checklist](docs/objective-1.3-coverage.md).
+
+In progress:
+- **1.4 Part A** Cryptography foundations: symmetric and asymmetric encryption, public and private keys, key exchange, algorithms, key length, and full-disk, partition, volume, file, database, record and transport encryption. It teaches 15 of 43 concepts; Parts B and C are planned and shown as not yet taught. 34 new assessment questions (Q0242–Q0275, plus the original Q0003) and 15 knowledge checks (Q0276–Q0290). See [the 1.4 coverage checklist](docs/objective-1.4-coverage.md).
 
 Recommended way to study an objective: `python -m security_plus_engine.main --study 1.2`.
 - It walks through short sections.
@@ -72,7 +80,21 @@ Recommended way to study an objective: `python -m security_plus_engine.main --st
 - Progress is saved after every step (`data/user/learning_progress.json`), so you can stop and resume.
 - Knowledge checks never enter your quiz history. See [the study workflow](docs/study-workflow.md).
 
+Check where you stand with `--progress`, and clear due reviews with `--review`. See [progress and review](docs/progress-and-review.md), which also lists what is complete versus missing.
+
 Both were reviewed by independent AI agents, not by a human subject-matter expert. See [the full-platform roadmap](docs/full-platform-roadmap.md) and the [official coverage audit](docs/coverage-audit.md).
+
+## Web Interface (optional)
+
+A local browser interface with Dashboard, Study, Adaptive Quiz, Spaced Review and Progress Analytics pages. It uses the same engine and the same history file as the CLI. Install and launch from the repository root:
+
+```bash
+python3 -m venv .venv-web
+.venv-web/bin/pip install -e ".[web]"
+.venv-web/bin/streamlit run src/security_plus_engine/web_app.py
+```
+
+Then open http://localhost:8501. The server is bound to localhost, and telemetry is off. Don't run a CLI quiz at the same time. See [the web interface notes](docs/web-interface.md).
 
 ## Run Tests
 
@@ -80,11 +102,13 @@ Both were reviewed by independent AI agents, not by a human subject-matter exper
 python -m unittest discover -s tests -v
 ```
 
+The 9 browser-interface tests need Streamlit, so they skip under `.venv`. Run them with `.venv-web/bin/python -m unittest tests.test_web_app -v`.
+
 ## Project Status
 
 Phase 2 mapping implementation and agent source comparison cover all 28 objectives in the official SY0-701 objectives, document version 5.0. There are now 719 concepts: the original 682 (677 source-aligned, 5 supplemental) plus 37 concepts for substantive official headings, added in batch 3. This is not independent SME verification or a claim of exhaustive exam coverage. Generated keyword expansions and relationships remain study aids.
 
-The bank now contains 183 questions: 131 assessment questions (the original 33 plus 98 written with the 1.1 and 1.2 lessons) and 52 immediate knowledge checks. Most of the 28 objectives still have no questions; run `--coverage` for current counts. Concept-map coverage does not imply question coverage or exam readiness. The adaptive milestone (policy v1) added confidence, per-option explanations, atomic evidence and deterministic spaced review; it added no questions itself. See [policy v1](docs/adaptive-learning.md) and [question review](docs/question-review.md).
+The bank now contains 290 questions: 205 assessment questions (the original 33 plus 172 written with the 1.1, 1.2, 1.3 and 1.4 Part A lessons) and 85 immediate knowledge checks. Most of the 28 objectives still have no questions; run `--coverage` for current counts. Concept-map coverage does not imply question coverage or exam readiness. The adaptive milestone (policy v1) added confidence, per-option explanations, atomic evidence and deterministic spaced review; it added no questions itself. See [policy v1](docs/adaptive-learning.md) and [question review](docs/question-review.md).
 
 See [the Phase 2 checklist](docs/phase-2-checklist.md) and [source review, uncertainties and compatibility notes](docs/phase-2-review.md). The machine-readable source crosswalk is `src/security_plus_engine/data/sy0_701_coverage.json`.
 

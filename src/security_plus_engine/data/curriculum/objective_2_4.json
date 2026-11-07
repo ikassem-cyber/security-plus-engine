@@ -1,0 +1,1596 @@
+{
+  "schema_version": 1,
+  "objective_id": "2.4",
+  "title": "Given a scenario, analyze indicators of malicious activity",
+  "module_status": "independent_agent_reviewed",
+  "scope": {
+    "status": "complete"
+  },
+  "independently_verified": false,
+  "estimated_minutes": 180,
+  "learning_outcomes": [
+    "Distinguish the nine malware types and recognize their indicators.",
+    "Identify physical attacks (brute force, RFID cloning, environmental) and their defenses.",
+    "Analyze network attacks: DDoS (amplified, reflected), DNS, wireless, on-path, credential replay and malicious code.",
+    "Analyze application and cryptographic attacks and password spraying versus brute force.",
+    "Interpret indicators of malicious activity, from lockouts and impossible travel to missing logs, and correlate them."
+  ],
+  "prerequisites": {
+    "objectives": [
+      "2.2",
+      "2.3"
+    ],
+    "knowledge": [
+      "Objectives 2.2 (threat vectors) and 2.3 (vulnerabilities) are helpful background."
+    ]
+  },
+  "overview": "This objective is about recognizing attacks and the indicators that reveal them. Malware is hardware, firmware or software intentionally included in a system for a harmful purpose (CNSSI 4009-2022). You will study malware types (ransomware, trojan, worm, spyware, bloatware, virus, keylogger, logic bomb, rootkit); physical attacks; network attacks (DDoS and its amplified and reflected forms, DNS, wireless, on-path, credential replay, malicious code); application attacks (injection, buffer overflow, replay, privilege escalation, forgery, directory traversal); cryptographic attacks (downgrade, collision, birthday); password attacks (spraying, brute force); and the indicators of malicious activity used to detect them.",
+  "overview_source_refs": [
+    "comptia-sy0-701-v5",
+    "nist-ddos"
+  ],
+  "diagrams": [
+    {
+      "title": "Attack and indicator categories",
+      "text": "  MALWARE     ransomware, trojan, worm, spyware, bloatware, virus, keylogger, logic bomb, rootkit\n  PHYSICAL    brute force, RFID cloning, environmental\n  NETWORK     DDoS (amplified, reflected), DNS, wireless, on-path, credential replay, malicious code\n  APPLICATION injection, buffer overflow, replay, privilege escalation, forgery, directory traversal\n  CRYPTO      downgrade, collision, birthday\n  PASSWORD    spraying, brute force\n  INDICATORS  lockout, concurrent sessions, blocked content, impossible travel, resource use,\n              resource inaccessibility, out-of-cycle logging, published IOCs, missing logs",
+      "text_alternative": "Attacks group into malware (ransomware, trojan, worm, spyware, bloatware, virus, keylogger, logic bomb, rootkit); physical (brute force, RFID cloning, environmental); network (DDoS including amplified and reflected, DNS, wireless, on-path, credential replay, malicious code); application (injection, buffer overflow, replay, privilege escalation, forgery, directory traversal); cryptographic (downgrade, collision, birthday); and password (spraying, brute force). Indicators of malicious activity include account lockout, concurrent session usage, blocked content, impossible travel, resource consumption, resource inaccessibility, out-of-cycle logging, published/documented indicators and missing logs."
+    }
+  ],
+  "concepts": [
+    {
+      "concept_id": "2.4-C01",
+      "name": "Ransomware",
+      "definition": "Malware that denies access to data or systems, usually by encrypting files, and demands payment (often cryptocurrency) for recovery; modern variants also steal data and threaten to leak it (double extortion).",
+      "definition_basis": "official_term_only",
+      "explanation": "Ransomware attacks availability and, increasingly, confidentiality. After gaining access, operators often move laterally, disable backups and exfiltrate data before encrypting. Tested, offline, immutable backups allow recovery of availability, but they do not address a leak threat, so prevention (patching, MFA, segmentation, email and endpoint controls) and an incident plan matter. Indicators include mass file-rename or encryption activity, ransom notes and disabled recovery options.",
+      "examples": [
+        "Files across a share gain a new extension and a ransom note appears in each folder.",
+        "Backups are deleted hours before encryption begins.",
+        "A gang runs a leak site listing non-paying victims."
+      ],
+      "misconceptions": [
+        "\"Good backups make ransomware harmless.\" They do not undo a data leak.",
+        "\"Paying guarantees recovery.\" Decryption and non-disclosure are not assured."
+      ],
+      "exam_cues": [
+        "Ransomware: encrypt/extort; double extortion adds a leak threat; back up offline."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "2.4-C02",
+      "name": "Trojan",
+      "definition": "Malware disguised as legitimate or useful software; NIST describes a trojan horse as a computer program that appears to have a useful function but also has a hidden and potentially malicious function (NIST SP 800-12 Rev. 1).",
+      "definition_basis": "primary_source",
+      "explanation": "Trojans rely on deceiving a user into running them; they do not self-replicate. Common payloads include backdoors, downloaders and banking trojans. Because the user runs them voluntarily, defenses emphasize caution with downloads, application control, and endpoint detection that watches behavior rather than just names.",
+      "examples": [
+        "A free utility works as advertised while opening a hidden backdoor.",
+        "A fake document viewer downloads additional malware.",
+        "A pirated application bundles a remote-access tool."
+      ],
+      "misconceptions": [
+        "\"Trojans spread on their own.\" They need a user to run them.",
+        "\"If the program works, it is safe.\" The malice is hidden alongside the useful function."
+      ],
+      "exam_cues": [
+        "Trojan: useful-looking, hidden malice; user-run, no self-spread."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-trojan"
+      ]
+    },
+    {
+      "concept_id": "2.4-C03",
+      "name": "Worm",
+      "definition": "Self-replicating malware that spreads by itself across systems and networks; NIST describes a worm as a self-contained program that can propagate itself through data processing systems or computer networks (CNSSI 4009-2022).",
+      "definition_basis": "primary_source",
+      "explanation": "Unlike a virus, a worm needs no host file and no user action; it exploits services or uses credentials to reach new hosts. Rapid propagation can exhaust network and host resources even if the payload is harmless. Patching, segmentation and limiting exposed services slow worms; rapid detection and isolation contain them.",
+      "examples": [
+        "Malware exploits an unpatched service to jump from host to host overnight.",
+        "Network links saturate as a worm scans and spreads.",
+        "Segmentation stops a worm from reaching a sensitive subnet."
+      ],
+      "misconceptions": [
+        "\"Worms and viruses are the same.\" A worm self-spreads; a virus needs a host and execution.",
+        "\"A harmless payload means no damage.\" Propagation itself can overwhelm systems."
+      ],
+      "exam_cues": [
+        "Worm: self-propagating, no host, no user action."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-worm"
+      ]
+    },
+    {
+      "concept_id": "2.4-C04",
+      "name": "Spyware",
+      "definition": "Malware that secretly gathers information about users or systems and sends it to a third party; NIST describes spyware as software secretly or surreptitiously installed into a system to gather information on individuals or organizations (NIST SP 800-128).",
+      "definition_basis": "primary_source",
+      "explanation": "Spyware ranges from adware that tracks browsing to stalkerware and information stealers that capture credentials and files. It favors stealth, so signs are often indirect: unexpected outbound traffic, changed browser settings or degraded performance. Reputable endpoint protection, least privilege and controlling installation sources reduce it.",
+      "examples": [
+        "An extension records visited sites and sends them to an ad network.",
+        "A stealer harvests saved browser passwords.",
+        "Unexplained nightly uploads trace back to a hidden program."
+      ],
+      "misconceptions": [
+        "\"Spyware is harmless adware.\" Some steals credentials and sensitive data.",
+        "\"No pop-ups means no spyware.\" It is designed to stay hidden."
+      ],
+      "exam_cues": [
+        "Spyware: covert data gathering; watch for odd outbound traffic."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-spyware"
+      ]
+    },
+    {
+      "concept_id": "2.4-C05",
+      "name": "Bloatware",
+      "definition": "Unwanted software preinstalled on a device by a manufacturer or vendor that consumes resources and can add security risk, even though it is not itself malware.",
+      "definition_basis": "official_term_only",
+      "explanation": "Bloatware is listed among malware topics because it enlarges the attack surface: extra, often unmaintained code can contain vulnerabilities, and some bloatware has shipped with serious flaws. It also degrades performance. Organizations remove it with clean images and deprovisioning tools and favor vendors that ship minimal software.",
+      "examples": [
+        "A new laptop includes trial apps and toolbars the user never wanted.",
+        "A preinstalled updater is found to have a remote-code flaw.",
+        "A standard build image strips vendor extras before deployment."
+      ],
+      "misconceptions": [
+        "\"Bloatware is only a performance nuisance.\" It adds attack surface.",
+        "\"Preinstalled means safe.\" Bundled software has caused real vulnerabilities."
+      ],
+      "exam_cues": [
+        "Bloatware: unwanted preinstalls; extra attack surface."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "2.4-C06",
+      "name": "Virus",
+      "definition": "Malware that propagates by modifying other programs to include a possibly changed copy of itself (CNSSI 4009-2022), running when the infected host program runs.",
+      "definition_basis": "primary_source",
+      "explanation": "A virus needs a host and execution to spread, unlike a self-contained worm. Types include file infectors, macro viruses and boot-sector viruses. Spread depends on sharing infected files or documents. Defenses are endpoint protection, blocking risky macros and user caution with files.",
+      "examples": [
+        "A macro virus spreads through shared office documents.",
+        "A file infector attaches to executables copied on a USB drive.",
+        "Disabling untrusted macros stops a document-borne virus."
+      ],
+      "misconceptions": [
+        "\"Viruses spread with no user action.\" That is a worm; viruses need a host to run.",
+        "\"All malware is a virus.\" Virus is one specific type."
+      ],
+      "exam_cues": [
+        "Virus: infects host files, needs execution."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-virus"
+      ]
+    },
+    {
+      "concept_id": "2.4-C07",
+      "name": "Keylogger",
+      "definition": "Malware or hardware that records a user's keystrokes to capture credentials and other typed information, sending them to an attacker.",
+      "definition_basis": "official_term_only",
+      "explanation": "Keyloggers can be software or a physical device inline with the keyboard. They defeat typed secrets, so phishing-resistant MFA (security keys) blunts their value: a captured password alone is not enough. Endpoint detection, physical inspection of ports and least privilege help detect and limit them.",
+      "examples": [
+        "Software captures everything typed into a banking site.",
+        "A small hardware device sits between a keyboard and a public PC.",
+        "A security key means a stolen typed password cannot complete sign-in."
+      ],
+      "misconceptions": [
+        "\"Keyloggers only exist as software.\" Hardware keyloggers exist.",
+        "\"A strong password defeats a keylogger.\" It captures whatever is typed, however strong."
+      ],
+      "exam_cues": [
+        "Keylogger: captures keystrokes; MFA reduces its value."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "2.4-C08",
+      "name": "Logic bomb",
+      "definition": "Malicious code inserted into a system that executes its payload when a specific condition is met; NIST describes a logic bomb as code intentionally inserted into a software system that will set off a malicious function when specified conditions are met (CNSSI 4009-2022).",
+      "definition_basis": "primary_source",
+      "explanation": "A logic bomb lies dormant until its trigger (a date, an event, or an account's removal) fires. It is often associated with insiders who can plant it in code or systems they are trusted to maintain, sometimes timed for after they leave. Code review, change control, separation of duties and monitoring of privileged changes reduce the risk.",
+      "examples": [
+        "A dormant routine wipes configs on a set calendar date.",
+        "A check in code fires only when a build number changes.",
+        "A review of a departing admin's commits uncovers a hidden trigger."
+      ],
+      "misconceptions": [
+        "\"Logic bombs spread like worms.\" They are planted, not self-propagating.",
+        "\"They trigger immediately.\" They wait for a condition."
+      ],
+      "exam_cues": [
+        "Logic bomb: condition-triggered; often an insider."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-logic-bomb"
+      ]
+    },
+    {
+      "concept_id": "2.4-C09",
+      "name": "Rootkit",
+      "definition": "Malware that conceals an attacker's presence and activity after privileged access; NIST describes a rootkit as a set of tools used by an attacker after gaining root-level access to a host to conceal the attacker's activities and permit later access (CNSSI 4009-2022).",
+      "definition_basis": "primary_source",
+      "explanation": "Rootkits subvert the operating system so that the attacker's processes, files and connections are hidden from normal views, which makes detection from the running system unreliable. They may operate in the kernel, user space, bootloader or firmware. Detection often needs offline or boot-time scanning, integrity measurement and secure boot; rebuilding from known-good media is a common response.",
+      "examples": [
+        "An attacker's process does not appear in the system's process list.",
+        "A bootkit loads before the operating system to hide itself.",
+        "An offline scan from trusted media reveals files the live OS hid."
+      ],
+      "misconceptions": [
+        "\"Antivirus on the host always finds rootkits.\" The rootkit can hide from it.",
+        "\"Reinstalling an app removes a rootkit.\" Deep rootkits may require a full rebuild."
+      ],
+      "exam_cues": [
+        "Rootkit: hides the attacker; scan offline."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-rootkit"
+      ]
+    },
+    {
+      "concept_id": "2.4-C10",
+      "name": "Physical brute force",
+      "definition": "A physical attack that uses force to defeat barriers, such as breaking doors, windows, locks or enclosures, to gain entry or access to equipment.",
+      "definition_basis": "official_term_only",
+      "explanation": "Physical brute force bypasses digital controls by attacking the building or device directly. Defenses are layered physical security: reinforced doors and frames, strong locks, barriers, alarms, cameras and guards, plus protecting equipment in locked racks and rooms. Detection and response (alarms, monitoring) matter because determined force may eventually succeed.",
+      "examples": [
+        "A thief kicks in a wiring-closet door to reach a switch.",
+        "A window is smashed to reach networking equipment.",
+        "Reinforced frames and alarms delay and detect a forced-entry attempt."
+      ],
+      "misconceptions": [
+        "\"Digital controls stop physical attacks.\" Force bypasses them.",
+        "\"One strong lock is enough.\" Physical security is layered."
+      ],
+      "exam_cues": [
+        "Physical brute force: forced entry; harden barriers."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "2.4-C11",
+      "name": "RFID cloning",
+      "definition": "Copying the data from a contactless card, badge or tag (RFID/NFC) onto another device to impersonate the original, often used to defeat badge-based access.",
+      "definition_basis": "official_term_only",
+      "explanation": "Many proximity badges transmit a static identifier that a nearby reader can capture and replay. Attackers read a badge covertly (for example in a crowd) and write it to a blank card. Defenses include cryptographic smart cards that resist copying, mutual authentication, shielding sleeves, and combining the badge with another factor such as a PIN.",
+      "examples": [
+        "A concealed reader captures a badge's ID as an employee passes.",
+        "A cloned card opens a door the original badge could.",
+        "Switching to encrypted smart cards defeats simple cloning."
+      ],
+      "misconceptions": [
+        "\"All badges are secure.\" Simple proximity cards are easily cloned.",
+        "\"Cloning needs the physical card.\" A covert read from a short distance is enough."
+      ],
+      "exam_cues": [
+        "RFID cloning: copy a contactless credential; use crypto cards."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "2.4-C12",
+      "name": "Environmental",
+      "definition": "A physical attack on the environment that supports systems, such as power, cooling, water or fire-suppression, to disrupt or damage equipment.",
+      "definition_basis": "official_term_only",
+      "explanation": "Systems depend on their surroundings. Cutting power or cooling, triggering suppression, or causing flooding or overheating can take systems down or destroy hardware. Defenses are redundancy (dual power feeds, UPS, generators, redundant cooling), environmental monitoring and alarms, and physical protection of utility feeds.",
+      "examples": [
+        "Someone trips the suppression system to force an evacuation.",
+        "A flooded riser shorts the building's network gear.",
+        "Dual power and redundant cooling keep systems running during tampering."
+      ],
+      "misconceptions": [
+        "\"Only cyber controls protect uptime.\" Environmental systems matter too.",
+        "\"One power feed is enough.\" Redundancy guards against environmental attacks."
+      ],
+      "exam_cues": [
+        "Environmental: attack power/cooling; build redundancy."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "2.4-C13",
+      "name": "DDoS",
+      "definition": "A distributed denial-of-service attack that uses numerous hosts to deny service (NIST SP 1800-15B); denial of service is the prevention of authorized access to resources or the delaying of time-critical operations (CNSSI 4009-2022).",
+      "definition_basis": "primary_source",
+      "explanation": "DDoS overwhelms a target (bandwidth, connections or application resources) from many sources, often a botnet, so defenders cannot simply block one address. Categories include volumetric floods, protocol attacks and application-layer attacks. Defenses include upstream scrubbing services, content delivery networks, rate limiting and capacity, plus a response plan.",
+      "examples": [
+        "A botnet floods a site with more traffic than its link can carry.",
+        "An application-layer attack exhausts a server with costly requests.",
+        "A scrubbing service filters the flood before it reaches the origin."
+      ],
+      "misconceptions": [
+        "\"Blocking one IP stops a DDoS.\" The traffic comes from many sources.",
+        "\"DDoS steals data.\" It attacks availability, not confidentiality."
+      ],
+      "exam_cues": [
+        "DDoS: many hosts deny service; scrub upstream."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-ddos",
+        "nist-dos"
+      ]
+    },
+    {
+      "concept_id": "2.4-C14",
+      "name": "Amplified DDoS",
+      "definition": "A DDoS technique in which an attacker elicits responses much larger than the requests, multiplying the traffic sent to a victim, typically using services such as DNS, NTP or memcached.",
+      "definition_basis": "official_term_only",
+      "explanation": "Amplification pairs with reflection: the attacker spoofs the victim's address in small requests to servers that return large responses, so a modest attacker can generate huge floods. The amplification factor is the ratio of response to request size. Defenses include securing or rate-limiting the abusable services, and anti-spoofing filtering so spoofed requests cannot be sent.",
+      "examples": [
+        "Small spoofed DNS queries trigger large responses aimed at the victim.",
+        "An open NTP service returns oversized replies to a forged source.",
+        "Rate-limiting and closing open resolvers reduce amplification."
+      ],
+      "misconceptions": [
+        "\"Amplification just means more attackers.\" It means larger responses per request.",
+        "\"Only the victim can stop it.\" Operators of abusable services can prevent it."
+      ],
+      "exam_cues": [
+        "Amplified DDoS: small request, large reply."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "2.4-C15",
+      "name": "Reflected DDoS",
+      "definition": "A DDoS technique in which the attacker spoofs the victim's source address so that responses from third-party servers are reflected to the victim.",
+      "definition_basis": "official_term_only",
+      "explanation": "Reflection hides the attacker and uses innocent servers as intermediaries. It is often combined with amplification. Because it depends on IP source spoofing, the key network defense is anti-spoofing egress filtering (BCP 38), so forged-source packets cannot leave a network, alongside securing services that reply to such requests.",
+      "examples": [
+        "Spoofed requests cause many servers to send replies to one victim.",
+        "Open resolvers around the world send replies to one address.",
+        "A provider drops outbound packets with forged sources."
+      ],
+      "misconceptions": [
+        "\"Reflection and amplification are identical.\" Reflection bounces replies; amplification enlarges them.",
+        "\"The reflecting servers are the attackers.\" They are misused third parties."
+      ],
+      "exam_cues": [
+        "Reflected DDoS: spoof source, bounce replies; filter spoofing."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "2.4-C16",
+      "name": "DNS attacks",
+      "definition": "Attacks that abuse the Domain Name System, such as cache poisoning (injecting false records), DNS spoofing, hijacking of DNS settings or registrars, DNS tunneling and DDoS against DNS.",
+      "definition_basis": "official_term_only",
+      "explanation": "Because DNS underpins almost all connections, attacks on it can misdirect users to malicious servers, intercept traffic or exfiltrate data covertly. Cache poisoning inserts forged records; hijacking changes where a domain points. Defenses include DNSSEC (which authenticates records), protecting registrar and resolver accounts, monitoring for unusual DNS, and using trusted resolvers.",
+      "examples": [
+        "DNS tunneling smuggles data out inside query names.",
+        "A hijacked registrar account repoints a company's domain.",
+        "A resolver discards an unsigned, altered response."
+      ],
+      "misconceptions": [
+        "\"DNS is just lookups and not a security concern.\" It is a high-value target.",
+        "\"Encryption of web traffic protects DNS.\" DNS itself needs protection such as DNSSEC."
+      ],
+      "exam_cues": [
+        "DNS attacks: poisoning, hijacking, tunneling; use DNSSEC."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "2.4-C17",
+      "name": "Wireless attacks",
+      "definition": "Attacks against wireless networks and devices, such as rogue and evil-twin access points, deauthentication and jamming, and attacks on weak Wi-Fi security.",
+      "definition_basis": "official_term_only",
+      "explanation": "Because wireless signals are open to anyone in range, attackers can impersonate networks (evil twins), force clients off to capture handshakes or redirect them (deauthentication), jam signals, or exploit weak encryption. Defenses include WPA3 with protected management frames, strong per-user authentication (802.1X), wireless intrusion detection and rogue-AP monitoring.",
+      "examples": [
+        "A jammer floods a channel to degrade a venue's Wi-Fi.",
+        "A rogue access point is detected by wireless monitoring.",
+        "Protected management frames resist forged deauth frames."
+      ],
+      "misconceptions": [
+        "\"A Wi-Fi password makes the network safe from all wireless attacks.\" Evil twins and deauth still apply.",
+        "\"Jamming steals data.\" It denies availability."
+      ],
+      "exam_cues": [
+        "Wireless attacks: evil twin, deauth, jamming; WPA3 + PMF."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "2.4-C18",
+      "name": "On-path",
+      "definition": "An attack in which an attacker positions themselves between two communicating parties to intercept and/or alter data (formerly called man-in-the-middle); NIST SP 1800-21B describes it as an attacker positioned between two parties to intercept or alter data.",
+      "definition_basis": "primary_source",
+      "explanation": "On-path attackers can read, modify or inject traffic. Techniques include ARP spoofing, rogue access points, DNS manipulation and malicious proxies. The strongest defense is authenticated encryption end to end: properly validated TLS makes intercepted traffic unreadable and detects tampering, so certificate validation and HSTS matter, along with secure network design.",
+      "examples": [
+        "ARP spoofing lets an attacker relay and read a user's LAN traffic.",
+        "A rogue proxy inserts itself into unencrypted sessions.",
+        "A rogue Wi-Fi access point relays a guest's web session."
+      ],
+      "misconceptions": [
+        "\"On-path attackers only read traffic.\" They can also alter and inject it.",
+        "\"Any HTTPS makes on-path impossible.\" Only validated certificates and no downgrade protect the session."
+      ],
+      "exam_cues": [
+        "On-path: intercept/alter between parties; authenticate and encrypt."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-mitm"
+      ]
+    },
+    {
+      "concept_id": "2.4-C19",
+      "name": "Credential replay",
+      "definition": "An attack that captures authentication material (such as a token, hash or session cookie) and resubmits it to gain access without knowing the underlying secret.",
+      "definition_basis": "official_term_only",
+      "explanation": "Replay reuses something that proved identity once. Examples include replaying a captured session cookie, a pass-the-hash attack, or resubmitting an intercepted authentication message. Defenses make authentication material single-use or time-bound: nonces, timestamps, short-lived tokens, channel binding and encryption so it cannot be captured in the first place.",
+      "examples": [
+        "A stolen session cookie is reused to access an account.",
+        "A captured authentication hash is replayed to a server.",
+        "Short-lived, single-use tokens make a captured value useless later."
+      ],
+      "misconceptions": [
+        "\"Replay needs the password.\" It reuses captured proof, not the secret.",
+        "\"Encryption of storage stops replay.\" Protecting the material in transit and making it single-use do."
+      ],
+      "exam_cues": [
+        "Credential replay: reuse captured proof; make it single-use."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "2.4-C20",
+      "name": "Malicious code",
+      "definition": "In the network-attack context, code delivered to or executed on targets to perform harmful actions, such as scripts, exploit payloads, macros and remote commands.",
+      "definition_basis": "official_term_only",
+      "explanation": "This broad category covers code that attackers get to run on victims through downloads, compromised sites, documents or injection. Defenses combine application control (allow-listing), endpoint detection and response, patching to remove the flaws the code exploits, and user awareness. It overlaps with malware types but here emphasizes code delivered as part of network attacks.",
+      "examples": [
+        "A malicious ad frame pushes an exploit to viewers.",
+        "A malicious macro in a document launches a payload.",
+        "Application control blocks an unapproved script from executing."
+      ],
+      "misconceptions": [
+        "\"Malicious code is only email attachments.\" It arrives by many channels.",
+        "\"Antivirus signatures catch all of it.\" Behavior-based detection and allow-listing are needed too."
+      ],
+      "exam_cues": [
+        "Malicious code: delivered code; control what runs and detect behavior."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "2.4-C21",
+      "name": "Injection",
+      "definition": "An application attack in which attacker-supplied input is interpreted as commands or code by a back-end, including SQL, command, LDAP and XML injection.",
+      "definition_basis": "official_term_only",
+      "explanation": "Injection happens when input crosses from data into an interpreter (a database, shell, directory or parser) without separation. Impacts range from reading and altering data to running commands. The reliable defense is to keep input as data: parameterized queries and safe APIs, with input validation and least privilege as further layers.",
+      "examples": [
+        "A header value is passed into a shell call unsanitized.",
+        "A crafted value changes the logic of a database query.",
+        "Parameterized queries stop input from altering a query."
+      ],
+      "misconceptions": [
+        "\"Injection only means SQL.\" Command, LDAP and XML injection also exist.",
+        "\"Escaping input is sufficient.\" Parameterized interfaces are the robust fix."
+      ],
+      "exam_cues": [
+        "Injection: input run as code; parameterize interfaces."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "2.4-C22",
+      "name": "Buffer overflow",
+      "definition": "An application attack that sends more data than a buffer can hold, overwriting adjacent memory to crash the program or run attacker-chosen code.",
+      "definition_basis": "official_term_only",
+      "explanation": "By overrunning a buffer, an attacker can overwrite control data such as return addresses and redirect execution. It targets software written without bounds checking, often in memory-unsafe languages. Defenses include bounds checking and memory-safe code, and operating-system protections such as address-space layout randomization (ASLR), non-executable memory and stack canaries.",
+      "examples": [
+        "A malformed file field corrupts a parser's memory.",
+        "A crafted packet field corrupts memory to run code.",
+        "Stack canaries detect a corrupted return address."
+      ],
+      "misconceptions": [
+        "\"Overflows only crash programs.\" They can give code execution.",
+        "\"Firewalls prevent buffer overflows.\" The flaw is in the software itself."
+      ],
+      "exam_cues": [
+        "Buffer overflow: overrun memory for code execution; use memory protections."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "2.4-C23",
+      "name": "Application replay",
+      "definition": "An application attack that captures a legitimate application request or message and re-sends it to repeat its effect, such as replaying a funds-transfer or authentication request.",
+      "definition_basis": "official_term_only",
+      "explanation": "Application replay targets the application logic rather than low-level credentials, repeating an action the server will honor. Defenses are per-request nonces, timestamps, sequence numbers and server-side idempotency so a duplicate request has no additional effect, together with authenticated, encrypted channels.",
+      "examples": [
+        "A captured transfer request is re-sent to move funds twice.",
+        "A repeated API call reorders a transaction unexpectedly.",
+        "Per-request nonces make a re-sent request be rejected as a duplicate."
+      ],
+      "misconceptions": [
+        "\"Replay only affects passwords.\" Whole application requests can be replayed.",
+        "\"Encryption alone stops replay.\" Unique, single-use request markers are needed."
+      ],
+      "exam_cues": [
+        "Application replay: resend a captured request; use nonces and idempotency."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "2.4-C24",
+      "name": "Privilege escalation",
+      "definition": "An application or system attack in which an attacker gains rights beyond those granted, either vertically (to a higher privilege level) or horizontally (to another user's resources).",
+      "definition_basis": "official_term_only",
+      "explanation": "After an initial foothold, attackers seek higher privileges to reach valuable data and controls. Vertical escalation moves from user to administrator; horizontal escalation reaches peers' data. Flaws exploited include vulnerable services, misconfigurations and weak permissions. Defenses are least privilege, prompt patching, strong separation and monitoring of privilege changes.",
+      "examples": [
+        "A service account abuses a misconfiguration to gain rights.",
+        "A user accesses another user's records through a broken access check.",
+        "Least privilege limits what a compromised account can reach."
+      ],
+      "misconceptions": [
+        "\"Escalation only means becoming administrator.\" Horizontal escalation reaches peers' data.",
+        "\"A low-privilege foothold is harmless.\" It is often the start of escalation."
+      ],
+      "exam_cues": [
+        "Privilege escalation: vertical or horizontal; least privilege and patching."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "2.4-C25",
+      "name": "Forgery",
+      "definition": "An attack that fabricates or abuses trusted requests or tokens, such as cross-site request forgery (CSRF), server-side request forgery (SSRF) or forged tokens, to make a system act on the attacker's behalf.",
+      "definition_basis": "official_term_only",
+      "explanation": "Forgery exploits trust. In CSRF, a victim's authenticated browser is tricked into sending a state-changing request the site trusts. In SSRF, a server is tricked into making requests to internal resources. Defenses include anti-CSRF tokens, SameSite cookies, validating and restricting server-side requests, and checking the origin and intent of requests.",
+      "examples": [
+        "A hidden form on a malicious page submits a request using a victim's session.",
+        "A server is coerced into fetching an internal metadata URL.",
+        "A SameSite cookie stops a cross-site request being sent."
+      ],
+      "misconceptions": [
+        "\"Forgery needs the user's password.\" It abuses an existing trusted session or the server's trust.",
+        "\"HTTPS alone stops CSRF.\" Tokens and SameSite cookies are needed."
+      ],
+      "exam_cues": [
+        "Forgery: abuse trusted requests (CSRF/SSRF); use tokens and validation."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "2.4-C26",
+      "name": "Directory traversal",
+      "definition": "An application attack that uses path sequences such as '../' to access files and directories outside the intended location, exposing or altering files the application should not serve.",
+      "definition_basis": "official_term_only",
+      "explanation": "Traversal exploits applications that build file paths from user input without restricting them, letting an attacker escape the web root to read configuration, credentials or system files. Defenses are canonicalizing and validating paths against an allow list, running with least privilege, and avoiding direct use of user input in file paths.",
+      "examples": [
+        "An archive extracts a file to a path above its target folder.",
+        "An extractor writes a payload outside its sandbox folder.",
+        "Canonicalizing and allow-listing paths blocks traversal sequences."
+      ],
+      "misconceptions": [
+        "\"Traversal only reads files.\" It can sometimes write or overwrite them.",
+        "\"Blocking '../' strings is enough.\" Encodings and canonicalization must be handled."
+      ],
+      "exam_cues": [
+        "Directory traversal: escape the intended path; canonicalize and restrict."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "2.4-C27",
+      "name": "Downgrade",
+      "definition": "A cryptographic attack that forces a client and server to use a weaker, older protocol or cipher that both still support, so the attacker can break the weaker protection.",
+      "definition_basis": "official_term_only",
+      "explanation": "Downgrade attacks exploit backward compatibility: an on-path attacker interferes with negotiation so both sides fall back to something breakable. Examples target old TLS/SSL versions and weak ciphers. The defense is to remove weak options entirely, require current versions and ciphers, and use mechanisms such as HSTS and TLS downgrade protections.",
+      "examples": [
+        "A negotiation is tampered to select a weak cipher suite.",
+        "A weak cipher both sides still allow is selected and then broken.",
+        "Disabling old versions leaves nothing weak to negotiate down to."
+      ],
+      "misconceptions": [
+        "\"Supporting old protocols for compatibility is harmless.\" It enables downgrade.",
+        "\"Any TLS is safe.\" Obsolete versions and ciphers can be downgraded to and broken."
+      ],
+      "exam_cues": [
+        "Downgrade: force weaker crypto; remove weak options."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "2.4-C28",
+      "name": "Collision",
+      "definition": "A cryptographic attack or weakness in which two different inputs produce the same hash value; NIST describes a collision as an event in which two different messages have the same message digest (NIST SP 800-106).",
+      "definition_basis": "primary_source",
+      "explanation": "If a hash function is not collision-resistant, an attacker can craft two inputs with the same digest, which can let a malicious file or certificate pass an integrity check that a trusted one would. Older algorithms such as MD5 and SHA-1 have practical collisions. The defense is to use current, collision-resistant hash functions.",
+      "examples": [
+        "Two files are crafted to share one hash so a forged file matches a trusted digest.",
+        "A fraudulent certificate reuses a legitimate one's hash.",
+        "Moving to a modern hash removes the practical collision."
+      ],
+      "misconceptions": [
+        "\"A matching hash always proves the same file.\" Collisions can make different files match.",
+        "\"All hashes are collision-resistant.\" Older ones are broken."
+      ],
+      "exam_cues": [
+        "Collision: two inputs, one digest; use strong hashes."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-collision"
+      ]
+    },
+    {
+      "concept_id": "2.4-C29",
+      "name": "Birthday",
+      "definition": "A cryptographic attack that exploits the birthday paradox to find hash collisions with far fewer attempts than the hash's output size would suggest.",
+      "definition_basis": "official_term_only",
+      "explanation": "The birthday problem shows that among many values, the probability that some two collide rises much faster than intuition expects, so finding any collision takes roughly the square root of the output space rather than the full space. This makes collision attacks more feasible against shorter or weaker hashes. The defense is sufficiently long, collision-resistant hash functions.",
+      "examples": [
+        "An attacker finds two messages with the same digest faster than brute force suggests.",
+        "A weak, short hash is shown vulnerable to a practical birthday attack.",
+        "A longer modern hash makes birthday attacks infeasible."
+      ],
+      "misconceptions": [
+        "\"Collisions take the full key space to find.\" The birthday effect roughly halves the exponent.",
+        "\"Birthday attacks reverse hashes.\" They find collisions, not preimages."
+      ],
+      "exam_cues": [
+        "Birthday attack: probability makes collisions easier; use strong hashes."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "2.4-C30",
+      "name": "Password spraying",
+      "definition": "A password attack that tries a small number of common passwords against many different accounts, one attempt each, to avoid triggering per-account lockouts.",
+      "definition_basis": "official_term_only",
+      "explanation": "Spraying inverts the usual brute-force approach: instead of many guesses on one account, it makes few guesses across many accounts, so each stays under its lockout threshold. It succeeds where users pick common passwords. Defenses include blocking common and breached passwords, MFA, detecting distributed failed logins and smart lockout.",
+      "examples": [
+        "One seasonal password is tried once against every employee account.",
+        "Login failures are spread thinly across thousands of accounts overnight.",
+        "Blocking breached passwords and requiring MFA defeats the attack."
+      ],
+      "misconceptions": [
+        "\"Lockout stops all guessing.\" Spraying stays under the threshold.",
+        "\"Spraying hammers one account.\" It spreads few attempts across many."
+      ],
+      "exam_cues": [
+        "Spraying: one password, many accounts; block common passwords and use MFA."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "2.4-C31",
+      "name": "Password brute force",
+      "definition": "A password attack that systematically tries large numbers of candidate passwords, online against a login or offline against stolen hashes; NIST describes password cracking as recovering secret passwords stored or transmitted in a system (NIST SP 800-115).",
+      "definition_basis": "primary_source",
+      "explanation": "Online brute forcing is slowed by lockout and rate limits; offline cracking of stolen hashes is limited only by compute and the hashing used. Fast, unsalted hashes fall quickly; slow, salted, purpose-built password hashing greatly raises the cost. Defenses include strong length, blocking breached passwords, MFA, and strong hashing of stored passwords.",
+      "examples": [
+        "Software tries billions of guesses against a stolen hash file.",
+        "An online attack is throttled by lockout after several failures.",
+        "A slow, salted hash makes offline cracking impractical."
+      ],
+      "misconceptions": [
+        "\"Brute force always triggers lockout.\" Offline cracking has no lockout.",
+        "\"Any hash protects stored passwords.\" Fast, unsalted hashes crack quickly."
+      ],
+      "exam_cues": [
+        "Brute force: exhaustive guessing; slow salted hashing resists offline cracking."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-password-cracking"
+      ]
+    },
+    {
+      "concept_id": "2.4-C32",
+      "name": "Account lockout",
+      "definition": "As an indicator of malicious activity, a rise in account-lockout events, which can reveal password-guessing attacks such as brute force or spraying tripping failure thresholds.",
+      "definition_basis": "official_term_only",
+      "explanation": "Lockouts are a defensive control, but their pattern is also a signal. Mass lockouts across many accounts suggest spraying or widespread guessing; repeated lockouts on one privileged account suggest a targeted attack. Analysts correlate lockout spikes with source addresses and times, and tune thresholds to balance security and usability.",
+      "examples": [
+        "Dozens of accounts lock out within minutes overnight.",
+        "One administrator account locks repeatedly from an unfamiliar address.",
+        "Correlating lockouts with a single source reveals a guessing campaign."
+      ],
+      "misconceptions": [
+        "\"Lockouts are only a nuisance.\" Their pattern indicates attacks.",
+        "\"One lockout means an attack.\" Context and volume matter."
+      ],
+      "exam_cues": [
+        "Lockout spikes indicate credential-guessing attacks."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "2.4-C33",
+      "name": "Concurrent session usage",
+      "definition": "As an indicator, a single account in active use from multiple locations or devices at the same time, which can reveal a compromised or shared credential.",
+      "definition_basis": "official_term_only",
+      "explanation": "One identity genuinely used in two incompatible places at once suggests the credential is shared or stolen. Session monitoring and user behavior analytics flag such patterns, especially combined with impossible travel or unusual devices. Responses include forcing re-authentication, revoking sessions and investigating.",
+      "examples": [
+        "An account is active on an internal workstation and a foreign device at once.",
+        "Two simultaneous sessions use the same login from different cities.",
+        "A tool alerts when one login appears on two continents."
+      ],
+      "misconceptions": [
+        "\"Concurrent sessions are always malicious.\" Some are legitimate; context matters.",
+        "\"One login cannot be in two places.\" A stolen credential can be."
+      ],
+      "exam_cues": [
+        "Concurrent sessions can signal stolen or shared credentials."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "2.4-C34",
+      "name": "Blocked content",
+      "definition": "As an indicator, logged events where security controls blocked access to malicious domains, files or sites, which can reveal infected hosts or attacker infrastructure.",
+      "definition_basis": "official_term_only",
+      "explanation": "A block stops one attempt, but the log entry is evidence: repeated blocked callouts from a host can indicate malware beaconing to command servers, and blocked downloads can reveal attempted delivery. Analysts use these logs to find compromised hosts and attacker infrastructure even though the specific attempt failed.",
+      "examples": [
+        "A laptop's blocked callouts to a bad host appear in logs.",
+        "A blocked download reveals an attempted payload delivery.",
+        "Blocked-event logs identify a host that needs investigation."
+      ],
+      "misconceptions": [
+        "\"A block means nothing more to do.\" The log reveals an infected host.",
+        "\"Blocked events are noise.\" Patterns point to compromise."
+      ],
+      "exam_cues": [
+        "Blocked-content logs reveal infected hosts and infrastructure."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "2.4-C35",
+      "name": "Impossible travel",
+      "definition": "As an indicator, sign-ins to one account from locations too far apart to travel between in the elapsed time, suggesting the credential is compromised.",
+      "definition_basis": "official_term_only",
+      "explanation": "If an account signs in from one country and shortly after from another, the user cannot physically have moved that far, so at least one session is likely illegitimate. Identity systems compute this from sign-in location and time. It is strong when combined with other signals, though VPNs and proxies can cause false positives, so it is one factor among several.",
+      "examples": [
+        "An identity platform scores two far-apart sign-ins as impossible.",
+        "Impossible travel plus a new device triggers re-authentication.",
+        "Impossible travel plus a new device prompts a forced re-authentication."
+      ],
+      "misconceptions": [
+        "\"Impossible travel is always an attack.\" VPNs can cause false positives.",
+        "\"It needs special client software.\" It uses sign-in location and time."
+      ],
+      "exam_cues": [
+        "Impossible travel: incompatible sign-in locations over time."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "2.4-C36",
+      "name": "Resource consumption",
+      "definition": "As an indicator, abnormal or unexplained use of CPU, memory, storage or bandwidth, which can reveal cryptomining, data exfiltration, denial of service or runaway malicious processes.",
+      "definition_basis": "official_term_only",
+      "explanation": "Many attacks leave a resource footprint: cryptojacking spikes CPU, exfiltration spikes outbound bandwidth, and some malware consumes memory or disk. Baselining normal usage lets monitoring flag deviations, especially at unusual times. High resource use alone is not proof, so analysts correlate it with other indicators.",
+      "examples": [
+        "A cloud bill spikes as hidden mining uses spare capacity.",
+        "Outbound bandwidth spikes as data is copied out.",
+        "A baseline makes an abnormal load stand out for investigation."
+      ],
+      "misconceptions": [
+        "\"High load is only a performance issue.\" It can indicate an attack.",
+        "\"Resource use proves an attack.\" It is one indicator needing context."
+      ],
+      "exam_cues": [
+        "Resource consumption: abnormal load can indicate attacks."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "2.4-C37",
+      "name": "Resource inaccessibility",
+      "definition": "As an indicator, the sudden loss of access to systems, services or data, which can reveal denial of service, ransomware encryption or deliberate sabotage.",
+      "definition_basis": "official_term_only",
+      "explanation": "When a resource that should be available becomes unreachable or unresponsive, the cause may be malicious: a DoS attack, ransomware encrypting files, deleted data or tampering. It differs from resource consumption, which is abnormal usage rather than loss of access. Rapid detection, monitoring and tested recovery plans limit impact.",
+      "examples": [
+        "An application tier becomes unresponsive without warning.",
+        "A service stops responding with no maintenance scheduled.",
+        "Monitoring alerts on a resource becoming unreachable."
+      ],
+      "misconceptions": [
+        "\"Inaccessibility is always a hardware fault.\" It can be an attack.",
+        "\"It is the same as high resource use.\" One is loss of access, the other abnormal load."
+      ],
+      "exam_cues": [
+        "Resource inaccessibility: sudden loss of access can signal an attack."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "2.4-C38",
+      "name": "Out-of-cycle logging",
+      "definition": "As an indicator, log entries generated at times or in patterns that do not match expected activity, such as changes on a frozen system or events outside business hours, suggesting unauthorized activity.",
+      "definition_basis": "official_term_only",
+      "explanation": "Legitimate activity usually follows schedules and change windows. Events that appear outside them, configuration changes during a freeze, administrative actions at odd hours, can indicate an intruder operating when they hope no one is watching. Analysts compare log timing against expected patterns and change records to spot anomalies.",
+      "examples": [
+        "Configuration changes appear at 2 a.m. during a change freeze.",
+        "Administrative events occur on a day the system should be idle.",
+        "Comparing event times to change records reveals unexpected activity."
+      ],
+      "misconceptions": [
+        "\"Any off-hours activity is malicious.\" It warrants review, not automatic alarm.",
+        "\"Timing is irrelevant in logs.\" Unexpected timing is a useful signal."
+      ],
+      "exam_cues": [
+        "Out-of-cycle logging: events at unexpected times."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "2.4-C39",
+      "name": "Published/documented",
+      "definition": "As an indicator, known indicators of compromise that have been published or documented, such as malicious IP addresses, domains, file hashes and signatures, used to detect known threats.",
+      "definition_basis": "official_term_only",
+      "explanation": "Threat intelligence shares indicators of compromise (IOCs) so defenders can detect or block known threats by matching them against logs, traffic and files. They are efficient for known campaigns but describe threats already seen, so novel or customized attacks may not match; behavior-based detection complements them. Feeds and standards (such as STIX/TAXII) distribute them.",
+      "examples": [
+        "A shared list of bad domains is loaded into the firewall.",
+        "Known bad IP addresses are blocked at the firewall.",
+        "A published signature detects a specific malware family."
+      ],
+      "misconceptions": [
+        "\"Published indicators catch every threat.\" They cover known threats only.",
+        "\"Public indicators are useless because they are known.\" Sharing aids defense."
+      ],
+      "exam_cues": [
+        "Published/documented IOCs detect known threats; pair with behavior detection."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "2.4-C40",
+      "name": "Missing logs",
+      "definition": "As an indicator, gaps in or absence of expected log data, especially around a suspected incident, which can reveal that logging was disabled or logs were cleared to hide activity (anti-forensics).",
+      "definition_basis": "official_term_only",
+      "explanation": "Attackers often clear or disable logs to hide their actions, so a gap around an incident is itself suspicious. Missing logs also hamper investigation. Defenses are forwarding logs to a separate, write-protected or append-only system, alerting on logging stoppages, and protecting the integrity of audit trails.",
+      "examples": [
+        "Audit logging was switched off shortly before an alert.",
+        "A host's audit logging was disabled shortly before an incident.",
+        "Central, append-only log storage preserves evidence the host cannot alter."
+      ],
+      "misconceptions": [
+        "\"Missing logs just mean a technical glitch.\" They can indicate tampering.",
+        "\"Local logs are enough.\" An attacker on the host can erase them."
+      ],
+      "exam_cues": [
+        "Missing logs: gaps can mean tampering; forward logs off-host."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "title": "Worm versus virus versus trojan",
+      "concept_ids": [
+        "2.4-C03",
+        "2.4-C06",
+        "2.4-C02"
+      ],
+      "points": [
+        "Worm: self-contained, self-spreading, no user action.",
+        "Virus: infects a host file and needs it to run.",
+        "Trojan: disguised as useful, run by the user, does not self-spread."
+      ]
+    },
+    {
+      "title": "DDoS: amplified versus reflected",
+      "concept_ids": [
+        "2.4-C14",
+        "2.4-C15"
+      ],
+      "points": [
+        "Reflected: spoof the victim's source so replies bounce to it.",
+        "Amplified: use services whose responses are much larger than requests.",
+        "Often combined; anti-spoofing filtering counters both."
+      ]
+    },
+    {
+      "title": "Spraying versus brute force",
+      "concept_ids": [
+        "2.4-C30",
+        "2.4-C31"
+      ],
+      "points": [
+        "Spraying: a few common passwords across many accounts (evades lockout).",
+        "Brute force: many guesses against one account (online) or hashes (offline).",
+        "Both countered by strong, breached-blocked passwords and MFA."
+      ]
+    },
+    {
+      "title": "Collision versus birthday",
+      "concept_ids": [
+        "2.4-C28",
+        "2.4-C29"
+      ],
+      "points": [
+        "Collision: two inputs with the same digest.",
+        "Birthday: a technique that finds collisions far faster than the output size suggests.",
+        "Both addressed by strong, long, collision-resistant hashes."
+      ]
+    },
+    {
+      "title": "Resource consumption versus resource inaccessibility",
+      "concept_ids": [
+        "2.4-C36",
+        "2.4-C37"
+      ],
+      "points": [
+        "Consumption: abnormal usage (CPU, bandwidth) that is still available.",
+        "Inaccessibility: loss of access to a resource.",
+        "Both can indicate attacks; the signal differs."
+      ]
+    },
+    {
+      "title": "Decision rules for 2.4 scenario questions",
+      "concept_ids": [
+        "2.4-C13",
+        "2.4-C18",
+        "2.4-C32",
+        "2.4-C39"
+      ],
+      "points": [
+        "Name the attack by what it does to confidentiality, integrity or availability.",
+        "For indicators, ask what pattern the evidence shows, not just a single event.",
+        "Match the defense to the mechanism (make material single-use, remove weak options, authenticate and encrypt).",
+        "Correlate indicators; one signal is rarely proof."
+      ]
+    }
+  ],
+  "worked_examples": [
+    {
+      "scenario": "An analyst must label several observations during an incident: one account is used in two countries within minutes; a server's CPU is pinned overnight; security logs are blank for two hours; and a host keeps being blocked trying to reach a known-bad domain.",
+      "analysis": "These are indicators, not yet proven attacks. The two-country sign-in is impossible travel (likely stolen credentials). The pinned CPU is abnormal resource consumption (possible cryptomining or exfiltration). The two-hour log gap is missing logs (possible anti-forensic tampering). The repeated blocked callouts are blocked-content events (possible malware beaconing). Each warrants correlation with other evidence before conclusions; together they strongly suggest a compromise."
+    },
+    {
+      "scenario": "A team sees authentication failures and must decide whether it is spraying or brute force.",
+      "analysis": "Look at the pattern. Many accounts each with one or two failed attempts, staying under lockout, points to password spraying. Many failures concentrated on one account points to online brute force; a stolen hash file being cracked offline leaves no server-side failures at all. The response differs: block common and breached passwords and require MFA for spraying; add lockout, rate limits and MFA for online brute force; ensure slow, salted hashing for offline risk."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "2.4-EX01",
+      "type": "classification",
+      "title": "Which attack?",
+      "instructions": "Choose the attack that MOST directly fits each description.",
+      "axes": [
+        {
+          "name": "Attack",
+          "options": [
+            "2.4-C03",
+            "2.4-C08",
+            "2.4-C15",
+            "2.4-C18",
+            "2.4-C24",
+            "2.4-C27",
+            "2.4-C30"
+          ]
+        }
+      ],
+      "items": [
+        {
+          "prompt": "Malware jumps host to host by itself, saturating the network.",
+          "accepted": [
+            [
+              "2.4-C03"
+            ]
+          ],
+          "explanation": "Self-spreading with no user action is a worm."
+        },
+        {
+          "prompt": "Code hidden in an app deletes data on a set future date.",
+          "accepted": [
+            [
+              "2.4-C08"
+            ]
+          ],
+          "explanation": "Condition-triggered payload is a logic bomb."
+        },
+        {
+          "prompt": "Spoofed requests make third-party servers reply to the victim.",
+          "accepted": [
+            [
+              "2.4-C15"
+            ]
+          ],
+          "explanation": "Bouncing replies off servers is reflected DDoS."
+        },
+        {
+          "prompt": "An attacker inserts a rogue proxy into a cleartext session.",
+          "accepted": [
+            [
+              "2.4-C18"
+            ]
+          ],
+          "explanation": "Intercepting between parties is an on-path attack."
+        },
+        {
+          "prompt": "A limited account reaches another user's files through a broken check.",
+          "accepted": [
+            [
+              "2.4-C24"
+            ]
+          ],
+          "explanation": "Gaining higher rights is privilege escalation."
+        },
+        {
+          "prompt": "An attacker forces a fallback to an old, breakable cipher.",
+          "accepted": [
+            [
+              "2.4-C27"
+            ]
+          ],
+          "explanation": "Forcing weaker crypto is a downgrade attack."
+        },
+        {
+          "prompt": "A handful of weak passwords are tried across the directory.",
+          "accepted": [
+            [
+              "2.4-C30"
+            ]
+          ],
+          "explanation": "Few guesses across many accounts is password spraying."
+        }
+      ]
+    },
+    {
+      "id": "2.4-EX02",
+      "type": "classification",
+      "title": "Which indicator?",
+      "instructions": "Choose the indicator that MOST directly fits each description.",
+      "axes": [
+        {
+          "name": "Indicator",
+          "options": [
+            "2.4-C32",
+            "2.4-C33",
+            "2.4-C34",
+            "2.4-C35",
+            "2.4-C37",
+            "2.4-C38",
+            "2.4-C40"
+          ]
+        }
+      ],
+      "items": [
+        {
+          "prompt": "Many accounts hit their lockout threshold within minutes.",
+          "accepted": [
+            [
+              "2.4-C32"
+            ]
+          ],
+          "explanation": "Lockout spikes indicate guessing attacks."
+        },
+        {
+          "prompt": "One login is active on two devices far apart at once.",
+          "accepted": [
+            [
+              "2.4-C33"
+            ]
+          ],
+          "explanation": "Simultaneous distant sessions are concurrent session usage."
+        },
+        {
+          "prompt": "A host is repeatedly stopped from reaching a malware domain.",
+          "accepted": [
+            [
+              "2.4-C34"
+            ]
+          ],
+          "explanation": "Repeated blocks are blocked-content indicators."
+        },
+        {
+          "prompt": "A sign-in follows another from too far away to travel in time.",
+          "accepted": [
+            [
+              "2.4-C35"
+            ]
+          ],
+          "explanation": "Incompatible locations over time are impossible travel."
+        },
+        {
+          "prompt": "A database tier stops responding to all clients at once.",
+          "accepted": [
+            [
+              "2.4-C37"
+            ]
+          ],
+          "explanation": "Sudden loss of access is resource inaccessibility."
+        },
+        {
+          "prompt": "Configuration changes appear during a change freeze at night.",
+          "accepted": [
+            [
+              "2.4-C38"
+            ]
+          ],
+          "explanation": "Events at unexpected times are out-of-cycle logging."
+        },
+        {
+          "prompt": "A host's audit trail has an unexplained gap during an alert.",
+          "accepted": [
+            [
+              "2.4-C40"
+            ]
+          ],
+          "explanation": "A gap in logs is a missing-logs indicator."
+        }
+      ]
+    }
+  ],
+  "check_questions": [
+    "Q1254",
+    "Q1255",
+    "Q1256",
+    "Q1257",
+    "Q1258",
+    "Q1259",
+    "Q1260",
+    "Q1261",
+    "Q1262",
+    "Q1263",
+    "Q1264",
+    "Q1265",
+    "Q1266",
+    "Q1267",
+    "Q1268",
+    "Q1269",
+    "Q1270",
+    "Q1271",
+    "Q1272",
+    "Q1273",
+    "Q1274",
+    "Q1275",
+    "Q1276",
+    "Q1277",
+    "Q1278",
+    "Q1279",
+    "Q1280",
+    "Q1281",
+    "Q1282",
+    "Q1283",
+    "Q1284",
+    "Q1285",
+    "Q1286",
+    "Q1287",
+    "Q1288",
+    "Q1289",
+    "Q1290",
+    "Q1291",
+    "Q1292",
+    "Q1293",
+    "Q1294",
+    "Q1295",
+    "Q1296",
+    "Q1297",
+    "Q1298",
+    "Q1299",
+    "Q1300",
+    "Q1301",
+    "Q1302",
+    "Q1303",
+    "Q1304",
+    "Q1305",
+    "Q1306",
+    "Q1307",
+    "Q1308",
+    "Q1309",
+    "Q1310",
+    "Q1311",
+    "Q1312",
+    "Q1313",
+    "Q1314",
+    "Q1315",
+    "Q1316",
+    "Q1317",
+    "Q1318",
+    "Q1319",
+    "Q1320",
+    "Q1321",
+    "Q1322",
+    "Q1323",
+    "Q1324",
+    "Q1325",
+    "Q1326",
+    "Q1327",
+    "Q1328",
+    "Q1329",
+    "Q1330",
+    "Q1331",
+    "Q1332",
+    "Q1333"
+  ],
+  "summary": [
+    "Malware: ransomware (extort), trojan (disguised), worm (self-spread), spyware (covert data), bloatware (unwanted), virus (infects files), keylogger, logic bomb (triggered), rootkit (hides attacker).",
+    "Physical and network: force, RFID cloning and environmental attacks; DDoS (amplified/reflected), DNS, wireless, on-path, credential replay and malicious code.",
+    "Application and crypto: injection, buffer overflow, replay, privilege escalation, forgery, directory traversal; downgrade, collision and birthday attacks.",
+    "Passwords: spraying (many accounts, few guesses) versus brute force (one account or offline hashes); counter with strong, breached-blocked passwords, MFA and slow salted hashing.",
+    "Indicators: lockouts, concurrent sessions, blocked content, impossible travel, resource consumption and inaccessibility, out-of-cycle logging, published IOCs and missing logs; correlate them rather than trusting one."
+  ],
+  "caveats": [
+    "No primary definitional source was fetched for these 31 terms, so their definitions are written by an AI agent from common industry usage and are marked in the lesson: ransomware, bloatware, keylogger, physical brute force, rfid cloning, environmental, amplified ddos, reflected ddos, dns attacks, wireless attacks, credential replay, malicious code, injection, buffer overflow, application replay, privilege escalation, forgery, directory traversal, downgrade, birthday, password spraying, account lockout, concurrent session usage, blocked content, impossible travel, resource consumption, resource inaccessibility, out-of-cycle logging, published/documented, missing logs. On 2026-11-07 the NIST glossary returned 404 for ransomware, keylogger, privilege escalation, brute-force attack, birthday attack and directory traversal.",
+    "The nine malware types and the attack categories overlap in practice (for example ransomware may be delivered by a trojan and spread like a worm); the lesson teaches the distinctions CompTIA lists.",
+    "Facts from common knowledge, not checked against a fetched source: double extortion, ASLR and non-executable memory, ARP spoofing, DNSSEC, WPA3 protected management frames, BCP 38 egress filtering, amplification factors, pass-the-hash, CSRF/SSRF, SameSite cookies, the birthday paradox's square-root effect, salted slow password hashing, and STIX/TAXII.",
+    "Questions and examples are original. NIST sources define terms; they do not endorse these questions."
+  ],
+  "sources": [
+    {
+      "id": "comptia-sy0-701-v5",
+      "title": "CompTIA Security+ SY0-701 Exam Objectives, version 5.0, objective 2.4",
+      "url": "https://assets.ctfassets.net/82ripq7fjls2/6TYWUym0Nudqa8nGEnegjG/0f9b974d3b1837fe85ab8e6553f4d623/CompTIA-Security-Plus-SY0-701-Exam-Objectives.pdf",
+      "authority": "official_objective",
+      "used_for": "Objective title and all 47 objective 2.4 items: malware, physical, network, application, cryptographic and password attacks, and indicators of malicious activity (docs/sources/sy0-701-v5-objectives.tsv).",
+      "retrieved_on": "2026-11-05"
+    },
+    {
+      "id": "nist-trojan",
+      "title": "NIST CSRC Glossary: Trojan horse (NIST SP 800-12 Rev. 1, from CNSSI 4009)",
+      "url": "https://csrc.nist.gov/glossary/term/trojan_horse",
+      "authority": "primary_technical_reference",
+      "used_for": "A computer program that appears to have a useful function, but also has a hidden and potentially malicious function (completion paraphrased).",
+      "retrieved_on": "2026-11-07"
+    },
+    {
+      "id": "nist-worm",
+      "title": "NIST CSRC Glossary: worm (CNSSI 4009-2022, from ISO/IEC 2382:2015)",
+      "url": "https://csrc.nist.gov/glossary/term/worm",
+      "authority": "primary_technical_reference",
+      "used_for": "Self-contained program that can propagate itself through data processing systems or computer networks.",
+      "retrieved_on": "2026-11-07"
+    },
+    {
+      "id": "nist-spyware",
+      "title": "NIST CSRC Glossary: spyware (NIST SP 800-128, from CNSSI 4009-2022)",
+      "url": "https://csrc.nist.gov/glossary/term/spyware",
+      "authority": "primary_technical_reference",
+      "used_for": "Software that is secretly or surreptitiously installed into an information system to gather information on individuals or organizations (completion paraphrased).",
+      "retrieved_on": "2026-11-07"
+    },
+    {
+      "id": "nist-virus",
+      "title": "NIST CSRC Glossary: virus (CNSSI 4009-2022, from ISO/IEC 2382:2015)",
+      "url": "https://csrc.nist.gov/glossary/term/virus",
+      "authority": "primary_technical_reference",
+      "used_for": "A type of malicious software that propagates itself by modifying other programs to include a possibly changed copy of itself (completion paraphrased).",
+      "retrieved_on": "2026-11-07"
+    },
+    {
+      "id": "nist-logic-bomb",
+      "title": "NIST CSRC Glossary: logic bomb (CNSSI 4009-2022)",
+      "url": "https://csrc.nist.gov/glossary/term/logic_bomb",
+      "authority": "primary_technical_reference",
+      "used_for": "A piece of code intentionally inserted into a software system that will set off a malicious function when specified conditions are met (completion paraphrased).",
+      "retrieved_on": "2026-11-07"
+    },
+    {
+      "id": "nist-rootkit",
+      "title": "NIST CSRC Glossary: rootkit (CNSSI 4009-2022; NIST SP 800-150)",
+      "url": "https://csrc.nist.gov/glossary/term/rootkit",
+      "authority": "primary_technical_reference",
+      "used_for": "A set of tools used by an attacker after gaining root-level access to a host to conceal the attacker's activities (completion paraphrased).",
+      "retrieved_on": "2026-11-07"
+    },
+    {
+      "id": "nist-dos",
+      "title": "NIST CSRC Glossary: denial of service (CNSSI 4009-2022)",
+      "url": "https://csrc.nist.gov/glossary/term/denial_of_service",
+      "authority": "primary_technical_reference",
+      "used_for": "The prevention of authorized access to resources or the delaying of time-critical operations.",
+      "retrieved_on": "2026-11-07"
+    },
+    {
+      "id": "nist-ddos",
+      "title": "NIST CSRC Glossary: distributed denial of service (NIST SP 1800-15B, from NISTIR 7711)",
+      "url": "https://csrc.nist.gov/glossary/term/distributed_denial_of_service",
+      "authority": "primary_technical_reference",
+      "used_for": "A denial of service technique that uses numerous hosts to perform the attack.",
+      "retrieved_on": "2026-11-07"
+    },
+    {
+      "id": "nist-mitm",
+      "title": "NIST CSRC Glossary: man-in-the-middle attack (NIST SP 1800-21B)",
+      "url": "https://csrc.nist.gov/glossary/term/man_in_the_middle_attack",
+      "authority": "primary_technical_reference",
+      "used_for": "An attack in which an attacker is positioned between two communicating parties in order to intercept and/or alter data (completion paraphrased).",
+      "retrieved_on": "2026-11-07"
+    },
+    {
+      "id": "nist-collision",
+      "title": "NIST CSRC Glossary: collision (NIST SP 800-106)",
+      "url": "https://csrc.nist.gov/glossary/term/collision",
+      "authority": "primary_technical_reference",
+      "used_for": "An event in which two different messages have the same message digest.",
+      "retrieved_on": "2026-11-07"
+    },
+    {
+      "id": "nist-password-cracking",
+      "title": "NIST CSRC Glossary: password cracking (NIST SP 800-115)",
+      "url": "https://csrc.nist.gov/glossary/term/password_cracking",
+      "authority": "primary_technical_reference",
+      "used_for": "The process of recovering secret passwords stored in a computer system or transmitted over a network. Used as context for brute-force password attacks.",
+      "retrieved_on": "2026-11-07"
+    }
+  ],
+  "review": {
+    "content_origin": "generated",
+    "author": "Claude Code (AI agent), 2026-11-06",
+    "reviews": [
+      {
+        "type": "agent_self_review",
+        "reviewer": "Claude Code author agent",
+        "date": "2026-11-06",
+        "outcome": "Objective 2.4: checked definitions against the cited sources fetched on 2026-11-06, each answer key against the scenario facts, and item placement against the official outline transcription.",
+        "findings": [
+          {
+            "summary": "Agent-written definitions and common-knowledge facts are recorded as caveats.",
+            "resolution": "retained_as_caveat"
+          }
+        ]
+      },
+      {
+        "type": "independent_agent_review",
+        "reviewer": "Separate read-only Claude Code reviewer agent (no-edit instruction), 2.4 content review",
+        "date": "2026-11-07",
+        "outcome": "All 40 concepts, 11 sections, diagram, comparisons, worked examples, EX01-EX02, Q1254-Q1333 and checks Q1334-Q1373 reviewed; the reviewer verified four of the ten primary_source NIST quotes live (collision, worm, DDoS, password cracking) and judged the rest accurate. Verdict: zero technical errors, zero items with a second defensible answer, zero key/rationale mismatches, complete coverage, balanced positions; ready for L3 with no blocking fixes. Should-fix quality cleanups were applied. AI agent review, not human SME verification.",
+        "findings": [
+          {
+            "summary": "Five concepts had a near-duplicate example pair; one of each pair was replaced with a distinct example.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Q1280's amplified-vs-reflected distractor wording was tightened; Q1282 and Q1306 relabelled medium (answerable by elimination).",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "A few first-of-pair recognition items are answerable by category, offset by the paired reasoning item; mild absolute-in-distractor tells remain in a couple of items.",
+            "resolution": "retained_as_caveat"
+          }
+        ]
+      }
+    ]
+  },
+  "sections": [
+    {
+      "id": "2.4-S01",
+      "title": "Malware: ransomware, trojan, worm, spyware and bloatware",
+      "concept_ids": [
+        "2.4-C01",
+        "2.4-C02",
+        "2.4-C03",
+        "2.4-C04",
+        "2.4-C05"
+      ],
+      "diagram_titles": [
+        "Attack and indicator categories"
+      ],
+      "knowledge_checks": [
+        "Q1334",
+        "Q1335",
+        "Q1336",
+        "Q1337",
+        "Q1338"
+      ]
+    },
+    {
+      "id": "2.4-S02",
+      "title": "Malware: virus, keylogger, logic bomb and rootkit",
+      "concept_ids": [
+        "2.4-C06",
+        "2.4-C07",
+        "2.4-C08",
+        "2.4-C09"
+      ],
+      "knowledge_checks": [
+        "Q1339",
+        "Q1340",
+        "Q1341",
+        "Q1342"
+      ]
+    },
+    {
+      "id": "2.4-S03",
+      "title": "Physical attacks",
+      "concept_ids": [
+        "2.4-C10",
+        "2.4-C11",
+        "2.4-C12"
+      ],
+      "knowledge_checks": [
+        "Q1343",
+        "Q1344",
+        "Q1345"
+      ]
+    },
+    {
+      "id": "2.4-S04",
+      "title": "Network attacks: DDoS, amplified, reflected and DNS",
+      "concept_ids": [
+        "2.4-C13",
+        "2.4-C14",
+        "2.4-C15",
+        "2.4-C16"
+      ],
+      "knowledge_checks": [
+        "Q1346",
+        "Q1347",
+        "Q1348",
+        "Q1349"
+      ]
+    },
+    {
+      "id": "2.4-S05",
+      "title": "Network attacks: wireless, on-path, credential replay and malicious code",
+      "concept_ids": [
+        "2.4-C17",
+        "2.4-C18",
+        "2.4-C19",
+        "2.4-C20"
+      ],
+      "knowledge_checks": [
+        "Q1350",
+        "Q1351",
+        "Q1352",
+        "Q1353"
+      ]
+    },
+    {
+      "id": "2.4-S06",
+      "title": "Application attacks: injection, buffer overflow and application replay",
+      "concept_ids": [
+        "2.4-C21",
+        "2.4-C22",
+        "2.4-C23"
+      ],
+      "knowledge_checks": [
+        "Q1354",
+        "Q1355",
+        "Q1356"
+      ]
+    },
+    {
+      "id": "2.4-S07",
+      "title": "Application attacks: privilege escalation, forgery and directory traversal",
+      "concept_ids": [
+        "2.4-C24",
+        "2.4-C25",
+        "2.4-C26"
+      ],
+      "knowledge_checks": [
+        "Q1357",
+        "Q1358",
+        "Q1359"
+      ]
+    },
+    {
+      "id": "2.4-S08",
+      "title": "Cryptographic attacks: downgrade, collision and birthday",
+      "concept_ids": [
+        "2.4-C27",
+        "2.4-C28",
+        "2.4-C29"
+      ],
+      "knowledge_checks": [
+        "Q1360",
+        "Q1361",
+        "Q1362"
+      ]
+    },
+    {
+      "id": "2.4-S09",
+      "title": "Password attacks: spraying and brute force",
+      "concept_ids": [
+        "2.4-C30",
+        "2.4-C31"
+      ],
+      "knowledge_checks": [
+        "Q1363",
+        "Q1364"
+      ]
+    },
+    {
+      "id": "2.4-S10",
+      "title": "Indicators: lockout, concurrent sessions, blocked content, impossible travel and resource consumption",
+      "concept_ids": [
+        "2.4-C32",
+        "2.4-C33",
+        "2.4-C34",
+        "2.4-C35",
+        "2.4-C36"
+      ],
+      "knowledge_checks": [
+        "Q1365",
+        "Q1366",
+        "Q1367",
+        "Q1368",
+        "Q1369"
+      ]
+    },
+    {
+      "id": "2.4-S11",
+      "title": "Indicators: resource inaccessibility, out-of-cycle logging, published indicators and missing logs",
+      "concept_ids": [
+        "2.4-C37",
+        "2.4-C38",
+        "2.4-C39",
+        "2.4-C40"
+      ],
+      "knowledge_checks": [
+        "Q1370",
+        "Q1371",
+        "Q1372",
+        "Q1373"
+      ]
+    }
+  ]
+}

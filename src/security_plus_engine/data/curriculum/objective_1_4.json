@@ -1,0 +1,2724 @@
+{
+  "schema_version": 1,
+  "objective_id": "1.4",
+  "title": "Explain the importance of using appropriate cryptographic solutions",
+  "module_status": "independent_agent_reviewed",
+  "scope": {
+    "status": "complete"
+  },
+  "independently_verified": false,
+  "estimated_minutes": 200,
+  "learning_outcomes": [
+    "Explain what encryption protects (confidentiality) and what it does not, and why key secrecy matters.",
+    "Compare symmetric and asymmetric encryption and explain why real systems combine them.",
+    "Use public and private keys correctly, and explain how key exchange establishes shared keys.",
+    "Choose appropriate algorithms and key lengths, and recognize weak or unvetted choices.",
+    "Choose the right encryption level (full-disk, partition, volume, file, database, record) or transport encryption for a scenario, and explain each one's limits.",
+    "Choose the right cryptographic tool (TPM, HSM, key management system or secure enclave) for where and how keys must be protected.",
+    "Distinguish encryption from obfuscation, and choose between steganography, tokenization and data masking.",
+    "Use hashing, salting and key stretching correctly, especially for integrity checks and password storage.",
+    "Explain how digital signatures provide integrity, authenticity and non-repudiation, and which key does what.",
+    "Explain what a blockchain and an open public ledger provide (tamper evidence, transparency) and what they do not (confidentiality).",
+    "Explain how a PKI works: CAs, roots of trust, certificate chains, CSRs, and when key escrow is appropriate.",
+    "Choose between self-signed, internal CA, third-party, wildcard and SAN certificates for a scenario.",
+    "Manage the certificate lifecycle: renewal before expiration, revocation with CRLs or OCSP (and stapling), and pinning."
+  ],
+  "prerequisites": {
+    "objectives": [
+      "1.2"
+    ],
+    "knowledge": [
+      "Objective 1.2 (especially confidentiality and non-repudiation) is helpful background.",
+      "Helpful: knowing what a file, a disk partition, a database and a web connection are."
+    ]
+  },
+  "overview": "Encryption turns readable data into ciphertext that only key holders can read. Choosing appropriate cryptography means answering three questions. Is the data at rest or in transit, and at what level should it be protected? Should the encryption be symmetric (one shared key, fast), asymmetric (public and private key pair), or both? And are the algorithm, key length and key handling strong enough? Part A covers those foundations. Part B covers the tools that protect keys (TPM, HSM, key management system, secure enclave), obfuscation techniques that are not encryption (steganography, tokenization, data masking), hashing, salting and key stretching for integrity and password storage, digital signatures, and blockchain with the open public ledger. Part C covers public key infrastructure: certificates and the CAs that issue them, roots of trust and certificate chains, CSRs, self-signed, third-party and wildcard certificates, expiration, revocation through CRLs and OCSP, pinning, and key escrow.",
+  "overview_source_refs": [
+    "comptia-sy0-701-v5",
+    "nist-encryption",
+    "nist-sp800-111",
+    "nist-tpm",
+    "nist-hash-function",
+    "nist-digital-signature",
+    "nist-blockchain",
+    "nist-pki",
+    "nist-certificate"
+  ],
+  "diagrams": [
+    {
+      "title": "Where encryption applies",
+      "text": "  DATA IN TRANSIT                      DATA AT REST\n  ---------------                      ------------\n  browser --TLS/HTTPS--> server        full-disk  : whole drive incl. OS\n  admin ----SSH--------> router        partition  : chosen partition(s)\n  site A ===IPsec VPN=== site B        volume     : logical volume / container\n                                       file       : individual files/folders\n  Protection ends when data arrives.   database   : whole database + backups\n                                       record     : individual fields/columns\n\n  Coarse (protects everything, mainly when powered off) -->  fine (selected data,\n  full-disk ... partition/volume ... file ... database ... record   selected people)",
+      "text_alternative": "Two columns. Data in transit is protected by transport encryption such as TLS or HTTPS between browser and server, SSH between an administrator and a router, and an IPsec VPN between two sites; this protection ends when the data arrives. Data at rest is protected by storage encryption at six levels: full-disk (whole drive including the operating system), partition (chosen partitions), volume (a logical volume or container), file (individual files or folders), database (whole database and backups) and record (individual fields or columns). A scale underneath runs from coarse protection of everything, effective mainly when the device is powered off (full-disk), to fine-grained protection of selected data for selected people (record)."
+    },
+    {
+      "title": "Who uses which key",
+      "text": "  GOAL                        KEY USED BY SENDER      KEY USED BY RECEIVER\n  Confidential message A->B   B's PUBLIC key          B's PRIVATE key\n  Signed message from A       A's PRIVATE key         A's PUBLIC key\n  Bulk data / session         shared SYMMETRIC key (established by key exchange)\n\n  Public keys may be shared with anyone. Private keys are never shared;\n  any backup or escrow copy needs strong protection.",
+      "text_alternative": "A table of key use. To send a confidential message from A to B, the sender encrypts with B's public key and B decrypts with B's private key. To sign a message from A, A signs with A's private key and anyone verifies with A's public key. Bulk data or a session is protected with a shared symmetric key established by key exchange. Public keys may be shared with anyone; private keys are never shared, and any backup or escrow copy needs strong protection."
+    },
+    {
+      "title": "Where keys live",
+      "text": "  TOOL              WHERE IT IS              PROTECTS                    TYPICAL USE\n  TPM               chip in ONE device       that device's keys,         disk-encryption key,\n                                             boot measurements           device identity\n  Secure enclave    isolated part of the     keys/biometrics, even from  phone biometrics,\n                    device's processor       a compromised OS            payment keys\n  HSM               dedicated appliance,     keys used INSIDE it for     CA keys, payments,\n                    card or cloud HSM        many servers                code signing\n  KMS               management service       key LIFECYCLE and policy    rotation, access,\n                    (often backed by HSMs)   across many systems         audit, destruction",
+      "text_alternative": "A four-row table comparing cryptographic tools. A TPM is a chip in one device that protects that device's keys and boot measurements, typically the disk-encryption key and device identity. A secure enclave is an isolated part of a device's processor that protects keys and biometric data even from a compromised operating system, typically used for phone biometrics and payment keys. An HSM is a dedicated appliance, card or cloud HSM that uses keys inside itself on behalf of many servers, typically for certificate authority keys, payments and code signing. A KMS is a management service, often backed by HSMs, that manages the key lifecycle and policy across many systems: rotation, access control, auditing and destruction."
+    },
+    {
+      "title": "Storing passwords and signing data",
+      "text": "  PASSWORD STORAGE                         DIGITAL SIGNATURE\n  password + unique SALT                   document --hash--> digest\n        |                                           |\n  slow KEY-STRETCHING function             signer's PRIVATE key makes the signature\n  (Argon2, bcrypt, scrypt, PBKDF2)                  |\n        |                                  verifier: recompute hash, check signature\n  store: salt + resulting hash             with signer's PUBLIC key\n  login: repeat with stored salt, compare  -> integrity + origin + non-repudiation\n  (nothing is ever decrypted)              (no confidentiality)",
+      "text_alternative": "Two flows. Password storage: combine the password with a unique salt, run it through a slow key-stretching function such as Argon2, bcrypt, scrypt or PBKDF2, and store the salt and resulting hash. At login, repeat the computation with the stored salt and compare; nothing is ever decrypted. Digital signature: hash the document to a digest, and the signer's private key creates the signature. The verifier recomputes the hash and checks the signature with the signer's public key. This gives integrity, origin authentication and non-repudiation, but not confidentiality."
+    },
+    {
+      "title": "PKI hierarchy and certificate chain",
+      "text": "  ROOT CA (offline, self-signed; its certificate sits in client trust stores = root of trust)\n     | signs\n  INTERMEDIATE / ISSUING CA (online; its key is usually kept in an HSM)\n     | signs                                   ^\n  LEAF certificate: www.example.com            | client verifies each signature with\n  (subject, SANs, public key, validity,        | the public key of the certificate above,\n   issuer, issuer's signature)                 | and stops at a root it already trusts\n\n  Server sends: leaf + intermediate(s).   Client already has: root.",
+      "text_alternative": "A three-level hierarchy. At the top is the root CA, kept offline and self-signed; its certificate is in client trust stores and is the root of trust. It signs the intermediate or issuing CA, which is online and usually keeps its key in an HSM. The intermediate signs the leaf certificate for www.example.com, which contains the subject, subject alternative names, public key, validity period, issuer and the issuer's signature. The client verifies each signature with the public key of the certificate above it and stops at a root it already trusts. The server sends the leaf and intermediate certificates; the client already has the root."
+    },
+    {
+      "title": "Certificate lifecycle",
+      "text": "  generate key pair -> create CSR -> CA validates identity -> certificate issued\n        |                                                          |\n        |                    in use: clients check validity dates and revocation\n        |                          CRL  = signed list, downloaded periodically\n        |                          OCSP = ask about one certificate (stapling: server attaches answer)\n        |                                                          |\n        +--- renew (new key) before expiry  <----  expiry date  OR  revoke early (key stolen,\n                                                                  mis-issued, retired)",
+      "text_alternative": "A lifecycle loop. Generate a key pair, create a CSR, the CA validates the identity, and the certificate is issued. While it is in use, clients check its validity dates and its revocation status, either with a CRL (a signed list downloaded periodically) or OCSP (a query about one certificate; with stapling the server attaches the answer). The certificate ends either at its expiry date, before which it should be renewed, ideally with a new key, or earlier through revocation if the key is stolen, it was mis-issued or the system is retired."
+    }
+  ],
+  "concepts": [
+    {
+      "concept_id": "1.4-C01",
+      "name": "Public key",
+      "definition": "The public part of an asymmetric key pair. It may be shared openly and is typically used to encrypt data for the key's owner or to verify the owner's digital signatures (NIST).",
+      "definition_basis": "primary_source",
+      "explanation": "Think of a padlock you hand out to anyone: they can snap it shut on a box, but only you have the key that opens it. A public key works like that padlock. Anyone can use your public key to encrypt something that only you can decrypt, and anyone can use it to check that a signature really came from your private key. Because it is meant to be shared, publishing it is safe. What matters is being sure the public key really belongs to the person you think, which is the job of certificates (section 1.4-S10).",
+      "examples": [
+        "Before using a secure chat app, two friends compare their public key fingerprints in person, then encrypt messages to each other's public keys.",
+        "A software publisher posts its public key so users can verify that downloads were signed by the publisher.",
+        "A web server sends its public key, inside its certificate, to every visiting browser."
+      ],
+      "misconceptions": [
+        "\"Publishing my public key lets attackers read my messages.\" The public key cannot decrypt messages sent to you; only your private key can.",
+        "\"To send someone a secret, encrypt it with my own public key.\" Then only you could read it. Encrypt with the recipient's public key."
+      ],
+      "exam_cues": [
+        "\"Which key does Alice use to encrypt a message for Bob?\" Bob's public key.",
+        "\"Which key verifies Alice's signature?\" Alice's public key."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-public-key"
+      ]
+    },
+    {
+      "concept_id": "1.4-C02",
+      "name": "Private key",
+      "definition": "The secret part of an asymmetric key pair, kept only by its owner and typically used to decrypt data encrypted with the matching public key or to create digital signatures (NIST).",
+      "definition_basis": "primary_source",
+      "explanation": "The private key is the only key that opens the padlocks you handed out. It must stay with its owner (a person, a server or a device) and be protected. Ideally it is stored in protected hardware or encrypted storage, with tightly limited access. If a private key is exposed, an attacker can decrypt what was encrypted for its owner and sign things as the owner. The key pair must then be replaced, and any certificate for it revoked (section 1.4-S13). Deleting the leaked copy afterward does not make it safe again.",
+      "examples": [
+        "A web server's private key is stored with strict file permissions, readable only by the web service.",
+        "A user's email decryption key is protected by a passphrase on their device and is never sent to anyone.",
+        "After a private key is found on a stolen laptop, the security team issues a new key pair and stops trusting the old one."
+      ],
+      "misconceptions": [
+        "\"I can email my private key to a colleague for backup.\" Sharing it destroys its security. Backups of private keys need strong protection.",
+        "\"If the leaked copy is deleted, the key is safe again.\" Once exposed, a private key must be treated as compromised and replaced."
+      ],
+      "exam_cues": [
+        "\"Which key decrypts a message sent to Bob?\" Bob's private key.",
+        "Private key exposed, even briefly: the FIRST step is to treat it as compromised, revoke any certificate for it (section 1.4-S13) and replace the key pair."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-private-key"
+      ]
+    },
+    {
+      "concept_id": "1.4-C04",
+      "name": "Full-disk encryption",
+      "definition": "Full-disk encryption (FDE) encrypts an entire storage drive, including the operating system, applications and data, so that nothing on the drive can be read without the unlock key.",
+      "definition_basis": "official_term_only",
+      "explanation": "Full-disk encryption is like a safe that holds the whole contents of a room. When the device is powered off (or hibernated), everything on the drive is ciphertext. That protects a lost or stolen laptop, even if the thief removes the drive and connects it to another computer. Many systems unlock the drive with a PIN or password before the operating system starts, often together with a hardware chip (the TPM, covered in Part B). The important limit is that once the user unlocks the device, the operating system decrypts data transparently. Malware or an attacker using the logged-in session can read files normally. NIST SP 800-111 lists full disk encryption as one of the main storage encryption approaches.",
+      "examples": [
+        "A company enables built-in full-disk encryption on all laptops, so a laptop left in a taxi exposes no data.",
+        "A retired desktop's drive is protected because it was encrypted throughout its life; without the key, recovering data is not practical.",
+        "Field engineers' tablets require a PIN before the operating system loads, which unlocks the encrypted drive."
+      ],
+      "misconceptions": [
+        "\"Full-disk encryption protects files from malware.\" On a running, unlocked system the files are decrypted for any process running as the user.",
+        "\"Full-disk encryption protects data sent over the network.\" It only protects data stored on the drive.",
+        "\"A screen-locked or sleeping laptop is protected like a powered-off one.\" While it is running or asleep, the drive stays unlocked and the key is in memory, so lock-screen bypasses and memory attacks may still work."
+      ],
+      "exam_cues": [
+        "Lost or stolen laptop, device powered off: full-disk encryption is the BEST answer.",
+        "Data stolen while the user was logged in: FDE was not designed to stop that."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-sp800-111"
+      ]
+    },
+    {
+      "concept_id": "1.4-C05",
+      "name": "Partition encryption",
+      "definition": "Partition encryption encrypts one or more selected partitions of a disk rather than the whole drive, so some partitions are protected while others remain unencrypted.",
+      "definition_basis": "official_term_only",
+      "explanation": "A disk can be divided into partitions, separate sections that the operating system treats as different drives. Partition encryption locks chosen sections, for example a data partition, and leaves others, such as the system partition, unencrypted. That can be useful for compatibility, but it leaves a gap. Sensitive data can leak into unencrypted partitions through temporary files, caches or the page (swap) file. So it gives narrower protection than full-disk encryption. In practice the terms partition and volume overlap, because many tools treat each partition as a volume.",
+      "examples": [
+        "A field laptop keeps its maps on a separately encrypted partition, while a recovery partition stays readable for the vendor's restore tool.",
+        "A kiosk encrypts its data partition but leaves its read-only system partition plain for a vendor's update tool."
+      ],
+      "misconceptions": [
+        "\"Encrypting the data partition protects all sensitive data.\" Copies can end up in temp files, caches or swap on unencrypted partitions.",
+        "\"Partition and full-disk encryption are the same.\" Full-disk covers every partition, including the operating system."
+      ],
+      "exam_cues": [
+        "Requirement to encrypt one area of a disk but not another: partition encryption.",
+        "Data recovered from an unencrypted system partition: a known limitation of partial encryption."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "1.4-C06",
+      "name": "File encryption",
+      "definition": "File encryption encrypts individual files or folders, so each protected file can be read only by holders of its key. Copies of the encrypted file stay encrypted, but a decrypted copy that an authorized user saves or sends elsewhere does not.",
+      "definition_basis": "official_term_only",
+      "explanation": "File encryption is like locking a single document in its own envelope rather than locking the whole filing cabinet. It protects chosen files and can limit them to particular people, even on a running system or a shared drive that many users can reach. Copies of the ciphertext stay encrypted. However, operating-system file encryption decrypts files transparently for the authorized user, so a copy that user saves to unprotected media or emails may leave the protection behind. The trade-offs are that someone must choose which files to protect, keys must be managed for each user or group, and unencrypted copies (such as temporary files, or a decrypted copy saved elsewhere) are not protected. NIST SP 800-111 covers file/folder encryption as one of three storage encryption approaches.",
+      "examples": [
+        "An HR team encrypts salary spreadsheets with keys that only HR staff hold, although the files sit on a company-wide share.",
+        "A consultant encrypts a contract file before uploading it to a cloud storage service.",
+        "A legal department encrypts a folder of case documents so staff who only have access to the share cannot read them."
+      ],
+      "misconceptions": [
+        "\"File encryption protects everything on the computer.\" It protects only the files that were encrypted.",
+        "\"Anyone who can open the share can read encrypted files.\" They can copy the ciphertext, but they need the key to read it."
+      ],
+      "exam_cues": [
+        "Protect specific files for specific people, including copies on shared storage: file encryption.",
+        "Protect everything if the device is stolen: full-disk encryption instead."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-sp800-111"
+      ]
+    },
+    {
+      "concept_id": "1.4-C07",
+      "name": "Volume encryption",
+      "definition": "Volume encryption encrypts a logical volume, which may span part of a disk, a whole disk or several disks, or encrypts a virtual disk (container file), protecting it as a single unit that is unlocked and mounted when needed.",
+      "definition_basis": "official_term_only",
+      "explanation": "A volume is the storage the operating system mounts as a drive. It may be one partition, a whole disk, several disks combined, or a single large file that acts as a virtual disk. Volume encryption locks that unit as a whole. An encrypted container can be copied to another disk or a USB stick and stays encrypted until someone unlocks it. On servers, encrypting a data volume that spans several disks protects a file share without encrypting the boot disk. NIST SP 800-111 groups volume and virtual disk encryption together.",
+      "examples": [
+        "A researcher keeps a 10 GB encrypted container file and mounts it as a drive only while working on the project.",
+        "A virtual machine's data disk image is encrypted as a whole, so a copied image file reveals nothing.",
+        "A USB drive is formatted as a single encrypted volume and is unreadable until the password is entered."
+      ],
+      "misconceptions": [
+        "\"Volume encryption protects the data after it is mounted.\" Once the volume is unlocked and mounted, authorized users and their processes see plaintext.",
+        "\"A volume is always one physical disk.\" Volumes can be part of a disk, several disks, or a container file."
+      ],
+      "exam_cues": [
+        "Encrypted container, or a logical volume spanning disks: volume encryption.",
+        "Volume versus partition: questions are usually decided by the unit described (a container or multi-disk volume, rather than one partition)."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-sp800-111"
+      ]
+    },
+    {
+      "concept_id": "1.4-C08",
+      "name": "Database encryption",
+      "definition": "Database encryption protects an entire database at rest, its data files, logs and backups, so that the stored database cannot be read without the key. A common form is transparent encryption performed by the database engine.",
+      "definition_basis": "official_term_only",
+      "explanation": "Database-level encryption protects the database where it is stored. If someone steals the data files or a backup, they get ciphertext. Because it is usually transparent, the database engine decrypts data automatically for anyone with legitimate database access. Applications, administrators and attackers who abuse the application's access (for example through SQL injection) still receive readable results. It is valuable for stolen media and backups, but it is not a defense against misuse of authorized access.",
+      "examples": [
+        "A retailer turns on transparent database encryption so that copied database backup files are unreadable without the key.",
+        "A cloud database service encrypts its storage, logs and snapshots with keys managed by the customer.",
+        "A bank encrypts its core database files so that a decommissioned storage array cannot leak data."
+      ],
+      "misconceptions": [
+        "\"Database encryption stops SQL injection.\" Injected queries run with the application's access and receive decrypted data.",
+        "\"Database administrators can't read encrypted databases.\" With transparent database encryption they still see plaintext through normal queries."
+      ],
+      "exam_cues": [
+        "Threat is stolen database files or backups: database encryption.",
+        "Threat is privileged users or applications reading specific fields: think record or field-level encryption instead."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "1.4-C09",
+      "name": "Record encryption",
+      "definition": "Record encryption encrypts individual records, fields or columns within a database (also called field-level or column-level encryption), so specific sensitive values stay encrypted even to users who can query the database without the separate key.",
+      "definition_basis": "official_term_only",
+      "explanation": "Instead of locking the whole database, record encryption locks particular entries, such as the card number field or the diagnosis column. If the keys are held by the application or a key service rather than by the database administrators, administrators and many attackers see only ciphertext in those fields, even through authorized queries. The trade-offs are more complex key management, harder searching and indexing of encrypted values, and application changes. It is often combined with database-level encryption.",
+      "examples": [
+        "An e-commerce application encrypts the card number column with keys held in a separate key service, so database staff see only ciphertext.",
+        "A school encrypts student medical notes per record, while names and timetables stay unencrypted for scheduling.",
+        "A payroll system encrypts the bank account field of each employee record."
+      ],
+      "misconceptions": [
+        "\"Record encryption is weaker than encrypting the whole database.\" It is narrower in scope but can protect the chosen fields from more people.",
+        "\"Encrypted fields are as easy to search as plain ones.\" Searching and sorting encrypted values usually needs special design."
+      ],
+      "exam_cues": [
+        "Protect a specific field from administrators or other users with database access: record (field-level) encryption.",
+        "Trade-off question: precision versus key-management and search complexity."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "1.4-C10",
+      "name": "Transport encryption",
+      "definition": "Transport (communication) encryption protects data in transit between systems, so traffic captured on a network cannot be read or altered undetected. Common examples are TLS (including HTTPS), IPsec VPNs and SSH.",
+      "definition_basis": "official_term_only",
+      "explanation": "Transport encryption is like sending documents in a locked courier pouch: the pouch protects them on the journey, but once delivered and unlocked, the documents are ordinary paper again. NIST describes TLS as providing privacy and data integrity between two communicating applications. Transport encryption can be applied per application (HTTPS for a website, SSH for administration) or for all traffic between networks (an IPsec site-to-site VPN). It does not protect data at rest at either end. A server that receives files over TLS stores them in plaintext unless it encrypts them separately.",
+      "examples": [
+        "A company moves its intranet from HTTP to HTTPS, so passwords sent over the office Wi-Fi are no longer readable by eavesdroppers.",
+        "Administrators manage routers over SSH instead of Telnet.",
+        "Remote employees use a client VPN on public Wi-Fi, so people nearby cannot read their traffic to head office."
+      ],
+      "misconceptions": [
+        "\"TLS means the data is encrypted end to end, including on the server's disk.\" TLS protection ends when the data arrives.",
+        "\"Internal networks don't need transport encryption.\" Internal traffic can also be captured, for example on Wi-Fi or by a compromised host."
+      ],
+      "exam_cues": [
+        "Credentials or data captured on the network: transport encryption (TLS, SSH, IPsec).",
+        "Encrypt all traffic between sites without changing applications: an IPsec site-to-site VPN."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-tls"
+      ]
+    },
+    {
+      "concept_id": "1.4-C11",
+      "name": "Symmetric encryption",
+      "definition": "Symmetric encryption uses the same secret key for encryption and decryption (NIST: a symmetric key algorithm uses the same secret key for an operation and its complement). It is also called secret-key encryption.",
+      "definition_basis": "primary_source",
+      "explanation": "Symmetric encryption is like a house key that both locks and unlocks the door: everyone who should get in needs a copy. It is fast and efficient, which makes it the choice for bulk data such as disks, databases, backups and the data inside a TLS session. AES is the main standard (FIPS 197 specifies AES-128, AES-192 and AES-256). The core problem is key distribution. Both parties need the same key, and sending it over an insecure channel exposes it. In addition, with many parties the number of shared keys grows quickly. Asymmetric cryptography and key exchange solve the distribution problem.",
+      "examples": [
+        "A backup system encrypts nightly backups with AES-256 before they are written to cloud storage.",
+        "Wi-Fi networks protected with WPA2 or WPA3 encrypt traffic between devices and the access point with symmetric ciphers.",
+        "After a TLS handshake, the browser and server encrypt the page data with a shared AES session key."
+      ],
+      "misconceptions": [
+        "\"Symmetric encryption is outdated because asymmetric exists.\" Symmetric encryption does most of the bulk encryption in modern systems.",
+        "\"Each side uses a different key.\" That is asymmetric cryptography. Symmetric uses one shared key."
+      ],
+      "exam_cues": [
+        "Large amounts of data, speed and efficiency: symmetric encryption (for example AES).",
+        "\"MAIN weakness\" of a shared-key scheme: securely distributing the key."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-symmetric",
+        "nist-fips197"
+      ]
+    },
+    {
+      "concept_id": "1.4-C12",
+      "name": "Asymmetric encryption",
+      "definition": "Asymmetric encryption (public-key cryptography) uses two separate but related keys, a public key and a private key: what one key encrypts or signs, only the other can decrypt or verify (NIST).",
+      "definition_basis": "primary_source",
+      "explanation": "Asymmetric cryptography solves the problem symmetric encryption leaves open. You can publish your public key so strangers can send you secrets without arranging a shared key first, and you can sign data with your private key so anyone can verify it with your public key. Common algorithms include RSA and elliptic curve cryptography (ECC). It is much slower than symmetric encryption, and it needs longer keys for similar strength: RSA keys are thousands of bits, while ECC keys are shorter than RSA's but still longer than symmetric keys. That is why real systems are hybrid: asymmetric cryptography authenticates and establishes a session key, and symmetric encryption protects the data.",
+      "examples": [
+        "A whistle-blower site publishes its public key so sources can encrypt documents that only the site can decrypt.",
+        "A software update service publishes its public key so devices can verify that updates were signed by the vendor.",
+        "An encrypted-email tool encrypts a random message key with each recipient's public key."
+      ],
+      "misconceptions": [
+        "\"Asymmetric encryption is used to encrypt large files directly.\" It is too slow. It protects a symmetric key that encrypts the file.",
+        "\"Asymmetric means the two keys are unrelated.\" They are mathematically related, but the private key cannot practically be derived from the public key."
+      ],
+      "exam_cues": [
+        "No pre-shared secret, many unknown senders, or signatures: asymmetric cryptography.",
+        "\"Why does TLS use both?\" Asymmetric for key establishment and authentication, symmetric for speed."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-asymmetric"
+      ]
+    },
+    {
+      "concept_id": "1.4-C13",
+      "name": "Key exchange",
+      "definition": "Key exchange (key establishment) is the process by which communicating parties come to share secret keying material, either by key agreement, where both contribute and derive the key (for example Diffie-Hellman), or by key transport, where one party generates the key and securely sends it, for example encrypted with the other's public key (NIST). This lesson uses \"key exchange\" in the broad Security+ sense of key establishment; CNSSI 4009 uses the term more narrowly for exchanging public keys to set up secure communications.",
+      "definition_basis": "primary_source",
+      "explanation": "Imagine two people mixing paint. Each starts with a shared public colour, adds their own secret colour, and they swap the mixtures. Each then adds their secret colour again, and both end up with the same final colour, which an eavesdropper who saw only the swapped mixtures cannot work out. That is the intuition behind Diffie-Hellman key agreement: the key is never sent. In key transport, one side picks a key and sends it protected with the other side's public key. TLS uses key exchange to set up the symmetric session key. Ephemeral Diffie-Hellman (DHE/ECDHE) creates new temporary keys for every session. Then a long-term key stolen later does not expose recorded past sessions, a property commonly called forward secrecy. Key exchange still needs authentication (such as certificates), or an attacker in the middle could run separate exchanges with each side.",
+      "examples": [
+        "A VPN uses Diffie-Hellman during setup so both gateways derive the same session key without transmitting it.",
+        "A browser and server use ECDHE in a TLS 1.3 handshake to create a fresh session key for each connection.",
+        "An encrypted messaging app performs a new key agreement for every conversation session."
+      ],
+      "misconceptions": [
+        "\"Key exchange means sending the secret key across the network.\" With key agreement, the key itself is never transmitted.",
+        "\"Diffie-Hellman alone stops man-in-the-middle attacks.\" Without authentication, an attacker can perform separate exchanges with each side."
+      ],
+      "exam_cues": [
+        "Agree on a shared key over an untrusted network without sending it: Diffie-Hellman key agreement.",
+        "Past sessions stay safe even if a long-term key is stolen later: ephemeral key exchange (forward secrecy)."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-key-establishment",
+        "nist-diffie-hellman"
+      ]
+    },
+    {
+      "concept_id": "1.4-C14",
+      "name": "Encryption algorithms",
+      "definition": "An encryption algorithm (cipher) is a well-defined computational procedure that takes inputs, including a cryptographic key, and produces an output, such as ciphertext from plaintext (NIST). Choosing an appropriate algorithm means using standardized, publicly analyzed algorithms suited to the task.",
+      "definition_basis": "primary_source",
+      "explanation": "The algorithm is the recipe; the key is the secret ingredient. Good cryptography assumes attackers know the recipe, so security rests on keeping the key secret. That is why organizations use public, heavily analyzed standards such as AES for symmetric encryption and RSA or ECC for asymmetric operations, rather than secret in-house designs. Algorithms age as attacks improve. DES is retired, and NIST publishes transition guidance (SP 800-131A) for moving to stronger algorithms and key lengths. Systems that let algorithms be changed by configuration (often called crypto agility, a supplemental term not in the official outline) make those transitions easier.",
+      "examples": [
+        "A company standardizes on AES-256 for stored data and TLS 1.2 or later with modern cipher suites for traffic.",
+        "An auditor flags an application that still uses DES and requires migration to AES.",
+        "A product team builds its encryption library so the algorithm can be changed in configuration when a standard is deprecated."
+      ],
+      "misconceptions": [
+        "\"A secret algorithm is safer because attackers can't study it.\" Unvetted algorithms often contain flaws that public review would have found.",
+        "\"A long key makes any algorithm safe.\" A flawed algorithm can be broken without trying every key."
+      ],
+      "exam_cues": [
+        "Custom or proprietary encryption proposed: the BEST answer is a vetted standard algorithm.",
+        "Algorithm being deprecated: designs that make algorithms configurable (crypto agility, supplemental) ease the transition."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-algorithm",
+        "nist-fips197",
+        "nist-sp800-131a"
+      ]
+    },
+    {
+      "concept_id": "1.4-C15",
+      "name": "Key length",
+      "definition": "Key length (key size) is the length of a cryptographic key in bits (NIST). For a given algorithm, a longer key gives a larger number of possible keys and greater resistance to brute-force attack.",
+      "definition_basis": "primary_source",
+      "explanation": "Each extra bit doubles the number of possible keys. A 128-bit key has 2^128 possibilities, and a 256-bit key has 2^128 times more. That is why AES-256 resists brute force far better than AES-128, at a modest performance cost. But key lengths are only comparable within the same type of algorithm. Asymmetric algorithms such as RSA need keys of thousands of bits to reach security comparable to much shorter symmetric keys. NIST expresses comparable protection as security strength (bits of security) rather than raw key length. Key lengths that were once adequate, such as DES's 56 bits, become too short as computing power grows.",
+      "examples": [
+        "A government contract sets a minimum key size, so a supplier configures its encryption to use the larger AES key option.",
+        "A company replaces 1024-bit RSA keys with longer keys when its standards are updated.",
+        "A security review compares algorithms using bits of security rather than raw key size."
+      ],
+      "misconceptions": [
+        "\"A 2048-bit RSA key is eight times stronger than a 256-bit AES key.\" Raw bit counts are not comparable across algorithm types.",
+        "\"Doubling the key length doubles the strength.\" Each added bit doubles the key space, so the gain is exponential, not linear."
+      ],
+      "exam_cues": [
+        "\"Why is the longer key stronger?\" More possible keys, so brute force is harder (same algorithm).",
+        "Comparing symmetric and asymmetric key sizes directly: the reasoning is flawed."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-key-length",
+        "nist-fips197",
+        "nist-sp800-131a"
+      ]
+    },
+    {
+      "concept_id": "1.4-C41",
+      "name": "Encryption",
+      "definition": "Encryption is the process of changing plaintext into ciphertext using a cryptographic algorithm and a key (NIST); decryption reverses it with the appropriate key. Its main purpose is confidentiality.",
+      "definition_basis": "primary_source",
+      "explanation": "Encryption scrambles readable data (plaintext) into unreadable data (ciphertext) that only someone with the right key can turn back. Three questions organize this objective. What state is the data in? Data at rest (stored) and data in transit (moving across a network) need different controls: storage encryption such as full-disk, partition, volume, file, database or record encryption, versus transport encryption. What type of cryptography fits? Symmetric suits bulk data, asymmetric suits key exchange and signatures. And how are the keys protected? Encryption only moves the secret from the data to the key, so a key stored beside the data, or a weak or exposed key, defeats it. Encryption alone does not prove integrity or authorship; MACs, authenticated encryption and digital signatures do that (signatures are covered in Part B).",
+      "examples": [
+        "A payroll file is encrypted before it is uploaded, so the cloud provider stores only ciphertext.",
+        "An application encrypts sensitive fields before storing them and keeps the keys in a separate key service.",
+        "A backup vendor encrypts customer backups so a lost tape exposes only ciphertext."
+      ],
+      "misconceptions": [
+        "\"Encrypted data is safe even if the key is stored next to it.\" Whoever gets both can decrypt.",
+        "\"Encryption also proves the data wasn't changed.\" Plain encryption mainly provides confidentiality; integrity needs hashes, MACs or authenticated encryption."
+      ],
+      "exam_cues": [
+        "Lost or intercepted data unreadable to outsiders: encryption provides confidentiality.",
+        "Requirements mention both data at rest and data in transit: choose a storage control AND a transport control."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-encryption"
+      ]
+    },
+    {
+      "concept_id": "1.4-C16",
+      "name": "Trusted Platform Module",
+      "definition": "A tamper-resistant chip built into some computer motherboards that can perform cryptographic operations and protect small amounts of sensitive information, such as passwords and cryptographic keys (NIST SP 800-147).",
+      "definition_basis": "primary_source",
+      "explanation": "A TPM is a small security chip that belongs to one device. Its most common job is protecting the key for full-disk encryption. During startup the TPM records measurements (hashes) of the firmware and boot loader; this is called measured boot. The TPM can \"seal\" the disk key to those values, so it is released only on that same device and only if the measurements match. Measured boot records what ran; Secure Boot, a separate firmware feature that often works alongside a TPM, verifies boot components' signatures before they run. If someone moves the drive to another computer, or tampers with the boot process, the TPM does not release the key. A TPM can also store device identity keys and report its measurements to a remote system (attestation). Besides discrete chips, TPMs exist as firmware TPMs inside the processor and virtual TPMs for virtual machines. On its own, TPM-only unlock releases the key to anyone who boots the unmodified device, so high-risk devices often add a PIN at startup.",
+      "examples": [
+        "A kiosk PC keeps its device certificate's private key in the TPM, so the key cannot be copied to another machine.",
+        "A server's TPM records measurements of its firmware and boot loader, and an attestation service flags any server whose measurements change.",
+        "A device management service checks a laptop's TPM-backed health report before granting network access."
+      ],
+      "misconceptions": [
+        "\"A TPM is the same as an HSM.\" A TPM is a chip inside one device protecting that device's secrets; an HSM is dedicated hardware providing key storage and high-volume cryptography for servers and applications.",
+        "\"With a TPM, a stolen laptop is always fully safe.\" TPM-only unlock releases the key when the unmodified laptop boots. Adding a PIN closes that gap."
+      ],
+      "exam_cues": [
+        "Key bound to one device's hardware, measured boot and attestation, full-disk encryption key protection: TPM (often used together with Secure Boot).",
+        "\"Chip on the motherboard\": TPM. \"Appliance or card for servers\": HSM."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-tpm"
+      ]
+    },
+    {
+      "concept_id": "1.4-C17",
+      "name": "Hardware Security Module",
+      "definition": "A dedicated, tamper-resistant hardware device (an appliance, a plug-in card or a cloud service backed by such hardware) that securely generates, stores and uses cryptographic keys, so applications can use the keys without the keys leaving the device.",
+      "definition_basis": "official_term_only",
+      "explanation": "An HSM is a hardened \"key vault that does the math\". Instead of handing a key to an application, the application sends data to the HSM and asks it to encrypt, decrypt or sign. The key never leaves the HSM's protected boundary, and tampering is designed to destroy or lock the keys. HSMs are used where key compromise would be catastrophic or where many operations are needed: certificate authorities, payment processing, code signing and cloud key services. They are often validated against standards such as FIPS 140. Compared with a TPM, an HSM is shared by many systems and built for performance and central control; a TPM protects one device.",
+      "examples": [
+        "A code-signing team generates its signing key inside an HSM and requires two officers to authorize each release.",
+        "A bank's payment system sends PIN blocks to an HSM to be verified, so application servers never see the keys.",
+        "A cloud provider's key service is backed by HSMs, and customers can request a dedicated HSM for stricter control."
+      ],
+      "misconceptions": [
+        "\"An HSM stores keys, so applications copy keys from it when needed.\" The point is that keys are used inside the HSM and do not leave it in plaintext.",
+        "\"Any encrypted key file is as good as an HSM.\" A key file must be decrypted into ordinary memory to be used, where an administrator or malware could take it."
+      ],
+      "exam_cues": [
+        "Keys must never leave hardware, high-volume signing or encryption, CA keys, payment keys: HSM.",
+        "Administrators must be unable to extract keys: HSM performs the operation internally."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "1.4-C18",
+      "name": "Key management system",
+      "definition": "A system for managing cryptographic keys and their metadata through their lifecycle, for example generation, distribution, storage, backup, archive, recovery, use, revocation and destruction (NIST SP 800-57 Part 1 Rev. 5).",
+      "definition_basis": "primary_source",
+      "explanation": "Encryption is only as good as its key management. A KMS is the system that keeps track of every key: who may use it, when it was created, when it must be rotated, and when it must be retired and destroyed. It logs key use for auditing and enforces access policies. Cloud KMS services commonly use envelope encryption: data is encrypted with a data key, and the data key is itself encrypted by a master key that stays in the KMS (often inside HSMs). Destruction is irreversible. Data still encrypted under a destroyed key is lost, so many services schedule deletion with a waiting period. A KMS may store keys in HSMs, but the KMS is the management layer, not the hardware.",
+      "examples": [
+        "A company's cloud KMS automatically rotates the master key for its storage buckets every year and logs each use.",
+        "A KMS policy allows only the payroll application's service account to decrypt with the payroll key.",
+        "Before a retired system's keys are destroyed, the KMS administrator checks that no backups still depend on them."
+      ],
+      "misconceptions": [
+        "\"A KMS and an HSM are the same thing.\" An HSM is protected hardware; a KMS manages keys and policy across their lifecycle, and it may use HSMs underneath.",
+        "\"Deleting an old key is always safe.\" Any data still encrypted under it becomes unreadable."
+      ],
+      "exam_cues": [
+        "Key rotation, auditing who used keys, lifecycle, centralized policy across many systems: KMS.",
+        "Before destroying a key, the FIRST concern is data or backups that still depend on it."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-kms"
+      ]
+    },
+    {
+      "concept_id": "1.4-C19",
+      "name": "Secure enclave",
+      "definition": "An isolated, processor-protected area (a trusted execution environment) that keeps keys and sensitive code and data separate from the device's main operating system (NIST describes a trusted execution environment as an area or enclave protected by a system processor).",
+      "definition_basis": "official_term_only",
+      "explanation": "A secure enclave is a protected compartment built into the processor or system-on-chip. Code and keys inside it are isolated from the main operating system and ordinary applications. Even if malware takes over the OS, it can only ask the enclave to perform operations (such as \"sign this\" or \"does this fingerprint match?\"). It cannot read the secrets inside. Phones use enclaves to protect biometric templates and payment keys, and servers can use processor enclaves to protect data while it is being processed. An enclave complements full-disk encryption: disk encryption protects a device that is off, while an enclave protects secrets on a running device.",
+      "examples": [
+        "A phone's fingerprint template is stored and matched inside its secure enclave and is never shared with apps.",
+        "A mobile wallet's payment key is kept in the enclave, and the OS can only request a signed payment.",
+        "A cloud server processes sensitive records inside a processor enclave so the host operating system cannot read them."
+      ],
+      "misconceptions": [
+        "\"If the device has full-disk encryption, an enclave adds nothing.\" Disk encryption does not protect secrets from malware on the running OS; an enclave does.",
+        "\"A secure enclave is a locked server room.\" Here, enclave means an isolated area of the processor, not a physical room."
+      ],
+      "exam_cues": [
+        "Protect keys or biometric data even if the OS is compromised: secure enclave.",
+        "Isolated execution or protected processing on the processor itself: secure enclave."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-tee"
+      ]
+    },
+    {
+      "concept_id": "1.4-C42",
+      "name": "Obfuscation",
+      "definition": "Techniques that make data or code harder to understand, find or use, without necessarily relying on a secret key for protection. In SY0-701 the heading groups steganography, tokenization and data masking.",
+      "definition_basis": "official_term_only",
+      "explanation": "Obfuscation means \"making something unclear\". It includes hiding a message inside a picture (steganography), swapping a real value for a stand-in (tokenization), and showing only part of a value (data masking). Code obfuscation, such as renaming functions to meaningless names, is another example. The key distinction for the exam is that obfuscation is not the same as encryption. Encryption relies on a secret key, so without the key the data is unreadable. Obfuscation by itself often only raises the effort needed, especially when the means to reverse it is available to the attacker. It is useful in layers but should never be the only protection for secrets.",
+      "examples": [
+        "A mobile app is released with code obfuscation to slow down reverse engineering.",
+        "A report shows card numbers as **** **** **** 1234 (data masking).",
+        "A database stores tokens instead of real national ID numbers (tokenization)."
+      ],
+      "misconceptions": [
+        "\"Obfuscated data is encrypted data.\" Encryption depends on a secret key; obfuscation may be reversible by anyone who studies it.",
+        "\"Base64 encoding protects a password.\" Encoding is reversible by anyone and provides no secrecy."
+      ],
+      "exam_cues": [
+        "\"Harder to understand, no key\": obfuscation. \"Unreadable without the key\": encryption.",
+        "Obfuscation options on the exam: steganography (hide existence), tokenization (substitute), masking (hide part)."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "1.4-C20",
+      "name": "Steganography",
+      "definition": "The art, science and practice of communicating in a way that hides the existence of the communication, for example by embedding data within other data to conceal it (CNSSI 4009-2022; NIST SP 800-86).",
+      "definition_basis": "primary_source",
+      "explanation": "Encryption hides what a message says; steganography hides that a message exists at all. Data is tucked into a carrier, such as an image, audio file, video or network traffic. For example, it can be stored in the least significant bits of pixel colors, where the change is invisible to the eye. Attackers use steganography to sneak data out of an organization (exfiltration) or to hide malware commands, and investigators look for oddities such as files larger than expected. Steganography is often combined with encryption, so a discovered hidden message still cannot be read.",
+      "examples": [
+        "An insider hides customer lists inside holiday photos posted to a personal website.",
+        "Malware retrieves commands hidden in the pixels of an image on a public site.",
+        "A forensic analyst notices a WAV file much larger than its length suggests and finds embedded data."
+      ],
+      "misconceptions": [
+        "\"Steganography is a kind of encryption.\" It hides existence, not content; hidden data may be plaintext unless also encrypted.",
+        "\"An image that looks normal cannot contain hidden data.\" Changes in low-order bits are invisible to the eye."
+      ],
+      "exam_cues": [
+        "Data hidden in images, audio or video; hiding that a message exists: steganography.",
+        "Exfiltration through innocent-looking media files: suspect steganography."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-steganography"
+      ]
+    },
+    {
+      "concept_id": "1.4-C21",
+      "name": "Tokenization",
+      "definition": "Replacing a sensitive data value with a non-sensitive surrogate value (a token). In vault-based tokenization the token has no mathematical relationship to the original, and the mapping between them is kept in a secured token vault.",
+      "definition_basis": "official_term_only",
+      "explanation": "Tokenization swaps a real value, such as a card number, for a stand-in token that can be stored and passed around safely. Only the tokenization system, which holds the vault, can map a token back to the real value. A merchant can therefore keep tokens for repeat billing while the real card numbers stay with the payment provider. This shrinks the number of systems that hold real card data, and with it the scope of standards such as PCI DSS. Unlike ciphertext, a vault-based token cannot be decrypted with a key. Stealing tokens gains nothing without the vault. The vault itself becomes a high-value target that needs strong protection. Some products use format-preserving encryption instead of a vault; those tokens are reversible with a key.",
+      "examples": [
+        "A mobile payment wallet uses a device-specific token instead of the real card number at the checkout terminal.",
+        "A ride-sharing app keeps a token from its payment processor for each rider's saved payment method.",
+        "A hospital replaces patient ID numbers with tokens in its analytics data warehouse."
+      ],
+      "misconceptions": [
+        "\"A token is just encrypted data.\" A vault-based token is a random substitute; there is no key that decrypts it.",
+        "\"Tokenization and masking are the same.\" Masking hides part of a value from viewers; tokenization replaces the stored value and allows authorized mapping back."
+      ],
+      "exam_cues": [
+        "Reduce PCI scope, replace card numbers with surrogate values, token vault: tokenization.",
+        "Need the real value back later through an authorized system: tokenization, not masking."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "1.4-C22",
+      "name": "Data masking",
+      "definition": "Hiding all or part of a sensitive data value by replacing characters or values, for example showing only the last four digits. Static masking permanently alters values in a copy; dynamic masking hides values only as they are displayed or returned.",
+      "definition_basis": "official_term_only",
+      "explanation": "Data masking shows people only what they need. A support agent sees ****-****-****-4821 instead of the full card number. Dynamic masking applies rules when data is displayed or queried, so the stored data is unchanged. Static masking creates a changed copy, for example a test database where real names and numbers are replaced with realistic fake ones, so the copy cannot be turned back into real data. Masking is mainly about limiting exposure to viewers and non-production environments; it is not a substitute for encrypting stored data.",
+      "examples": [
+        "A help-desk screen shows only the last four digits of a customer's account number.",
+        "A test environment is filled with a statically masked copy of production data.",
+        "A report for analysts masks email addresses as j***@example.com."
+      ],
+      "misconceptions": [
+        "\"Masking on a screen protects the stored data.\" Dynamic masking changes what users see; the database still holds the real values.",
+        "\"A masked test copy can be unmasked if needed.\" Properly applied static masking is not reversible; that is why it is safe for testing."
+      ],
+      "exam_cues": [
+        "Show only part of a value; staff need limited view: data masking.",
+        "Realistic test data that must not reveal real values: static data masking."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "1.4-C23",
+      "name": "Hashing",
+      "definition": "Applying a cryptographic hash function: a function that maps input of any length to a fixed-length output (a digest), designed so that it is computationally infeasible to find an input for a given digest or two distinct inputs with the same digest (FIPS 186-5; NIST SP 800-106).",
+      "definition_basis": "primary_source",
+      "explanation": "A hash is a fingerprint of data. Run the same input through SHA-256 and you always get the same 256-bit digest; change one bit and the digest changes completely. Hashes are one-way: you cannot \"decrypt\" a hash back into the input. Plain hashes use no key; a keyed variant, HMAC, uses a shared secret key to provide integrity plus authenticity between the key holders (but not non-repudiation, since both sides share the key). This makes hashing useful for integrity checks (does this download match the original?), password storage (store the hash, not the password), digital signatures (sign the short hash) and blockchains (link blocks). Important properties are preimage resistance (cannot find an input from a digest), second-preimage resistance (cannot find another input matching a given input's digest) and collision resistance (cannot find any two inputs with the same digest). MD5 and SHA-1 have practical collision attacks and should not be used for security; SHA-2 functions (SHA-256, SHA-384, SHA-512) and SHA-3 are current. A hash alone proves integrity relative to a trusted reference, not who created the data.",
+      "examples": [
+        "An administrator compares a downloaded ISO's SHA-256 digest with the value on the vendor's signed release page.",
+        "A file integrity monitor alerts when the hash of a system binary changes.",
+        "A forensic examiner hashes a disk image before and after analysis to show it was not altered."
+      ],
+      "misconceptions": [
+        "\"Hashing is a form of encryption.\" Encryption is reversible with a key; hashing is one-way and cannot be decrypted.",
+        "\"A matching hash proves the file came from the vendor.\" Only if the reference hash itself came from a trusted source; otherwise use a digital signature."
+      ],
+      "exam_cues": [
+        "Integrity, fingerprint, fixed-length digest, one-way: hashing.",
+        "Two different inputs with the same hash: a collision, so replace the algorithm (for example MD5 with SHA-256)."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-hash-function"
+      ]
+    },
+    {
+      "concept_id": "1.4-C24",
+      "name": "Salting",
+      "definition": "Adding a salt, a non-secret value used in a cryptographic process, usually to ensure that the results of computations for one instance cannot be reused by an attacker (NIST SP 800-63-4). For passwords, a unique random salt is combined with each password before hashing.",
+      "definition_basis": "primary_source",
+      "explanation": "Without salts, everyone whose password is \"Summer2024!\" has the same stored hash. An attacker can precompute hashes for millions of common passwords (a rainbow table) and look up matches instantly. A salt is a random value generated for each account and stored next to its hash. Because the salt changes the input, identical passwords produce different hashes, precomputed tables stop working, and the attacker must attack each account separately. The salt does not need to be secret. A separate secret value kept outside the database is a different technique, often called a pepper. Salting does not slow down each guess; that is the job of key stretching, and the two are used together.",
+      "examples": [
+        "A row in a login database reads: user=alice, salt=9f2c..., hash=4b1a..., and every row has a different salt.",
+        "Two test accounts created with the password letmein show completely different stored values.",
+        "A developer replaces a single site-wide salt with a unique salt for every account."
+      ],
+      "misconceptions": [
+        "\"Salts must be secret.\" Salts are normally stored with the hash; their value is uniqueness.",
+        "\"A salted fast hash is enough for passwords.\" Salting defeats precomputation, but fast hashes still allow billions of guesses per second; add key stretching."
+      ],
+      "exam_cues": [
+        "Rainbow tables, identical passwords with identical hashes: add a unique salt.",
+        "Salt makes hashes unique; key stretching makes each guess slow."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-salt"
+      ]
+    },
+    {
+      "concept_id": "1.4-C26",
+      "name": "Key stretching",
+      "definition": "Making a key or password hash deliberately expensive to compute, by repeating a function many times (iterations) or using memory-hard functions, so that each brute-force or dictionary guess costs much more. Examples are PBKDF2, bcrypt, scrypt and Argon2.",
+      "definition_basis": "official_term_only",
+      "explanation": "Human passwords are short and guessable. General-purpose hash functions such as SHA-256 are designed to be fast, so an attacker with stolen hashes and GPUs can test billions of guesses per second. Key stretching slows every computation on purpose: PBKDF2 repeats the hash thousands or hundreds of thousands of times, while bcrypt, scrypt and Argon2 add a tunable work factor and, for scrypt and Argon2, large memory use that hampers GPUs. A legitimate login pays the small extra cost once. An attacker pays it for every single guess. Key stretching is also used to derive encryption keys from passphrases (password-based key derivation, NIST SP 800-132). It works together with salting: the salt prevents reuse across accounts, and stretching slows each guess.",
+      "examples": [
+        "A web application stores passwords with Argon2id, a unique salt and a work factor tuned to about 100 ms per login.",
+        "An encrypted archive tool derives its AES key from the user's passphrase with PBKDF2 and a high iteration count.",
+        "After a breach, bcrypt-hashed passwords take attackers far longer to crack than salted SHA-256 hashes."
+      ],
+      "misconceptions": [
+        "\"Key stretching makes the password longer.\" It makes the computation slower; the password and output length are unchanged.",
+        "\"With enough iterations, salts are unnecessary.\" Iterations do not make identical passwords produce different hashes; use both."
+      ],
+      "exam_cues": [
+        "PBKDF2, bcrypt, scrypt, Argon2, iterations, work factor, slowing offline cracking: key stretching.",
+        "GPU cracking of stolen password hashes: key stretching is the BEST fix."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-sp800-132"
+      ]
+    },
+    {
+      "concept_id": "1.4-C25",
+      "name": "Digital signatures",
+      "definition": "The result of a cryptographic transformation of data that, when properly implemented, provides a mechanism for verifying origin authentication, data integrity and signatory non-repudiation (FIPS 186-5).",
+      "definition_basis": "primary_source",
+      "explanation": "A digital signature combines hashing with asymmetric keys. The signer hashes the message and uses their private key to produce a signature over that hash. Anyone with the signer's public key can verify it: the verification succeeds only if the message is unchanged and the signature was made with the matching private key. This gives integrity (any change breaks it), authenticity (it came from the private-key holder) and non-repudiation (the signer cannot easily deny it, provided the private key was under their sole control). Signatures do not provide confidentiality; a signed message can still be read by anyone. Common uses are code signing, signed email, document signing and TLS certificates. Algorithms include RSA, ECDSA and EdDSA. Certificates (section 1.4-S10) bind a public key to an identity, so verifiers know whose key they hold.",
+      "examples": [
+        "A vendor signs software updates, and devices refuse to install updates whose signatures do not verify.",
+        "A contract platform stores each signer's digital signature so a disputed approval can be verified later.",
+        "An email client shows a warning because a signed message was altered after signing."
+      ],
+      "misconceptions": [
+        "\"Signing a message keeps it secret.\" Signatures prove origin and integrity; use encryption for confidentiality.",
+        "\"The signer uses the recipient's key.\" The signer uses their own private key; anyone verifies with the signer's public key."
+      ],
+      "exam_cues": [
+        "Integrity plus authenticity plus non-repudiation: digital signature. Integrity only: hash.",
+        "Sign with the sender's private key; verify with the sender's public key."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-digital-signature"
+      ]
+    },
+    {
+      "concept_id": "1.4-C27",
+      "name": "Blockchain",
+      "definition": "A distributed digital ledger of cryptographically signed transactions grouped into blocks, in which each block is cryptographically linked to the previous one, making it tamper evident, after validation and a consensus decision (NISTIR 8202).",
+      "definition_basis": "primary_source",
+      "explanation": "A blockchain is a shared record kept by many participants (nodes) instead of one central owner. Transactions are collected into blocks, and each block contains the hash of the previous block, forming a chain. If someone changes an old block, its hash changes and no longer matches the link in the next block, so the tampering is evident. Because many nodes keep copies and follow consensus rules to agree on new blocks, one altered copy is rejected. NIST describes blockchains as tamper evident and tamper resistant, usually without a central authority. Blockchains provide integrity and shared trust, not confidentiality. On public blockchains, the data is visible to all.",
+      "examples": [
+        "Cryptocurrencies record transfers on a public blockchain maintained by thousands of nodes.",
+        "A group of shipping companies uses a permissioned blockchain to track container handoffs among themselves.",
+        "A supply-chain system records hashes of inspection certificates on a blockchain so later alterations are detectable."
+      ],
+      "misconceptions": [
+        "\"Blockchain data is encrypted.\" Integrity comes from hash links and distribution; data is often readable by participants.",
+        "\"A blockchain can never be changed under any circumstances.\" It is tamper evident and resistant under normal operation, but consensus rules matter (for example, if one party controls most of the network)."
+      ],
+      "exam_cues": [
+        "Hash-linked blocks, distributed, tamper evident, no central authority: blockchain.",
+        "Blockchain provides integrity and transparency, not confidentiality."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-blockchain"
+      ]
+    },
+    {
+      "concept_id": "1.4-C28",
+      "name": "Open public ledger",
+      "definition": "A shared record of transactions (NIST defines a ledger as a record of transactions) that anyone can read and independently verify, as on a public blockchain.",
+      "definition_basis": "official_term_only",
+      "explanation": "A ledger is a record of transactions. \"Open\" and \"public\" mean that anyone can see it, not just the people who run it. On public blockchains, every participant can download the full history and check it for themselves. This transparency lets outsiders verify what happened without trusting a central party. The trade-offs are privacy and permanence: whatever is written is visible to everyone and is very hard to remove. Designers therefore avoid writing personal data directly to a public ledger, storing references or hashes instead. Participants are often identified by pseudonymous addresses, which can still sometimes be linked to real people.",
+      "examples": [
+        "Anyone can look up a cryptocurrency transaction on a public block explorer.",
+        "A journalist uses a public block explorer to trace funds sent from a ransomware wallet.",
+        "A registry stores only document hashes on a public ledger, keeping the documents themselves private."
+      ],
+      "misconceptions": [
+        "\"Public ledger entries are anonymous.\" They are often pseudonymous and can sometimes be linked to people.",
+        "\"Anyone who can read the ledger can change it.\" Reading is open; adding entries follows signing and consensus rules, and past entries are tamper evident."
+      ],
+      "exam_cues": [
+        "Anyone can view and verify transactions; transparency: open public ledger.",
+        "Privacy concern with permanent public records: do not write personal data to the ledger directly."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-blockchain"
+      ]
+    },
+    {
+      "concept_id": "1.4-C40",
+      "name": "Public key infrastructure (PKI)",
+      "definition": "A framework that is established to issue, maintain and revoke public key certificates (FIPS 186-5; NIST SP 800-57 Part 2 Rev. 1), including the certificate authorities, policies, procedures and services involved.",
+      "definition_basis": "primary_source",
+      "explanation": "Public keys are only useful if you know whose key you have. A PKI solves this at scale. Certificate authorities (CAs) check identities and issue certificates that bind names to public keys. Registration authorities (RAs) may do the identity checking on a CA's behalf. Revocation services (CRLs and OCSP) report certificates that should no longer be trusted, and every client keeps a trust store of root CA certificates it trusts. PKIs are usually hierarchical: a highly protected root CA, often kept offline, certifies intermediate (subordinate) CAs, and those issue certificates to servers, users and devices. Organizations run private PKIs for internal systems; the public web relies on public CAs that browsers and operating systems trust. A PKI also defines policies: who may get which certificate, how long certificates last, and how keys are protected (often in HSMs).",
+      "examples": [
+        "A company's private PKI issues device certificates so that only managed laptops can join the corporate Wi-Fi.",
+        "A government PKI issues smart-card certificates that employees use to sign documents and log in.",
+        "The public web PKI lets any browser verify any HTTPS site through a few hundred trusted root CAs."
+      ],
+      "misconceptions": [
+        "\"PKI is an encryption algorithm.\" It is the framework of people, policies and systems around certificates; it uses asymmetric algorithms such as RSA and ECC.",
+        "\"One CA should issue everything directly from the root.\" Keeping the root offline and issuing from intermediates limits the damage of a compromise."
+      ],
+      "exam_cues": [
+        "Issue, manage and revoke certificates for many users or devices: PKI.",
+        "Offline root CA plus online intermediate CAs: the standard PKI hierarchy that limits the impact of a compromise."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-pki"
+      ]
+    },
+    {
+      "concept_id": "1.4-C43",
+      "name": "Certificates",
+      "definition": "A digital certificate (public key certificate) is a set of data that uniquely identifies a public key and an owner that is authorized to use the key pair (FIPS 186-5); it is digitally signed by the issuing certification authority. Internet certificates follow the X.509 format.",
+      "definition_basis": "primary_source",
+      "explanation": "A certificate is like a passport for a public key. It states who the subject is (for example a domain name, a person or a device), contains the subject's public key, names the issuer, gives a validity period, and lists extensions such as subject alternative names (SANs) and allowed key uses. The issuer signs all of this with its private key, so anyone holding the issuer's public key can check that nothing was altered and that the issuer vouched for it. Certificates are public documents: they never contain the private key. Common uses are TLS server certificates, client and user certificates, code-signing certificates, email (S/MIME) certificates and device certificates.",
+      "examples": [
+        "A browser checks that the certificate for www.example-bank.com lists that name in its SANs and was signed by a trusted CA.",
+        "A VPN gateway accepts only laptops that present a valid device certificate from the company CA.",
+        "A software vendor signs its installers with a code-signing certificate so Windows can show the verified publisher."
+      ],
+      "misconceptions": [
+        "\"A certificate contains the private key.\" It contains only the public key; the private key stays with the owner.",
+        "\"A certificate encrypts data.\" It binds an identity to a public key; encryption and signing use the keys."
+      ],
+      "exam_cues": [
+        "Bind an identity to a public key, vouched for by a signature: certificate.",
+        "Certificate contents: subject, public key, issuer, validity dates, extensions (SANs, key usage), issuer's signature."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-certificate",
+        "ietf-rfc5280"
+      ]
+    },
+    {
+      "concept_id": "1.4-C03",
+      "name": "Key escrow",
+      "definition": "The retention of the private component of the key pair associated with a subscriber's encryption certificate to support key recovery (CNSSI 4009-2022); more generally, a trusted party holding a protected copy of keys so authorized recovery is possible.",
+      "definition_basis": "primary_source",
+      "explanation": "If the only copy of a decryption key is lost, everything encrypted with it is lost too. Key escrow keeps a protected copy with a trusted party (an internal recovery team or an external escrow agent) so that data can be recovered when an employee leaves, a smart card is destroyed, or law or policy requires access. Recovery must be tightly controlled, for example requiring approval by more than one person, and logged, because the escrow store is a high-value target. Escrow is used for encryption keys, not usually for signing keys. If someone else holds a copy of your signing key, you can argue that they signed in your name, which undermines non-repudiation.",
+      "examples": [
+        "A company escrows the private keys behind employees' email encryption certificates, so a departed employee's encrypted mail can still be read under a formal process.",
+        "Two security officers must jointly approve each key recovery from the escrow system.",
+        "A firm deliberately does not escrow employees' signing keys, so signatures keep their non-repudiation value."
+      ],
+      "misconceptions": [
+        "\"Escrow makes keys public.\" Escrowed keys are stored under strict protection and released only through authorized recovery.",
+        "\"All private keys should be escrowed.\" Escrowing signing keys weakens non-repudiation; escrow is for encryption keys."
+      ],
+      "exam_cues": [
+        "Recover encrypted data when the key holder is unavailable: key escrow.",
+        "Escrow encryption keys, not signing keys (non-repudiation)."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-key-escrow"
+      ]
+    },
+    {
+      "concept_id": "1.4-C29",
+      "name": "Certificate authorities",
+      "definition": "A trusted entity that issues and revokes public key certificates (NIST SP 1800-16; NISTIR 8149); in a PKI, the entity responsible for issuing public-key certificates, also called a certification authority.",
+      "definition_basis": "primary_source",
+      "explanation": "A CA is the party everyone agrees to trust to vouch for identities. Before issuing a certificate, a CA (or its registration authority) checks that the requester is entitled to it. For a public web certificate this is at least proof of control of the domain (domain validation); organization validation and extended validation add checks on the organization itself. The CA then signs the certificate with its private key, which must be extremely well protected, typically in an HSM. CAs also revoke certificates that are compromised or mis-issued, and publish their status. Because clients trust anything a trusted CA signs, a compromised or careless CA can let attackers impersonate any site, so such a CA must lose trust quickly.",
+      "examples": [
+        "A public CA issues a domain-validated certificate after the requester places a token on the website to prove control.",
+        "A company's internal issuing CA automatically enrolls certificates for all managed laptops.",
+        "Browser vendors remove a CA from their trust stores after it repeatedly mis-issues certificates."
+      ],
+      "misconceptions": [
+        "\"The CA encrypts the website's traffic.\" The CA only vouches for the binding; the server and browser encrypt their own session.",
+        "\"CAs keep a copy of every customer's private key.\" Customers generate their own key pairs and send only public keys (in a CSR)."
+      ],
+      "exam_cues": [
+        "Who issues, signs and revokes certificates: CA. Who verifies identity for the CA: registration authority (RA).",
+        "CA compromise: revoke or distrust the CA, because every certificate it issued is suspect."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-ca"
+      ]
+    },
+    {
+      "concept_id": "1.4-C34",
+      "name": "Root of trust",
+      "definition": "A starting point that is implicitly trusted (NISTIR 8320). In PKI it is the trust anchor: a CA with one or more trusted certificates containing public keys that exist at the base of a tree of trust (NIST SP 800-152), typically a root CA certificate in a trust store. Hardware roots of trust (such as a TPM) play the same role for device integrity.",
+      "definition_basis": "primary_source",
+      "explanation": "Trust has to start somewhere. A client cannot verify the CA that signed a certificate, then the CA that signed that CA, and so on, forever. The chain must end at something the client already trusts. That is the root of trust. In PKI, root CA certificates are pre-installed in operating systems and browsers (or distributed by an organization to its own devices) and are self-signed. Everything that chains to a trusted root is accepted, which makes the trust store security-critical: adding a rogue root lets an attacker issue convincing certificates for any site. In hardware, a root of trust is a component such as a TPM or boot ROM that is trusted to start the chain of measurements or verifications for the rest of the system.",
+      "examples": [
+        "A university distributes its campus root certificate to student laptops through its device-enrollment portal.",
+        "A security scan finds an unknown root certificate on a laptop and flags it for investigation.",
+        "A server's boot ROM and TPM act as a hardware root of trust for secure and measured boot."
+      ],
+      "misconceptions": [
+        "\"A root certificate is trusted because someone signed it.\" It is self-signed; it is trusted because it was deliberately placed in the trust store.",
+        "\"Adding a root certificate is harmless.\" Every certificate chaining to it becomes trusted."
+      ],
+      "exam_cues": [
+        "Where chain validation ends; trust anchor; root CA in the trust store: root of trust.",
+        "Properly issued internal certificates still show warnings: distribute the internal root certificate."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-roots-of-trust",
+        "nist-trust-anchor"
+      ]
+    },
+    {
+      "concept_id": "1.4-C37",
+      "name": "Certificate chain",
+      "definition": "A chain of trusted public-key certificates that begins with a certificate whose signature can be verified using a trust anchor and ends with the certificate of the entity whose trust needs to be established (NIST SP 800-152); also called a certification path or chain of trust. Supplemental to the official 1.4 outline.",
+      "definition_basis": "primary_source",
+      "explanation": "A typical web certificate chain has three levels: the server's (leaf) certificate, signed by an intermediate CA, whose certificate is signed by a root CA in the client's trust store. To validate, the client checks each signature with the public key of the certificate above it, and checks that each certificate is within its validity period, not revoked and allowed to act in its role (for example, only CA certificates may sign other certificates). The server should send its own certificate plus the intermediates; the client already has the root. A missing intermediate is a common cause of \"unable to verify\" errors, especially on mobile and non-browser clients.",
+      "examples": [
+        "A browser displays a chain: www.example.com, then an intermediate CA, then a root CA.",
+        "After a renewal, an API's Python clients fail because the server stopped sending the intermediate certificate.",
+        "A CA retires an intermediate and issues new leaf certificates from a replacement intermediate under the same root."
+      ],
+      "misconceptions": [
+        "\"The client compares private keys up the chain.\" Validation uses signatures and public keys only.",
+        "\"If the leaf certificate is valid, the chain does not matter.\" Without a complete chain to a trusted root, the leaf cannot be trusted."
+      ],
+      "exam_cues": [
+        "Leaf, then intermediate, then root: certificate chain. Errors after renewal: check for a missing intermediate.",
+        "Each certificate is verified with the public key of the one above it."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-certification-path"
+      ]
+    },
+    {
+      "concept_id": "1.4-C35",
+      "name": "Certificate signing request",
+      "definition": "A request sent from a certificate requester to a certificate authority to apply for a certificate; it contains the public key and other information to be included in the certificate and is signed by the private key corresponding to that public key (NIST SP 1800-16).",
+      "definition_basis": "primary_source",
+      "explanation": "Getting a certificate starts with the requester, not the CA. The requester generates a key pair where it will be used (on the server, device or HSM) and creates a CSR. The CSR contains the public key and identity details such as the common name and subject alternative names, and the requester signs it with the private key. The signature proves to the CA that the requester actually holds the matching private key (proof of possession). The CA validates the identity or domain control, then issues a certificate built from the CSR. The private key never leaves the requester. A CA or colleague asking you to send a private key is a red flag.",
+      "examples": [
+        "An administrator runs a command on a web server to create a new key pair and a CSR for shop.example.com.",
+        "An automated ACME client generates a key and CSR and submits it to a public CA during renewal.",
+        "A network appliance generates its key pair internally and exports only a CSR for the internal CA."
+      ],
+      "misconceptions": [
+        "\"The CA generates my private key and emails it to me.\" Best practice is to generate the key pair yourself; only the public key goes in the CSR.",
+        "\"Signing the CSR encrypts it.\" The signature proves possession of the private key; the CSR is readable."
+      ],
+      "exam_cues": [
+        "FIRST step to obtain a certificate: generate a key pair and a CSR.",
+        "CSR contains the public key and subject details; it is signed with the private key."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-csr"
+      ]
+    },
+    {
+      "concept_id": "1.4-C32",
+      "name": "Self-signed certificates",
+      "definition": "A public-key certificate whose digital signature may be verified by the public key contained within the certificate; its signature protects the integrity of the information within the certificate but does not guarantee the authenticity of that information (NIST SP 800-57 Part 1 Rev. 5).",
+      "definition_basis": "primary_source",
+      "explanation": "A self-signed certificate is signed by its own key, so it vouches for itself: anyone can create one with any name in it. That makes it fine for labs, testing and closed systems where users can trust it deliberately, and free and instant to create. It is unsuitable for the public, who get warnings because no CA they trust has vouched for it. Root CA certificates are also self-signed; they are trusted only because they were placed in the trust store on purpose. On a public site, an unexpected self-signed certificate where a CA-issued one is normally used is a red flag for interception (an on-path attack) or a broken deployment.",
+      "examples": [
+        "An engineer uses a self-signed certificate on a single-board computer in a home lab.",
+        "A home router's admin page uses a self-signed certificate, so the browser shows a warning.",
+        "A security tool flags a self-signed certificate appearing on the public customer portal."
+      ],
+      "misconceptions": [
+        "\"Self-signed certificates use weaker encryption.\" The encryption can be just as strong; the weakness is that nobody vouches for the identity.",
+        "\"Self-signed certificates never expire.\" They still have validity dates."
+      ],
+      "exam_cues": [
+        "Internal testing, no cost, no outside users: self-signed.",
+        "Sudden self-signed certificate on a public site: suspect interception or misconfiguration FIRST."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-self-signed"
+      ]
+    },
+    {
+      "concept_id": "1.4-C33",
+      "name": "Third-party certificates",
+      "definition": "Certificates issued by an external certificate authority, typically a public CA whose root certificates are already in browsers' and operating systems' trust stores, so that relying parties outside the organization trust them without extra setup.",
+      "definition_basis": "official_term_only",
+      "explanation": "When the people connecting are outside your control (customers, partners, the general public), you cannot install your own root on their devices. You need a certificate from a third party they already trust: a public CA. Public CAs offer domain validation (proof of domain control), organization validation and extended validation (more identity checks). Inside an organization, a private (internal) CA is often cheaper and more flexible, because the organization controls its own devices' trust stores. A common pattern is internal CA certificates for internal servers and devices, and third-party certificates for anything public-facing.",
+      "examples": [
+        "A charity's donation page uses a certificate from a public CA.",
+        "A partner-facing API uses a third-party certificate because partners' systems will not trust the company's internal root.",
+        "A company uses free automated domain-validated certificates from a public CA for its marketing sites."
+      ],
+      "misconceptions": [
+        "\"Third-party certificates are always more secure than internal ones.\" Both use the same cryptography; the difference is who already trusts the issuer.",
+        "\"Public CA certificates cannot be used internally.\" They can, but internal names and devices are often better served by an internal CA."
+      ],
+      "exam_cues": [
+        "Unknown external users or the general public: third-party (public CA) certificate.",
+        "Managed internal devices only: an internal CA (or, for testing, self-signed) is acceptable."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "1.4-C36",
+      "name": "Wildcard certificates",
+      "definition": "A certificate whose DNS name (in the subject alternative name extension) has a wildcard (*) as the complete left-most label, such as *.example.com, so it matches any single-label hostname in that domain. The wildcard matches only one label (RFC 9525).",
+      "definition_basis": "primary_source",
+      "explanation": "A wildcard certificate for *.example.com covers www.example.com, mail.example.com and shop.example.com with one certificate. RFC 9525 says the asterisk may appear only as the complete left-most label and matches exactly one label. So the certificate does not cover example.com itself (that must be listed separately, usually as a SAN), and does not cover a.b.example.com. The convenience comes with risk. The same private key is deployed on every server that uses the certificate, so one compromised server exposes the key for every subdomain, and replacing it means touching them all. When the names are known in advance, a SAN (multi-domain) certificate lists each name explicitly, including names in different domains.",
+      "examples": [
+        "A startup uses one *.startup-example.io certificate for its api, docs and status hosts.",
+        "A hosting provider avoids sharing one wildcard key across customer servers, issuing per-site certificates instead.",
+        "An administrator adds example.com as a SAN because the wildcard alone does not cover the bare domain."
+      ],
+      "misconceptions": [
+        "\"*.example.com covers every name under example.com.\" It covers one label only: not example.com and not a.b.example.com.",
+        "\"A wildcard certificate is safer because there is only one to manage.\" One shared key has a large blast radius if stolen."
+      ],
+      "exam_cues": [
+        "Many subdomains, one certificate: wildcard. Specific names across different domains: SAN certificate.",
+        "Wildcard key stolen: every single-label subdomain can be impersonated until it is revoked and replaced."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "ietf-rfc9525"
+      ]
+    },
+    {
+      "concept_id": "1.4-C38",
+      "name": "Certificate expiration and renewal",
+      "definition": "Every certificate has a validity period, the time between the start and end date and time in the certificate during which it is intended to be valid (NIST SP 800-57 Part 2 Rev. 1); before it expires the certificate must be renewed or replaced. Supplemental to the official 1.4 outline.",
+      "definition_basis": "primary_source",
+      "explanation": "Certificates expire on purpose. Limited lifetimes cap how long a stolen key or an outdated identity check can be abused. Once the end date passes, clients reject the certificate, and a forgotten renewal can take a website, VPN or API offline with no configuration change at all. Maximum lifetimes for public TLS certificates have been shrinking, which makes manual tracking impractical. Good practice is a certificate inventory, expiry monitoring and alerts, and automated renewal, for example with the ACME protocol. Renewal is also a natural time to generate a new key pair.",
+      "examples": [
+        "A payment page fails on a Sunday because its certificate expired and the renewal reminder went to a former employee.",
+        "A company deploys an ACME client that renews web certificates automatically about a month before expiry.",
+        "A monitoring dashboard lists every certificate in the network with days remaining."
+      ],
+      "misconceptions": [
+        "\"Longer certificate lifetimes are safer because there are fewer renewals.\" Long lifetimes extend the window for misuse, and public CAs keep reducing the maximum.",
+        "\"An expired certificate is revoked.\" Expiry and revocation are different: revocation ends trust early, before the end date."
+      ],
+      "exam_cues": [
+        "Sudden errors with no changes: check for certificate expiration.",
+        "Repeated expiry outages: automate discovery, monitoring and renewal."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-validity-period"
+      ]
+    },
+    {
+      "concept_id": "1.4-C30",
+      "name": "Certificate revocation lists",
+      "definition": "A list of revoked public key certificates created and digitally signed by a certification authority (FIPS 201-3, adapted from RFC 5280).",
+      "definition_basis": "primary_source",
+      "explanation": "Sometimes a certificate must stop being trusted before it expires: its private key leaked, it was issued by mistake, or the server was retired. The CA revokes it and lists its serial number on the CRL. The CA signs the CRL and publishes it periodically at a CRL distribution point named in its certificates. Clients download the CRL and reject any certificate on it. CRLs have two weaknesses. They can grow large, and a client using an older copy will not know about revocations made since it was published. Because the CRL is signed, it can be trusted even when downloaded over an unprotected connection.",
+      "examples": [
+        "After a laptop with a VPN certificate is stolen, the company revokes the certificate and the VPN gateway's next CRL download blocks it.",
+        "An offline system imports a fresh CRL from the CA once a day.",
+        "A CA publishes CRLs at a URL listed in the CRL distribution points extension of every certificate it issues."
+      ],
+      "misconceptions": [
+        "\"A CRL lists every certificate the CA issued.\" It normally lists only revoked certificates that have not yet expired.",
+        "\"Revocation is instant for every client.\" Clients relying on CRLs learn of it only when they fetch a newer CRL."
+      ],
+      "exam_cues": [
+        "Signed, periodically published list of revoked certificates: CRL.",
+        "Revoked certificate still accepted: suspect an out-of-date CRL."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-crl",
+        "ietf-rfc5280"
+      ]
+    },
+    {
+      "concept_id": "1.4-C31",
+      "name": "Online Certificate Status Protocol",
+      "definition": "An online protocol used to determine the status of a public key certificate (FIPS 201-3, from RFC 6960); it enables applications to determine the revocation state of identified certificates without requiring CRLs.",
+      "definition_basis": "primary_source",
+      "explanation": "Instead of downloading a whole list, an OCSP client asks the CA's OCSP responder about one certificate and receives a signed answer: good, revoked or unknown. This is faster to process and fresher than a periodic CRL. Plain OCSP has drawbacks. Every visitor's browser contacts the responder, which adds delay and tells the CA which sites the user visits. If the responder is unreachable, many clients simply proceed (soft-fail). OCSP stapling addresses the first two: the web server fetches its own signed OCSP response periodically and attaches (staples) it to the TLS handshake, and the CA's signature still prevents the server from forging it. Some public CAs have been moving away from OCSP toward CRLs, but OCSP remains part of SY0-701.",
+      "examples": [
+        "A bank's VPN gateway checks each client certificate with the internal CA's OCSP responder at login.",
+        "A load balancer caches a CA-signed status response and attaches it to each new session.",
+        "An OCSP response says revoked for a code-signing certificate, so the installer is blocked."
+      ],
+      "misconceptions": [
+        "\"OCSP downloads the full revocation list.\" It returns the status of one specific certificate.",
+        "\"With stapling, the server could fake a good status.\" The stapled response is signed by the CA's responder, so it cannot be forged."
+      ],
+      "exam_cues": [
+        "Real-time status of one certificate: OCSP. Full periodic list: CRL.",
+        "Speed and privacy for OCSP checks: OCSP stapling."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-ocsp",
+        "ietf-rfc6960"
+      ]
+    },
+    {
+      "concept_id": "1.4-C39",
+      "name": "Certificate pinning",
+      "definition": "Configuring an application to accept only a specific certificate, public key or issuing CA for a given host, in addition to normal certificate validation, so that certificates from other CAs are rejected even if they would otherwise validate. Supplemental to the official 1.4 outline.",
+      "definition_basis": "official_term_only",
+      "explanation": "Normal validation accepts a certificate from any trusted CA. If a CA is tricked, compromised, or a rogue root is installed on the device, an attacker can obtain a certificate that validates. Pinning narrows trust: the app knows in advance which key or certificate it expects for its own servers and refuses anything else. Mobile banking and other high-value apps often pin. The cost is operational. If the pinned certificate or key changes during a renewal and the app has not been updated, every copy of the app stops connecting. Safer designs pin the public key (which can survive renewals if the key is reused), include backup pins, and roll out app updates before rotating keys. Browsers abandoned HTTP Public Key Pinning (HPKP) because mistakes could lock users out of sites.",
+      "examples": [
+        "A payment app keeps a short list of approved public-key fingerprints for its API, including a spare.",
+        "Release notes for version 4.2 of a mobile app say it now accepts the server's next key as well as the current one.",
+        "A security tester finds that an app without pinning accepts a certificate issued by the tester's own installed root."
+      ],
+      "misconceptions": [
+        "\"Pinning makes TLS encryption stronger.\" It restricts which certificates are accepted; the encryption is unchanged.",
+        "\"Once pinned, certificates can be renewed freely.\" Renewing with a new key breaks a pinned app unless rotation is planned."
+      ],
+      "exam_cues": [
+        "Reject certificates from other trusted CAs, or from a rogue installed root: pinning.",
+        "App breaks after certificate renewal: pin mismatch; plan rotation with backup pins."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "title": "Symmetric versus asymmetric encryption",
+      "concept_ids": [
+        "1.4-C11",
+        "1.4-C12"
+      ],
+      "points": [
+        "Symmetric: one shared secret key; fast; used for bulk data (AES). Weakness: getting the key to the other party safely.",
+        "Asymmetric: public/private key pair; slow; used for key establishment, encrypting small values such as keys, and signatures (RSA, ECC).",
+        "Real systems combine them: asymmetric cryptography authenticates and sets up a symmetric session key (hybrid encryption, as in TLS)."
+      ]
+    },
+    {
+      "title": "Full-disk versus file encryption",
+      "concept_ids": [
+        "1.4-C04",
+        "1.4-C06"
+      ],
+      "points": [
+        "Full-disk: everything on the drive, automatically, but mainly protects a device that is powered off.",
+        "File: chosen files for chosen people, and copies of the encrypted file stay encrypted, but only what someone encrypts is protected.",
+        "Stolen laptop, device off: full-disk. Confidential files on a shared drive or sent elsewhere: file encryption."
+      ]
+    },
+    {
+      "title": "Database versus record encryption",
+      "concept_ids": [
+        "1.4-C08",
+        "1.4-C09"
+      ],
+      "points": [
+        "Database-level: protects stored database files, logs and backups. Decrypts transparently for authorized access.",
+        "Record- or field-level: protects specific values even from users who can query the database, if keys are held separately.",
+        "Neither stops attackers who abuse the application's own access to read data it is allowed to decrypt; input validation and access control still matter."
+      ]
+    },
+    {
+      "title": "Decision rules for BEST, MOST and FIRST questions",
+      "concept_ids": [
+        "1.4-C41",
+        "1.4-C01",
+        "1.4-C02",
+        "1.4-C10",
+        "1.4-C14",
+        "1.4-C15"
+      ],
+      "points": [
+        "Identify the data state first: at rest, use a storage encryption level; in transit, use transport encryption. If both are named, you need one of each.",
+        "Lost or stolen powered-off device: full-disk encryption is the BEST answer.",
+        "Confidential message to Bob: encrypt with Bob's public key. Verify Alice's signature: Alice's public key.",
+        "Private key exposed, even briefly: the FIRST step is to treat it as compromised, revoke its certificate if it has one, and replace the key pair.",
+        "Custom or proprietary algorithm: choose a vetted standard. A long key does not fix a weak algorithm.",
+        "Comparing key lengths: only within the same algorithm type.",
+        "Watch for distractors that are hashing (one-way), encoding such as Base64 (no key), or steganography (hiding, not encrypting)."
+      ]
+    },
+    {
+      "title": "TPM versus HSM versus KMS versus secure enclave",
+      "concept_ids": [
+        "1.4-C16",
+        "1.4-C17",
+        "1.4-C18",
+        "1.4-C19"
+      ],
+      "points": [
+        "TPM: a chip inside one device; protects that device's keys and checks boot integrity. Think laptop disk encryption.",
+        "Secure enclave: an isolated area of the processor; protects secrets even from a compromised running OS. Think phone biometrics.",
+        "HSM: dedicated hardware used by many servers; keys are used inside it and never leave. Think CA keys and payments.",
+        "KMS: the management layer; rotation, access policy, audit and destruction across many systems, often using HSMs underneath."
+      ]
+    },
+    {
+      "title": "Encryption versus obfuscation techniques versus hashing",
+      "concept_ids": [
+        "1.4-C41",
+        "1.4-C42",
+        "1.4-C20",
+        "1.4-C21",
+        "1.4-C22",
+        "1.4-C23"
+      ],
+      "points": [
+        "Encryption: reversible with the key; protects confidentiality.",
+        "Steganography: hides that data exists; combine with encryption to also hide content.",
+        "Tokenization: replaces a value with a surrogate; the real value comes back only through the vault.",
+        "Data masking: hides all or part of a value from viewers (dynamic) or in copies (static, not reversible).",
+        "Hashing: one-way, fixed-length fingerprint; used for integrity and password verification, never decrypted."
+      ]
+    },
+    {
+      "title": "Hash versus digital signature",
+      "concept_ids": [
+        "1.4-C23",
+        "1.4-C25"
+      ],
+      "points": [
+        "A hash shows data is unchanged relative to a trusted reference value. Anyone can compute one, so it does not prove who created the data.",
+        "A digital signature adds the signer's private key: integrity plus authenticity plus non-repudiation.",
+        "If an attacker could replace both a file and its listed hash, only a signature (verified with a trusted public key) still protects the user."
+      ]
+    },
+    {
+      "title": "Salting versus key stretching",
+      "concept_ids": [
+        "1.4-C24",
+        "1.4-C26"
+      ],
+      "points": [
+        "Salt: unique per account, not secret; makes identical passwords produce different hashes and defeats precomputed tables.",
+        "Key stretching: deliberately slow (and sometimes memory-hard) computation; makes every guess expensive.",
+        "Use both: the salt stops reuse of work across accounts, and stretching slows each guess."
+      ]
+    },
+    {
+      "title": "Decision rules for Part B BEST, MOST and FIRST questions",
+      "concept_ids": [
+        "1.4-C16",
+        "1.4-C17",
+        "1.4-C18",
+        "1.4-C20",
+        "1.4-C21",
+        "1.4-C22",
+        "1.4-C23",
+        "1.4-C24",
+        "1.4-C25",
+        "1.4-C26",
+        "1.4-C27"
+      ],
+      "points": [
+        "Key bound to one laptop and its boot state: TPM. Keys that must never leave hardware, shared by servers: HSM. Rotation and audit across many systems: KMS.",
+        "Keep the real value out of your systems but keep a usable reference: tokenization. Let staff see only part of a value: masking. Safe test data: static masking.",
+        "Hide that a message exists: steganography.",
+        "Integrity only: hash. Integrity plus proof of origin: digital signature.",
+        "Stolen password hashes: a unique salt plus a slow key-stretching function. Never \"decrypt\" a hash.",
+        "Shared tamper-evident record with no central owner: blockchain. Integrity and transparency, not confidentiality."
+      ]
+    },
+    {
+      "title": "CRL versus OCSP versus OCSP stapling",
+      "concept_ids": [
+        "1.4-C30",
+        "1.4-C31"
+      ],
+      "points": [
+        "CRL: CA-signed list of all revoked certificates, published periodically; can be large and out of date between publications.",
+        "OCSP: client asks the CA's responder about one certificate and gets a signed good/revoked/unknown answer; fresher, but adds a lookup and reveals browsing to the CA.",
+        "OCSP stapling: the server fetches and attaches its own signed OCSP response in the TLS handshake; faster and more private, and still CA-signed."
+      ]
+    },
+    {
+      "title": "Self-signed versus internal CA versus third-party certificates",
+      "concept_ids": [
+        "1.4-C32",
+        "1.4-C29",
+        "1.4-C33"
+      ],
+      "points": [
+        "Self-signed: free and instant; nobody vouches for it; fine for labs and tests trusted manually.",
+        "Internal (private) CA: trusted by managed devices that have the internal root; central issuance and revocation for internal systems.",
+        "Third-party (public) CA: trusted by the general public's browsers; use for anything customer- or partner-facing."
+      ]
+    },
+    {
+      "title": "Wildcard versus SAN certificates",
+      "concept_ids": [
+        "1.4-C36",
+        "1.4-C43"
+      ],
+      "points": [
+        "Wildcard (*.example.com): any single left-most label in one domain; not the bare domain, not two levels down.",
+        "SAN certificate: lists specific names, which may span different domains and include the bare domain.",
+        "Wildcards share one key across many hosts (large blast radius); SAN lists can be narrower."
+      ]
+    },
+    {
+      "title": "Expiration versus revocation",
+      "concept_ids": [
+        "1.4-C38",
+        "1.4-C30",
+        "1.4-C31"
+      ],
+      "points": [
+        "Expiration: planned end of the validity period; clients reject the certificate after the end date.",
+        "Revocation: early end of trust because of compromise, mis-issuance or retirement, published through CRLs or OCSP.",
+        "Stolen private key: revoke now; do not wait for expiry. Outage with no changes: check expiry."
+      ]
+    },
+    {
+      "title": "Decision rules for Part C BEST, MOST and FIRST questions",
+      "concept_ids": [
+        "1.4-C40",
+        "1.4-C03",
+        "1.4-C29",
+        "1.4-C34",
+        "1.4-C35",
+        "1.4-C36",
+        "1.4-C37",
+        "1.4-C38",
+        "1.4-C39"
+      ],
+      "points": [
+        "Need to recover encrypted data without the user: key escrow (of encryption keys, not signing keys).",
+        "FIRST step to obtain a certificate: generate a key pair and CSR; never send a private key to anyone.",
+        "Internal certificates warn on managed devices: distribute the internal root (root of trust). Errors only on some clients after renewal: missing intermediate.",
+        "CA compromised: revoke or distrust the CA. Rogue root installed on a device: every intercepted site can look valid.",
+        "Many subdomains: wildcard; mixed domains or bare domain: SAN.",
+        "Reject certificates other CAs issued for your app's server: pinning (plan for rotation)."
+      ]
+    }
+  ],
+  "worked_examples": [
+    {
+      "scenario": "A small clinic stores patient records in a database on a server in a back office, staff use laptops at home, and the patient portal is on the internet. Which encryption controls should it apply, and where?",
+      "analysis": "Data at rest on laptops: full-disk encryption, so a stolen laptop exposes nothing. Data at rest on the server: database-level encryption so stolen backups or disks are unreadable, plus record-level encryption for the most sensitive fields (such as diagnoses) if administrators should not read them. Data in transit: TLS for the portal and a VPN for staff working from home. All of these use symmetric algorithms such as AES for the data, with asymmetric cryptography and key exchange used to set up the TLS and VPN sessions. Keys must be stored separately from the data they protect."
+    },
+    {
+      "scenario": "A team asks why its new messaging feature should use both RSA and AES rather than just one.",
+      "analysis": "AES alone would require every pair of users to share a secret key in advance, the key distribution problem. RSA alone would be too slow for message streams and is unsuitable for large data. Using both, each message gets a random AES key that encrypts the content quickly, and that small key is encrypted with the recipient's RSA public key. Only the recipient's private key can recover it. This is a common hybrid pattern, used for example in encrypted email; TLS 1.3 instead establishes its session key with ephemeral Diffie-Hellman."
+    },
+    {
+      "scenario": "A company encrypts its database with transparent database encryption and believes card numbers are now safe from every attack. An analyst disagrees. What is the analyst's reasoning?",
+      "analysis": "Transparent database encryption protects stored files and backups, but the database decrypts data for any authorized query. An attacker who compromises the application, for example through SQL injection, receives decrypted results. To protect card numbers further, the company could add field-level (record) encryption with keys held outside the database, fix input validation, and limit what the application account can query."
+    },
+    {
+      "scenario": "A breach exposes a web application's user table. Passwords were stored as unsalted SHA-256 hashes. What went wrong, and what should the new design be?",
+      "analysis": "Unsalted hashes let attackers use precomputed tables and crack every account sharing a common password at once. SHA-256 is also fast, so GPUs can test billions of guesses per second. The new design should store, for each account, a unique random salt and the output of a slow key-stretching function (for example Argon2id, bcrypt or PBKDF2 with a high work factor). All users should be forced to reset their passwords, because the leaked fast, unsalted hashes are crackable, and warned to change the password anywhere they reused it. Existing hashes can be upgraded by wrapping them in the new function or re-hashing at each user's next login. If the database key or a pepper is used, it belongs outside the database, for example in a KMS or HSM."
+    },
+    {
+      "scenario": "An online retailer stores card numbers for repeat purchases, shows them in full to support staff, and copies production data into its test environment. How can Part B tools reduce exposure?",
+      "analysis": "Tokenization through the payment provider replaces stored card numbers with tokens, so the real numbers live only in the provider's vault and the retailer's compliance scope shrinks. Support screens use dynamic masking to show only the last four digits. The test environment receives a statically masked copy, so developers never handle real customer data. Remaining keys, such as database encryption keys, are managed in a KMS with rotation and access logging."
+    },
+    {
+      "scenario": "A company distributes firmware to thousands of devices. An attacker compromised one download mirror last year. How should releases be protected?",
+      "analysis": "A hash on the same mirror is not enough, because an attacker who controls the mirror can replace both file and hash. The company should digitally sign each firmware image with a private key kept in an HSM, and devices should verify the signature with the company's public key before installing. This gives integrity, proof of origin and non-repudiation even if a mirror is compromised. Secure boot can verify the firmware signature at each start, and TPM measured boot records what actually ran so a remote service can attest it."
+    },
+    {
+      "scenario": "A mid-sized company wants certificates for 2,000 laptops (for Wi-Fi and VPN), 40 internal web servers and its public website. Design the certificate approach.",
+      "analysis": "Build a private PKI: an offline root CA whose certificate is pushed to all managed devices as a trust anchor, and an online issuing CA with its key in an HSM. Laptops auto-enroll device certificates from the issuing CA, and internal web servers get certificates from the same CA. The public website instead uses a third-party certificate from a public CA, because customers' browsers do not trust the internal root. Revocation is published through a CRL distribution point and an OCSP responder, renewals are automated, and an inventory tracks expiry dates. Laptops' Wi-Fi and VPN keys need no escrow, but if the company also issues email encryption certificates, those private keys should be escrowed under dual-control recovery."
+    },
+    {
+      "scenario": "A web server's private key is found in a public code repository. Walk through the response.",
+      "analysis": "Treat the key as compromised immediately. Generate a new key pair on the server, create a new CSR, and obtain and install a replacement certificate (with the full chain). Then ask the CA to revoke the old certificate, so clients checking CRLs or OCSP will reject it. Expiry is not a fix, because the attacker could impersonate the server until the end date. Remove the key from the repository and its history, rotate any other secrets that were exposed, and find out how the key got there. If the certificate was a wildcard, every host sharing it needs the new certificate."
+    },
+    {
+      "scenario": "Users of a company's mobile app on hotel Wi-Fi report no errors, yet a penetration tester shows that the app's traffic can be read after the tester's own root certificate is installed on a test phone. What does this show, and what should change?",
+      "analysis": "The app relies only on the phone's trust store. A rogue or mis-issued certificate that chains to any trusted root, including one installed by an attacker or by malware with enough control, is accepted. Adding certificate or public-key pinning makes the app accept only the company's expected keys, so the tester's certificate would be rejected. The team should pin public keys with backup pins and coordinate pin updates with certificate renewals to avoid locking users out."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "1.4-EX01",
+      "type": "classification",
+      "title": "Which encryption level?",
+      "instructions": "Each requirement describes what must be protected. Choose the encryption level that MOST directly meets it.",
+      "axes": [
+        {
+          "name": "Encryption level",
+          "options": [
+            "1.4-C04",
+            "1.4-C05",
+            "1.4-C06",
+            "1.4-C07",
+            "1.4-C08",
+            "1.4-C09",
+            "1.4-C10"
+          ]
+        }
+      ],
+      "items": [
+        {
+          "prompt": "Field technicians' tablets must be unreadable if one is left on a train.",
+          "accepted": [
+            [
+              "1.4-C04"
+            ]
+          ],
+          "explanation": "Protecting everything on a lost device at rest is full-disk encryption."
+        },
+        {
+          "prompt": "Only the second section of a dual-purpose disk must be encrypted; the first must stay readable by an old tool.",
+          "accepted": [
+            [
+              "1.4-C05",
+              "1.4-C07"
+            ]
+          ],
+          "explanation": "Encrypting one chosen partition is partition encryption. Many tools treat each partition as a volume, so volume encryption is also accepted."
+        },
+        {
+          "prompt": "A virtual disk image that holds a project's files and is unlocked as one unit.",
+          "accepted": [
+            [
+              "1.4-C07"
+            ]
+          ],
+          "explanation": "A container or virtual disk protected as one unit is volume encryption."
+        },
+        {
+          "prompt": "Three merger documents on a company-wide share must be readable only by the deal team.",
+          "accepted": [
+            [
+              "1.4-C06"
+            ]
+          ],
+          "explanation": "Per-document protection limited to chosen people is file encryption."
+        },
+        {
+          "prompt": "The customer database and all of its backups must be unreadable if the storage holding them is stolen.",
+          "accepted": [
+            [
+              "1.4-C08"
+            ]
+          ],
+          "explanation": "Protecting the stored database and its backups is database encryption."
+        },
+        {
+          "prompt": "The salary column must stay encrypted even to staff who run reports on the HR database.",
+          "accepted": [
+            [
+              "1.4-C09"
+            ]
+          ],
+          "explanation": "Protecting one field from users with database access is record (field-level) encryption."
+        },
+        {
+          "prompt": "Sales staff connect to the CRM from hotel networks.",
+          "accepted": [
+            [
+              "1.4-C10"
+            ]
+          ],
+          "explanation": "Protecting data moving across untrusted networks is transport encryption."
+        }
+      ]
+    },
+    {
+      "id": "1.4-EX02",
+      "type": "classification",
+      "title": "Symmetric or asymmetric?",
+      "instructions": "Choose the type of encryption that MOST directly fits each task.",
+      "axes": [
+        {
+          "name": "Type",
+          "options": [
+            "1.4-C11",
+            "1.4-C12"
+          ]
+        }
+      ],
+      "items": [
+        {
+          "prompt": "Encrypting a 500 GB video archive quickly.",
+          "accepted": [
+            [
+              "1.4-C11"
+            ]
+          ],
+          "explanation": "Bulk data calls for fast symmetric encryption."
+        },
+        {
+          "prompt": "Letting unknown customers send a company encrypted forms without arranging a shared secret.",
+          "accepted": [
+            [
+              "1.4-C12"
+            ]
+          ],
+          "explanation": "Publishing a public key solves this without pre-shared secrets."
+        },
+        {
+          "prompt": "Protecting the stream of page data after a TLS handshake has finished.",
+          "accepted": [
+            [
+              "1.4-C11"
+            ]
+          ],
+          "explanation": "The session data uses the symmetric key that the handshake established."
+        },
+        {
+          "prompt": "Protecting a randomly generated file key so only one named recipient can recover it.",
+          "accepted": [
+            [
+              "1.4-C12"
+            ]
+          ],
+          "explanation": "Encrypting a small key with the recipient's public key is a typical asymmetric use."
+        }
+      ]
+    },
+    {
+      "id": "1.4-EX03",
+      "type": "classification",
+      "title": "Which cryptographic tool?",
+      "instructions": "Choose the tool that MOST directly meets each requirement.",
+      "axes": [
+        {
+          "name": "Tool",
+          "options": [
+            "1.4-C16",
+            "1.4-C17",
+            "1.4-C18",
+            "1.4-C19"
+          ]
+        }
+      ],
+      "items": [
+        {
+          "prompt": "A kiosk PC must refuse to unlock its drive if someone swaps in a modified boot loader.",
+          "accepted": [
+            [
+              "1.4-C16"
+            ]
+          ],
+          "explanation": "Binding a key to one device's hardware and measured boot state is the TPM's role."
+        },
+        {
+          "prompt": "A bank's card-issuing platform must create and use card keys that can never be exported from hardware.",
+          "accepted": [
+            [
+              "1.4-C17"
+            ]
+          ],
+          "explanation": "High-volume use of keys that never leave dedicated hardware is the HSM's role."
+        },
+        {
+          "prompt": "An auditor asks which applications used the HR encryption key last quarter, and when it was last replaced.",
+          "accepted": [
+            [
+              "1.4-C18"
+            ]
+          ],
+          "explanation": "Central lifecycle and audit across many systems is the KMS's role."
+        },
+        {
+          "prompt": "Before a retired application's key is destroyed, someone must confirm no backups still depend on it and record the destruction.",
+          "accepted": [
+            [
+              "1.4-C18"
+            ]
+          ],
+          "explanation": "Controlled, logged key destruction at the end of the lifecycle is a key management system function."
+        },
+        {
+          "prompt": "A phone's face-recognition data must stay protected even if malware takes over the operating system.",
+          "accepted": [
+            [
+              "1.4-C19"
+            ]
+          ],
+          "explanation": "Isolation from a compromised running OS is the secure enclave's role."
+        },
+        {
+          "prompt": "A cloud customer requires its own dedicated, single-tenant tamper-resistant device in which keys are generated and used.",
+          "accepted": [
+            [
+              "1.4-C17"
+            ]
+          ],
+          "explanation": "Keys generated and used only inside dedicated tamper-resistant hardware describe an HSM, such as a dedicated cloud HSM."
+        }
+      ]
+    },
+    {
+      "id": "1.4-EX04",
+      "type": "classification",
+      "title": "Which data-protection technique?",
+      "instructions": "Choose the technique that MOST directly fits each situation.",
+      "axes": [
+        {
+          "name": "Technique",
+          "options": [
+            "1.4-C41",
+            "1.4-C20",
+            "1.4-C21",
+            "1.4-C22",
+            "1.4-C23"
+          ]
+        }
+      ],
+      "items": [
+        {
+          "prompt": "A file's contents must be unreadable to anyone without the right key, and authorized users must be able to read it again.",
+          "accepted": [
+            [
+              "1.4-C41"
+            ]
+          ],
+          "explanation": "Reversible protection with a key is encryption."
+        },
+        {
+          "prompt": "A monitoring censor must not notice that any message was sent.",
+          "accepted": [
+            [
+              "1.4-C20"
+            ]
+          ],
+          "explanation": "Hiding the existence of a message is steganography."
+        },
+        {
+          "prompt": "A merchant keeps a stand-in value for each card; only the payment provider can map it back.",
+          "accepted": [
+            [
+              "1.4-C21"
+            ]
+          ],
+          "explanation": "A surrogate value mapped in a vault is tokenization."
+        },
+        {
+          "prompt": "Courier labels must print the recipient's phone number as ***-***-5521.",
+          "accepted": [
+            [
+              "1.4-C22"
+            ]
+          ],
+          "explanation": "Hiding part of a value from viewers is data masking."
+        },
+        {
+          "prompt": "A monitoring tool must alert if any system binary differs from its approved baseline.",
+          "accepted": [
+            [
+              "1.4-C23"
+            ]
+          ],
+          "explanation": "Comparing fixed-length digests checks integrity, which is hashing."
+        },
+        {
+          "prompt": "Analysts training a fraud model need production-like records, but the names and card numbers in their copy must be permanently fake.",
+          "accepted": [
+            [
+              "1.4-C22"
+            ]
+          ],
+          "explanation": "Static data masking permanently replaces real values in the copy."
+        }
+      ]
+    },
+    {
+      "id": "1.4-EX05",
+      "type": "classification",
+      "title": "Salt, stretch, hash or sign?",
+      "instructions": "Choose the technique that MOST directly solves each problem.",
+      "axes": [
+        {
+          "name": "Technique",
+          "options": [
+            "1.4-C23",
+            "1.4-C24",
+            "1.4-C26",
+            "1.4-C25"
+          ]
+        }
+      ],
+      "items": [
+        {
+          "prompt": "Rainbow tables built once can be reused against every row of a leaked user table.",
+          "accepted": [
+            [
+              "1.4-C24"
+            ]
+          ],
+          "explanation": "A unique per-account salt means a precomputed table no longer matches any row, so work cannot be reused."
+        },
+        {
+          "prompt": "A rented GPU cluster is recovering passwords from a leaked hash file far too quickly.",
+          "accepted": [
+            [
+              "1.4-C26"
+            ]
+          ],
+          "explanation": "Key stretching makes each guess deliberately slow."
+        },
+        {
+          "prompt": "A hospital must be able to prove later that a specific doctor approved a prescription and that it was not altered.",
+          "accepted": [
+            [
+              "1.4-C25"
+            ]
+          ],
+          "explanation": "A digital signature proves who approved it (non-repudiation) and that it is unchanged."
+        },
+        {
+          "prompt": "A forensic examiner must show that a disk image did not change during analysis.",
+          "accepted": [
+            [
+              "1.4-C23"
+            ]
+          ],
+          "explanation": "Matching hashes before and after analysis show integrity."
+        }
+      ]
+    },
+    {
+      "id": "1.4-EX06",
+      "type": "classification",
+      "title": "Which certificate type?",
+      "instructions": "Choose the certificate approach that MOST directly fits each situation.",
+      "axes": [
+        {
+          "name": "Certificate",
+          "options": [
+            "1.4-C32",
+            "1.4-C33",
+            "1.4-C36"
+          ]
+        }
+      ],
+      "items": [
+        {
+          "prompt": "A throwaway lab appliance needs HTTPS for an afternoon of testing by two engineers.",
+          "accepted": [
+            [
+              "1.4-C32"
+            ]
+          ],
+          "explanation": "Free, instant and trusted manually by the testers: self-signed."
+        },
+        {
+          "prompt": "A ticketing site must be trusted by millions of unknown visitors' browsers.",
+          "accepted": [
+            [
+              "1.4-C33"
+            ]
+          ],
+          "explanation": "Only certificates from CAs already in browsers' trust stores work for the public: third-party."
+        },
+        {
+          "prompt": "One certificate must cover app.example.com, docs.example.com and status.example.com, with more subdomains coming.",
+          "accepted": [
+            [
+              "1.4-C36"
+            ]
+          ],
+          "explanation": "Any single-label subdomain of one domain: wildcard."
+        },
+        {
+          "prompt": "A partner's servers, which the company does not manage, must trust the company's public API.",
+          "accepted": [
+            [
+              "1.4-C33"
+            ]
+          ],
+          "explanation": "Systems you do not control trust public CAs, not your private root."
+        }
+      ]
+    },
+    {
+      "id": "1.4-EX07",
+      "type": "classification",
+      "title": "Which PKI mechanism?",
+      "instructions": "Choose the mechanism that MOST directly addresses each need.",
+      "axes": [
+        {
+          "name": "Mechanism",
+          "options": [
+            "1.4-C03",
+            "1.4-C30",
+            "1.4-C31",
+            "1.4-C35",
+            "1.4-C39"
+          ]
+        }
+      ],
+      "items": [
+        {
+          "prompt": "An offline control system must check revocation using a file imported once a day.",
+          "accepted": [
+            [
+              "1.4-C30"
+            ]
+          ],
+          "explanation": "A signed, periodically published list that can be imported offline is a CRL."
+        },
+        {
+          "prompt": "A VPN gateway must ask, at each login, whether one specific client certificate is still good.",
+          "accepted": [
+            [
+              "1.4-C31"
+            ]
+          ],
+          "explanation": "A per-certificate status query is OCSP."
+        },
+        {
+          "prompt": "Legal must be able to read a former employee's encrypted email archive.",
+          "accepted": [
+            [
+              "1.4-C03"
+            ]
+          ],
+          "explanation": "Recovering an encryption private key through a trusted party is key escrow."
+        },
+        {
+          "prompt": "A new server needs a certificate, and its private key must never leave the server.",
+          "accepted": [
+            [
+              "1.4-C35"
+            ]
+          ],
+          "explanation": "Generate the key pair on the server and send only a CSR."
+        },
+        {
+          "prompt": "A payments app must refuse certificates for its API that any CA other than its expected one has issued.",
+          "accepted": [
+            [
+              "1.4-C39"
+            ]
+          ],
+          "explanation": "Restricting accepted certificates or keys beyond normal validation is pinning."
+        }
+      ]
+    }
+  ],
+  "check_questions": [
+    "Q0003",
+    "Q0242",
+    "Q0243",
+    "Q0244",
+    "Q0245",
+    "Q0246",
+    "Q0247",
+    "Q0248",
+    "Q0249",
+    "Q0250",
+    "Q0251",
+    "Q0252",
+    "Q0253",
+    "Q0254",
+    "Q0255",
+    "Q0256",
+    "Q0257",
+    "Q0258",
+    "Q0259",
+    "Q0260",
+    "Q0261",
+    "Q0262",
+    "Q0263",
+    "Q0264",
+    "Q0265",
+    "Q0266",
+    "Q0267",
+    "Q0268",
+    "Q0269",
+    "Q0270",
+    "Q0271",
+    "Q0272",
+    "Q0273",
+    "Q0274",
+    "Q0275",
+    "Q0291",
+    "Q0292",
+    "Q0293",
+    "Q0294",
+    "Q0295",
+    "Q0296",
+    "Q0297",
+    "Q0298",
+    "Q0299",
+    "Q0300",
+    "Q0301",
+    "Q0302",
+    "Q0303",
+    "Q0304",
+    "Q0305",
+    "Q0306",
+    "Q0307",
+    "Q0308",
+    "Q0309",
+    "Q0310",
+    "Q0311",
+    "Q0312",
+    "Q0313",
+    "Q0314",
+    "Q0315",
+    "Q0316",
+    "Q0317",
+    "Q0318",
+    "Q0319",
+    "Q0320",
+    "Q0335",
+    "Q0336",
+    "Q0337",
+    "Q0338",
+    "Q0339",
+    "Q0340",
+    "Q0341",
+    "Q0342",
+    "Q0343",
+    "Q0344",
+    "Q0345",
+    "Q0346",
+    "Q0347",
+    "Q0348",
+    "Q0349",
+    "Q0350",
+    "Q0351",
+    "Q0352",
+    "Q0353",
+    "Q0354",
+    "Q0355",
+    "Q0356",
+    "Q0357",
+    "Q0358",
+    "Q0359",
+    "Q0360",
+    "Q0361",
+    "Q0362",
+    "Q0363",
+    "Q0364",
+    "Q0365"
+  ],
+  "summary": [
+    "Encryption provides confidentiality; its strength depends on the algorithm, the key length and above all keeping the key secret.",
+    "Symmetric: one shared key, fast, bulk data. Asymmetric: public/private pair, slow, key establishment and signatures. Real systems combine them.",
+    "Encrypt to someone with their public key; they decrypt with their private key. A private key that may have been exposed must be replaced, and its certificate revoked.",
+    "Key exchange (for example Diffie-Hellman) gives both sides a shared key without sending it. Ephemeral exchange protects past sessions if a long-term key is stolen later.",
+    "Use vetted standard algorithms such as AES. Longer keys resist brute force better, but only compare key lengths within one algorithm type.",
+    "At rest: full-disk, partition, volume, file, database or record encryption, from coarse to fine. In transit: TLS, SSH or IPsec. Each level has limits.",
+    "Tools: TPM (chip in one device, disk keys and boot checks), secure enclave (isolated from a compromised OS), HSM (keys used inside dedicated hardware for many servers), KMS (key lifecycle and policy).",
+    "Obfuscation is not encryption. Steganography hides that data exists, tokenization substitutes a vault-mapped stand-in, and masking hides part of a value (static masking for test copies).",
+    "Hash for integrity (one-way, never decrypted). Passwords get a unique salt plus slow key stretching. A signature (private key signs, public key verifies) adds origin and non-repudiation.",
+    "Blockchain: hash-linked blocks shared by many nodes make tampering evident. An open public ledger lets anyone verify, so keep personal data off it.",
+    "PKI: CAs verify identities and sign certificates that bind names to public keys. Chains run leaf, then intermediate, then a trusted root (root of trust). Requests start with your own key pair and a CSR. Escrow encryption keys, not signing keys.",
+    "Certificate types: self-signed for labs, internal CA for managed devices, third-party for the public; wildcard for one level of subdomains, SAN for listed names.",
+    "Lifecycle: renew before expiry (automate it). Revoke early if a key is compromised; clients learn through CRLs (periodic lists) or OCSP (per-certificate queries, ideally stapled). Pinning rejects other CAs' certificates but must be planned around rotation."
+  ],
+  "caveats": [
+    "No primary definitional source was fetched for these 7 terms, so their definitions are written by an AI agent from common industry usage and are marked in the lesson: full-disk encryption, partition encryption, file encryption, volume encryption, database encryption, record encryption, transport encryption. On 2026-11-06 the NIST glossary returned 404 for file encryption, volume encryption and virtual disk encryption. The full disk encryption, data at rest and data in transit pages had no definition text. NIST SP 800-111 (abstract only) and the NIST TLS sources are cited as context, not as definitions.",
+    "Partition and volume encryption overlap in practice, because many tools treat each partition as a volume. The lesson distinguishes them by the unit described (a chosen partition, versus a logical volume or container that may span disks). Questions avoid depending on a fine boundary between them.",
+    "Forward secrecy is described from common usage. The fetched NIST Diffie-Hellman entry says only that ephemeral Diffie-Hellman creates temporary or single-use secret keys.",
+    "Algorithm facts beyond AES key sizes (for example DES's 56-bit key, RSA and ECC as asymmetric algorithms, and asymmetric keys needing to be longer for similar strength, much longer for RSA) come from common knowledge. They were not checked against a fetched source; NIST's comparable-strength tables in SP 800-57 Part 1 were not fetched.",
+    "The RFC 8446 (TLS 1.3) page stated on 2026-11-06 that it is now obsolete and replaced by RFC 9846, which was not fetched. The lesson therefore cites the NIST TLS glossary and SP 800-52 Rev. 2 rather than a specific TLS RFC. NIST SP 800-131A Rev. 3 was in draft when fetched.",
+    "Questions and examples are original. NIST sources define terms; they do not endorse these questions. Q0003 (symmetric encryption) predates review tracking and is included unchanged.",
+    "\"Crypto agility\" is a supplemental industry term, not part of the official 1.4 outline; it is used only to explain algorithm transitions.",
+    "No primary definitional source was fetched for these 7 Part B terms, so their definitions are written by an AI agent from common industry usage and are marked in the lesson: hardware security module, secure enclave, tokenization, data masking, key stretching, obfuscation, open public ledger. On 2026-11-06 the NIST glossary returned 404 for hardware security module, secure enclave, tokenization, data masking, key stretching and obfuscation. NIST defines only \"ledger\" (a record of transactions), not \"open public ledger\". NIST SP 800-132 (abstract only) is cited as context for key stretching, not as a definition.",
+    "Secure enclave is agent-written, informed by the NIST definition of a trusted execution environment (\"an area or enclave protected by a system processor\"), because the secure enclave glossary page returned 404. Vendor-specific behavior (phone enclaves, processor enclaves for servers) is described from common knowledge.",
+    "Part B facts from common knowledge, not checked against a fetched source: TPM-only versus TPM-plus-PIN unlock behavior; FIPS 140 validation of HSMs; envelope encryption and scheduled key deletion in cloud KMS services; MD5 and SHA-1 collision weaknesses; the names and properties of PBKDF2, bcrypt, scrypt and Argon2; pepper as a separate secret; format-preserving encryption as a vaultless tokenization method; PCI DSS scope reduction; and pseudonymity on public ledgers.",
+    "No primary definitional source was fetched for these 2 Part C terms, so their definitions are written by an AI agent from common industry usage and are marked in the lesson: third-party certificates (an official term) and certificate pinning (a supplemental topic, not named in the official outline). On 2026-11-06 the NIST glossary returned 404 for the root_of_trust slug, wildcard certificate, intermediate certificate authority, certificate pinning and pinning. Root of trust is defined through the NIST roots of trust, trust anchor and root CA entries; wildcard certificates through RFC 9525.",
+    "Certificate chain, certificate expiration and renewal, and certificate pinning are supplemental blueprint concepts (1.4-C37 to 1.4-C39); they are not named in the official 1.4 outline but support the official certificate items.",
+    "Part C facts from common knowledge, not checked against a fetched source: domain, organization and extended validation; OCSP soft-fail behavior, OCSP stapling and some public CAs moving away from OCSP; shrinking maximum public TLS certificate lifetimes and the ACME protocol; HPKP's deprecation in browsers; SAN certificates; offline root CA practice; and escrowing encryption keys but not signing keys as common practice.",
+    "The NIST glossary pages fetched on 2026-11-06 carried a frame-warning banner; the definition text was present and is the basis for the paraphrases."
+  ],
+  "sources": [
+    {
+      "id": "comptia-sy0-701-v5",
+      "title": "CompTIA Security+ SY0-701 Exam Objectives, version 5.0, objective 1.4 (PDF page 5)",
+      "url": "https://assets.ctfassets.net/82ripq7fjls2/6TYWUym0Nudqa8nGEnegjG/0f9b974d3b1837fe85ab8e6553f4d623/CompTIA-Security-Plus-SY0-701-Exam-Objectives.pdf#page=5",
+      "authority": "official_objective",
+      "used_for": "Objective title and all 42 objective 1.4 items: PKI (public key, private key, key escrow); encryption levels (full-disk, partition, file, volume, database, record), transport/communication, asymmetric, symmetric, key exchange, algorithms, key length; tools (TPM, HSM, key management system, secure enclave); obfuscation (steganography, tokenization, data masking); hashing, salting, digital signatures, key stretching, blockchain, open public ledger; certificates (certificate authorities, CRLs, OCSP, self-signed, third-party, root of trust, CSR generation, wildcard) (docs/sources/sy0-701-v5-objectives.tsv).",
+      "retrieved_on": "2026-11-05"
+    },
+    {
+      "id": "nist-encryption",
+      "title": "NIST CSRC Glossary: encryption (NIST SP 800-57 Part 1 Rev. 5, CNSSI 4009-2022)",
+      "url": "https://csrc.nist.gov/glossary/term/encryption",
+      "authority": "primary_technical_reference",
+      "used_for": "Encryption is the process of changing plaintext into ciphertext using a cryptographic algorithm and key.",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-symmetric",
+      "title": "NIST CSRC Glossary: symmetric key algorithm (NIST SP 800-57 Part 1 Rev. 5)",
+      "url": "https://csrc.nist.gov/glossary/term/symmetric_key_algorithm",
+      "authority": "primary_technical_reference",
+      "used_for": "A cryptographic algorithm that uses the same secret key for an operation and its complement (e.g., encryption and decryption); also called a secret-key algorithm.",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-asymmetric",
+      "title": "NIST CSRC Glossary: asymmetric cryptography (FIPS 204, CNSSI 4009-2022)",
+      "url": "https://csrc.nist.gov/glossary/term/asymmetric_cryptography",
+      "authority": "primary_technical_reference",
+      "used_for": "Cryptography that uses two separate keys, one to encrypt or sign and one to decrypt or verify; also known as public-key cryptography.",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-public-key",
+      "title": "NIST CSRC Glossary: public key (FIPS 201-3, NIST SP 800-56B Rev. 2)",
+      "url": "https://csrc.nist.gov/glossary/term/public_key",
+      "authority": "primary_technical_reference",
+      "used_for": "The public part of an asymmetric key pair, typically used to verify signatures or encrypt data; it may be made public and is associated with a private key.",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-private-key",
+      "title": "NIST CSRC Glossary: private key (FIPS 201-3, NIST SP 800-56B Rev. 2)",
+      "url": "https://csrc.nist.gov/glossary/term/private_key",
+      "authority": "primary_technical_reference",
+      "used_for": "The secret part of an asymmetric key pair, typically used to digitally sign or decrypt data; kept secret.",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-key-establishment",
+      "title": "NIST CSRC Glossary: key establishment, key agreement and key exchange (NIST SP 800-56B Rev. 2, SP 800-57 Part 1 Rev. 5, CNSSI 4009-2022)",
+      "url": "https://csrc.nist.gov/glossary/term/key_establishment",
+      "authority": "primary_technical_reference",
+      "used_for": "Key establishment is a procedure that results in secret keying material shared among parties; key agreement (keying material derived from contributions of the participants) and key transport (one party selects the key and securely sends it) are types of key establishment. CNSSI 4009 describes key exchange as exchanging public keys and other information to establish secure communications (glossary pages key_exchange and key_agreement).",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-diffie-hellman",
+      "title": "NIST CSRC Glossary: Diffie-Hellman (NIST SP 800-113)",
+      "url": "https://csrc.nist.gov/glossary/term/diffie_hellman",
+      "authority": "primary_technical_reference",
+      "used_for": "A method used to securely exchange or establish secret keys across an insecure network; ephemeral Diffie-Hellman creates temporary or single-use secret keys.",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-algorithm",
+      "title": "NIST CSRC Glossary: cryptographic algorithm (NIST SP 800-57 Part 1 Rev. 5)",
+      "url": "https://csrc.nist.gov/glossary/term/cryptographic_algorithm",
+      "authority": "primary_technical_reference",
+      "used_for": "A well-defined computational procedure that takes variable inputs, often including a cryptographic key, and produces an output.",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-fips197",
+      "title": "NIST FIPS 197, Advanced Encryption Standard (AES), 2001, updated 2023, abstract",
+      "url": "https://csrc.nist.gov/pubs/fips/197/final",
+      "authority": "primary_technical_reference",
+      "used_for": "Specifies AES-128, AES-192 and AES-256; the numerical suffix indicates the bit length of the key.",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-sp800-131a",
+      "title": "NIST SP 800-131A Rev. 2, Transitioning the Use of Cryptographic Algorithms and Key Lengths (2019), abstract",
+      "url": "https://csrc.nist.gov/pubs/sp/800/131/a/r2/final",
+      "authority": "primary_technical_reference",
+      "used_for": "Guidance for transitioning to stronger keys and more robust algorithms (used as context for algorithm and key-length retirement; a Revision 3 draft was in public comment when fetched).",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-key-length",
+      "title": "NIST CSRC Glossary: key length and security strength (NIST SP 800-57 Part 1 Rev. 5)",
+      "url": "https://csrc.nist.gov/glossary/term/key_length",
+      "authority": "primary_technical_reference",
+      "used_for": "Key length is the length of a key in bits (used interchangeably with key size). Security strength, also called bits of security, is a number associated with the amount of work needed to break an algorithm (glossary page security_strength).",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-sp800-111",
+      "title": "NIST SP 800-111, Guide to Storage Encryption Technologies for End User Devices (2007), abstract",
+      "url": "https://csrc.nist.gov/pubs/sp/800/111/final",
+      "authority": "primary_technical_reference",
+      "used_for": "Storage encryption restricts access to stored information; the guide covers full disk encryption, volume and virtual disk encryption, and file/folder encryption. Used as context; the abstract does not define each type.",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-tls",
+      "title": "NIST CSRC Glossary: Transport Layer Security (CNSSI 4009-2022) and NIST SP 800-52 Rev. 2 abstract",
+      "url": "https://csrc.nist.gov/glossary/term/transport_layer_security",
+      "authority": "primary_technical_reference",
+      "used_for": "TLS is a security protocol providing privacy and data integrity between two communicating applications; SP 800-52 Rev. 2 describes TLS as protecting data during electronic dissemination across the internet. Used as context for transport encryption.",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-tpm",
+      "title": "NIST CSRC Glossary: Trusted Platform Module (NIST SP 800-147, SP 800-147B)",
+      "url": "https://csrc.nist.gov/glossary/term/trusted_platform_module",
+      "authority": "primary_technical_reference",
+      "used_for": "A tamper-resistant integrated circuit built into some computer motherboards that can perform cryptographic operations and protect small amounts of sensitive information, such as passwords and cryptographic keys.",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-kms",
+      "title": "NIST CSRC Glossary: key management system (NIST SP 800-57 Part 1 Rev. 5)",
+      "url": "https://csrc.nist.gov/glossary/term/key_management_system",
+      "authority": "primary_technical_reference",
+      "used_for": "A system for the management of cryptographic keys and their metadata (e.g., generation, distribution, storage, backup, archive, recovery, use, revocation and destruction); an automated KMS may oversee, automate and secure the key management process.",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-tee",
+      "title": "NIST CSRC Glossary: trusted execution environment (NISTIR 8320)",
+      "url": "https://csrc.nist.gov/glossary/term/trusted_execution_environment",
+      "authority": "primary_technical_reference",
+      "used_for": "An area or enclave protected by a system processor. Used for secure enclave, because the NIST glossary page for secure enclave returned 404.",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-steganography",
+      "title": "NIST CSRC Glossary: steganography (CNSSI 4009-2022; NIST SP 800-72, SP 800-101 Rev. 1, SP 800-86)",
+      "url": "https://csrc.nist.gov/glossary/term/steganography",
+      "authority": "primary_technical_reference",
+      "used_for": "The art, science and practice of communicating in a way that hides the existence of the communication; embedding data within other data to conceal it (SP 800-86).",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-hash-function",
+      "title": "NIST CSRC Glossary: hash function and cryptographic hash function (FIPS 186-5, NIST SP 800-106, SP 800-107 Rev. 1)",
+      "url": "https://csrc.nist.gov/glossary/term/hash_function",
+      "authority": "primary_technical_reference",
+      "used_for": "A function on bit strings in which the length of the output is fixed; approved hash functions (FIPS 180, FIPS 202) are designed so that it is computationally infeasible to find an input for a given output or two distinct inputs with the same output.",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-salt",
+      "title": "NIST CSRC Glossary: salt (NIST SP 800-63-4 and other sources)",
+      "url": "https://csrc.nist.gov/glossary/term/salt",
+      "authority": "primary_technical_reference",
+      "used_for": "A non-secret value used in a cryptographic process, usually to ensure that the results of computations for one instance cannot be reused by an attacker (SP 800-63-4).",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-digital-signature",
+      "title": "NIST CSRC Glossary: digital signature (FIPS 186-5) and FIPS 186-5 Digital Signature Standard abstract (2023)",
+      "url": "https://csrc.nist.gov/glossary/term/digital_signature",
+      "authority": "primary_technical_reference",
+      "used_for": "The result of a cryptographic transformation of data that, when properly implemented, provides a mechanism for verifying origin authentication, data integrity and signatory non-repudiation. The FIPS 186-5 abstract (https://csrc.nist.gov/pubs/fips/186-5/final) says signatures detect unauthorized modification and authenticate the signatory, and that the signatory cannot easily repudiate the signature later.",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-sp800-132",
+      "title": "NIST SP 800-132, Recommendation for Password-Based Key Derivation, Part 1: Storage Applications (2010), abstract",
+      "url": "https://csrc.nist.gov/pubs/sp/800/132/final",
+      "authority": "primary_technical_reference",
+      "used_for": "Specifies techniques for deriving master keys from passwords or passphrases to protect stored data; its keywords include salt and iteration count. Used as context for key stretching; the abstract does not define key stretching, and the NIST glossary page for key stretching returned 404.",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-blockchain",
+      "title": "NIST CSRC Glossary: blockchain and ledger (NISTIR 8202) and NISTIR 8202 Blockchain Technology Overview abstract (2018)",
+      "url": "https://csrc.nist.gov/glossary/term/blockchain",
+      "authority": "primary_technical_reference",
+      "used_for": "A blockchain is a distributed digital ledger of cryptographically signed transactions grouped into blocks, each cryptographically linked to the previous one (making it tamper evident) after validation and a consensus decision. A ledger is a record of transactions (https://csrc.nist.gov/glossary/term/ledger). The NISTIR 8202 abstract (https://csrc.nist.gov/pubs/ir/8202/final) describes blockchains as tamper evident and tamper resistant ledgers implemented in a distributed fashion, usually without a central authority.",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-pki",
+      "title": "NIST CSRC Glossary: public key infrastructure (FIPS 186-5; NIST SP 800-57 Part 2 Rev. 1; SP 1800-16)",
+      "url": "https://csrc.nist.gov/glossary/term/public_key_infrastructure",
+      "authority": "primary_technical_reference",
+      "used_for": "A framework that is established to issue, maintain and revoke public key certificates; also, the framework and services for the generation, production, distribution, control, accounting and destruction of public key certificates (SP 1800-16).",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-certificate",
+      "title": "NIST CSRC Glossary: certificate and public key certificate (FIPS 186-5; FIPS 201-3)",
+      "url": "https://csrc.nist.gov/glossary/term/certificate",
+      "authority": "primary_technical_reference",
+      "used_for": "A set of data that uniquely identifies a public key (which has a corresponding private key) and an owner that is authorized to use the key pair (FIPS 186-5). The public key certificate page (https://csrc.nist.gov/glossary/term/public_key_certificate) describes a digital document issued and digitally signed by the private key of a certification authority (FIPS 201-3, adapted from RFC 5280).",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-key-escrow",
+      "title": "NIST CSRC Glossary: key escrow (CNSSI 4009-2022) and key recovery (NIST SP 800-57)",
+      "url": "https://csrc.nist.gov/glossary/term/key_escrow",
+      "authority": "primary_technical_reference",
+      "used_for": "The retention of the private component of the key pair associated with a subscriber's encryption certificate to support key recovery. Key recovery (https://csrc.nist.gov/glossary/term/key_recovery): mechanisms and processes that allow authorized entities to retrieve or reconstruct keys from key backups or archives.",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-ca",
+      "title": "NIST CSRC Glossary: certificate authority (NIST SP 1800-16, NISTIR 8149, SP 800-56B Rev. 2) and registration authority (CNSSI 4009-2022)",
+      "url": "https://csrc.nist.gov/glossary/term/certificate_authority",
+      "authority": "primary_technical_reference",
+      "used_for": "A trusted entity that issues and revokes public key certificates; the entity in a PKI responsible for issuing public-key certificates, also known as a certification authority. A registration authority (https://csrc.nist.gov/glossary/term/registration_authority) collects, verifies and submits subscriber information to be entered into certificates.",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-roots-of-trust",
+      "title": "NIST CSRC Glossary: roots of trust (NISTIR 8320; NIST SP 800-172 Rev. 3)",
+      "url": "https://csrc.nist.gov/glossary/term/roots_of_trust",
+      "authority": "primary_technical_reference",
+      "used_for": "Root of trust: a starting point that is implicitly trusted (NISTIR 8320). SP 800-172 Rev. 3 describes roots of trust as highly reliable hardware, firmware and software components; used for the hardware root of trust sentence.",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-trust-anchor",
+      "title": "NIST CSRC Glossary: trust anchor (NIST SP 800-152) and root certificate authority (NIST SP 1800-21C)",
+      "url": "https://csrc.nist.gov/glossary/term/trust_anchor",
+      "authority": "primary_technical_reference",
+      "used_for": "A CA with one or more trusted certificates containing public keys that exist at the base of a tree of trust upon which a PKI is constructed. The root CA page (https://csrc.nist.gov/glossary/term/root_certificate_authority) describes the CA whose public key serves as the most trusted datum (the beginning of trust paths) for a security domain. Used for root of trust because the NIST root_of_trust glossary page returned 404.",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-certification-path",
+      "title": "NIST CSRC Glossary: certification path (NIST SP 800-152; SP 800-57 Part 2 Rev. 1) and subordinate certificate authority (CNSSI 4009-2022)",
+      "url": "https://csrc.nist.gov/glossary/term/certification_path",
+      "authority": "primary_technical_reference",
+      "used_for": "A chain of trusted public-key certificates that begins with a certificate verifiable using a trust anchor and ends with the certificate of the entity whose trust needs to be established; an ordered list containing an end-entity certificate and zero or more intermediate certificates. A subordinate CA (https://csrc.nist.gov/glossary/term/subordinate_certificate_authority) is a CA whose certificate signing key is certified by another CA.",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-csr",
+      "title": "NIST CSRC Glossary: certificate signing request (NIST SP 1800-16)",
+      "url": "https://csrc.nist.gov/glossary/term/certificate_signing_request",
+      "authority": "primary_technical_reference",
+      "used_for": "A request sent from a certificate requester to a certificate authority to apply for a digital identity certificate; it contains the public key and other information to be included in the certificate and is signed by the private key corresponding to the public key.",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-self-signed",
+      "title": "NIST CSRC Glossary: self-signed certificate (NIST SP 800-57 Part 1 Rev. 5)",
+      "url": "https://csrc.nist.gov/glossary/term/self_signed_certificate",
+      "authority": "primary_technical_reference",
+      "used_for": "A public-key certificate whose digital signature may be verified by the public key contained within the certificate; the signature protects integrity but does not guarantee the authenticity of the information.",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-validity-period",
+      "title": "NIST CSRC Glossary: validity period (NIST SP 800-57 Part 2 Rev. 1)",
+      "url": "https://csrc.nist.gov/glossary/term/validity_period",
+      "authority": "primary_technical_reference",
+      "used_for": "The period of time during which a certificate is intended to be valid; the period between the start date and time and end date and time in a certificate.",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-crl",
+      "title": "NIST CSRC Glossary: certificate revocation list (FIPS 201-3; CNSSI 4009-2022)",
+      "url": "https://csrc.nist.gov/glossary/term/certificate_revocation_list",
+      "authority": "primary_technical_reference",
+      "used_for": "A list of revoked public key certificates created and digitally signed by a certification authority (adapted from RFC 5280 and RFC 6818).",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-ocsp",
+      "title": "NIST CSRC Glossary: Online Certificate Status Protocol (FIPS 201-3, from RFC 6960)",
+      "url": "https://csrc.nist.gov/glossary/term/online_certificate_status_protocol",
+      "authority": "primary_technical_reference",
+      "used_for": "An online protocol used to determine the status of a public key certificate.",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "ietf-rfc6960",
+      "title": "IETF RFC 6960, X.509 Internet PKI Online Certificate Status Protocol - OCSP (2013; updated by RFC 8954 and RFC 9654)",
+      "url": "https://www.rfc-editor.org/rfc/rfc6960",
+      "authority": "primary_technical_reference",
+      "used_for": "Specifies a protocol useful in determining the current status of a digital certificate without requiring CRLs; OCSP enables applications to determine the revocation state of identified certificates.",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "ietf-rfc5280",
+      "title": "IETF RFC 5280, Internet X.509 PKI Certificate and CRL Profile (2008; updated by later RFCs, not obsoleted when fetched)",
+      "url": "https://www.rfc-editor.org/rfc/rfc5280",
+      "authority": "primary_technical_reference",
+      "used_for": "Profiles the X.509 v3 certificate and X.509 v2 certificate revocation list (CRL) for use in the Internet; used as context for certificate contents and CRLs.",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "ietf-rfc9525",
+      "title": "IETF RFC 9525, Service Identity in TLS (2023; obsoletes RFC 6125)",
+      "url": "https://www.rfc-editor.org/rfc/rfc9525",
+      "authority": "primary_technical_reference",
+      "used_for": "Section 6.3: the wildcard character appears only as the complete content of the left-most label, and a wildcard can only match one label. Section 7.1: wildcard certificates vouch for any single-label hostname within their domain, but not multiple levels of domains.",
+      "retrieved_on": "2026-11-06"
+    }
+  ],
+  "review": {
+    "content_origin": "generated",
+    "author": "Claude Code (AI agent), 2026-11-06",
+    "reviews": [
+      {
+        "type": "agent_self_review",
+        "reviewer": "Claude Code author agent",
+        "date": "2026-11-06",
+        "outcome": "Checked Part A definitions against NIST glossary entries and the FIPS 197, SP 800-111, SP 800-131A and SP 800-52 Rev. 2 pages fetched on 2026-11-06, and item placement against the official outline transcription. Checked each answer key against the scenario facts. Unsourced terms and common-knowledge algorithm facts are recorded as caveats.",
+        "findings": [
+          {
+            "summary": "No fetched source defines the six storage-encryption levels or transport encryption (several NIST glossary pages returned 404 or had no definition), so 7 definitions are agent-written.",
+            "resolution": "retained_as_caveat"
+          },
+          {
+            "summary": "The RFC 8446 page reports it is obsolete (replaced by RFC 9846, not fetched); TLS is cited through NIST sources instead.",
+            "resolution": "retained_as_caveat"
+          }
+        ]
+      },
+      {
+        "type": "independent_agent_review",
+        "reviewer": "Separate read-only Claude Code reviewer agent (no-edit instruction), content review",
+        "date": "2026-11-06",
+        "outcome": "Pass 1: all 34 new assessment questions, Q0003 and 15 knowledge checks reviewed. No wrongly keyed item. NIST glossary paraphrases (asymmetric cryptography, public key, Diffie-Hellman, key exchange, TLS) and the SP 800-111 grouping were checked against the reviewer's own fetches; the other cited pages were not re-fetched. 5 defects and about 14 improvements or notes reported; all were addressed. This is AI agent review, not human SME verification.",
+        "findings": [
+          {
+            "summary": "Full-disk encryption was described as protecting a locked device; a locked or sleeping device still holds the key.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "File encryption was overstated as protecting copies 'wherever copied'; decrypted copies saved or sent by authorized users are not protected.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Q0272 distractor ('protects less sensitive data') could be read as correct.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "EX01 item 2 had two defensible answers (partition and volume); now both are accepted. Item 5 made specific to the database.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Q0270 key rationale overclaimed what field-level encryption achieves against SQL injection.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Private-key exposure response omitted certificate revocation.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Length cues: several keys more than 1.3x the longest distractor, plus a second-longest pattern. Assessment key length ranks rebalanced to 8/9/9/8.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "17 of 34 labelled hard with absurd distractors; 12 relabelled, giving 8 hard.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Absolute words only in distractors; answers echoed by stem wording; Q0277 duplicated Q0003.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "'Much longer keys' overgeneralized to all asymmetric algorithms (ECC differs from RSA).",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Crypto agility was unlabelled supplemental material; Q0251 premise contradicted the lesson's hybrid-encryption teaching.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Wording notes: diagram private-key line, C41 integrity wording, C13 scope, worked example 2, summary, diagram placement, overview Part B list.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Q0269 and Q0270 share the idea that transparent database encryption does not stop SQL injection.",
+            "resolution": "retained_as_caveat"
+          }
+        ]
+      },
+      {
+        "type": "independent_agent_review",
+        "reviewer": "Separate read-only Claude Code reviewer agent (no-edit instruction), verification pass",
+        "date": "2026-11-06",
+        "outcome": "All 19 findings confirmed fixed, including the rewritten Q0251, Q0272 and Q0277 and the EX01 changes (multi-answer grading checked in curriculum.py). No new defect, no open defect, no ambiguous or wrongly keyed item. Its remaining improvements were applied afterward.",
+        "findings": [
+          {
+            "summary": "Q0280's key was much shorter than every distractor.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Q0252 explanation and C02 explanation did not mention revocation.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Knowledge-check key length ranks still lean toward second-longest (about 40%).",
+            "resolution": "retained_as_caveat"
+          },
+          {
+            "summary": "Mild stem/key echoes remain in Q0263 (partition) and Q0266 (storage unit); judged acceptable.",
+            "resolution": "retained_as_caveat"
+          }
+        ]
+      },
+      {
+        "type": "agent_self_review",
+        "reviewer": "Claude Code author agent",
+        "date": "2026-11-06",
+        "outcome": "Part B: checked definitions against the NIST glossary pages fetched on 2026-11-06 (TPM, key management system, trusted execution environment, steganography, hash function, salt, digital signature, blockchain, ledger) and the FIPS 186-5, SP 800-132 and NISTIR 8202 abstracts. Checked each answer key against the scenario facts and item placement against the official outline transcription.",
+        "findings": [
+          {
+            "summary": "Six Part B terms have no fetched primary definition (NIST 404 or no entry), so their definitions are agent-written.",
+            "resolution": "retained_as_caveat"
+          },
+          {
+            "summary": "Several Part B facts (TPM+PIN, envelope encryption, MD5 collisions, bcrypt/scrypt/Argon2, pepper, PCI scope) rest on common knowledge.",
+            "resolution": "retained_as_caveat"
+          }
+        ]
+      },
+      {
+        "type": "independent_agent_review",
+        "reviewer": "Separate read-only Claude Code reviewer agent (no-edit instruction), Part B content review",
+        "date": "2026-11-06",
+        "outcome": "Part B pass 1: concepts C16-C28 and C42, sections S06-S09, diagrams, comparisons, worked examples, EX03-EX05, Q0291-Q0320 and checks Q0321-Q0334 reviewed. The reviewer fetched the NIST glossary pages for TPM, key management system, trusted execution environment, salt, hash function, blockchain, ledger, steganography, digital signature and hardware security module (404), and the SP 800-132 abstract; every used_for text checked matched. 8 defects and about 12 improvements reported; all defects fixed. AI agent review, not human SME verification.",
+        "findings": [
+          {
+            "summary": "10 of 14 knowledge checks were keyed to a distractor (the generator placed display-ordered options a second time).",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Knowledge-check keys were the longest option in 12 of 14.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Q0299 had a second defensible answer (salted hashing fit the stem's literal definition).",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Password-breach worked example gave the wrong reason for forcing resets.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Firmware worked example and C16 conflated measured boot with Secure Boot signature checks.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Q0331 rationale called split knowledge key escrow.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Coverage doc and status records were stale for Part B.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Improvements: envelope encryption assessed (Q0296 replaced), difficulty relabels, HMAC and second-preimage resistance, enclave basis made conservative, decision rules include C20, EX03 wording, Q0321 and Q0307 wording, length-rank rebalance.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Assessment keys are rarely the longest option (2 of 30); no rank exceeds 40%.",
+            "resolution": "retained_as_caveat"
+          }
+        ]
+      },
+      {
+        "type": "independent_agent_review",
+        "reviewer": "Separate read-only Claude Code reviewer agent (no-edit instruction), Part B verification pass",
+        "date": "2026-11-06",
+        "outcome": "All pass-1 defects confirmed fixed and all 14 knowledge checks re-read and confirmed correctly keyed. One new defect (Q0296's keyed option still carried the old question's text) was fixed afterward by the author, who then re-read every Part B key option against its rationale; the reviewer's remaining suggestion (strengthen Q0296's distractors or relabel it) was applied.",
+        "findings": [
+          {
+            "summary": "Q0296 keyed option text left over from the replaced question.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Key-destruction exam cue no longer assessed after Q0296 was replaced; added as an EX03 item.",
+            "resolution": "fixed"
+          }
+        ]
+      },
+      {
+        "type": "agent_self_review",
+        "reviewer": "Claude Code author agent",
+        "date": "2026-11-06",
+        "outcome": "Part C: checked definitions against the NIST glossary pages fetched on 2026-11-06 (PKI, certificate, public key certificate, key escrow, key recovery, certificate authority, registration authority, trust anchor, root CA, certification path, subordinate CA, CSR, self-signed certificate, validity period, CRL, OCSP) and RFC 6960, RFC 5280 and RFC 9525. Checked each answer key against the scenario facts and item placement against the official outline transcription.",
+        "findings": [
+          {
+            "summary": "Third-party certificates and certificate pinning have no fetched primary definition; root of trust and wildcard pages returned 404 and are defined through trust anchor and RFC 9525.",
+            "resolution": "retained_as_caveat"
+          },
+          {
+            "summary": "Several Part C facts (DV/OV/EV, OCSP soft-fail and stapling, shrinking TLS lifetimes, ACME, HPKP deprecation) rest on common knowledge.",
+            "resolution": "retained_as_caveat"
+          }
+        ]
+      },
+      {
+        "type": "independent_agent_review",
+        "reviewer": "Separate read-only Claude Code reviewer agent (no-edit instruction), Part C content review",
+        "date": "2026-11-06",
+        "outcome": "Part C pass 1: concepts C03, C29-C40 and C43, sections S10-S13, diagrams, comparisons, worked examples, EX06-EX07, Q0335-Q0365 and checks Q0366-Q0379 reviewed; every option read beside its rationale. No wrongly keyed or ambiguous item. The reviewer fetched 12 NIST glossary pages and RFC 9525; every used_for text matched. 6 defects and about 9 improvements reported; all defects fixed. AI agent review, not human SME verification.",
+        "findings": [
+          {
+            "summary": "Module status claimed independent review while Part C items were agent_draft and no Part C review was recorded.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Coverage doc stale for Part C.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Certificate pinning (supplemental) would be captioned as an official term; new curriculum.definition_note() distinguishes supplemental concepts in the CLI, guided study and web UI.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Q0373 and Q0379 options said a wildcard covers every subdomain, contradicting the one-label rule.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Q0355 key implied re-keying alone stops an attacker holding the stolen key.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Knowledge-check keys were second-longest in 8 of 14; assessment and check length ranks rebalanced.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Improvements: 4 difficulty relabels, stem echoes in Q0343/Q0346/Q0362, roots-of-trust source added (verified by the author's own fetch), C36 SAN wording, CRL 'normally' wording, Q0359 publication interval, cross-references to Part C replaced with section references.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Registration authority and OCSP soft-fail are taught but not separately assessed.",
+            "resolution": "retained_as_caveat"
+          }
+        ]
+      },
+      {
+        "type": "independent_agent_review",
+        "reviewer": "Separate read-only Claude Code reviewer agent (no-edit instruction), Part C verification pass",
+        "date": "2026-11-06",
+        "outcome": "All 6 pass-1 defects and the improvements confirmed. One new minor defect (Q0376 key implied an expired certificate becomes valid again) was fixed afterward, with the optional Q0355 wording clarification. Verdict: ready for L3 once status records were updated.",
+        "findings": [
+          {
+            "summary": "Q0376 key wording about renewal.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Q0341 and Q0370 keys are noticeably the shortest option; overall rank balance acceptable.",
+            "resolution": "retained_as_caveat"
+          }
+        ]
+      }
+    ]
+  },
+  "sections": [
+    {
+      "id": "1.4-S01",
+      "title": "Encryption basics: symmetric and asymmetric",
+      "concept_ids": [
+        "1.4-C41",
+        "1.4-C11",
+        "1.4-C12"
+      ],
+      "knowledge_checks": [
+        "Q0276",
+        "Q0277",
+        "Q0278"
+      ]
+    },
+    {
+      "id": "1.4-S02",
+      "title": "Public keys, private keys and key exchange",
+      "concept_ids": [
+        "1.4-C01",
+        "1.4-C02",
+        "1.4-C13"
+      ],
+      "knowledge_checks": [
+        "Q0279",
+        "Q0280",
+        "Q0281"
+      ],
+      "diagram_titles": [
+        "Who uses which key"
+      ]
+    },
+    {
+      "id": "1.4-S03",
+      "title": "Choosing algorithms and key lengths",
+      "concept_ids": [
+        "1.4-C14",
+        "1.4-C15"
+      ],
+      "knowledge_checks": [
+        "Q0282",
+        "Q0283"
+      ]
+    },
+    {
+      "id": "1.4-S04",
+      "title": "Encrypting storage: full-disk, partition, volume and file",
+      "concept_ids": [
+        "1.4-C04",
+        "1.4-C05",
+        "1.4-C07",
+        "1.4-C06"
+      ],
+      "knowledge_checks": [
+        "Q0284",
+        "Q0285",
+        "Q0286",
+        "Q0287"
+      ],
+      "diagram_titles": [
+        "Where encryption applies"
+      ]
+    },
+    {
+      "id": "1.4-S05",
+      "title": "Database, record and transport encryption",
+      "concept_ids": [
+        "1.4-C08",
+        "1.4-C09",
+        "1.4-C10"
+      ],
+      "knowledge_checks": [
+        "Q0288",
+        "Q0289",
+        "Q0290"
+      ]
+    },
+    {
+      "id": "1.4-S06",
+      "title": "Cryptographic tools: TPM, HSM, KMS and secure enclave",
+      "concept_ids": [
+        "1.4-C16",
+        "1.4-C17",
+        "1.4-C18",
+        "1.4-C19"
+      ],
+      "knowledge_checks": [
+        "Q0321",
+        "Q0322",
+        "Q0323",
+        "Q0324"
+      ],
+      "diagram_titles": [
+        "Where keys live"
+      ]
+    },
+    {
+      "id": "1.4-S07",
+      "title": "Obfuscation: steganography, tokenization and data masking",
+      "concept_ids": [
+        "1.4-C42",
+        "1.4-C20",
+        "1.4-C21",
+        "1.4-C22"
+      ],
+      "knowledge_checks": [
+        "Q0325",
+        "Q0326",
+        "Q0327",
+        "Q0328"
+      ]
+    },
+    {
+      "id": "1.4-S08",
+      "title": "Hashing, salting, key stretching and digital signatures",
+      "concept_ids": [
+        "1.4-C23",
+        "1.4-C24",
+        "1.4-C26",
+        "1.4-C25"
+      ],
+      "knowledge_checks": [
+        "Q0329",
+        "Q0330",
+        "Q0331",
+        "Q0332"
+      ],
+      "diagram_titles": [
+        "Storing passwords and signing data"
+      ]
+    },
+    {
+      "id": "1.4-S09",
+      "title": "Blockchain and the open public ledger",
+      "concept_ids": [
+        "1.4-C27",
+        "1.4-C28"
+      ],
+      "knowledge_checks": [
+        "Q0333",
+        "Q0334"
+      ]
+    },
+    {
+      "id": "1.4-S10",
+      "title": "PKI, certificates and key escrow",
+      "concept_ids": [
+        "1.4-C40",
+        "1.4-C43",
+        "1.4-C03"
+      ],
+      "knowledge_checks": [
+        "Q0366",
+        "Q0367",
+        "Q0368"
+      ],
+      "diagram_titles": [
+        "PKI hierarchy and certificate chain"
+      ]
+    },
+    {
+      "id": "1.4-S11",
+      "title": "Certificate authorities, roots of trust, chains and CSRs",
+      "concept_ids": [
+        "1.4-C29",
+        "1.4-C34",
+        "1.4-C37",
+        "1.4-C35"
+      ],
+      "knowledge_checks": [
+        "Q0369",
+        "Q0370",
+        "Q0371",
+        "Q0372"
+      ]
+    },
+    {
+      "id": "1.4-S12",
+      "title": "Self-signed, third-party and wildcard certificates",
+      "concept_ids": [
+        "1.4-C32",
+        "1.4-C33",
+        "1.4-C36"
+      ],
+      "knowledge_checks": [
+        "Q0373",
+        "Q0374",
+        "Q0375"
+      ]
+    },
+    {
+      "id": "1.4-S13",
+      "title": "Certificate lifecycle: expiration, revocation (CRL, OCSP) and pinning",
+      "concept_ids": [
+        "1.4-C38",
+        "1.4-C30",
+        "1.4-C31",
+        "1.4-C39"
+      ],
+      "knowledge_checks": [
+        "Q0376",
+        "Q0377",
+        "Q0378",
+        "Q0379"
+      ],
+      "diagram_titles": [
+        "Certificate lifecycle"
+      ]
+    }
+  ]
+}

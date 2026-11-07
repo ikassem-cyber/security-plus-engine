@@ -1,0 +1,687 @@
+{
+  "schema_version": 1,
+  "objective_id": "4.2",
+  "title": "Explain the security implications of proper hardware, software, and data asset management.",
+  "module_status": "independent_agent_reviewed",
+  "scope": {
+    "status": "complete"
+  },
+  "independently_verified": false,
+  "estimated_minutes": 60,
+  "learning_outcomes": [
+    "Explain why security requirements belong in the procurement process and how shadow IT arises.",
+    "Describe the roles of owners and custodians, and how classification drives handling.",
+    "Explain how inventory and enumeration work together to find and track assets.",
+    "Choose an appropriate sanitization or destruction method (clear, purge, destroy) for a media type and sensitivity level.",
+    "Explain why certification and data retention matter when decommissioning assets."
+  ],
+  "prerequisites": {
+    "objectives": [
+      "1.4"
+    ],
+    "knowledge": [
+      "Objective 1.4 (encryption) helps with cryptographic erase.",
+      "Helpful: the difference between hard disk drives and solid-state drives."
+    ]
+  },
+  "overview": "Assets are the hardware, software and data an organization depends on, and each one can create risk at every stage of its life. This objective follows that lifecycle: acquiring assets through a procurement process that builds in security, assigning each one an accountable owner and a classification, tracking them with an inventory and active enumeration, and retiring them safely through sanitization or destruction, certification and respect for data retention rules. Exam questions often describe a breach or an audit finding and ask which asset management practice failed, or which disposal method fits a given type of media.",
+  "overview_source_refs": [
+    "comptia-sy0-701-v5",
+    "nist-inventory",
+    "nist-sp800-88"
+  ],
+  "diagrams": [
+    {
+      "title": "The asset lifecycle",
+      "text": "  ACQUIRE --> ASSIGN --> TRACK --> RETIRE\n  procurement   owner      inventory    retention check (keep what must be kept)\n  security      label      enumeration  sanitize or destroy (fit to media + sensitivity)\n  requirements  (classify) (discover)   certify (asset-level evidence)\n  record asset                          close the inventory record\n        ^                                   |\n        +--- every stage updates the inventory ---+",
+      "text_alternative": "Four stages: acquire, assign, track and retire. Acquire means procurement with security requirements, and recording the new asset. Assign means naming an owner and classifying the asset with a label. Track means keeping the inventory and enumerating, or discovering, assets. Retire means checking retention and keeping what must be kept, sanitizing or destroying media with a method suited to the media and data sensitivity, certifying with asset-level evidence, and closing the inventory record. Every stage updates the inventory."
+    },
+    {
+      "title": "Choosing a sanitization method",
+      "text": "  LEVEL     WHAT IT RESISTS                 MEDIA REUSABLE?   EXAMPLES\n  Clear     simple, non-invasive recovery   yes               overwrite, factory reset\n  Purge     state-of-the-art lab recovery   yes (usually)     firmware secure erase, crypto erase,\n                                                              degauss (magnetic only; ruins most HDDs)\n  Destroy   lab recovery                    no                shred, disintegrate, pulverize, incinerate\n\n  SSD / flash: overwriting is unreliable (wear leveling) -> purge commands, crypto erase or destroy.",
+      "text_alternative": "A table of the three NIST SP 800-88 sanitization levels. Clear resists simple, non-invasive recovery, leaves the media reusable, and uses methods such as overwriting or a factory reset. Purge resists state-of-the-art laboratory recovery, usually leaves the media reusable, and uses firmware secure erase, cryptographic erase or degaussing; degaussing works only on magnetic media and ruins most hard drives. Destroy resists laboratory recovery, leaves the media unusable, and uses shredding, disintegrating, pulverizing or incinerating. For SSDs and other flash media, overwriting is unreliable because of wear leveling, so use purge commands, cryptographic erase or destruction."
+    }
+  ],
+  "concepts": [
+    {
+      "concept_id": "4.2-C01",
+      "name": "Acquisition/procurement",
+      "definition": "The process by which hardware, software and services are requested, approved, sourced and bought, including security requirements, supplier evaluation, licensing and recording the new asset.",
+      "definition_basis": "official_term_only",
+      "explanation": "Asset management starts before an asset arrives. A procurement process makes sure purchases are approved, meet security requirements (update support, encryption, logging, vendor security practices) and come from trusted suppliers, which is part of supply chain risk management. It also records licenses and contract terms and creates the inventory record as the asset is received. When purchases bypass procurement, the organization gets shadow IT: assets nobody secures, patches or even knows about. Requirements are cheapest to enforce at purchase, not after deployment.",
+      "examples": [
+        "A purchasing policy requires security review for any new SaaS application that will hold company data.",
+        "A request for proposal asks software vendors to describe their secure development practices.",
+        "Received laptops are tagged and entered in the inventory before they are issued to staff."
+      ],
+      "misconceptions": [
+        "\"Procurement is a finance matter, not security.\" It is where security requirements are easiest to enforce.",
+        "\"The cheapest supplier is always the right one.\" Support life, patching and supplier trust matter too."
+      ],
+      "exam_cues": [
+        "Shadow IT often starts with purchases that skip procurement.",
+        "Security requirements belong in contracts and purchase criteria."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-scrm"
+      ]
+    },
+    {
+      "concept_id": "4.2-C02",
+      "name": "Ownership",
+      "definition": "Assigning each asset an accountable owner. NIST describes an information owner as an official with statutory or operational authority for specified information and responsibility for establishing the controls for its generation, collection, processing, dissemination and disposal (FIPS 200; NIST SP 800-53 Rev. 5).",
+      "definition_basis": "primary_source",
+      "explanation": "Every asset needs someone accountable for it. The owner (often a business manager) decides how sensitive it is, who may access it, which risks and exceptions are acceptable, and when it is retired. Custodians (system administrators, IT operations) carry out those decisions day to day by applying patches, configuring access and running backups. Assets without owners tend to be neglected, because nobody is responsible for their security decisions. Ownership is recorded in the inventory, so every asset can be traced to a responsible person.",
+      "examples": [
+        "The marketing director owns the newsletter platform; IT operations are its custodians.",
+        "An inventory entry lists an owner and a technical contact for every server.",
+        "Owners sign off on the classification of their data stores each year."
+      ],
+      "misconceptions": [
+        "\"Owners and custodians are the same role.\" They are separate, even when one person holds both.",
+        "\"Ownership is only about who paid for it.\" It is about accountability for security decisions."
+      ],
+      "exam_cues": [
+        "Ownership is about accountability; custodianship is about operation.",
+        "An asset nobody owns tends to be nobody's priority."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-information-owner"
+      ]
+    },
+    {
+      "concept_id": "4.2-C03",
+      "name": "Classification",
+      "definition": "Assigning assets and data a label (for example Public, Internal, Confidential, Restricted) based on sensitivity or criticality, where each label carries handling requirements for access, storage, transmission, retention and disposal.",
+      "definition_basis": "official_term_only",
+      "explanation": "Not everything needs the same protection. Classification lets an organization spend effort where it matters: restricted data may require encryption, strict access control and destruction at end of life, while public data needs little. Owners assign classifications, and labels should be visible (document markings, metadata tags) so people and tools such as DLP can apply the rules. Labels are reviewed over time, because sensitivity can change. Government schemes use levels such as Confidential, Secret and Top Secret, and NIST's related concept of security categorization rates impact on confidentiality, integrity and availability (FIPS 199).",
+      "examples": [
+        "A label of Restricted requires encryption at rest and named-user access only.",
+        "Email tools add a Confidential banner and block external forwarding for labeled messages.",
+        "A data owner downgrades a press release from Internal to Public once it is published."
+      ],
+      "misconceptions": [
+        "\"Classification means encrypting everything the same way.\" It exists so protection can differ by sensitivity.",
+        "\"A label, once set, never changes.\" Sensitivity can change, and mistakes should be corrected."
+      ],
+      "exam_cues": [
+        "Each label carries its own handling rules.",
+        "Owners classify; everyone follows the handling rules."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-security-categorization"
+      ]
+    },
+    {
+      "concept_id": "4.2-C04",
+      "name": "Inventory",
+      "definition": "A maintained record of an organization's hardware, software and data assets; NIST defines an inventory as a listing of items including identification and location information (NISTIR 7621 Rev. 1). Asset records typically also include owner, classification, configuration and lifecycle status.",
+      "definition_basis": "primary_source",
+      "explanation": "You cannot protect what you do not know you have. An accurate inventory answers questions such as: who owns this server, where are the laptops holding customer data, and which software licenses are in use? NIST's IT asset management guidance (SP 1800-5) stresses tying physical and virtual assets together for that visibility. Inventories can be configuration management databases (CMDBs), asset management platforms or cloud resource tags. They are involved in every stage of the asset lifecycle.",
+      "examples": [
+        "A CMDB entry for a firewall records model, firmware version, location, owner and support end date.",
+        "A software inventory shows which servers run a particular Java runtime.",
+        "Cloud resources must carry owner and cost-center tags, and untagged resources are flagged."
+      ],
+      "misconceptions": [
+        "\"Purchase records are the inventory.\" They are only one input to it.",
+        "\"Only hardware needs an inventory.\" Software, cloud resources and data stores belong in it too."
+      ],
+      "exam_cues": [
+        "Inventory records include owner, location and classification.",
+        "Hardware, software, cloud resources and data stores all belong in the inventory."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-inventory"
+      ]
+    },
+    {
+      "concept_id": "4.2-C05",
+      "name": "Enumeration",
+      "definition": "Actively discovering and identifying assets, for example through network discovery scans, endpoint agents, directory queries and cloud provider API listings, to find what actually exists and compare it with the inventory.",
+      "definition_basis": "official_term_only",
+      "explanation": "Inventories record what the organization believes it has; enumeration checks what is really there. Network discovery finds devices that answer on the network, endpoint management and directory services list registered machines, and cloud APIs list every resource in every account and region. Comparing the results with the inventory reveals discrepancies, which feed back into asset management. Attackers enumerate too, so finding unknown assets first matters.",
+      "examples": [
+        "A weekly scan of all subnets is compared with the CMDB and differences are ticketed.",
+        "A script lists compute instances in every cloud region, not just the main one.",
+        "Endpoint management reports devices that have not checked in for 60 days."
+      ],
+      "misconceptions": [
+        "\"If it is not in the inventory, it does not exist.\" Enumeration exists to find exactly those assets.",
+        "\"Enumeration is only something attackers do.\" Defenders enumerate to see their own attack surface."
+      ],
+      "exam_cues": [
+        "Discovery feeds the inventory; it does not replace it.",
+        "Enumeration combines network, endpoint, directory and cloud API discovery."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.2-C10",
+      "name": "Disposal/decommissioning",
+      "definition": "Retiring assets at the end of their life in a way that protects any data they hold and keeps records accurate, typically through sanitization or destruction of media, certification, meeting retention requirements and updating the inventory.",
+      "definition_basis": "official_term_only",
+      "explanation": "Old assets still hold data. Decommissioning is a planned process: confirm the asset is no longer needed, apply the retention schedule, sanitize or destroy the media using a method that fits the media type and data sensitivity, obtain and keep certification of what was done, revoke related accounts, certificates and licenses, and update the inventory. Careless disposal of equipment is a common source of data breaches. Customers cannot reach a cloud provider's physical media, so cloud decommissioning means deleting every copy of the data, destroying its encryption keys where possible, and relying on the provider's sanitization commitments.",
+      "examples": [
+        "A retired print server's inventory record is closed after its disk is destroyed.",
+        "A leasing return process sanitizes drives and records a certificate for each device.",
+        "Decommissioning a network switch includes wiping its saved configuration, which may contain passwords."
+      ],
+      "misconceptions": [
+        "\"Only computers need decommissioning.\" Printers, switches and phones store data too.",
+        "\"Decommissioning ends when the device is unplugged.\" Accounts, licenses and certificates tied to it must be revoked too."
+      ],
+      "exam_cues": [
+        "Every stored copy of data matters at disposal.",
+        "Disposal also revokes credentials tied to the asset."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-sp800-88"
+      ]
+    },
+    {
+      "concept_id": "4.2-C06",
+      "name": "Sanitization",
+      "definition": "A process to remove information from media such that information recovery is not possible (FIPS 200); the NIST SP 800-88 Rev. 2 abstract describes it as rendering access to target data on the media infeasible for a given level of effort.",
+      "definition_basis": "primary_source",
+      "explanation": "Deleting a file or quick-formatting a drive only removes pointers; the data stays on the media until overwritten and can usually be recovered with free tools. Sanitization actually removes it. NIST SP 800-88 (Rev. 2, 2025) describes three levels. Clear uses logical techniques, such as overwriting or a factory reset, against simple non-invasive recovery. Purge uses physical or logical techniques, such as firmware secure-erase commands, cryptographic erase or degaussing magnetic media, to make recovery infeasible even with laboratory techniques. Destroy also makes the media unusable. The method must fit the media. Overwriting works reasonably for many magnetic disks, but SSDs remap and hide blocks (wear leveling), so they need firmware sanitize commands, cryptographic erase or destruction. Sanitization should be verified and documented.",
+      "examples": [
+        "Drives returned from a lease are purged with the drive's built-in secure-erase command and verified.",
+        "A self-encrypting drive is cryptographically erased by destroying its media encryption key.",
+        "A phone is factory-reset after its encryption is confirmed active, so its data is unreadable."
+      ],
+      "misconceptions": [
+        "\"Encryption alone sanitizes a drive.\" The data stays until the keys are destroyed (cryptographic erase).",
+        "\"One overwrite method works for every drive.\" Flash media needs purge commands, crypto erase or destruction."
+      ],
+      "exam_cues": [
+        "Sanitization choices depend on media type and data sensitivity.",
+        "NIST SP 800-88 defines three levels: clear, purge and destroy."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-sanitization",
+        "nist-sp800-88"
+      ]
+    },
+    {
+      "concept_id": "4.2-C07",
+      "name": "Destruction",
+      "definition": "Physically destroying media so that target data recovery is infeasible using state-of-the-art laboratory techniques and the media cannot be used to store data again (NIST SP 800-88 Rev. 2), for example by shredding, disintegration, pulverizing or incineration.",
+      "definition_basis": "primary_source",
+      "explanation": "Destruction is the strongest sanitization outcome. It is chosen when media cannot be purged reliably (failed flash media is a common case) or when the data is so sensitive that reuse is not worth any risk. Methods include shredding, disintegrating, pulverizing, melting and incinerating, chosen so that the remaining pieces are too small to recover data from. Degaussing, which reduces the magnetic flux to virtual zero with a strong reverse field, is classed by NIST SP 800-88 as a purge technique rather than destruction; it needs no power (so it suits failed magnetic drives), usually ruins hard drives, and has no effect on flash-based SSDs or USB drives. Destruction is often done by specialist vendors, so chain of custody from pickup to destruction, and a certificate listing each item, matter.",
+      "examples": [
+        "A shredding vendor destroys drives on site while a company employee watches.",
+        "Backup tapes are degaussed and then shredded at end of life.",
+        "USB drives holding sensitive research are disintegrated rather than reused."
+      ],
+      "misconceptions": [
+        "\"Degaussing is a form of physical destruction.\" NIST treats it as purge, though it usually ruins hard drives.",
+        "\"Drilling one hole guarantees destruction.\" Platters or flash chips may still hold recoverable data."
+      ],
+      "exam_cues": [
+        "Destruction defeats recovery and ends reuse.",
+        "Choose destruction methods that leave pieces too small to recover data from."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-sp800-88"
+      ]
+    },
+    {
+      "concept_id": "4.2-C08",
+      "name": "Certification",
+      "definition": "Documented evidence that sanitization or destruction was completed, such as a certificate of sanitization or destruction identifying each asset (serial number or asset tag), the method, the date, the location and the person or vendor who performed it.",
+      "definition_basis": "official_term_only",
+      "explanation": "Certification closes the loop: it proves to auditors, regulators and the organization itself that each item was actually disposed of correctly. A useful certificate ties specific assets to the disposal, records the method and verification, and is signed by whoever performed it, often a third-party vendor, with chain-of-custody records from pickup. Certificates are retained according to policy and the inventory is updated to show the asset's final disposition.",
+      "examples": [
+        "A records manager keeps disposal certificates for seven years alongside the inventory.",
+        "An internal sanitization log records who wiped each laptop, with which tool and the verification result.",
+        "An auditor samples inventory records of retired assets and checks each against a certificate."
+      ],
+      "misconceptions": [
+        "\"A vendor's word is enough.\" Disposal needs documented, asset-level evidence.",
+        "\"Certificates are only needed for paper records.\" They are essential for digital media too."
+      ],
+      "exam_cues": [
+        "Keep certificates with the asset records.",
+        "Certification plus chain of custody supports audits."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.2-C09",
+      "name": "Data retention",
+      "definition": "Policies and schedules that define how long data must be kept (to meet legal, regulatory, contractual and business requirements) and when it must be securely disposed of, subject to overrides such as legal holds.",
+      "definition_basis": "official_term_only",
+      "explanation": "Retention cuts both ways. Keeping data too short can break laws or lose records the business needs; keeping it too long increases the amount that can be breached, adds storage cost and can violate privacy rules that require deleting personal data once it is no longer needed. A retention schedule lists data types with their periods (for example, tax records for six years) and the disposal method at the end. Retention requirements follow the data, not the system that happens to hold it. A legal hold suspends disposal for data relevant to litigation. (NIST's retention period glossary entry concerns cryptographic keys specifically; the general concept here comes from common practice.)",
+      "examples": [
+        "A retention schedule keeps safety inspection records ten years and deletes visitor logs after one.",
+        "An archive system automatically disposes of records when their retention period ends.",
+        "Counsel's legal hold stops scheduled deletion of a project's email."
+      ],
+      "misconceptions": [
+        "\"Retention is purely a legal matter.\" It also affects storage cost and security exposure.",
+        "\"Retention schedules are the same everywhere.\" Periods depend on the record type and the laws that apply."
+      ],
+      "exam_cues": [
+        "Retention sets both how long to keep data and when to dispose of it.",
+        "A legal hold overrides scheduled disposal."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "title": "Inventory versus enumeration",
+      "concept_ids": [
+        "4.2-C04",
+        "4.2-C05"
+      ],
+      "points": [
+        "Inventory: the maintained record of what you own, who owns it, where it is and how it is classified.",
+        "Enumeration: active discovery of what actually exists, used to find gaps in the inventory.",
+        "Use both: enumeration feeds the inventory; the inventory gives context that scans cannot."
+      ]
+    },
+    {
+      "title": "Clear versus purge versus destroy",
+      "concept_ids": [
+        "4.2-C06",
+        "4.2-C07"
+      ],
+      "points": [
+        "Clear: logical techniques against simple recovery; fine for reuse inside the organization at lower sensitivity.",
+        "Purge: makes laboratory recovery infeasible while usually keeping the media usable (secure erase, crypto erase).",
+        "Destroy: makes recovery infeasible and the media unusable; used when reuse is not needed or purge cannot be relied on."
+      ]
+    },
+    {
+      "title": "Owner versus custodian",
+      "concept_ids": [
+        "4.2-C02",
+        "4.2-C03"
+      ],
+      "points": [
+        "Owner: accountable; classifies the asset, approves access and exceptions, decides on retirement.",
+        "Custodian: operates the asset day to day and implements the owner's decisions."
+      ]
+    },
+    {
+      "title": "Decision rules for 4.2 BEST, MOST, FIRST and NEXT questions",
+      "concept_ids": [
+        "4.2-C01",
+        "4.2-C02",
+        "4.2-C04",
+        "4.2-C06",
+        "4.2-C09",
+        "4.2-C10"
+      ],
+      "points": [
+        "Work out which lifecycle stage the scenario concerns (acquire, assign, track, retire) before choosing an answer.",
+        "Accountability questions are about owners; operational questions are about custodians.",
+        "Use the NIST levels (clear, purge, destroy) and the media type to choose sanitization.",
+        "Check retention and legal holds before any data is disposed of."
+      ]
+    }
+  ],
+  "worked_examples": [
+    {
+      "scenario": "A hospital is replacing 800 workstations and 40 servers. Plan the asset management steps from purchase to disposal.",
+      "analysis": "Procurement specifies security requirements for the new equipment (TPM, firmware update support, encryption) and records each device in the inventory on arrival, with an owner and classification for the servers. For the old equipment, owners confirm what is being retired, records are handled according to the retention schedule, each drive is sanitized or destroyed using the method the sanitization table gives for its media type, disposal evidence is kept, and each inventory record is closed with its final disposition."
+    },
+    {
+      "scenario": "A 60-person company with no asset management wants to start with almost no budget. Where should it begin?",
+      "analysis": "Start a simple inventory of laptops, servers, network devices, cloud subscriptions and key data stores, recording an owner, location and sensitivity for each. Use free discovery tools and the cloud consoles to find what is missing. Route all purchases, including software subscriptions, through one approval step so new assets are recorded. Write a short disposal procedure using the NIST clear, purge and destroy levels, keep any vendor certificates, and adopt a basic retention schedule for the main record types."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "4.2-EX01",
+      "type": "classification",
+      "title": "Which asset management practice?",
+      "instructions": "Choose the practice each activity MOST directly represents.",
+      "axes": [
+        {
+          "name": "Practice",
+          "options": [
+            "4.2-C01",
+            "4.2-C02",
+            "4.2-C03",
+            "4.2-C04",
+            "4.2-C05"
+          ]
+        }
+      ],
+      "items": [
+        {
+          "prompt": "A buyer requires a new SaaS vendor to complete a security questionnaire before the contract is signed.",
+          "accepted": [
+            [
+              "4.2-C01"
+            ]
+          ],
+          "explanation": "Applying security requirements before purchase is acquisition/procurement."
+        },
+        {
+          "prompt": "The finance director becomes accountable for approving access to the general ledger system.",
+          "accepted": [
+            [
+              "4.2-C02"
+            ]
+          ],
+          "explanation": "Naming an accountable decision-maker is ownership."
+        },
+        {
+          "prompt": "Research documents are labeled Restricted and must be encrypted wherever they are stored.",
+          "accepted": [
+            [
+              "4.2-C03"
+            ]
+          ],
+          "explanation": "Sensitivity labels with handling rules are classification."
+        },
+        {
+          "prompt": "A record lists each switch's model, firmware version, location and responsible team.",
+          "accepted": [
+            [
+              "4.2-C04"
+            ]
+          ],
+          "explanation": "A maintained record of assets and their details is the inventory."
+        },
+        {
+          "prompt": "A tool queries every cloud account and region to list running resources.",
+          "accepted": [
+            [
+              "4.2-C05"
+            ]
+          ],
+          "explanation": "Actively discovering what exists is enumeration."
+        }
+      ]
+    },
+    {
+      "id": "4.2-EX02",
+      "type": "classification",
+      "title": "Retiring assets",
+      "instructions": "Choose the concept each activity MOST directly represents. Here, sanitization means removing data while keeping the media usable.",
+      "axes": [
+        {
+          "name": "Concept",
+          "options": [
+            "4.2-C06",
+            "4.2-C07",
+            "4.2-C08",
+            "4.2-C09"
+          ]
+        }
+      ],
+      "items": [
+        {
+          "prompt": "A drive's built-in secure-erase command is run and verified before the drive is reused.",
+          "accepted": [
+            [
+              "4.2-C06"
+            ]
+          ],
+          "explanation": "Logically removing data so it cannot be recovered, keeping the media usable, is sanitization."
+        },
+        {
+          "prompt": "Failed tapes are fed into a disintegrator.",
+          "accepted": [
+            [
+              "4.2-C07"
+            ]
+          ],
+          "explanation": "Physically making media unusable is destruction."
+        },
+        {
+          "prompt": "A signed record lists each disposed drive's serial number, method and date.",
+          "accepted": [
+            [
+              "4.2-C08"
+            ]
+          ],
+          "explanation": "Documented, asset-level proof of disposal is certification."
+        },
+        {
+          "prompt": "Job applications are automatically deleted two years after a hiring decision.",
+          "accepted": [
+            [
+              "4.2-C09"
+            ]
+          ],
+          "explanation": "Defining how long data is kept and when it is disposed of is data retention."
+        }
+      ]
+    }
+  ],
+  "check_questions": [
+    "Q0541",
+    "Q0542",
+    "Q0543",
+    "Q0544",
+    "Q0545",
+    "Q0546",
+    "Q0547",
+    "Q0548",
+    "Q0549",
+    "Q0550",
+    "Q0551",
+    "Q0552",
+    "Q0553",
+    "Q0554",
+    "Q0555",
+    "Q0556",
+    "Q0557",
+    "Q0558",
+    "Q0559",
+    "Q0560",
+    "Q0561",
+    "Q0562"
+  ],
+  "summary": [
+    "Acquire securely: procurement sets requirements and records the asset; purchases that skip it create shadow IT.",
+    "Assign: every asset has an accountable owner and a classification label that drives handling.",
+    "Track: the inventory records what you own; enumeration discovers what actually exists; reconcile the two continuously.",
+    "Retire: keep what retention requires, then clear, purge or destroy media as appropriate (flash media needs purge commands, crypto erase or destruction; degaussing only works on magnetic media), certify with asset-level evidence, and close records."
+  ],
+  "caveats": [
+    "No primary definitional source was fetched for these 6 terms, so their definitions are written by an AI agent from common industry usage and are marked in the lesson: acquisition/procurement, classification, enumeration, disposal/decommissioning, certification, data retention. On 2026-11-06 the NIST glossary returned 404 for data classification, data retention and certificate of sanitization; the retention period entry concerns cryptographic keys only. Security categorization and supply chain risk management are cited as context.",
+    "NIST SP 800-88 Rev. 2 (September 2025) superseded Rev. 1 (2014). Lesson statements about clear, purge and destroy follow the Rev. 2 glossary entries; details of specific techniques (firmware secure-erase commands, cryptographic erase, SSD wear leveling, self-encrypting drives) come from common knowledge and the general literature, not from the full Rev. 2 text, which was not fetched.",
+    "Facts from common knowledge, not checked against a fetched source: shadow IT, CMDBs and cloud tagging, owner versus custodian roles, classification label schemes, destruction methods (shredding, disintegration, pulverizing, incineration), drilling being insufficient, chain of custody for disposal vendors, and legal holds overriding retention.",
+    "Questions and examples are original. NIST sources define terms; they do not endorse these questions."
+  ],
+  "sources": [
+    {
+      "id": "comptia-sy0-701-v5",
+      "title": "CompTIA Security+ SY0-701 Exam Objectives, version 5.0, objective 4.2",
+      "url": "https://assets.ctfassets.net/82ripq7fjls2/6TYWUym0Nudqa8nGEnegjG/0f9b974d3b1837fe85ab8e6553f4d623/CompTIA-Security-Plus-SY0-701-Exam-Objectives.pdf",
+      "authority": "official_objective",
+      "used_for": "Objective title and all 12 objective 4.2 items: acquisition/procurement; assignment/accounting (ownership, classification); monitoring/asset tracking (inventory, enumeration); disposal/decommissioning (sanitization, destruction, certification, data retention) (docs/sources/sy0-701-v5-objectives.tsv).",
+      "retrieved_on": "2026-11-05"
+    },
+    {
+      "id": "nist-sp800-88",
+      "title": "NIST SP 800-88 Rev. 2, Guidelines for Media Sanitization (September 2025), abstract, and its glossary entries for media sanitization, clear, purge, destroy and degauss",
+      "url": "https://csrc.nist.gov/pubs/sp/800/88/r2/final",
+      "authority": "primary_technical_reference",
+      "used_for": "Rev. 2 supersedes Rev. 1 (2014). The Rev. 2 abstract says media sanitization renders access to target data on the media infeasible for a given level of effort; the Rev. 2 glossary defines media sanitization as the actions taken to render data written on media unrecoverable by both logical and state-of-the-art laboratory techniques. Glossary (from SP 800-88r2): clear applies logical techniques to sanitize data in all user-addressable storage locations; purge applies physical or logical techniques that render target data recovery infeasible using state-of-the-art laboratory techniques; destroy does the same and also leaves the media unable to store data; degauss reduces the magnetic flux to virtual zero by applying a reverse magnetizing field.",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-sanitization",
+      "title": "NIST CSRC Glossary: sanitization (FIPS 200, from CNSSI 4009)",
+      "url": "https://csrc.nist.gov/glossary/term/sanitization",
+      "authority": "primary_technical_reference",
+      "used_for": "Process to remove information from media such that information recovery is not possible.",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-information-owner",
+      "title": "NIST CSRC Glossary: information owner (FIPS 200; NIST SP 800-53 Rev. 5; SP 800-30 Rev. 1)",
+      "url": "https://csrc.nist.gov/glossary/term/information_owner",
+      "authority": "primary_technical_reference",
+      "used_for": "Official with statutory or operational authority for specified information and responsibility for establishing the controls for its generation, collection, processing, dissemination and disposal (SP 800-30 Rev. 1 adds classification).",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-inventory",
+      "title": "NIST CSRC Glossary: inventory (NISTIR 7621 Rev. 1) and NIST SP 1800-5 IT Asset Management (2018) abstract",
+      "url": "https://csrc.nist.gov/glossary/term/inventory",
+      "authority": "primary_technical_reference",
+      "used_for": "A listing of items including identification and location information (NISTIR 7621 Rev. 1; the page's other entries are COMSEC-specific). SP 1800-5 (https://csrc.nist.gov/pubs/sp/1800/5/final) describes IT asset management that ties together physical and virtual assets to improve visibility for security analysts.",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-security-categorization",
+      "title": "NIST CSRC Glossary: security categorization (NIST SP 800-137, from CNSSI 1253 and FIPS 199)",
+      "url": "https://csrc.nist.gov/glossary/term/security_categorization",
+      "authority": "primary_technical_reference",
+      "used_for": "The process of determining the security category for information or an information system. Used as context for classification; the NIST glossary page for data classification returned 404.",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-scrm",
+      "title": "NIST CSRC Glossary: supply chain risk management (CNSSI 4009-2022)",
+      "url": "https://csrc.nist.gov/glossary/term/supply_chain_risk_management",
+      "authority": "primary_technical_reference",
+      "used_for": "A systematic process for managing supply chain risk by identifying susceptibilities, vulnerabilities and threats throughout the supply chain and developing mitigation strategies. Used as context for procurement.",
+      "retrieved_on": "2026-11-06"
+    }
+  ],
+  "review": {
+    "content_origin": "generated",
+    "author": "Claude Code (AI agent), 2026-11-06",
+    "reviews": [
+      {
+        "type": "agent_self_review",
+        "reviewer": "Claude Code author agent",
+        "date": "2026-11-06",
+        "outcome": "Objective 4.2: checked definitions against the cited sources fetched on 2026-11-06, each answer key against the scenario facts, and item placement against the official outline transcription.",
+        "findings": [
+          {
+            "summary": "Agent-written definitions and common-knowledge facts are recorded as caveats.",
+            "resolution": "retained_as_caveat"
+          }
+        ]
+      },
+      {
+        "type": "independent_agent_review",
+        "reviewer": "Separate read-only Claude Code reviewer agent (no-edit instruction), 4.2 content review",
+        "date": "2026-11-06",
+        "outcome": "Pass 1: all 10 concepts, sections, diagrams, comparisons, worked examples, EX01-EX02, Q0541-Q0562 and checks Q0563-Q0572 reviewed; every option read beside its rationale; all keys correct. The reviewer fetched the SP 800-88 Rev. 2 page and 8 NIST glossary pages. 5 defects reported; all fixed. AI agent review, not human SME verification.",
+        "findings": [
+          {
+            "summary": "Lesson text restated the scenarios and answers of most assessment questions.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "C07 implied destruction is the only option for failed drives; degaussing (purge) works on failed magnetic drives without power.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Q0542 option C rationale did not match its option.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Q0546 key had the engineer reclassifying, contradicting the owner's role.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "SP 800-88 source attributed the abstract's wording to the media sanitization glossary entry.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Asset tagging, check-in/out and license tracking are mentioned only in passing.",
+            "resolution": "retained_as_caveat"
+          }
+        ]
+      },
+      {
+        "type": "independent_agent_review",
+        "reviewer": "Separate read-only Claude Code reviewer agent (no-edit instruction), 4.2 verification pass",
+        "date": "2026-11-06",
+        "outcome": "All five defects confirmed fixed and all changed options re-read beside their rationales. Four remaining items (worked example 1 and a comparison line, C08 explanation, C09 example and misconception, and a teaching gap for cloud decommissioning) were fixed afterward, with the Q0556 rationale, Q0548 key and Q0561 label improvements. Verdict: ready for L3 once these short edits were made.",
+        "findings": [
+          {
+            "summary": "Worked example 1, the destroy comparison line, C08 and C09 still answered Q0556, Q0558, Q0559, Q0560 and Q0561.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "C10 rewrite removed the teaching that Q0552 tests (cloud deletion, key destruction, provider assurances); restored in general form.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Key is the second-longest option in 10 of 22 assessment items.",
+            "resolution": "retained_as_caveat"
+          }
+        ]
+      }
+    ]
+  },
+  "sections": [
+    {
+      "id": "4.2-S01",
+      "title": "Getting assets: acquisition, ownership and classification",
+      "concept_ids": [
+        "4.2-C01",
+        "4.2-C02",
+        "4.2-C03"
+      ],
+      "knowledge_checks": [
+        "Q0563",
+        "Q0564",
+        "Q0565"
+      ],
+      "diagram_titles": [
+        "The asset lifecycle"
+      ]
+    },
+    {
+      "id": "4.2-S02",
+      "title": "Tracking assets: inventory and enumeration",
+      "concept_ids": [
+        "4.2-C04",
+        "4.2-C05"
+      ],
+      "knowledge_checks": [
+        "Q0566",
+        "Q0567"
+      ]
+    },
+    {
+      "id": "4.2-S03",
+      "title": "Retiring assets: disposal, sanitization, destruction, certification and retention",
+      "concept_ids": [
+        "4.2-C10",
+        "4.2-C06",
+        "4.2-C07",
+        "4.2-C08",
+        "4.2-C09"
+      ],
+      "knowledge_checks": [
+        "Q0568",
+        "Q0569",
+        "Q0570",
+        "Q0571",
+        "Q0572"
+      ],
+      "diagram_titles": [
+        "Choosing a sanitization method"
+      ]
+    }
+  ]
+}

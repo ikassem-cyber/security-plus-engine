@@ -21,9 +21,9 @@ def concept_text(concept):
     lines += [_wrap("- " + e, "  ") for e in concept["examples"]]
     lines += ["Common mistakes:"] + [_wrap("- " + m, "  ") for m in concept["misconceptions"]]
     lines += ["Exam cues:"] + [_wrap("- " + c, "  ") for c in concept["exam_cues"]]
-    if concept.get("definition_basis") == "official_term_only":
-        lines.append(_wrap("Note: this definition is written from common usage; the official objectives name the term "
-                           "but do not define it."))
+    note = curriculum.definition_note(concept)
+    if note:
+        lines.append(_wrap("Note: " + note))
     return "\n".join(lines)
 
 

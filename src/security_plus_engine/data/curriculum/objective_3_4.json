@@ -1,0 +1,1106 @@
+{
+  "schema_version": 1,
+  "objective_id": "3.4",
+  "title": "Explain the importance of resilience and recovery in security architecture",
+  "module_status": "independent_agent_reviewed",
+  "scope": {
+    "status": "complete"
+  },
+  "independently_verified": false,
+  "estimated_minutes": 150,
+  "learning_outcomes": [
+    "Explain availability and continuity techniques, including high availability, dispersion, diversity and multi-cloud.",
+    "Compare hot, warm and cold recovery sites by cost and recovery time.",
+    "Explain capacity planning for people, technology and infrastructure.",
+    "Distinguish the resilience-testing methods (tabletop, failover testing, simulation, parallel processing).",
+    "Compare backup and recovery concepts (frequency, onsite/offsite, encryption, snapshots, replication, journaling) and power resilience (UPS vs generator)."
+  ],
+  "prerequisites": {
+    "objectives": [
+      "5.2"
+    ],
+    "knowledge": [
+      "Objective 5.2 (BIA, RTO/RPO) gives useful background on recovery objectives."
+    ]
+  },
+  "overview": "This objective explains resilience and recovery in security architecture. You will learn availability and continuity techniques (load balancing versus clustering, geographic dispersion, platform diversity, multi-cloud, continuity of operations and high availability), the recovery-site tiers (hot, warm and cold), capacity planning for people, technology and infrastructure, ways to test resilience (tabletop exercises, failover testing, simulation and parallel processing), backup concepts (onsite/offsite, frequency, encryption, snapshots, recovery, replication and journaling) and power resilience (generators and UPS).",
+  "overview_source_refs": [
+    "comptia-sy0-701-v5"
+  ],
+  "diagrams": [
+    {
+      "title": "Hot vs warm vs cold",
+      "text": "  HOT   - fully ready, current systems+data -> near-immediate takeover; highest cost\n  WARM  - partially ready, some gear/data    -> moderate setup; moderate cost\n  COLD  - facility/utilities only, no systems -> slowest to build out; lowest cost\n  Faster recovery costs more; the choice balances recovery time against cost.",
+      "text_alternative": "Recovery-site types, trading recovery speed against cost. A hot site is fully ready with current systems and data, giving near-immediate takeover at the highest cost. A warm site is partially ready with some equipment and data, needing moderate setup at a moderate cost. A cold site has only the facility and utilities with no systems, making it the slowest to bring online but the lowest cost. Faster recovery costs more."
+    },
+    {
+      "title": "UPS vs generator",
+      "text": "  UPS       - battery; INSTANT power; covers brief outages / bridges the gap (short-term)\n  GENERATOR - fuel; starts with a delay; sustains power for LONG outages (hours/days)\n  Typical design: UPS covers the moment power fails until the generator starts.",
+      "text_alternative": "UPS versus generator for power resilience. A UPS runs on battery, supplies power instantly, and covers brief outages or bridges the gap for a short time. A generator runs on fuel, starts after a short delay, and sustains power for long outages lasting hours or days. The typical design has the UPS cover the instant power fails until the generator starts."
+    }
+  ],
+  "concepts": [
+    {
+      "concept_id": "3.4-C01",
+      "name": "Load balancing vs. clustering",
+      "definition": "Load balancing distributes traffic across multiple servers; clustering groups servers to act as one system with failover.",
+      "definition_basis": "official_term_only",
+      "explanation": "Both raise availability but differently: a load balancer spreads requests so no server is overwhelmed, while a cluster lets grouped servers cover for one another if one fails. They are often used together.",
+      "examples": [
+        "A dispatcher splits hits among many app nodes.",
+        "A grouped node steps in when its partner dies.",
+        "Both approaches improve availability in different ways."
+      ],
+      "misconceptions": [
+        "\"Load balancing and clustering are the same thing.\" One distributes load; the other groups servers for failover.",
+        "\"Only one can be used at a time.\" They are often combined."
+      ],
+      "exam_cues": [
+        "Load balancing spreads traffic; clustering groups servers for failover."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "3.4-C02",
+      "name": "Geographic dispersion",
+      "definition": "Spreading systems or data across physically distant locations so a single-site disaster does not take everything down.",
+      "definition_basis": "official_term_only",
+      "explanation": "By placing copies in separate regions, a fire, flood or outage at one site cannot destroy everything. Distance is key: sites too close together can share the same disaster.",
+      "examples": [
+        "Duplicates live in halls far apart on the map.",
+        "A regional outage leaves another region running.",
+        "Sites are spaced far enough to avoid a shared disaster."
+      ],
+      "misconceptions": [
+        "\"Two servers in the same room are geographically dispersed.\" They share the same local disasters.",
+        "\"Dispersion only matters for huge companies.\" Any organization can lose a single site."
+      ],
+      "exam_cues": [
+        "Geographic dispersion: distant locations survive a single-site disaster."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "3.4-C03",
+      "name": "Platform diversity",
+      "definition": "Using different platforms, vendors or technologies so a single flaw or vendor failure does not affect everything.",
+      "definition_basis": "official_term_only",
+      "explanation": "If everything runs on one platform, one vulnerability or vendor outage can take it all down. Diversity spreads that risk, though it adds complexity to manage.",
+      "examples": [
+        "Key apps are split across two unlike OS platforms.",
+        "One vendor's bug cannot sink the whole estate.",
+        "Diversity reduces shared-failure risk but adds complexity."
+      ],
+      "misconceptions": [
+        "\"Standardizing on one platform is purely good.\" It also concentrates shared-failure risk.",
+        "\"Diversity has no downside.\" It adds management complexity."
+      ],
+      "exam_cues": [
+        "Platform diversity: avoid one flaw/vendor affecting everything."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "3.4-C04",
+      "name": "Multi-cloud systems",
+      "definition": "Using more than one cloud provider so reliance on a single provider's availability or failure is reduced.",
+      "definition_basis": "official_term_only",
+      "explanation": "A multi-cloud design spreads workloads across providers, so one provider's outage or problem does not take everything down, at the cost of added complexity and skills to manage several platforms.",
+      "examples": [
+        "Jobs are spread over a pair of rival clouds.",
+        "A single cloud going dark leaves the rest running.",
+        "Juggling multiple clouds raises the management burden."
+      ],
+      "misconceptions": [
+        "\"Multi-cloud just means using a big cloud provider.\" It means using more than one provider.",
+        "\"Multi-cloud is simpler than one cloud.\" It adds management complexity."
+      ],
+      "exam_cues": [
+        "Multi-cloud: more than one provider to reduce single-provider risk."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "3.4-C05",
+      "name": "Continuity of operations",
+      "definition": "Planning and capabilities (a continuity-of-operations plan) that keep essential functions running during and after a disruption.",
+      "definition_basis": "official_term_only",
+      "explanation": "Continuity of operations (COOP) ensures the organization can keep its essential functions going when normal operations are disrupted, through alternate processes, sites and resources arranged in advance.",
+      "examples": [
+        "Core duties carry on while the main site is down.",
+        "Alternate processes are arranged before a disruption.",
+        "Essential services continue when the main site is down."
+      ],
+      "misconceptions": [
+        "\"Continuity planning is only about IT systems.\" It covers essential business functions broadly.",
+        "\"You can improvise continuity during a crisis.\" It must be planned in advance."
+      ],
+      "exam_cues": [
+        "Continuity of operations: keep essential functions running through disruption."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "3.4-C06",
+      "name": "Hot site",
+      "definition": "A fully equipped, ready alternate site that can take over operations almost immediately; fastest recovery, highest cost.",
+      "definition_basis": "official_term_only",
+      "explanation": "A hot site mirrors production with running systems and current data, so failover is near-immediate. It gives the shortest recovery time but is the most expensive to maintain.",
+      "examples": [
+        "A fully ready standby twin assumes the load in moments.",
+        "The standby hall mirrors production moment to moment.",
+        "Fast recovery comes at the highest cost."
+      ],
+      "misconceptions": [
+        "\"A hot site is cheap to keep ready.\" It is the most expensive option.",
+        "\"A hot site takes days to activate.\" It is designed for near-immediate takeover."
+      ],
+      "exam_cues": [
+        "Hot site: ready to take over immediately; fastest, costliest."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "3.4-C07",
+      "name": "Cold site",
+      "definition": "A basic alternate site with space and utilities but no ready systems; cheapest, slowest to bring online.",
+      "definition_basis": "official_term_only",
+      "explanation": "A cold site provides only the facility (power, space, cooling); equipment and data must be brought in and set up before it can run. It is the cheapest to keep but the slowest to recover.",
+      "examples": [
+        "A hollow hall offers utilities but no machines.",
+        "Equipment must be installed before it can run.",
+        "Low cost comes with the slowest recovery."
+      ],
+      "misconceptions": [
+        "\"A cold site can take over quickly.\" It must be built out first, which is slow.",
+        "\"Cold and hot sites cost the same.\" A cold site is far cheaper and slower."
+      ],
+      "exam_cues": [
+        "Cold site: just facility/utilities; cheapest, slowest recovery."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "3.4-C08",
+      "name": "Warm site",
+      "definition": "A partially equipped alternate site between hot and cold, with some systems ready; moderate cost and recovery time.",
+      "definition_basis": "official_term_only",
+      "explanation": "A warm site has some equipment and connectivity in place but not fully current systems, so it needs some setup and data loading before use. It balances cost and recovery time between hot and cold.",
+      "examples": [
+        "Some servers and connectivity are pre-installed.",
+        "Data must be loaded before full operation.",
+        "Cost and recovery time fall between hot and cold."
+      ],
+      "misconceptions": [
+        "\"A warm site is identical to a hot site.\" A warm site is only partially ready.",
+        "\"Warm, hot and cold are interchangeable.\" They trade cost against recovery speed."
+      ],
+      "exam_cues": [
+        "Warm site: partially ready; middle ground on cost and speed."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "3.4-C09",
+      "name": "People",
+      "definition": "Capacity planning for the staff needed to operate and recover systems, including their availability and skills.",
+      "definition_basis": "official_term_only",
+      "explanation": "Recovery depends on having enough trained people available. Capacity planning for people ensures the right skills and numbers are on hand, including during off-hours or a crisis, not just the technology.",
+      "examples": [
+        "Enough trained staff are on call to recover systems.",
+        "Critical know-how is shared, not trapped with one staffer.",
+        "People capacity is planned, not just hardware."
+      ],
+      "misconceptions": [
+        "\"Recovery is only a technology problem.\" It needs enough skilled people too.",
+        "\"One expert is enough.\" Single-person dependence is a capacity risk."
+      ],
+      "exam_cues": [
+        "People (capacity planning): enough skilled staff to operate and recover."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "3.4-C10",
+      "name": "Technology",
+      "definition": "Capacity planning for the computing resources, such as servers, storage and bandwidth, needed to meet demand and recover.",
+      "definition_basis": "official_term_only",
+      "explanation": "Technology capacity planning ensures enough compute, storage and network capacity for normal peaks and for recovery, so systems are not starved when demand rises or when failing over to alternates.",
+      "examples": [
+        "Ample compute and disk are readied for busy spells.",
+        "Spare capacity supports failover without slowdown.",
+        "Bandwidth is sized for recovery traffic."
+      ],
+      "misconceptions": [
+        "\"Capacity planning is a one-time sizing.\" Demand changes, so it is ongoing.",
+        "\"Only production needs capacity.\" Recovery environments need capacity too."
+      ],
+      "exam_cues": [
+        "Technology (capacity planning): enough compute, storage and bandwidth."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "3.4-C11",
+      "name": "Infrastructure",
+      "definition": "Capacity planning for the facilities and physical resources, such as power, space, cooling and network, that support operations.",
+      "definition_basis": "official_term_only",
+      "explanation": "Infrastructure capacity covers the physical foundation: adequate power, cooling, rack space and network so systems can run and scale. Shortfalls here (for example, insufficient cooling or power) limit everything built on top.",
+      "examples": [
+        "The racks get all the power and cooling they need.",
+        "Facility space allows for growth and failover gear.",
+        "The links are sized for the traffic expected."
+      ],
+      "misconceptions": [
+        "\"Infrastructure means only the servers.\" It covers power, cooling, space and network.",
+        "\"Facilities never limit capacity.\" Power and cooling shortfalls do."
+      ],
+      "exam_cues": [
+        "Infrastructure (capacity planning): power, cooling, space and network."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "3.4-C12",
+      "name": "Tabletop exercises",
+      "definition": "A discussion-based exercise where participants talk through their response to a scenario, without touching live systems.",
+      "definition_basis": "official_term_only",
+      "explanation": "A tabletop is a low-cost, low-risk way to validate and improve a plan: participants discuss how they would respond to a scenario, surfacing gaps in roles, communication and decisions without affecting production.",
+      "examples": [
+        "Staff debate how they would handle a mock attack around a table.",
+        "Weak spots in who-does-what emerge as people talk.",
+        "Nothing in production is disturbed by the drill."
+      ],
+      "misconceptions": [
+        "\"A tabletop exercise disrupts production.\" It is discussion-only and touches no live systems.",
+        "\"Tabletops prove systems fail over correctly.\" That requires actual failover testing."
+      ],
+      "exam_cues": [
+        "Tabletop: discussion-based walkthrough; no live systems touched."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "3.4-C13",
+      "name": "Failover testing",
+      "definition": "Testing that systems actually fail over to their backups or alternate sites as designed.",
+      "definition_basis": "official_term_only",
+      "explanation": "Failover testing verifies the recovery design really works by actually switching to backups or an alternate site, revealing problems a paper plan would miss. It is more disruptive and realistic than a tabletop.",
+      "examples": [
+        "A drill pushes live flow onto the backup hall.",
+        "The failover reveals a misconfiguration to fix.",
+        "Actual switching proves recovery works, unlike a discussion."
+      ],
+      "misconceptions": [
+        "\"A plan is proven without ever testing failover.\" Only actual failover confirms it works.",
+        "\"Failover testing is just a discussion.\" It actually switches systems over."
+      ],
+      "exam_cues": [
+        "Failover testing: actually switch to backups/alternate to prove recovery."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "3.4-C14",
+      "name": "Simulation",
+      "definition": "A realistic exercise that mimics an incident to test the response, more hands-on than a tabletop.",
+      "definition_basis": "official_term_only",
+      "explanation": "A simulation injects a realistic scenario and has teams respond with real actions, testing detection, decisions and coordination more thoroughly than a discussion, while staying controlled.",
+      "examples": [
+        "A simulated phishing-driven breach tests the response.",
+        "Staff actually act out a staged incident, safely contained.",
+        "A live drill is far more active than a round-table chat."
+      ],
+      "misconceptions": [
+        "\"A simulation and a tabletop are identical.\" A simulation is more hands-on and realistic.",
+        "\"Simulations must disrupt real production.\" They are controlled, not a real outage."
+      ],
+      "exam_cues": [
+        "Simulation: realistic, hands-on incident exercise."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "3.4-C15",
+      "name": "Parallel processing",
+      "definition": "Running a recovery system alongside production to verify it works without disrupting the live system.",
+      "definition_basis": "official_term_only",
+      "explanation": "Parallel processing runs the recovery or backup system in parallel with production and compares results, confirming the alternate can handle the work before relying on it, without taking production down.",
+      "examples": [
+        "A spare runs in parallel with the live one to compare.",
+        "Results are checked without affecting the live system.",
+        "The alternate is proven able before being relied on."
+      ],
+      "misconceptions": [
+        "\"Parallel processing replaces production during the test.\" It runs alongside, not instead.",
+        "\"It is the same as a tabletop.\" It actually runs systems in parallel."
+      ],
+      "exam_cues": [
+        "Parallel processing: run recovery alongside production to verify it."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "3.4-C16",
+      "name": "Onsite/offsite",
+      "definition": "Keeping backups both on site for fast recovery and off site to stay safe from a local disaster.",
+      "definition_basis": "official_term_only",
+      "explanation": "Onsite backups restore quickly but share the site's risks; offsite backups survive a local disaster but take longer to retrieve. Keeping both balances recovery speed against disaster safety.",
+      "examples": [
+        "A local copy restores a file quickly.",
+        "An offsite copy survives a building fire.",
+        "Both copies balance speed and disaster safety."
+      ],
+      "misconceptions": [
+        "\"Onsite backups are enough.\" A local disaster could destroy them with the originals.",
+        "\"Offsite backups make onsite pointless.\" Onsite restores faster for everyday loss."
+      ],
+      "exam_cues": [
+        "Onsite/offsite: local for speed, remote for disaster safety."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "3.4-C17",
+      "name": "Frequency",
+      "definition": "How often backups are taken, which determines how much data could be lost, tied to the recovery point objective.",
+      "definition_basis": "official_term_only",
+      "explanation": "Backup frequency sets the gap between backups and so the maximum data that could be lost (the RPO). More frequent backups lose less data but cost more in resources; the frequency is chosen to meet the RPO.",
+      "examples": [
+        "Hourly backups limit data loss to about an hour.",
+        "A tighter RPO demands more frequent backups.",
+        "The backup cadence is set to hit the loss target."
+      ],
+      "misconceptions": [
+        "\"Backup frequency does not affect data loss.\" It directly sets the maximum possible loss.",
+        "\"More frequent is always worth it.\" It costs more resources; match it to the RPO."
+      ],
+      "exam_cues": [
+        "Frequency: how often backups run; sets maximum data loss (RPO)."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "3.4-C18",
+      "name": "Encryption",
+      "definition": "Encrypting backups so that lost or stolen backup media cannot be read.",
+      "definition_basis": "official_term_only",
+      "explanation": "Backups contain the same sensitive data as production, so they must be encrypted too. Encryption ensures a lost tape or stolen backup file is unreadable without the key.",
+      "examples": [
+        "Archive cartridges are scrambled before they ship out.",
+        "A stolen backup file is unreadable without the key.",
+        "Copies are guarded just like the live data."
+      ],
+      "misconceptions": [
+        "\"Backups do not need encryption.\" They hold the same sensitive data and are often moved offsite.",
+        "\"Encrypting production is enough.\" Backup copies must be encrypted too."
+      ],
+      "exam_cues": [
+        "Encryption (backups): encrypt backups so lost media is unreadable."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "3.4-C19",
+      "name": "Snapshots",
+      "definition": "Point-in-time copies of a system or data that allow quick restoration to that captured moment.",
+      "definition_basis": "official_term_only",
+      "explanation": "A snapshot captures the exact state at a moment, so you can roll back to it quickly after a bad change or incident. Snapshots are fast but are not a full substitute for separate, offsite backups.",
+      "examples": [
+        "A system state is saved just ahead of a dicey patch.",
+        "A box is reverted to its saved state after a crash.",
+        "Saved states restore fast but do not replace real copies."
+      ],
+      "misconceptions": [
+        "\"A snapshot is the same as an offsite backup.\" Snapshots often sit with the system and can be lost with it.",
+        "\"Snapshots can be the only backup.\" They complement, not replace, real backups."
+      ],
+      "exam_cues": [
+        "Snapshots: point-in-time copies for quick rollback."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "3.4-C20",
+      "name": "Recovery",
+      "definition": "Restoring systems and data from backups or replicas to resume operations after a failure.",
+      "definition_basis": "official_term_only",
+      "explanation": "Recovery is the act of bringing systems and data back after loss or an incident, using backups, snapshots or replicas. Its success is measured against recovery objectives (how fast and how much data loss).",
+      "examples": [
+        "Systems are restored from backup after a crash.",
+        "Service resumes by pulling from the standby copy.",
+        "Recovery is measured against the recovery objectives."
+      ],
+      "misconceptions": [
+        "\"Having backups guarantees recovery.\" Recovery must be tested; untested backups may fail.",
+        "\"Recovery and backup are the same step.\" Backup copies data; recovery restores it."
+      ],
+      "exam_cues": [
+        "Recovery: restore systems/data to resume after a failure."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "3.4-C21",
+      "name": "Replication",
+      "definition": "Continuously copying data to another system or location so an up-to-date copy is always available.",
+      "definition_basis": "official_term_only",
+      "explanation": "Replication keeps a near-current copy elsewhere, enabling fast failover with little data loss. Unlike periodic backups, it is continuous, but it can also copy corruption or deletions, so it is not a substitute for backups.",
+      "examples": [
+        "Changes stream almost instantly to a sister site.",
+        "Failover uses the up-to-date replica.",
+        "Replication can also copy a bad change, so backups still matter."
+      ],
+      "misconceptions": [
+        "\"Replication is the same as backup.\" Replication is continuous and can propagate errors; backups are point-in-time.",
+        "\"A replica protects against accidental deletion.\" The deletion may replicate too."
+      ],
+      "exam_cues": [
+        "Replication: continuous copy elsewhere for fast failover."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "3.4-C22",
+      "name": "Journaling",
+      "definition": "Recording changes in a log so data can be replayed and recovered to a consistent, recent state.",
+      "definition_basis": "official_term_only",
+      "explanation": "Journaling logs each change so that, after a failure, the system can replay the log to reach a consistent and recent state, reducing data loss and corruption compared with restoring an older backup alone.",
+      "examples": [
+        "A change log is replayed to restore recent transactions.",
+        "Afterward the data lands in a clean, recent form.",
+        "A change log beats relying on a stale backup."
+      ],
+      "misconceptions": [
+        "\"Journaling is just another word for a snapshot.\" Journaling logs ongoing changes to replay, not a single point-in-time copy.",
+        "\"Journaling replaces backups.\" It complements them."
+      ],
+      "exam_cues": [
+        "Journaling: log changes to replay to a consistent, recent state."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "3.4-C23",
+      "name": "Generators",
+      "definition": "Backup generators that supply power during a longer outage to keep systems running.",
+      "definition_basis": "official_term_only",
+      "explanation": "Generators provide sustained power during an extended outage, taking over after short-term battery backup runs low. They need fuel and maintenance but can keep critical systems running for hours or days.",
+      "examples": [
+        "A fuel unit keeps the hall lit through a lengthy blackout.",
+        "It takes over once the battery backup is depleted.",
+        "Fuel and maintenance keep it ready for extended use."
+      ],
+      "misconceptions": [
+        "\"A generator provides instant power with no gap.\" It takes time to start; a UPS covers the gap.",
+        "\"Generators need no maintenance.\" They need fuel and regular testing."
+      ],
+      "exam_cues": [
+        "Generators: sustained backup power for longer outages."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "3.4-C24",
+      "name": "UPS",
+      "definition": "An uninterruptible power supply that provides immediate short-term battery power to ride through brief outages and allow graceful shutdown.",
+      "definition_basis": "official_term_only",
+      "explanation": "A UPS supplies instant battery power the moment utility power fails, covering brief outages and bridging the gap until a generator starts or systems shut down cleanly. It protects against short interruptions and sags.",
+      "examples": [
+        "The battery holds the gear up through a quick dip.",
+        "It holds power until the fuel unit spins up.",
+        "It buys time for an orderly power-off if the outage lingers."
+      ],
+      "misconceptions": [
+        "\"A UPS can power systems for days.\" It provides short-term battery power, not sustained supply.",
+        "\"A UPS and a generator are the same.\" A UPS is instant and brief; a generator is sustained."
+      ],
+      "exam_cues": [
+        "UPS: instant, short-term battery power for brief outages."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "3.4-C25",
+      "name": "High availability",
+      "definition": "Designing systems with redundancy and failover so downtime is minimized even when components fail.",
+      "definition_basis": "official_term_only",
+      "explanation": "High availability (HA) combines redundancy, clustering and failover so a single failure does not cause an outage. It is a core resilience goal, achieved with the techniques in this objective, and it adds cost and complexity.",
+      "examples": [
+        "Redundant components fail over to keep a service up.",
+        "One dead part never drops the service.",
+        "HA is achieved through redundancy and failover."
+      ],
+      "misconceptions": [
+        "\"High availability means failures never happen.\" It minimizes downtime from failures, not the failures themselves.",
+        "\"HA is free.\" Redundancy adds cost and complexity."
+      ],
+      "exam_cues": [
+        "High availability: redundancy and failover minimize downtime."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "3.4-C26",
+      "name": "Capacity planning",
+      "definition": "Ensuring enough people, technology and infrastructure to meet demand and support recovery.",
+      "definition_basis": "official_term_only",
+      "explanation": "Capacity planning makes sure the organization has adequate staff, computing resources and facilities for normal demand, growth and recovery, so it is not caught short when load rises or when recovering from an incident.",
+      "examples": [
+        "Staff, systems and facilities are sized for demand and recovery.",
+        "Growth is planned so capacity is not outrun.",
+        "Recovery needs capacity too, not just production."
+      ],
+      "misconceptions": [
+        "\"Capacity planning is only about buying servers.\" It covers people and facilities as well.",
+        "\"Plan once and forget it.\" Demand changes, so it is ongoing."
+      ],
+      "exam_cues": [
+        "Capacity planning: enough people, technology and infrastructure."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "3.4-C27",
+      "name": "Backups",
+      "definition": "Copies of data kept so it can be restored after loss, corruption or an incident.",
+      "definition_basis": "official_term_only",
+      "explanation": "Backups are the foundation of recovery: separate copies of data that let you restore after deletion, corruption, ransomware or disaster. Their value depends on frequency, where they are kept, encryption and, crucially, being tested.",
+      "examples": [
+        "A nightly backup lets files be restored after ransomware.",
+        "A corrupted database is rebuilt from backup.",
+        "A copy proves its worth only when a restore is rehearsed."
+      ],
+      "misconceptions": [
+        "\"A backup you never test will always work.\" Untested backups often fail when needed.",
+        "\"One local backup is enough.\" Offsite copies and encryption matter too."
+      ],
+      "exam_cues": [
+        "Backups: data copies to restore after loss (test the restores)."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "title": "Load balancing vs clustering",
+      "concept_ids": [
+        "3.4-C01",
+        "3.4-C01"
+      ],
+      "points": [
+        "Load balancing: distributes traffic across servers.",
+        "Clustering: groups servers to fail over as one system.",
+        "Often combined to raise availability."
+      ]
+    },
+    {
+      "title": "Hot vs warm vs cold site",
+      "concept_ids": [
+        "3.4-C06",
+        "3.4-C08",
+        "3.4-C07"
+      ],
+      "points": [
+        "Hot: fully ready; fastest recovery; highest cost.",
+        "Warm: partially ready; moderate cost and time.",
+        "Cold: facility only; cheapest; slowest."
+      ]
+    },
+    {
+      "title": "Tabletop vs failover testing vs simulation",
+      "concept_ids": [
+        "3.4-C12",
+        "3.4-C13"
+      ],
+      "points": [
+        "Tabletop: discussion only; no live systems.",
+        "Failover testing: actually switch to backups/alternate.",
+        "Simulation: realistic, hands-on response exercise."
+      ]
+    },
+    {
+      "title": "Replication vs backup",
+      "concept_ids": [
+        "3.4-C21",
+        "3.4-C27"
+      ],
+      "points": [
+        "Replication: continuous copy; fast failover; can copy errors.",
+        "Backup: point-in-time copy; restore after loss/corruption.",
+        "Replication is not a substitute for backups."
+      ]
+    },
+    {
+      "title": "UPS vs generator",
+      "concept_ids": [
+        "3.4-C24",
+        "3.4-C23"
+      ],
+      "points": [
+        "UPS: instant battery power; brief outages; bridges the gap.",
+        "Generator: fuel-powered; sustained power for long outages.",
+        "UPS covers the gap until the generator starts."
+      ]
+    }
+  ],
+  "worked_examples": [
+    {
+      "scenario": "A company needs its online service to survive both a single server failure and a whole-data-center disaster, and wants to prove the recovery works.",
+      "analysis": "For single-server failures, high availability through clustering and a load balancer keeps the service up: the balancer spreads requests and the cluster fails over to a healthy node. For a whole-site disaster, geographic dispersion (and, if cloud-based, multi-cloud) keeps copies in a distant region, with replication keeping the alternate current for fast failover; a hot site gives the quickest takeover at the highest cost, a warm or cold site trades speed for cost. To prove it, the team goes beyond a tabletop discussion to actual failover testing (or parallel processing) that switches to the alternate and confirms it works. A continuity-of-operations plan ties it together."
+    },
+    {
+      "scenario": "A business wants to limit how much data it could lose to ransomware and to keep power through outages of different lengths.",
+      "analysis": "Data loss is limited by backups taken at a frequency matching the recovery point objective, kept both onsite (fast restore) and offsite (safe from a local disaster) and encrypted so stolen media is unreadable; snapshots allow quick rollback and journaling or replication reduce loss further, but restores must be tested because untested backups often fail. For power, a UPS supplies instant battery power to ride through brief outages and bridge the moment utility power fails, while a generator starts up to sustain power through a longer outage of hours or days. Capacity planning ensures enough people, technology and infrastructure for all of this."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "3.4-EX01",
+      "type": "classification",
+      "title": "Which availability or recovery concept?",
+      "instructions": "Choose the option that MOST directly matches each description.",
+      "axes": [
+        {
+          "name": "Option",
+          "options": [
+            "3.4-C02",
+            "3.4-C03",
+            "3.4-C06",
+            "3.4-C07",
+            "3.4-C21",
+            "3.4-C19"
+          ]
+        }
+      ],
+      "items": [
+        {
+          "prompt": "Keeping copies in two far-apart regions to survive a local disaster.",
+          "accepted": [
+            [
+              "3.4-C02"
+            ]
+          ],
+          "explanation": "Distant locations surviving one disaster is geographic dispersion."
+        },
+        {
+          "prompt": "Putting vital apps on two separate OS families.",
+          "accepted": [
+            [
+              "3.4-C03"
+            ]
+          ],
+          "explanation": "Avoiding a single platform's flaw is platform diversity."
+        },
+        {
+          "prompt": "A standing twin that assumes the load in moments.",
+          "accepted": [
+            [
+              "3.4-C06"
+            ]
+          ],
+          "explanation": "A ready, immediate-takeover site is a hot site."
+        },
+        {
+          "prompt": "A bare backup hall with utilities but no gear yet.",
+          "accepted": [
+            [
+              "3.4-C07"
+            ]
+          ],
+          "explanation": "A facility-only alternate is a cold site."
+        },
+        {
+          "prompt": "Continuously copying data to a second site in near real time.",
+          "accepted": [
+            [
+              "3.4-C21"
+            ]
+          ],
+          "explanation": "Continuous copying for failover is replication."
+        },
+        {
+          "prompt": "A saved state to revert to ahead of a risky edit.",
+          "accepted": [
+            [
+              "3.4-C19"
+            ]
+          ],
+          "explanation": "A point-in-time rollback copy is a snapshot."
+        }
+      ]
+    },
+    {
+      "id": "3.4-EX02",
+      "type": "classification",
+      "title": "Which testing, backup or power concept?",
+      "instructions": "Choose the option that MOST directly matches each description.",
+      "axes": [
+        {
+          "name": "Option",
+          "options": [
+            "3.4-C12",
+            "3.4-C13",
+            "3.4-C17",
+            "3.4-C22",
+            "3.4-C23",
+            "3.4-C24"
+          ]
+        }
+      ],
+      "items": [
+        {
+          "prompt": "Debating a response on paper, with nothing live touched.",
+          "accepted": [
+            [
+              "3.4-C12"
+            ]
+          ],
+          "explanation": "A discussion-only exercise is a tabletop."
+        },
+        {
+          "prompt": "Flipping the live load to the backup to confirm it holds.",
+          "accepted": [
+            [
+              "3.4-C13"
+            ]
+          ],
+          "explanation": "Actually switching over is failover testing."
+        },
+        {
+          "prompt": "The spacing of backup runs, capping how much is lost.",
+          "accepted": [
+            [
+              "3.4-C17"
+            ]
+          ],
+          "explanation": "How often backups run is backup frequency."
+        },
+        {
+          "prompt": "Rolling a logged edit history forward after a crash.",
+          "accepted": [
+            [
+              "3.4-C22"
+            ]
+          ],
+          "explanation": "Replaying logged changes is journaling."
+        },
+        {
+          "prompt": "A fuel-burning unit that carries a long blackout.",
+          "accepted": [
+            [
+              "3.4-C23"
+            ]
+          ],
+          "explanation": "Sustained fuel-powered backup is a generator."
+        },
+        {
+          "prompt": "A battery that carries gear through a momentary dip.",
+          "accepted": [
+            [
+              "3.4-C24"
+            ]
+          ],
+          "explanation": "Instant short-term battery power is a UPS."
+        }
+      ]
+    }
+  ],
+  "check_questions": [
+    "Q2136",
+    "Q2137",
+    "Q2138",
+    "Q2139",
+    "Q2140",
+    "Q2141",
+    "Q2142",
+    "Q2143",
+    "Q2144",
+    "Q2145",
+    "Q2146",
+    "Q2147",
+    "Q2148",
+    "Q2149",
+    "Q2150",
+    "Q2151",
+    "Q2152",
+    "Q2153",
+    "Q2154",
+    "Q2155",
+    "Q2156",
+    "Q2157",
+    "Q2158",
+    "Q2159",
+    "Q2160",
+    "Q2161",
+    "Q2162",
+    "Q2163",
+    "Q2164",
+    "Q2165",
+    "Q2166",
+    "Q2167",
+    "Q2168",
+    "Q2169",
+    "Q2170",
+    "Q2171",
+    "Q2172",
+    "Q2173",
+    "Q2174",
+    "Q2175",
+    "Q2176",
+    "Q2177",
+    "Q2178",
+    "Q2179",
+    "Q2180",
+    "Q2181",
+    "Q2182",
+    "Q2183",
+    "Q2184",
+    "Q2185",
+    "Q2186",
+    "Q2187",
+    "Q2188",
+    "Q2189"
+  ],
+  "summary": [
+    "Availability/continuity: load balancing spreads traffic, clustering fails over; geographic dispersion, platform diversity and multi-cloud avoid single points of failure; high availability and a continuity-of-operations plan keep essential functions running.",
+    "Recovery sites trade speed for cost: hot (ready, fastest, costliest), warm (partial, moderate), cold (facility only, cheapest, slowest).",
+    "Capacity planning covers people (skills/availability), technology (compute/storage/bandwidth) and infrastructure (power/cooling/space/network).",
+    "Test resilience with tabletop exercises (discussion), failover testing (actually switch over), simulation (hands-on) and parallel processing (run alongside production).",
+    "Backups: set frequency to the RPO, keep onsite (fast) and offsite (disaster-safe), encrypt them, and test restores; snapshots, replication and journaling aid recovery; a UPS gives instant brief power while a generator sustains long outages."
+  ],
+  "caveats": [
+    "All 27 concept definitions in this module are written by an AI agent from common resilience and recovery usage; no primary definitional source was fetched. They are marked accordingly and named here: load balancing vs. clustering, geographic dispersion, platform diversity, multi-cloud systems, continuity of operations, hot site, cold site, warm site, people, technology, infrastructure, tabletop exercises, failover testing, simulation, parallel processing, onsite/offsite, frequency, encryption, snapshots, recovery, replication, journaling, generators, ups, high availability, capacity planning, backups. They summarize widely accepted meanings but are not verified against a primary source.",
+    "Recovery-site tiers (hot, warm, cold) describe a spectrum; real sites vary in exactly how ready they are, and the cost/time tradeoff is the general one.",
+    "Replication, snapshots and journaling complement rather than replace traditional backups; the module stresses that backups must be tested, kept offsite and encrypted.",
+    "Questions and examples are original and illustrate common practice; they are not specific product or design recommendations."
+  ],
+  "sources": [
+    {
+      "id": "comptia-sy0-701-v5",
+      "title": "CompTIA Security+ SY0-701 Exam Objectives, version 5.0, objective 3.4",
+      "url": "https://assets.ctfassets.net/82ripq7fjls2/6TYWUym0Nudqa8nGEnegjG/0f9b974d3b1837fe85ab8e6553f4d623/CompTIA-Security-Plus-SY0-701-Exam-Objectives.pdf",
+      "authority": "official_objective",
+      "used_for": "Objective title and all 30 objective 3.4 items: availability and continuity (load balancing vs clustering, geographic dispersion, platform diversity, multi-cloud, continuity of operations, high availability), recovery sites (hot, cold, warm), capacity planning (people, technology, infrastructure), resilience testing (tabletop, failover, simulation, parallel processing), backups (onsite/offsite, frequency, encryption, snapshots, recovery, replication, journaling) and power resilience (generators, UPS) (docs/sources/sy0-701-v5-objectives.tsv).",
+      "retrieved_on": "2026-11-05"
+    }
+  ],
+  "review": {
+    "content_origin": "generated",
+    "author": "Claude Code (AI agent), 2026-11-06",
+    "reviews": [
+      {
+        "type": "agent_self_review",
+        "reviewer": "Claude Code author agent",
+        "date": "2026-11-07",
+        "outcome": "Objective 3.4: all 27 concept definitions are agent-written from common resilience and recovery usage; NO primary source was fetched, so they were checked only for internal consistency and against the official objective outline transcription (docs/sources/sy0-701-v5-objectives.tsv). The hot/warm/cold, UPS/generator, replication/backup/snapshot/journaling and testing-method distinctions and each answer key were checked against their scenarios.",
+        "findings": [
+          {
+            "summary": "All definitions are unsourced agent content (official_term_only), named in the caveats; the hot/warm/cold tiers are a spectrum and replication/snapshots/journaling complement rather than replace backups.",
+            "resolution": "retained_as_caveat"
+          }
+        ]
+      },
+      {
+        "type": "independent_agent_review",
+        "reviewer": "Separate read-only Claude Code reviewer agent (no-edit instruction), 3.4 content review",
+        "date": "2026-11-07",
+        "outcome": "All 27 concepts, diagrams, comparisons, 2 worked examples, EX01-EX02, assessments Q2136-Q2189 and checks Q2190-Q2216 reviewed against the official outline. Verdict: NO confirmed technical or answer-key errors across all 81 questions; hot/warm/cold tiers, UPS vs generator, replication/backup/snapshot/journaling and the four testing methods all correct and never swapped; every key verified correct and index-aligned. Suggestions were applied. AI agent review, not human SME verification.",
+        "findings": [
+          {
+            "summary": "The 'Hot vs warm vs cold site' comparison omitted the warm-site concept id (3.4-C08); it was added so the metadata matches the bullets.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "A hot-site example used 'warmed-up twin', confusable with a warm site, and a Q2149 explanation had an awkward subject; both reworded for clarity.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Reviewer noted the pool-wide medium/foundational difficulty convention and a harmless duplicate concept id on the combined load-balancing/clustering comparison; both are intentional and consistent across modules.",
+            "resolution": "rejected_with_reason"
+          }
+        ]
+      }
+    ]
+  },
+  "sections": [
+    {
+      "id": "3.4-S01",
+      "title": "Availability: load balancing/clustering, dispersion, diversity",
+      "concept_ids": [
+        "3.4-C01",
+        "3.4-C02",
+        "3.4-C03"
+      ],
+      "knowledge_checks": [
+        "Q2190",
+        "Q2191",
+        "Q2192"
+      ]
+    },
+    {
+      "id": "3.4-S02",
+      "title": "Continuity: multi-cloud, continuity of operations, high availability",
+      "concept_ids": [
+        "3.4-C04",
+        "3.4-C05",
+        "3.4-C25"
+      ],
+      "knowledge_checks": [
+        "Q2193",
+        "Q2194",
+        "Q2195"
+      ]
+    },
+    {
+      "id": "3.4-S03",
+      "title": "Recovery sites: hot, cold, warm",
+      "concept_ids": [
+        "3.4-C06",
+        "3.4-C07",
+        "3.4-C08"
+      ],
+      "diagram_titles": [
+        "Hot vs warm vs cold"
+      ],
+      "knowledge_checks": [
+        "Q2196",
+        "Q2197",
+        "Q2198"
+      ]
+    },
+    {
+      "id": "3.4-S04",
+      "title": "Capacity planning: people, technology, infrastructure",
+      "concept_ids": [
+        "3.4-C09",
+        "3.4-C10",
+        "3.4-C11",
+        "3.4-C26"
+      ],
+      "knowledge_checks": [
+        "Q2199",
+        "Q2200",
+        "Q2201",
+        "Q2202"
+      ]
+    },
+    {
+      "id": "3.4-S05",
+      "title": "Resilience testing",
+      "concept_ids": [
+        "3.4-C12",
+        "3.4-C13",
+        "3.4-C14",
+        "3.4-C15"
+      ],
+      "knowledge_checks": [
+        "Q2203",
+        "Q2204",
+        "Q2205",
+        "Q2206"
+      ]
+    },
+    {
+      "id": "3.4-S06",
+      "title": "Backups: locations, frequency, encryption, snapshots",
+      "concept_ids": [
+        "3.4-C16",
+        "3.4-C17",
+        "3.4-C18",
+        "3.4-C19",
+        "3.4-C27"
+      ],
+      "knowledge_checks": [
+        "Q2207",
+        "Q2208",
+        "Q2209",
+        "Q2210",
+        "Q2211"
+      ]
+    },
+    {
+      "id": "3.4-S07",
+      "title": "Recovery techniques: recovery, replication, journaling",
+      "concept_ids": [
+        "3.4-C20",
+        "3.4-C21",
+        "3.4-C22"
+      ],
+      "knowledge_checks": [
+        "Q2212",
+        "Q2213",
+        "Q2214"
+      ]
+    },
+    {
+      "id": "3.4-S08",
+      "title": "Power resilience: generators and UPS",
+      "concept_ids": [
+        "3.4-C23",
+        "3.4-C24"
+      ],
+      "diagram_titles": [
+        "UPS vs generator"
+      ],
+      "knowledge_checks": [
+        "Q2215",
+        "Q2216"
+      ]
+    }
+  ]
+}

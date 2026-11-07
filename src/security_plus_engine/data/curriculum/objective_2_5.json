@@ -1,0 +1,955 @@
+{
+  "schema_version": 1,
+  "objective_id": "2.5",
+  "title": "Explain the purpose of mitigation techniques used to secure the enterprise",
+  "module_status": "independent_agent_reviewed",
+  "scope": {
+    "status": "complete"
+  },
+  "independently_verified": false,
+  "estimated_minutes": 110,
+  "learning_outcomes": [
+    "Explain how segmentation and isolation contain compromise, and how they differ.",
+    "Describe access control, ACLs, permissions, least privilege and application allow lists.",
+    "Explain patching, configuration enforcement, decommissioning, encryption and monitoring as mitigations.",
+    "Describe hardening techniques: disabling ports/protocols, changing defaults, removing software, endpoint protection, host firewalls and HIPS.",
+    "Match a security goal to the appropriate mitigation technique."
+  ],
+  "prerequisites": {
+    "objectives": [
+      "2.4"
+    ],
+    "knowledge": [
+      "Objectives 2.2-2.4 (vectors, vulnerabilities and attacks) give useful context for why these mitigations exist."
+    ]
+  },
+  "overview": "This objective explains the purpose of the main mitigation techniques used to secure an enterprise and to harden its systems. You will learn why organizations use segmentation and isolation to contain compromise; access control, ACLs, permissions, least privilege and application allow lists to control access; patching, configuration enforcement and decommissioning to maintain systems; encryption to protect data; monitoring to detect activity; and hardening techniques, disabling unneeded ports and protocols, changing default passwords, removing unnecessary software, endpoint protection, host firewalls, HIPS and strong encryption settings, to reduce attack surface.",
+  "overview_source_refs": [
+    "comptia-sy0-701-v5",
+    "nist-least-privilege"
+  ],
+  "diagrams": [
+    {
+      "title": "Mitigation techniques at a glance",
+      "text": "  CONTAIN    segmentation (zones), isolation (one item)\n  CONTROL    access control, ACLs, permissions, least privilege, allow list\n  MAINTAIN   patching, configuration enforcement, decommissioning\n  PROTECT    encryption\n  OBSERVE    monitoring\n  HARDEN     disable ports/protocols, change defaults, remove software,\n             endpoint protection, host firewall, HIPS, encryption settings",
+      "text_alternative": "Mitigations can be grouped by purpose. Contain: segmentation (controlled zones) and isolation (full separation of one item). Control access: access control, ACLs, permissions, least privilege and application allow lists. Maintain: patching, configuration enforcement and decommissioning. Protect data: encryption. Observe: monitoring. Harden hosts: disable unneeded ports and protocols, change default passwords, remove unnecessary software, endpoint protection, host-based firewall, HIPS and strong encryption settings."
+    }
+  ],
+  "concepts": [
+    {
+      "concept_id": "2.5-C01",
+      "name": "Segmentation",
+      "definition": "Dividing a network or environment into separate zones with controlled connections between them, so that a compromise in one zone cannot freely reach others.",
+      "definition_basis": "official_term_only",
+      "explanation": "Segmentation limits lateral movement: if attackers breach one segment, enforced boundaries (firewalls, VLANs with access rules, microsegmentation) stop them reaching sensitive zones. It also contains broadcast traffic and scopes compliance. Segments only help if the boundaries are actually enforced by policy; simply assigning VLANs without rules does not restrict traffic.",
+      "examples": [
+        "A payment-processing zone is separated from the general office network.",
+        "Microsegmentation isolates each workload so servers cannot talk unless explicitly allowed.",
+        "Enforced rules block a breached print network from reaching finance systems."
+      ],
+      "misconceptions": [
+        "\"VLANs alone provide segmentation.\" Boundaries must be enforced by rules.",
+        "\"Segmentation stops the initial breach.\" It limits spread, not entry."
+      ],
+      "exam_cues": [
+        "Segmentation: controlled zones limit lateral movement; enforce the boundaries."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "2.5-C02",
+      "name": "Access control",
+      "definition": "Granting or denying subjects (users, services, devices) access to resources according to policy, applied across systems, data and facilities.",
+      "definition_basis": "official_term_only",
+      "explanation": "Access control is a core, cross-cutting mitigation implemented through many mechanisms: authentication, authorization models, ACLs, permissions and physical controls. Its purpose is to ensure only the right subjects reach the right resources, supporting least privilege and separation of duties. It is a principle realized by many tools, not a single product.",
+      "examples": [
+        "A directory group governs who can open a sensitive file share.",
+        "A door system limits the data center to named staff.",
+        "An authorization policy lets only the billing role issue refunds."
+      ],
+      "misconceptions": [
+        "\"Access control is just the login prompt.\" It spans authorization across resources.",
+        "\"One firewall is all the access control needed.\" It applies to data and facilities too."
+      ],
+      "exam_cues": [
+        "Access control: right subjects to right resources, enterprise-wide."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "2.5-C03",
+      "name": "Application allow list",
+      "definition": "A control that permits only explicitly approved applications to run and blocks all others by default (default-deny), the opposite of blocking only known-bad software.",
+      "definition_basis": "official_term_only",
+      "explanation": "Allow-listing (formerly whitelisting) strongly limits malware and unapproved software, because anything not on the approved list cannot execute. Its cost is maintenance: the approved set must be kept current as software is added or updated, and exceptions managed. It complements, and is stricter than, signature antivirus, which is default-allow.",
+      "examples": [
+        "Only approved, signed applications run on point-of-sale terminals.",
+        "An unapproved tool a user downloads is blocked from executing.",
+        "A change process adds a newly approved application to the list."
+      ],
+      "misconceptions": [
+        "\"Allow-listing is the same as antivirus.\" Antivirus blocks known-bad; allow-listing permits only approved.",
+        "\"It is set and forget.\" The approved set needs ongoing maintenance."
+      ],
+      "exam_cues": [
+        "Allow list: default-deny software; maintain the approved set."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "2.5-C04",
+      "name": "Isolation",
+      "definition": "Fully separating a system, process or file from others so it cannot affect or be affected by them, for example a sandbox, an air-gapped host or a quarantined device.",
+      "definition_basis": "official_term_only",
+      "explanation": "Isolation contains risk by cutting something off entirely, used to analyze malware safely, quarantine infected hosts, or run sensitive or legacy systems apart from the rest. It differs from segmentation: isolation separates one item completely, while segmentation divides a network into controlled groups that still communicate under policy.",
+      "examples": [
+        "A suspicious attachment is detonated in an isolated sandbox.",
+        "An infected laptop is quarantined from the network during response.",
+        "A sensitive signing system runs air-gapped from other networks."
+      ],
+      "misconceptions": [
+        "\"Isolation and segmentation are identical.\" Isolation fully separates one item; segmentation groups many.",
+        "\"Isolated systems need no other controls.\" They still need patching and monitoring where possible."
+      ],
+      "exam_cues": [
+        "Isolation: complete separation of one item."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "2.5-C05",
+      "name": "Patching",
+      "definition": "Applying vendor updates to software, firmware and systems to remove known vulnerabilities and fix defects.",
+      "definition_basis": "official_term_only",
+      "explanation": "Patching directly removes the flaws attackers exploit, so timely, risk-prioritized patching is one of the most effective mitigations, especially for internet-facing and widely used software. Because patches can break things, they are tested (for example in a pilot group) and deployed through change control, with emergency processes for critical fixes.",
+      "examples": [
+        "A critical fix for an internet-facing service is deployed within the emergency window.",
+        "Monthly updates roll out to a pilot group before the whole fleet.",
+        "A patch backlog is prioritized by exploitability and exposure."
+      ],
+      "misconceptions": [
+        "\"Patch everything instantly everywhere.\" Testing avoids widespread breakage.",
+        "\"Monitoring replaces patching.\" Monitoring detects; patching removes the flaw."
+      ],
+      "exam_cues": [
+        "Patching removes known flaws; test, then deploy by risk."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "2.5-C06",
+      "name": "Encryption",
+      "definition": "Transforming data so it is unreadable without the correct key, protecting confidentiality (and, with integrity modes, detecting tampering) for data at rest and in transit.",
+      "definition_basis": "official_term_only",
+      "explanation": "Encryption ensures that stolen media, intercepted traffic or exposed storage reveal nothing useful without the key. It is central to protecting data, but its strength depends on sound algorithms and, above all, key management: lost keys mean lost data, and exposed keys break the protection. It mitigates confidentiality loss, not access-control or availability problems by itself.",
+      "examples": [
+        "Laptops use full-disk encryption so a lost device exposes no data.",
+        "A database encrypts stored card numbers.",
+        "Keys are held in a hardware security module separate from the data."
+      ],
+      "misconceptions": [
+        "\"Encryption solves all data risk.\" Access control and integrity still matter.",
+        "\"Encryption needs no upkeep.\" Key management is essential."
+      ],
+      "exam_cues": [
+        "Encryption protects confidentiality; manage the keys."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-tls"
+      ]
+    },
+    {
+      "concept_id": "2.5-C07",
+      "name": "Monitoring",
+      "definition": "Continuously collecting and reviewing logs, events and telemetry to detect attacks, misuse and failures, and to verify that other controls are working.",
+      "definition_basis": "official_term_only",
+      "explanation": "Monitoring is a detective control: it reveals activity so responders can act, and it provides assurance that preventive controls operate. It feeds alerts, dashboards and tools such as a SIEM, and supports investigation. It does not block attacks by itself; its value is visibility, so logs must be complete, protected and actually reviewed.",
+      "examples": [
+        "A SIEM correlates failed logins across systems to flag a campaign.",
+        "Configuration monitoring reports when a security setting is disabled.",
+        "Alerts route unusual privileged actions to the security team."
+      ],
+      "misconceptions": [
+        "\"Monitoring prevents attacks.\" It detects; other controls prevent.",
+        "\"Collecting logs is enough.\" They must be reviewed and protected."
+      ],
+      "exam_cues": [
+        "Monitoring: visibility to detect and assure."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "2.5-C08",
+      "name": "Least privilege",
+      "definition": "A security principle that restricts the access privileges of users and processes to the minimum necessary to accomplish assigned tasks (CNSSI 4009-2022).",
+      "definition_basis": "primary_source",
+      "explanation": "Least privilege limits the damage from mistakes, insider misuse and compromised accounts, because a subject (or an attacker who controls it) can only reach what it was granted. It applies to people, service accounts and applications, and is maintained through careful permission assignment, separate administrative accounts, just-in-time elevation and regular reviews.",
+      "examples": [
+        "A reporting service account has read-only access to one database.",
+        "Administrators use a separate privileged account only for admin tasks.",
+        "An app is granted access to just the one storage bucket it needs."
+      ],
+      "misconceptions": [
+        "\"Least privilege slows everyone down.\" Good roles and JIT keep work flowing.",
+        "\"It applies only to people.\" Services and apps need it too."
+      ],
+      "exam_cues": [
+        "Least privilege: minimum rights needed."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-least-privilege"
+      ]
+    },
+    {
+      "concept_id": "2.5-C09",
+      "name": "Configuration enforcement",
+      "definition": "Applying approved secure configurations to systems and continuously maintaining them, detecting and correcting drift from the baseline.",
+      "definition_basis": "official_term_only",
+      "explanation": "Systems drift from their secure settings over time through changes and fixes. Configuration enforcement uses tools (Group Policy, configuration management, MDM, cloud policy) to apply baselines and automatically revert or flag deviations, so protection does not decay. It turns one-time hardening into an ongoing, verifiable state.",
+      "examples": [
+        "A configuration tool reapplies a disabled security setting automatically.",
+        "A policy blocks creation of non-compliant cloud resources.",
+        "Drift reports list servers that no longer match the baseline."
+      ],
+      "misconceptions": [
+        "\"Hardening once is enough.\" Drift erodes it; enforcement maintains it.",
+        "\"Enforcement is the same as patching.\" One maintains settings, the other fixes code flaws."
+      ],
+      "exam_cues": [
+        "Configuration enforcement: apply and maintain baselines; correct drift."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "2.5-C10",
+      "name": "Decommissioning",
+      "definition": "Securely retiring systems, applications or devices from service, including removing access, sanitizing or destroying data, and updating inventory and documentation.",
+      "definition_basis": "official_term_only",
+      "explanation": "Assets at end of life are a common blind spot: forgotten systems go unpatched and unmonitored, and leftover data or credentials can be exploited. Secure decommissioning removes the asset from service in a controlled way, sanitizes storage, revokes accounts and records the change, so retired assets do not become an attack path.",
+      "examples": [
+        "A retired server's disks are sanitized and its accounts disabled.",
+        "A cloud resource is deleted and removed from the inventory.",
+        "Decommissioning a legacy app revokes its service credentials."
+      ],
+      "misconceptions": [
+        "\"Unused systems are harmless.\" Forgotten live systems are prime targets.",
+        "\"Deleting data is optional.\" Residual data can be recovered and misused."
+      ],
+      "exam_cues": [
+        "Decommissioning: retire assets securely; sanitize data."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "2.5-C11",
+      "name": "ACL",
+      "definition": "An access control list: an ordered set of permit and deny rules applied to traffic or a resource, commonly used on routers, switches, firewalls and file systems, often ending in an implicit deny.",
+      "definition_basis": "official_term_only",
+      "explanation": "ACLs express access control concretely, matching attributes such as source, destination, port or user and taking an action. On networks they filter traffic; on file systems they list who may do what to an object. Rule order matters (first match), and many ACLs end with an implicit deny so anything not permitted is blocked.",
+      "examples": [
+        "A switch ACL blocks a guest VLAN from reaching the server VLAN.",
+        "A file-system ACL grants a group read-only access to a folder.",
+        "An ACL's final implicit deny blocks all unlisted traffic."
+      ],
+      "misconceptions": [
+        "\"Unlisted traffic is allowed.\" Many ACLs end in an implicit deny.",
+        "\"Rule order does not matter.\" First match usually wins."
+      ],
+      "exam_cues": [
+        "ACL: ordered permit/deny rules; implicit deny at the end."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-acl"
+      ]
+    },
+    {
+      "concept_id": "2.5-C12",
+      "name": "Permissions",
+      "definition": "Settings on a resource that define which subjects may perform which actions (read, write, execute, delete), the detailed expression of access control at the object level.",
+      "definition_basis": "official_term_only",
+      "explanation": "Permissions implement access decisions on files, folders, databases and objects. Kept to least privilege and reviewed regularly, they prevent access from accumulating beyond need (privilege creep). Assigning permissions through groups or roles, rather than to individuals, makes them consistent and auditable.",
+      "examples": [
+        "A folder grants the finance group read and write, and others no access.",
+        "Access rights are assigned through roles rather than to individuals.",
+        "Permissions are assigned by role so changes apply consistently."
+      ],
+      "misconceptions": [
+        "\"Permissions only need adding.\" Unneeded rights must be removed too.",
+        "\"Per-user permissions scale fine.\" Group- or role-based assignment is more manageable."
+      ],
+      "exam_cues": [
+        "Permissions: who may do what to a resource; review them."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "2.5-C13",
+      "name": "Hardening encryption",
+      "definition": "As a hardening step, configuring systems to use strong, current cryptography and disabling weak algorithms, protocols and cipher suites.",
+      "definition_basis": "official_term_only",
+      "explanation": "Hardening includes the cryptographic configuration: requiring current TLS versions, strong cipher suites and key sizes, and disabling obsolete protocols (such as old SSL/TLS) and weak ciphers. This prevents downgrade attacks and ensures protected traffic and data actually resist attack, rather than relying on broken defaults.",
+      "examples": [
+        "A VPN gateway is set to negotiate only modern cipher suites.",
+        "Weak key-exchange groups are removed from an SSH service.",
+        "Weak cipher suites are removed from a load balancer's configuration."
+      ],
+      "misconceptions": [
+        "\"Any TLS is fine.\" Obsolete versions and ciphers can be downgraded to and broken.",
+        "\"Hardening encryption is only about keys.\" Protocol and cipher choice matter too."
+      ],
+      "exam_cues": [
+        "Harden crypto: strong current versions and ciphers; disable weak ones."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "2.5-C14",
+      "name": "Endpoint protection",
+      "definition": "Security software on end-user and server devices that prevents, detects and responds to malware and suspicious behavior, including anti-malware and endpoint detection and response (EDR).",
+      "definition_basis": "official_term_only",
+      "explanation": "Endpoint protection defends each device directly. Beyond signature-based anti-malware, modern tools use behavior analysis to catch unknown threats and provide response actions such as isolating a host or killing a process. It is a key hardening layer because endpoints are where users act and where many attacks land.",
+      "examples": [
+        "EDR flags and isolates a host running a suspicious script.",
+        "Anti-malware blocks a known malicious download.",
+        "Responders remotely contain an infected workstation through the endpoint agent."
+      ],
+      "misconceptions": [
+        "\"Endpoint protection is just antivirus.\" Modern tools add behavior detection and response.",
+        "\"It replaces patching.\" Both are needed."
+      ],
+      "exam_cues": [
+        "Endpoint protection: prevent, detect and respond on devices."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "2.5-C15",
+      "name": "Host-based firewall",
+      "definition": "A firewall running on an individual device that filters that device's inbound and outbound network traffic according to rules.",
+      "definition_basis": "official_term_only",
+      "explanation": "A host-based firewall protects each host even from threats already inside the network, limiting lateral movement that a perimeter firewall never sees. It can restrict which services a host exposes and which destinations it may reach. It complements, rather than replaces, network firewalls and other host hardening.",
+      "examples": [
+        "A host firewall blocks inbound file sharing on laptops off the corporate network.",
+        "A server's firewall allows its database port only from the application tier.",
+        "Host rules stop a workstation from accepting unexpected inbound connections."
+      ],
+      "misconceptions": [
+        "\"A network firewall makes host firewalls unnecessary.\" Host firewalls defend against internal threats.",
+        "\"Host firewalls encrypt traffic.\" They filter it; encryption is separate."
+      ],
+      "exam_cues": [
+        "Host-based firewall: per-device traffic filtering."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "2.5-C16",
+      "name": "HIPS",
+      "definition": "A host-based intrusion prevention system: software on a host that monitors activity and blocks detected intrusions and exploit behavior inline, unlike a detection-only HIDS that just alerts.",
+      "definition_basis": "official_term_only",
+      "explanation": "A HIPS watches system and application behavior on the host and can stop malicious actions as they happen, for example blocking an exploit attempt or an unauthorized change. Because inline blocking can affect legitimate activity, HIPS rules are tuned. It differs from a HIDS, which only detects and alerts.",
+      "examples": [
+        "A HIPS blocks a process attempting a known exploit technique.",
+        "A rule stops unauthorized modification of a protected system file.",
+        "A HIPS is run in detect-only mode first, then set to block after tuning."
+      ],
+      "misconceptions": [
+        "\"HIPS and HIDS are the same.\" HIPS blocks; HIDS only alerts.",
+        "\"HIPS never affects legitimate activity.\" Tuning manages false positives."
+      ],
+      "exam_cues": [
+        "HIPS prevents host intrusions inline; HIDS only detects."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "2.5-C17",
+      "name": "Disable ports/protocols",
+      "definition": "A hardening step that turns off network services, ports and protocols a system does not need, reducing its attack surface.",
+      "definition_basis": "official_term_only",
+      "explanation": "Every listening service and open port is a potential entry point. Disabling unneeded services and protocols (and closing their ports) removes reachable attack surface and the risk that an unused, unpatched service is exploited. It is a standard part of building and maintaining a secure baseline.",
+      "examples": [
+        "An unused legacy file-sharing protocol is disabled on all servers.",
+        "A device's unneeded remote-management port is closed.",
+        "A build image ships with only the services each role requires."
+      ],
+      "misconceptions": [
+        "\"Leaving services on is harmless if unused.\" Unused services are still attack surface.",
+        "\"Changing a port number is the same as disabling it.\" A moved service is still reachable."
+      ],
+      "exam_cues": [
+        "Disable unneeded ports and protocols to cut attack surface."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "2.5-C18",
+      "name": "Change default passwords",
+      "definition": "A hardening step that replaces factory-set or vendor-default credentials with strong, unique ones before a device or system goes into service.",
+      "definition_basis": "official_term_only",
+      "explanation": "Default credentials are published in manuals and widely shared lists, and automated attacks and botnets try them constantly, so unchanged defaults are among the easiest ways in. Changing them (and disabling unused default accounts) at deployment, and auditing for any that remain, closes this common gap.",
+      "examples": [
+        "A new network switch's default admin login is replaced before deployment.",
+        "An installer's default database account is disabled.",
+        "An audit finds and fixes a camera still using factory credentials."
+      ],
+      "misconceptions": [
+        "\"Default passwords are secret.\" They are published and widely known.",
+        "\"Internal devices can keep defaults.\" Attackers inside will try them."
+      ],
+      "exam_cues": [
+        "Change default passwords before go-live."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "2.5-C19",
+      "name": "Remove unnecessary software",
+      "definition": "A hardening step that uninstalls applications, services and features a system does not need, reducing attack surface and maintenance burden.",
+      "definition_basis": "official_term_only",
+      "explanation": "Unneeded software, including preinstalled bloatware, adds code that can contain vulnerabilities and must be maintained. Removing it shrinks the attack surface and the patching workload, and reduces the chance that a forgotten, unpatched program is exploited. Clean build images and reviews keep systems minimal.",
+      "examples": [
+        "An unused media player is uninstalled from a kiosk image.",
+        "An unused development toolchain is removed from a production server.",
+        "A minimal server image includes only required roles."
+      ],
+      "misconceptions": [
+        "\"Extra software is harmless if unused.\" It is attack surface and upkeep.",
+        "\"Only malware needs removing.\" Legitimate but unneeded software should go too."
+      ],
+      "exam_cues": [
+        "Remove unneeded software to shrink attack surface."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "2.5-C20",
+      "name": "Hardening techniques",
+      "definition": "The overall set of practices that reduce a system's attack surface and strengthen its configuration, combining steps such as disabling unneeded services, changing defaults, removing software, enforcing secure settings and applying encryption.",
+      "definition_basis": "official_term_only",
+      "explanation": "Hardening is the umbrella process: starting from a secure baseline (often an industry benchmark), it removes unnecessary functionality, sets secure options, and is maintained over time because configurations drift and new vulnerabilities appear. The individual steps in this objective are specific hardening techniques; together they implement a hardened posture that must be verified continuously.",
+      "examples": [
+        "A gold image applies a vendor security guide before any server ships.",
+        "A hardened baseline is reapplied and checked each month.",
+        "A review confirms a host still matches its hardened standard."
+      ],
+      "misconceptions": [
+        "\"Hardening is a one-time task.\" Drift and new flaws require ongoing maintenance.",
+        "\"Hardening replaces monitoring.\" Both are needed."
+      ],
+      "exam_cues": [
+        "Hardening: reduce attack surface; maintain it continuously."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "title": "Segmentation versus isolation",
+      "concept_ids": [
+        "2.5-C01",
+        "2.5-C04"
+      ],
+      "points": [
+        "Segmentation: divide a network into controlled zones that still communicate under policy.",
+        "Isolation: fully separate one system, process or file.",
+        "Both limit how a compromise spreads."
+      ]
+    },
+    {
+      "title": "Application allow list versus antivirus",
+      "concept_ids": [
+        "2.5-C03",
+        "2.5-C14"
+      ],
+      "points": [
+        "Allow list: default-deny, only approved software runs.",
+        "Antivirus/endpoint protection: default-allow, blocks known-bad and suspicious behavior.",
+        "Allow-listing is stricter but needs maintenance of the approved set."
+      ]
+    },
+    {
+      "title": "ACLs versus permissions",
+      "concept_ids": [
+        "2.5-C11",
+        "2.5-C12"
+      ],
+      "points": [
+        "ACL: ordered permit/deny rules, often on network devices, with an implicit deny.",
+        "Permissions: object-level rights (read, write, execute) on files and resources.",
+        "Both express access control concretely."
+      ]
+    },
+    {
+      "title": "Host-based firewall versus HIPS versus endpoint protection",
+      "concept_ids": [
+        "2.5-C15",
+        "2.5-C16",
+        "2.5-C14"
+      ],
+      "points": [
+        "Host firewall: filters the host's network traffic.",
+        "HIPS: blocks intrusion and exploit behavior on the host inline.",
+        "Endpoint protection: anti-malware and behavior-based detection and response."
+      ]
+    },
+    {
+      "title": "Patching versus configuration enforcement",
+      "concept_ids": [
+        "2.5-C05",
+        "2.5-C09"
+      ],
+      "points": [
+        "Patching: removes code vulnerabilities with vendor updates.",
+        "Configuration enforcement: keeps settings at the secure baseline.",
+        "Both are ongoing maintenance mitigations."
+      ]
+    },
+    {
+      "title": "Decision rules for 2.5 questions",
+      "concept_ids": [
+        "2.5-C01",
+        "2.5-C06",
+        "2.5-C08",
+        "2.5-C20"
+      ],
+      "points": [
+        "Match the mitigation to the goal: contain spread, control access, protect data, observe or harden.",
+        "Prevention controls stop; detective controls (monitoring) reveal.",
+        "Hardening is maintained continuously, not done once.",
+        "Many mitigations are principles realized through several mechanisms."
+      ]
+    }
+  ],
+  "worked_examples": [
+    {
+      "scenario": "A manufacturer wants a short plan mapping goals to mitigation techniques after a scare.",
+      "analysis": "To stop a breach spreading, segment the plant network and isolate sensitive controllers. To control who reaches what, apply access control with least-privilege permissions and ACLs. To remove weaknesses, patch on a tested schedule and enforce secure configurations, decommissioning old systems securely. To protect data, encrypt it and manage keys. To see attacks, monitor centrally. To harden hosts, disable unneeded ports and protocols, change defaults, remove unnecessary software, and run endpoint protection, host firewalls and HIPS. Each goal maps to specific techniques."
+    },
+    {
+      "scenario": "A new analyst asks which mitigations prevent versus detect.",
+      "analysis": "Most techniques here are preventive or structural: segmentation, isolation, access control, allow-listing, least privilege, patching, encryption, configuration enforcement, decommissioning and the hardening steps all reduce the chance or impact of compromise. Monitoring is the detective control: it does not block, but it reveals activity and confirms the others are working, which is why it is deployed alongside them rather than instead of them."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "2.5-EX01",
+      "type": "classification",
+      "title": "Which mitigation technique?",
+      "instructions": "Choose the mitigation that MOST directly fits each goal.",
+      "axes": [
+        {
+          "name": "Mitigation",
+          "options": [
+            "2.5-C01",
+            "2.5-C03",
+            "2.5-C04",
+            "2.5-C06",
+            "2.5-C08",
+            "2.5-C09",
+            "2.5-C10"
+          ]
+        }
+      ],
+      "items": [
+        {
+          "prompt": "Stop a breach in one network zone from reaching another.",
+          "accepted": [
+            [
+              "2.5-C01"
+            ]
+          ],
+          "explanation": "Controlled zones that limit spread is segmentation."
+        },
+        {
+          "prompt": "Permit only a fixed, vetted list of executables.",
+          "accepted": [
+            [
+              "2.5-C03"
+            ]
+          ],
+          "explanation": "Default-deny for software is an application allow list."
+        },
+        {
+          "prompt": "Open a suspicious file where it cannot touch production.",
+          "accepted": [
+            [
+              "2.5-C04"
+            ]
+          ],
+          "explanation": "Full separation of one item is isolation."
+        },
+        {
+          "prompt": "Make a stolen backup drive unreadable to the thief.",
+          "accepted": [
+            [
+              "2.5-C06"
+            ]
+          ],
+          "explanation": "Rendering data unreadable without a key is encryption."
+        },
+        {
+          "prompt": "Grant a service account only the one database it needs.",
+          "accepted": [
+            [
+              "2.5-C08"
+            ]
+          ],
+          "explanation": "Minimum rights needed is least privilege."
+        },
+        {
+          "prompt": "Revert any server whose settings leave the approved baseline.",
+          "accepted": [
+            [
+              "2.5-C09"
+            ]
+          ],
+          "explanation": "Maintaining the baseline and reverting drift is configuration enforcement."
+        },
+        {
+          "prompt": "Retire an old system and sanitize its disks.",
+          "accepted": [
+            [
+              "2.5-C10"
+            ]
+          ],
+          "explanation": "Securely retiring an asset is decommissioning."
+        }
+      ]
+    },
+    {
+      "id": "2.5-EX02",
+      "type": "classification",
+      "title": "Which hardening or access-control detail?",
+      "instructions": "Choose the concept that MOST directly fits each statement.",
+      "axes": [
+        {
+          "name": "Concept",
+          "options": [
+            "2.5-C11",
+            "2.5-C12",
+            "2.5-C15",
+            "2.5-C16",
+            "2.5-C17",
+            "2.5-C18",
+            "2.5-C19"
+          ]
+        }
+      ],
+      "items": [
+        {
+          "prompt": "An ordered permit/deny rule set on a router, ending in deny.",
+          "accepted": [
+            [
+              "2.5-C11"
+            ]
+          ],
+          "explanation": "That is an access control list."
+        },
+        {
+          "prompt": "Read/write settings on a folder for a specific group.",
+          "accepted": [
+            [
+              "2.5-C12"
+            ]
+          ],
+          "explanation": "Object-level rights are permissions."
+        },
+        {
+          "prompt": "A firewall running on the device it protects.",
+          "accepted": [
+            [
+              "2.5-C15"
+            ]
+          ],
+          "explanation": "A per-device firewall is a host-based firewall."
+        },
+        {
+          "prompt": "A host agent that stops exploit attempts as they occur.",
+          "accepted": [
+            [
+              "2.5-C16"
+            ]
+          ],
+          "explanation": "Inline host intrusion blocking is a HIPS."
+        },
+        {
+          "prompt": "Turning off an unused legacy network protocol.",
+          "accepted": [
+            [
+              "2.5-C17"
+            ]
+          ],
+          "explanation": "That is disabling unneeded ports and protocols."
+        },
+        {
+          "prompt": "Replacing a device's factory login before deployment.",
+          "accepted": [
+            [
+              "2.5-C18"
+            ]
+          ],
+          "explanation": "That is changing default passwords."
+        },
+        {
+          "prompt": "Deleting a shipped game a workstation will never use.",
+          "accepted": [
+            [
+              "2.5-C19"
+            ]
+          ],
+          "explanation": "That is removing unnecessary software."
+        }
+      ]
+    }
+  ],
+  "check_questions": [
+    "Q1374",
+    "Q1375",
+    "Q1376",
+    "Q1377",
+    "Q1378",
+    "Q1379",
+    "Q1380",
+    "Q1381",
+    "Q1382",
+    "Q1383",
+    "Q1384",
+    "Q1385",
+    "Q1386",
+    "Q1387",
+    "Q1388",
+    "Q1389",
+    "Q1390",
+    "Q1391",
+    "Q1392",
+    "Q1393",
+    "Q1394",
+    "Q1395",
+    "Q1396",
+    "Q1397",
+    "Q1398",
+    "Q1399",
+    "Q1400",
+    "Q1401",
+    "Q1402",
+    "Q1403",
+    "Q1404",
+    "Q1405",
+    "Q1406",
+    "Q1407",
+    "Q1408",
+    "Q1409",
+    "Q1410",
+    "Q1411",
+    "Q1412",
+    "Q1413"
+  ],
+  "summary": [
+    "Contain: segmentation (controlled zones) and isolation (full separation) limit how a compromise spreads.",
+    "Control access: access control, ACLs, permissions, least privilege and application allow lists decide who and what may act.",
+    "Maintain and protect: patching removes flaws, configuration enforcement holds the baseline, decommissioning retires assets, encryption protects data, and monitoring provides detection.",
+    "Harden hosts: disable unneeded ports and protocols, change defaults, remove unnecessary software, and run endpoint protection, host firewalls, HIPS and strong encryption settings.",
+    "Hardening is an ongoing, maintained posture; match each mitigation to the security goal it serves."
+  ],
+  "caveats": [
+    "No primary definitional source was fetched for these 19 terms, so their definitions are written by an AI agent from common industry usage and are marked in the lesson: segmentation, access control, application allow list, isolation, patching, encryption, monitoring, configuration enforcement, decommissioning, acl (described from the reused NIST access-control-list source), permissions, hardening encryption, endpoint protection, host-based firewall, hips, disable ports/protocols, change default passwords, remove unnecessary software, hardening techniques. Only least privilege (CNSSI 4009-2022) is quoted from a primary source; the ACL and TLS sources are reused from objectives 4.5 and 1.4 as context.",
+    "This objective overlaps heavily with Domain 4 (for example 4.1 hardening, 4.5 enterprise capabilities, 4.6 access control). The questions here are framed around the purpose of each mitigation and use distinct scenarios, but the underlying techniques are the same.",
+    "Facts from common knowledge, not checked against a fetched source: microsegmentation, default-deny allow-listing, EDR response actions, HIPS versus HIDS, implicit deny in ACLs, downgrade protection, key management with HSMs, and benchmark-based hardening.",
+    "Questions and examples are original. NIST sources define terms; they do not endorse these questions."
+  ],
+  "sources": [
+    {
+      "id": "comptia-sy0-701-v5",
+      "title": "CompTIA Security+ SY0-701 Exam Objectives, version 5.0, objective 2.5",
+      "url": "https://assets.ctfassets.net/82ripq7fjls2/6TYWUym0Nudqa8nGEnegjG/0f9b974d3b1837fe85ab8e6553f4d623/CompTIA-Security-Plus-SY0-701-Exam-Objectives.pdf",
+      "authority": "official_objective",
+      "used_for": "Objective title and all 20 objective 2.5 items: enterprise mitigation techniques, access control details and hardening techniques (docs/sources/sy0-701-v5-objectives.tsv).",
+      "retrieved_on": "2026-11-05"
+    },
+    {
+      "id": "nist-least-privilege",
+      "title": "NIST CSRC Glossary: least privilege (CNSSI 4009-2022)",
+      "url": "https://csrc.nist.gov/glossary/term/least_privilege",
+      "authority": "primary_technical_reference",
+      "used_for": "A security principle that a system should restrict the access privileges of users (or processes acting on behalf of users) to the minimum necessary to accomplish assigned tasks (completion paraphrased).",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-acl",
+      "title": "NIST CSRC Glossary: access control list (CNSSI 4009-2022, from RFC 4949)",
+      "url": "https://csrc.nist.gov/glossary/term/access_control_list",
+      "authority": "primary_technical_reference",
+      "used_for": "A mechanism that implements access control for a system resource by enumerating the system entities that are permitted to access the resource.",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-tls",
+      "title": "NIST CSRC Glossary: Transport Layer Security (CNSSI 4009-2022) and NIST SP 800-52 Rev. 2 abstract",
+      "url": "https://csrc.nist.gov/glossary/term/transport_layer_security",
+      "authority": "primary_technical_reference",
+      "used_for": "TLS is a security protocol providing privacy and data integrity between two communicating applications; SP 800-52 Rev. 2 describes TLS as protecting data during electronic dissemination across the internet. Used as context for transport encryption.",
+      "retrieved_on": "2026-11-06"
+    }
+  ],
+  "review": {
+    "content_origin": "generated",
+    "author": "Claude Code (AI agent), 2026-11-06",
+    "reviews": [
+      {
+        "type": "agent_self_review",
+        "reviewer": "Claude Code author agent",
+        "date": "2026-11-06",
+        "outcome": "Objective 2.5: checked definitions against the cited sources fetched on 2026-11-06, each answer key against the scenario facts, and item placement against the official outline transcription.",
+        "findings": [
+          {
+            "summary": "Agent-written definitions and common-knowledge facts are recorded as caveats.",
+            "resolution": "retained_as_caveat"
+          }
+        ]
+      },
+      {
+        "type": "independent_agent_review",
+        "reviewer": "Separate read-only Claude Code reviewer agent (no-edit instruction), 2.5 content review",
+        "date": "2026-11-07",
+        "outcome": "All 20 concepts, 5 sections, diagram, comparisons, worked examples, EX01-EX02, Q1374-Q1413 and checks Q1414-Q1433 reviewed; the reviewer verified the least-privilege CNSSI quote and checked Domain 4 banks for duplication. Verdict: technically sound, coverage complete, every key defensible; ready for L3 after one caveat count fix. AI agent review, not human SME verification.",
+        "findings": [
+          {
+            "summary": "Caveat said 17 agent-written terms but listed and had 19; corrected to 19.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "'Isolated zones' wording in two segmentation items blurred the segmentation/isolation line; changed to 'separate zones'. Filler distractors in Q1385/Q1397 replaced with on-topic near-misses; three non-superlative selection cues reworded.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "This objective overlaps Domain 4 (hardening, enterprise capabilities, access control); the overlap is disclosed and framed around purpose. Difficulty is foundational, appropriate for an 'explain the purpose' objective.",
+            "resolution": "retained_as_caveat"
+          }
+        ]
+      }
+    ]
+  },
+  "sections": [
+    {
+      "id": "2.5-S01",
+      "title": "Enterprise mitigation: segmentation, access control, allow lists, isolation and patching",
+      "concept_ids": [
+        "2.5-C01",
+        "2.5-C02",
+        "2.5-C03",
+        "2.5-C04",
+        "2.5-C05"
+      ],
+      "diagram_titles": [
+        "Mitigation techniques at a glance"
+      ],
+      "knowledge_checks": [
+        "Q1414",
+        "Q1415",
+        "Q1416",
+        "Q1417",
+        "Q1418"
+      ]
+    },
+    {
+      "id": "2.5-S02",
+      "title": "Enterprise mitigation: encryption, monitoring, least privilege, configuration enforcement and decommissioning",
+      "concept_ids": [
+        "2.5-C06",
+        "2.5-C07",
+        "2.5-C08",
+        "2.5-C09",
+        "2.5-C10"
+      ],
+      "knowledge_checks": [
+        "Q1419",
+        "Q1420",
+        "Q1421",
+        "Q1422",
+        "Q1423"
+      ]
+    },
+    {
+      "id": "2.5-S03",
+      "title": "Access control details: ACLs and permissions",
+      "concept_ids": [
+        "2.5-C11",
+        "2.5-C12"
+      ],
+      "knowledge_checks": [
+        "Q1424",
+        "Q1425"
+      ]
+    },
+    {
+      "id": "2.5-S04",
+      "title": "Hardening: encryption, endpoint protection, host firewall and HIPS",
+      "concept_ids": [
+        "2.5-C13",
+        "2.5-C14",
+        "2.5-C15",
+        "2.5-C16"
+      ],
+      "knowledge_checks": [
+        "Q1426",
+        "Q1427",
+        "Q1428",
+        "Q1429"
+      ]
+    },
+    {
+      "id": "2.5-S05",
+      "title": "Hardening: disable ports, change defaults, remove software and overall hardening",
+      "concept_ids": [
+        "2.5-C17",
+        "2.5-C18",
+        "2.5-C19",
+        "2.5-C20"
+      ],
+      "knowledge_checks": [
+        "Q1430",
+        "Q1431",
+        "Q1432",
+        "Q1433"
+      ]
+    }
+  ]
+}

@@ -186,8 +186,10 @@ class TestStatusDimensions(unittest.TestCase):
         self.assertEqual(pilot["question_count"], 2)
         self.assertIsNone(pilot["evidence_supported"])  # no history supplied
         actor = next(r for r in self.rows.values() if r["objective_id"] == "2.1" and r["text"] == "Nation-state")
-        self.assertEqual((actor["mapped"], actor["taught"], actor["assessed"]), (True, False, True))
-        self.assertIsNone(actor["reviewed"])  # not taught, so no combined review status
+        self.assertEqual((actor["mapped"], actor["taught"], actor["assessed"]), (True, True, True))  # 2.1 lesson added 2026-11-07
+        vector = self.rows["3.4-T02"]  # every objective now has a lesson module (28 of 28)
+        self.assertEqual((vector["mapped"], vector["taught"], vector["assessed"]), (True, True, True))
+        self.assertIsNotNone(vector["reviewed"])  # taught, so it has a combined review status
 
     def test_review_status_is_the_lowest_involved(self):
         self.assertEqual(self.rows["1.1-T07"]["reviewed"], curriculum.load_module("1.1")["module_status"])
@@ -224,10 +226,8 @@ class TestStatusDimensions(unittest.TestCase):
 
     def test_former_gaps_resolved_by_concepts_or_documented_exceptions(self):
         self.assertEqual([r for r in self.rows.values() if r["missing_concept"]], [])
-        register = next(i for i in self.matrix["items"] if i["text"] == "Risk register")
-        self.assertEqual((register["heading_role"], register["concept_ids"]), ("substantive", ["5.2-C36"]))
-        register_row = self.rows[register["item_id"]]
-        self.assertEqual((register_row["mapped"], register_row["taught"]), (True, False))  # mapped is not taught
+        # All 28 objectives now have lesson modules, so every mapped item is also taught: no mapped-but-untaught remain.
+        self.assertEqual([r["item_id"] for r in self.rows.values() if r["mapped"] and not r["taught"]], [])
         exceptions = [i for i in self.matrix["items"] if i.get("mapping_note", "").startswith("Reviewed exception")]
         # Four former gaps plus three borderline grouping headings recorded after the batch 3 review.
         self.assertEqual(sorted(i["item_id"] for i in exceptions),

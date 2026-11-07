@@ -1,0 +1,1430 @@
+{
+  "schema_version": 1,
+  "objective_id": "4.5",
+  "title": "Given a scenario, modify enterprise capabilities to enhance security.",
+  "module_status": "independent_agent_reviewed",
+  "scope": {
+    "status": "complete"
+  },
+  "independently_verified": false,
+  "estimated_minutes": 150,
+  "learning_outcomes": [
+    "Write and order firewall rules and ACLs for least privilege, and use screened subnets for exposed services.",
+    "Explain IDS versus IPS, signatures and trends, and how to tune prevention safely.",
+    "Choose and configure web filtering (agent, proxy, URL scanning, categories, block rules, reputation) and DNS filtering for a scenario.",
+    "Harden operating systems with Group Policy and SELinux, and select secure protocols, ports and transport methods.",
+    "Configure email security with SPF, DKIM, DMARC and gateways, and deploy FIM, DLP, NAC, EDR/XDR and user behavior analytics appropriately."
+  ],
+  "prerequisites": {
+    "objectives": [
+      "4.4"
+    ],
+    "knowledge": [
+      "Objective 4.4 (monitoring tools) and basic networking (ports, protocols, DNS) are helpful background."
+    ]
+  },
+  "overview": "This objective is about changing what the enterprise's security tools do in response to a need: tightening firewalls and access lists, placing exposed services in a screened subnet, tuning IDS/IPS, filtering the web and DNS, hardening operating systems with Group Policy and SELinux, choosing secure protocols, ports and transports, authenticating email with SPF, DKIM and DMARC and inspecting it with a gateway, and deploying file integrity monitoring, DLP, NAC, EDR/XDR and user behavior analytics. Scenario questions describe a problem and ask which change BEST solves it.",
+  "overview_source_refs": [
+    "comptia-sy0-701-v5",
+    "nist-firewall"
+  ],
+  "diagrams": [
+    {
+      "title": "Layered enterprise capabilities",
+      "text": "  INTERNET -> [firewall + IPS] -> SCREENED SUBNET (web, mail relay, VPN) -> [firewall] -> INTERNAL\n                                                                                          |\n  Web: proxy / agent filter (categories, URL scanning, reputation, block rules), DNS filtering\n  Mail: SPF + DKIM + DMARC (domain) ; email gateway (content)\n  Hosts: Group Policy / SELinux, EDR, FIM, DLP agent\n  Network admission: NAC (802.1X, posture)\n  Across everything: XDR correlation, user behavior analytics",
+      "text_alternative": "Traffic from the internet passes a firewall with IPS into a screened subnet holding web, mail relay and VPN servers, then another firewall into the internal network. Web access is controlled by a proxy or agent filter using categories, URL scanning, reputation and block rules, plus DNS filtering. Email uses SPF, DKIM and DMARC for domain authentication and a gateway for content inspection. Hosts use Group Policy or SELinux, EDR, file integrity monitoring and DLP agents. NAC controls network admission with 802.1X and posture checks. XDR correlation and user behavior analytics work across everything."
+    },
+    {
+      "title": "How SPF, DKIM and DMARC fit together",
+      "text": "  SPF   : DNS lists which servers may send for the envelope domain   -> receiver checks sending IP\n  DKIM  : sender signs; public key in DNS (selector._domainkey)      -> receiver verifies signature\n  DMARC : policy in DNS (none / quarantine / reject) + reports       -> requires SPF or DKIM to pass\n          AND align with the visible From domain\n  Gateway (separate): inspects content, links and attachments",
+      "text_alternative": "SPF publishes in DNS which servers may send for the envelope domain, and the receiver checks the sending IP. DKIM has the sender sign messages, with the public key in DNS under a selector, and the receiver verifies the signature. DMARC publishes a policy of none, quarantine or reject plus reporting addresses, and requires SPF or DKIM to pass and align with the visible From domain. A gateway is separate and inspects content, links and attachments."
+    }
+  ],
+  "concepts": [
+    {
+      "concept_id": "4.5-C29",
+      "name": "Firewall",
+      "definition": "A device or software that filters network traffic between zones according to a security policy; NIST describes a firewall as a gateway that limits access between networks in accordance with local security policy (SP 800-12 Rev. 1).",
+      "definition_basis": "primary_source",
+      "explanation": "Firewalls enforce which traffic may pass between networks or into a host. Packet filters examine addresses, ports and protocols; stateful firewalls also track connections so replies are allowed only for sessions that were permitted; next-generation firewalls add application awareness, user identity and intrusion prevention. The guiding principle is least privilege: deny by default and allow only what the business needs. Firewalls are configured through rules and access lists, and they are only as good as the rule base they enforce.",
+      "examples": [
+        "A host-based firewall on each laptop blocks inbound file sharing on public Wi-Fi.",
+        "A next-generation firewall identifies an application regardless of the port it uses.",
+        "A cloud network firewall separates production and development subnets."
+      ],
+      "misconceptions": [
+        "\"A firewall stops all attacks.\" It enforces traffic policy; allowed traffic can still be malicious.",
+        "\"Stateless and stateful firewalls behave the same.\" Stateful firewalls track sessions."
+      ],
+      "exam_cues": [
+        "Traffic policy between zones: firewall; least privilege means deny by default."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-firewall"
+      ]
+    },
+    {
+      "concept_id": "4.5-C02",
+      "name": "Firewall rules",
+      "definition": "The ordered statements that make up a firewall policy, each matching traffic by attributes such as source, destination, port, protocol and sometimes application or user, and specifying an action such as allow or deny.",
+      "definition_basis": "official_term_only",
+      "explanation": "Most firewalls evaluate rules in order and apply the first match, so specific rules must sit above broad ones. Each rule should have a documented owner and purpose. Over time rule bases accumulate shadowed, duplicate and overly broad rules, which create unintended openings, so regular reviews remove unused rules and narrow permissive ones through change control. Logging on key rules supports investigation.",
+      "examples": [
+        "A rule allows TCP 443 from the internet to the load balancer only.",
+        "A quarterly review flags rules with zero hits in 180 days.",
+        "A change ticket records why a temporary rule was added and when it expires."
+      ],
+      "misconceptions": [
+        "\"Rule order does not matter.\" First match usually wins.",
+        "\"Old rules are harmless.\" Unused broad rules are openings."
+      ],
+      "exam_cues": [
+        "Ordered match statements with actions; review and clean them regularly."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.5-C03",
+      "name": "Access lists",
+      "definition": "Access control lists (ACLs): lists of permit and deny entries applied to network interfaces, devices or resources; an ACL implements access control for a system resource by enumerating the system entities permitted to access it (RFC 4949 via CNSSI 4009-2022).",
+      "definition_basis": "primary_source",
+      "explanation": "Routers, switches, firewalls and many systems use ACLs to filter traffic or control access. Network ACLs match fields such as source and destination address, protocol and port. Many devices end each list with an implicit deny, so anything not explicitly permitted is blocked. ACLs are typically simpler and stateless compared with full firewall policies, and are useful for coarse filtering close to resources.",
+      "examples": [
+        "A switch ACL stops guest VLAN traffic from reaching the printer VLAN.",
+        "A storage system's ACL limits which hosts can mount a share.",
+        "A router ACL drops packets with spoofed internal source addresses arriving from outside."
+      ],
+      "misconceptions": [
+        "\"Unmatched traffic is allowed by default.\" Many ACLs end with an implicit deny.",
+        "\"ACLs and firewall rules are unrelated.\" They are related filtering mechanisms."
+      ],
+      "exam_cues": [
+        "Permit/deny lists; remember implicit deny."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-acl"
+      ]
+    },
+    {
+      "concept_id": "4.5-C04",
+      "name": "Ports/protocols",
+      "definition": "Identifying network services by transport protocol (such as TCP or UDP) and port number, so firewall rules and ACLs can allow only the specific services required.",
+      "definition_basis": "official_term_only",
+      "explanation": "Services listen on well-known ports, for example HTTPS on TCP 443, SSH on TCP 22, DNS on UDP/TCP 53 and RDP on TCP 3389. Writing rules by protocol and port lets administrators expose exactly what is needed. Knowing common ports also helps spot risky exposures, such as management or file-sharing ports reachable from the internet. Ports alone do not prove which application is in use, which is why next-generation firewalls inspect applications as well.",
+      "examples": [
+        "A rule permits UDP 123 only to the internal NTP servers.",
+        "A scan report lists TCP 445 exposed on a branch firewall.",
+        "An application firewall detects a chat tool tunneling over TCP 443."
+      ],
+      "misconceptions": [
+        "\"A port number proves the application.\" Applications can use any port.",
+        "\"Opening all ports is simpler and safe enough.\" Exposure grows with every open port."
+      ],
+      "exam_cues": [
+        "Allow only the protocols and ports a service needs; learn the common port numbers."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.5-C05",
+      "name": "Screened subnets",
+      "definition": "A perimeter network segment, also called a demilitarized zone (DMZ), placed logically between internal and external networks (CNSSI 4009-2022), where public-facing services are hosted under stricter controls than the internal network.",
+      "definition_basis": "primary_source",
+      "explanation": "Servers that must accept connections from the internet, such as web, mail relay or VPN gateways, are placed in a screened subnet rather than on the internal network. Firewall rules allow the internet only the services those servers provide, and allow the screened subnet only narrow, specific paths inward. If a DMZ server is compromised, the attacker still faces another layer before reaching internal systems.",
+      "examples": [
+        "A reverse proxy in the DMZ forwards requests to application servers inside.",
+        "An organization uses two firewalls with the DMZ between them.",
+        "DMZ hosts have no direct route to the domain controllers."
+      ],
+      "misconceptions": [
+        "\"A DMZ server is as safe as an internal one.\" It is more exposed, so it is isolated.",
+        "\"Any DMZ-to-internal traffic is fine.\" Paths inward should be minimal."
+      ],
+      "exam_cues": [
+        "Public-facing services isolated between internet and internal network: screened subnet (DMZ)."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-dmz"
+      ]
+    },
+    {
+      "concept_id": "4.5-C30",
+      "name": "IDS/IPS",
+      "definition": "Intrusion detection systems, which monitor and analyze network or system events and alert on suspected intrusions, and intrusion prevention systems, which can also attempt to stop the activity, typically by sitting inline.",
+      "definition_basis": "official_term_only",
+      "explanation": "An IDS watches a copy of traffic (for example from a span port or tap) and alerts; an IPS sits in the traffic path and can drop or reset malicious connections. Both use signatures for known attacks and anomaly or behavior analysis for unusual activity. Deploying prevention brings the risk that false positives block legitimate traffic, so IPS rules are tuned and introduced carefully, sometimes in detect-only mode first.",
+      "examples": [
+        "A network IPS between the internet and the web tier drops known exploit attempts.",
+        "A host IPS on a database server blocks unusual process behavior.",
+        "New IPS rules run in alert-only mode for a week before blocking."
+      ],
+      "misconceptions": [
+        "\"An IDS can block attacks.\" Detection systems alert; prevention systems block.",
+        "\"An IPS never affects legitimate traffic.\" False positives can block it."
+      ],
+      "exam_cues": [
+        "Inline and blocking: IPS. Passive and alerting: IDS."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-ids-ips"
+      ]
+    },
+    {
+      "concept_id": "4.5-C06",
+      "name": "Trends",
+      "definition": "Patterns found by analyzing IDS/IPS events over time and across many sources, such as gradual increases, recurring sources or seasonal changes, used to spot slow or distributed attacks and to tune detection.",
+      "definition_basis": "official_term_only",
+      "explanation": "Individual alerts show moments; trends show stories. Analyzing alert and traffic data over weeks or months reveals slow scanning, low-and-slow exfiltration, recurring noisy rules worth tuning, and whether controls are improving. Trends often feed dashboards and reports, and they help set baselines for anomaly detection.",
+      "examples": [
+        "A monthly review shows one rule produces 60% of all alerts, prompting tuning.",
+        "Alert counts from a region double every week for a month.",
+        "A baseline of normal traffic volumes helps flag deviations."
+      ],
+      "misconceptions": [
+        "\"Only high-severity alerts matter.\" Patterns across low-severity alerts can reveal campaigns.",
+        "\"Trend analysis blocks attacks.\" It informs decisions."
+      ],
+      "exam_cues": [
+        "Patterns over time: trends; useful for slow attacks and tuning."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.5-C07",
+      "name": "Signatures",
+      "definition": "In intrusion detection, recognizable, distinguishing patterns or specific sequences of events that indicate a known attack or unauthorized access attempt (CNSSI 4009-2022; NIST SP 800-12 Rev. 1).",
+      "definition_basis": "primary_source",
+      "explanation": "Signature-based detection compares traffic or activity with a library of known attack patterns. It is precise for known threats and produces relatively understandable alerts, but it misses new attacks that have no signature yet, and it needs frequent updates. Anomaly and behavior-based methods complement signatures by flagging unusual activity.",
+      "examples": [
+        "A vendor publishes a signature for a newly exploited web flaw.",
+        "A custom signature matches a malware family's distinctive beacon string.",
+        "Signature updates are applied automatically each day."
+      ],
+      "misconceptions": [
+        "\"Signatures catch everything.\" Unknown attacks have no signature.",
+        "\"Signatures never need updating.\" New threats require new signatures."
+      ],
+      "exam_cues": [
+        "Known patterns: signatures. Unknown attacks: anomaly or behavior detection."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-signature"
+      ]
+    },
+    {
+      "concept_id": "4.5-C31",
+      "name": "Web filter",
+      "definition": "A capability that controls which web resources users can reach, using techniques such as URL and domain block rules, content categories and reputation, enforced through proxies, gateways or endpoint agents.",
+      "definition_basis": "official_term_only",
+      "explanation": "Web filters reduce exposure to malicious and inappropriate sites and help enforce acceptable use. They are implemented centrally (a proxy or secure web gateway) or on devices (agents), and they combine several techniques: categorization, reputation, URL scanning and explicit block and allow lists. Misclassification happens, so exception processes are part of operating a filter.",
+      "examples": [
+        "A secure web gateway blocks malware download sites for the whole company.",
+        "A cloud-based filter applies the same policy in offices and at home.",
+        "Users can request review of a wrongly blocked site."
+      ],
+      "misconceptions": [
+        "\"Web filters only block adult content.\" They are a major malware defense.",
+        "\"Filters never make mistakes.\" Exceptions handle misclassification."
+      ],
+      "exam_cues": [
+        "Controls access to web resources by policy."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.5-C08",
+      "name": "Agent-based filtering",
+      "definition": "Web filtering enforced by software installed on each endpoint, so the policy applies wherever the device connects, including off the corporate network.",
+      "definition_basis": "official_term_only",
+      "explanation": "An agent intercepts or steers the device's web traffic locally and applies policy without depending on the corporate network path. That suits remote and mobile workforces. The trade-offs are deployment and maintenance of agents, coverage only of managed devices, and the need to detect tampering or disabled agents.",
+      "examples": [
+        "A laptop agent blocks a malicious site while the user is on hotel Wi-Fi.",
+        "An endpoint agent reports policy violations to a cloud console.",
+        "Device management flags laptops whose filtering agent has stopped."
+      ],
+      "misconceptions": [
+        "\"Agents only work on the office network.\" Working anywhere is their main benefit.",
+        "\"Agents cover unmanaged devices.\" Only devices with the agent are covered."
+      ],
+      "exam_cues": [
+        "Policy that travels with the device: agent-based filtering."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.5-C09",
+      "name": "Centralized proxy",
+      "definition": "An intermediary server through which clients' web traffic passes, allowing central filtering, logging, caching and inspection; a proxy is an intermediary device or program that provides communication services between a client and server (NIST SP 800-113).",
+      "definition_basis": "primary_source",
+      "explanation": "A forward proxy sits between users and the web. Because traffic flows through one point, policy is consistent and logs are complete for traffic that uses it. A proxy only controls traffic that actually passes through it, so the network design must make it the only route to the web. Proxies may decrypt TLS for inspection, which raises privacy and certificate management considerations.",
+      "examples": [
+        "Branch offices send web traffic to a central secure web gateway.",
+        "Proxy logs show which users visited a phishing domain.",
+        "TLS inspection is exempted for banking and healthcare categories."
+      ],
+      "misconceptions": [
+        "\"A proxy only filters; it cannot log.\" Central logging is one of its main benefits.",
+        "\"A proxy filters devices that never send traffic through it.\" It sees only traffic it handles."
+      ],
+      "exam_cues": [
+        "One managed path for web traffic: centralized proxy."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-proxy"
+      ]
+    },
+    {
+      "concept_id": "4.5-C10",
+      "name": "URL scanning",
+      "definition": "Analyzing URLs, and often the content they lead to, when they are requested or clicked, to detect phishing, malware and other malicious destinations, including newly created ones.",
+      "definition_basis": "official_term_only",
+      "explanation": "Static lists cannot keep up with attackers who create new domains daily. URL scanning evaluates links in real time using reputation, page analysis and sandboxing. Because a page can change after a link is first shared, checks that run when the link is actually used are more effective than a single earlier check.",
+      "examples": [
+        "A filter detonates an unknown URL in a sandbox before allowing it.",
+        "A chat platform checks shared links for known phishing kits.",
+        "A QR code's destination is checked before the phone's browser loads it."
+      ],
+      "misconceptions": [
+        "\"Checking a link once at delivery is enough.\" Pages can change after delivery.",
+        "\"URL scanning encrypts links.\" It evaluates them."
+      ],
+      "exam_cues": [
+        "Real-time evaluation of links: URL scanning."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.5-C11",
+      "name": "Content categorization",
+      "definition": "Classifying websites into categories, such as news, social media, gambling or newly registered domains, so web filter policy can allow, warn or block whole groups of sites.",
+      "definition_basis": "official_term_only",
+      "explanation": "Vendors maintain databases that assign each site one or more categories. Policies then act on categories rather than individual sites, which scales far better than manual lists. Some categories carry security risk (newly registered domains, uncategorized sites, file sharing), others concern acceptable use. Categorization is imperfect, so organizations need a way to request reclassification and grant exceptions.",
+      "examples": [
+        "A policy blocks the \"malware\" and \"phishing\" categories everywhere.",
+        "Social media is allowed for marketing staff only.",
+        "Uncategorized sites trigger a warning page."
+      ],
+      "misconceptions": [
+        "\"Categories are always accurate.\" Sites are sometimes misclassified.",
+        "\"Categorization is only for productivity.\" Several categories are security-relevant."
+      ],
+      "exam_cues": [
+        "Policy by site category: content categorization."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.5-C12",
+      "name": "Block rules",
+      "definition": "Explicit web filter entries that deny access to specified URLs, domains, IP addresses or categories, with precedence over other rules set by the filter's configuration.",
+      "definition_basis": "official_term_only",
+      "explanation": "Block rules let administrators act immediately on specific threats or policy needs, for example in response to a current threat. As with firewall rules, precedence matters: overlapping allow and block entries must be ordered or scoped so that the intended result applies. Block rules should be reviewed so old entries do not accumulate.",
+      "examples": [
+        "A block rule denies a typosquatting domain that imitates the company's brand.",
+        "A block rule denies file uploads to unapproved cloud storage.",
+        "Stale entries are reviewed every quarter."
+      ],
+      "misconceptions": [
+        "\"Allow rules always override blocks.\" Precedence depends on configuration.",
+        "\"Block lists maintain themselves.\" They need review."
+      ],
+      "exam_cues": [
+        "Explicit deny of specific destinations; mind rule precedence."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.5-C13",
+      "name": "Reputation",
+      "definition": "Scoring domains, URLs, IP addresses or files by their history and threat intelligence, such as association with malware, spam or phishing, so filters can block or warn about risky destinations not explicitly listed.",
+      "definition_basis": "official_term_only",
+      "explanation": "Reputation services aggregate observations from many sources. Reputation lets a filter act on destinations that administrators have never reviewed. Reputation lags behind brand-new infrastructure and can be wrong about compromised legitimate sites, so it is one signal among several.",
+      "examples": [
+        "An IP address seen sending spam receives a poor score.",
+        "A file hash with a bad reputation is blocked at download.",
+        "A long-established domain that was recently compromised still scores well for a day."
+      ],
+      "misconceptions": [
+        "\"A good reputation means a site is safe.\" Trusted sites can be compromised.",
+        "\"Reputation needs no updating.\" Scores change constantly."
+      ],
+      "exam_cues": [
+        "Destination risk based on history: reputation."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.5-C14",
+      "name": "Group Policy",
+      "definition": "A Microsoft Windows feature that centrally defines and applies configuration and security settings to computers and users in an Active Directory domain through Group Policy Objects (GPOs) linked to sites, domains or organizational units.",
+      "definition_basis": "official_term_only",
+      "explanation": "Group Policy lets administrators enforce baselines across thousands of Windows machines: password and lockout policies, screen locks, firewall settings, software restrictions, removable media controls and audit settings. GPOs apply to the objects in the containers where they are linked, and clients refresh them periodically from domain controllers.",
+      "examples": [
+        "A GPO enables audit logging for logon events on all servers.",
+        "A GPO deploys the company's root certificate to every workstation.",
+        "A GPO prevents users from changing the local firewall settings."
+      ],
+      "misconceptions": [
+        "\"Group Policy works on any operating system.\" It is a Windows/Active Directory mechanism.",
+        "\"A GPO applies everywhere once created.\" It applies where it is linked."
+      ],
+      "exam_cues": [
+        "Central Windows configuration: Group Policy (GPOs linked to OUs)."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.5-C15",
+      "name": "SELinux",
+      "definition": "Security-Enhanced Linux: a Linux kernel security module that enforces mandatory access control, in which access decisions are made by a central policy rather than by the owners of objects (NIST SP 800-192 describes MAC this way), using security labels (contexts) on processes and files.",
+      "definition_basis": "official_term_only",
+      "explanation": "Ordinary Linux permissions are discretionary: owners decide who can access their files. SELinux adds mandatory access control: a policy defines which process domains may access which labeled resources, regardless of ordinary permissions. A compromised service is confined to what its policy allows. SELinux runs in enforcing, permissive (log only) or disabled mode; administrators review denials to understand policy problems.",
+      "examples": [
+        "A database daemon is confined so it cannot read users' home directories.",
+        "Audit logs show an AVC denial when a service tries to bind an unexpected port.",
+        "A server runs a custom policy module for an in-house application."
+      ],
+      "misconceptions": [
+        "\"SELinux replaces file permissions.\" It adds a mandatory layer on top.",
+        "\"Permissive mode blocks access.\" It only logs what would have been denied."
+      ],
+      "exam_cues": [
+        "Mandatory access control on Linux: SELinux (enforcing versus permissive)."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-mac"
+      ]
+    },
+    {
+      "concept_id": "4.5-C01",
+      "name": "HTTPS",
+      "definition": "Hypertext Transfer Protocol Secure: HTTP transmitted over TLS (NIST SP 1800-21C), providing confidentiality, integrity and server authentication for web traffic, normally on TCP port 443.",
+      "definition_basis": "primary_source",
+      "explanation": "HTTPS protects web sessions from eavesdropping and tampering and lets browsers verify the server's identity with its certificate. Enabling it securely involves valid certificates, current TLS versions and cipher suites, redirecting plain HTTP, and HTTP Strict Transport Security (HSTS), which tells browsers to use HTTPS only. HSTS takes effect after a browser's first successful HTTPS visit (trust on first use); adding the site to the browsers' HSTS preload list protects even the first visit. HTTPS protects data in transit; it does not make the website itself trustworthy. (HTTPS is not itself a listed 4.5 item: it is supplemental here, taught as a secure protocol choice, and is the canonical HTTPS entry in this engine; original question Q0001 maps here.)",
+      "examples": [
+        "An internal wiki moves from HTTP to HTTPS with a certificate from the company CA.",
+        "A site adds HSTS with a long max-age and includes subdomains.",
+        "An old TLS version is disabled on a load balancer."
+      ],
+      "misconceptions": [
+        "\"A padlock means the site is safe.\" It means the connection is encrypted to that site.",
+        "\"HTTPS on another port is still insecure.\" Security comes from TLS, not the port."
+      ],
+      "exam_cues": [
+        "HTTP over TLS: HTTPS (TCP 443); HSTS prevents downgrade."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-https"
+      ]
+    },
+    {
+      "concept_id": "4.5-C16",
+      "name": "Protocol selection",
+      "definition": "Choosing secure protocols that provide encryption and authentication instead of insecure legacy ones, for example SSH instead of Telnet, SFTP or FTPS instead of FTP, LDAPS (or LDAP with StartTLS) instead of LDAP, SNMPv3 instead of SNMPv1/v2c, and HTTPS instead of HTTP.",
+      "definition_basis": "official_term_only",
+      "explanation": "Many classic protocols send credentials and data in cleartext. Modifying enterprise capabilities often means replacing them with secure alternatives, or wrapping them in secure transport when replacement is impossible. Secure protocol choices should also use current versions and settings (for example TLS 1.2 or 1.3).",
+      "examples": [
+        "Network devices are reconfigured to accept only SSH for management.",
+        "An application's mail retrieval is switched to IMAP over TLS.",
+        "SNMPv1 is disabled in favor of SNMPv3 with authentication and privacy."
+      ],
+      "misconceptions": [
+        "\"Insecure protocols are fine on internal networks.\" Internal attackers can sniff them.",
+        "\"Changing ports makes a protocol secure.\" Only the protocol's protections do."
+      ],
+      "exam_cues": [
+        "Replace cleartext protocols with secure equivalents."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.5-C17",
+      "name": "Port selection",
+      "definition": "Choosing and permitting the ports associated with the chosen secure protocols (for example TCP 22 for SSH, 443 for HTTPS, 636 for LDAPS, 993 for IMAPS, 995 for POP3S), and recognizing that non-standard ports provide obscurity rather than protection.",
+      "definition_basis": "official_term_only",
+      "explanation": "Once secure protocols are chosen, firewall rules and services are configured for their ports. Port numbers are conventions, not protections: an unusual port may cut automated scanning noise, but scanners find services on any port. Port selection also involves closing ports for insecure versions once secure ones are in use.",
+      "examples": [
+        "After moving to LDAPS, the firewall closes TCP 389 from user networks.",
+        "An internal scan finds a web admin console listening on port 8443.",
+        "A firewall rule allows TCP 853 for DNS over TLS to the company resolvers."
+      ],
+      "misconceptions": [
+        "\"Non-standard ports hide services from attackers.\" Port scans reveal them.",
+        "\"Port numbers determine encryption.\" The protocol does."
+      ],
+      "exam_cues": [
+        "Ports follow protocols; non-standard ports are obscurity."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.5-C18",
+      "name": "Transport method",
+      "definition": "The secure channel used to carry data between systems, such as TLS, an IPsec VPN or an SSH tunnel, chosen to protect traffic in transit, especially when an application's own protocol is insecure.",
+      "definition_basis": "official_term_only",
+      "explanation": "When a protocol has no security of its own, a secure transport such as TLS, IPsec or SSH can carry it, adding confidentiality and integrity in transit. Transport choices also include deciding between site-to-site and remote-access VPNs, and between full and split tunneling.",
+      "examples": [
+        "Database replication between two cloud regions runs over TLS.",
+        "Backups replicate between data centers through an encrypted tunnel.",
+        "A TLS-terminating proxy fronts an old HTTP-only service."
+      ],
+      "misconceptions": [
+        "\"Transport encryption fixes application vulnerabilities.\" It protects data in transit only.",
+        "\"Any tunnel is secure.\" It needs strong authentication and current cryptography."
+      ],
+      "exam_cues": [
+        "Wrap insecure traffic in TLS, IPsec or SSH."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.5-C19",
+      "name": "DNS filtering",
+      "definition": "Blocking or redirecting DNS resolution for malicious or disallowed domains at the resolver, so that devices using the filtered resolver cannot reach those destinations by name.",
+      "definition_basis": "official_term_only",
+      "explanation": "Because nearly every connection starts with a DNS lookup, filtering at the resolver protects every device that uses it, including devices that are hard to manage individually, and every protocol, not only the web. Limitations include devices that use other resolvers or encrypted DNS (DoH/DoT) to outside providers, and connections made directly to IP addresses. Organizations manage this by controlling which resolvers devices may use.",
+      "examples": [
+        "A protective DNS service refuses lookups for known malware domains.",
+        "A resolver returns a block page for gambling domains on the guest network.",
+        "Firewall rules block outbound DNS except from the company resolvers."
+      ],
+      "misconceptions": [
+        "\"DNS filtering inspects page content.\" It acts on domain names.",
+        "\"DNS filtering stops connections to raw IP addresses.\" Those bypass DNS."
+      ],
+      "exam_cues": [
+        "Block malicious domains at resolution, for every device using the resolver."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.5-C32",
+      "name": "Email security",
+      "definition": "Controls that protect email, including sender authentication for domains (SPF, DKIM and DMARC) and content inspection by secure email gateways (anti-spam, anti-malware, anti-phishing, sandboxing, link protection and DLP).",
+      "definition_basis": "official_term_only",
+      "explanation": "Email is a leading attack vector. Domain authentication helps receivers detect spoofed mail claiming to come from a domain, while gateways inspect what messages contain. Neither is sufficient alone: authentication shows which domain sent a message, not whether the message is safe.",
+      "examples": [
+        "A gateway quarantines macro-enabled attachments from outside senders.",
+        "A parked domain that never sends mail publishes records saying no server may send for it.",
+        "External emails get a warning banner."
+      ],
+      "misconceptions": [
+        "\"Authenticated email is safe email.\" Authentication shows origin, not intent.",
+        "\"SPF, DKIM and DMARC encrypt email.\" They authenticate; encryption is separate."
+      ],
+      "exam_cues": [
+        "Authenticate the domain (SPF/DKIM/DMARC); inspect content (gateway)."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.5-C20",
+      "name": "DMARC",
+      "definition": "Domain-based Message Authentication, Reporting and Conformance: a mechanism by which a mail-originating organization expresses domain-level policies and preferences for message validation, disposition and reporting (RFC 7489), building on SPF and DKIM with alignment to the visible From domain.",
+      "definition_basis": "primary_source",
+      "explanation": "A DMARC record in DNS tells receivers what to do with mail that fails SPF and DKIM alignment, none (monitor), quarantine or reject, and where to send aggregate and failure reports. Alignment requires the domain authenticated by SPF or DKIM to match the From address users see, closing a gap that SPF alone leaves. Organizations roll DMARC out gradually: start with p=none, use reports to identify all legitimate senders, then tighten the policy.",
+      "examples": [
+        "A DMARC record requests daily aggregate reports to a monitoring service.",
+        "Reports reveal an unknown service sending mail as the domain.",
+        "A policy moves from quarantine to reject after three months of clean reports."
+      ],
+      "misconceptions": [
+        "\"DMARC works without SPF or DKIM.\" It builds on them.",
+        "\"Any passing SPF or DKIM result satisfies DMARC.\" The authenticated domain must align with From."
+      ],
+      "exam_cues": [
+        "Policy and reporting for SPF/DKIM failures, with From alignment: DMARC."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "ietf-rfc7489"
+      ]
+    },
+    {
+      "concept_id": "4.5-C21",
+      "name": "DKIM",
+      "definition": "DomainKeys Identified Mail: a method that permits an organization owning a signing domain to claim some responsibility for a message by associating the domain with it through a digital signature (RFC 6376), verified with a public key published in DNS.",
+      "definition_basis": "primary_source",
+      "explanation": "The sending server signs selected headers and the body with a private key; the receiver retrieves the public key from DNS (at selector._domainkey.domain) and verifies the signature. A valid signature shows the message was handled by the signing domain and not altered after signing. DKIM does not encrypt messages and does not by itself tell receivers what to do on failure; DMARC does that.",
+      "examples": [
+        "A domain publishes two selectors so keys can be rotated without downtime.",
+        "A third-party sender signs with the customer's domain using a delegated key.",
+        "A forwarded message breaks its DKIM signature after a footer is added."
+      ],
+      "misconceptions": [
+        "\"DKIM encrypts email.\" It signs it.",
+        "\"DKIM keys live in the message.\" Public keys are published in DNS."
+      ],
+      "exam_cues": [
+        "Cryptographic signature with a DNS-published key: DKIM."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "ietf-rfc6376"
+      ]
+    },
+    {
+      "concept_id": "4.5-C22",
+      "name": "SPF",
+      "definition": "Sender Policy Framework: a protocol by which a domain publishes, in DNS, the hosts authorized to send mail using that domain, so receivers can check the sending server (RFC 7208).",
+      "definition_basis": "primary_source",
+      "explanation": "An SPF record lists the IP addresses and services allowed to send for a domain. Receivers compare the connecting server with the record for the envelope sender (return-path) domain, and may also check the HELO identity. SPF must be updated whenever a new sending service is added. On its own SPF does not protect the visible From header, which can differ from the envelope sender; DMARC alignment addresses that.",
+      "examples": [
+        "An SPF record lists the address range of the on-premises mail relay.",
+        "Mail forwarded through a university alias fails SPF at the final receiver.",
+        "An SPF record ends with -all to fail unauthorized senders."
+      ],
+      "misconceptions": [
+        "\"SPF scans message content.\" It checks the sending host.",
+        "\"SPF protects the From address users see.\" That needs DMARC alignment."
+      ],
+      "exam_cues": [
+        "Authorized sending hosts in DNS: SPF."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "ietf-rfc7208"
+      ]
+    },
+    {
+      "concept_id": "4.5-C23",
+      "name": "Email gateway",
+      "definition": "A secure email gateway that inspects inbound and outbound mail, applying anti-spam, anti-malware, anti-phishing, attachment sandboxing, URL rewriting, encryption and data loss prevention policies.",
+      "definition_basis": "official_term_only",
+      "explanation": "Gateways sit in the mail flow (on premises or as a cloud service) and act on message content and context. They catch threats that domain authentication cannot, because they judge what a message contains rather than who sent it, and they enforce outbound rules such as encrypting or blocking sensitive data.",
+      "examples": [
+        "A gateway sandbox opens attachments in a virtual machine before delivery.",
+        "Outbound mail containing card numbers is encrypted automatically.",
+        "Messages from newly registered domains are quarantined for review."
+      ],
+      "misconceptions": [
+        "\"SPF makes a gateway unnecessary.\" They solve different problems.",
+        "\"Gateways only filter inbound mail.\" Outbound inspection matters too."
+      ],
+      "exam_cues": [
+        "Content inspection of mail in both directions: email gateway."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.5-C24",
+      "name": "File integrity monitoring",
+      "definition": "Monitoring critical files, such as system binaries, configuration files and web content, for unauthorized changes by comparing them with known-good baselines, typically using cryptographic hashes, and alerting on differences.",
+      "definition_basis": "official_term_only",
+      "explanation": "Attackers modify files to persist, hide or deface. FIM records hashes and attributes of important files and alerts when they change. Its usefulness depends on scoping the right files and on correlating changes with change records, so that approved updates are recognized and attention goes to unexpected changes. FIM is commonly required by compliance standards for systems handling sensitive data.",
+      "examples": [
+        "FIM alerts when a website's home page file is modified overnight.",
+        "A baseline is refreshed after each approved release.",
+        "Alerts for changed authentication modules go straight to the SOC."
+      ],
+      "misconceptions": [
+        "\"FIM prevents file changes.\" It detects them.",
+        "\"Monitor every file.\" Focus on critical files."
+      ],
+      "exam_cues": [
+        "Detect unexpected changes to critical files: FIM."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.5-C25",
+      "name": "DLP",
+      "definition": "Data loss prevention: a system's ability to identify, monitor and protect data in use, in motion and at rest (CNSSI 4009-2022); in this objective, modifying DLP coverage and rules to protect sensitive data across endpoints, networks, email and cloud services.",
+      "definition_basis": "primary_source",
+      "explanation": "As data moves to new channels, DLP coverage must follow: email, web uploads, cloud applications, removable media and printing. Rules combine classification labels, data patterns, fingerprints and context, with actions such as alert, block, encrypt or require justification. Rules that are too broad block legitimate work; rules that are too narrow miss leaks, so DLP is tuned continuously.",
+      "examples": [
+        "A rule warns users before they paste customer data into an external chat tool.",
+        "DLP fingerprints the source code repository to detect copies leaving.",
+        "Cloud DLP scans shared drives for files containing national ID numbers."
+      ],
+      "misconceptions": [
+        "\"DLP set up once covers new channels automatically.\" Coverage must be extended.",
+        "\"DLP rules can be set once and left.\" Data and channels change, so rules need ongoing tuning."
+      ],
+      "exam_cues": [
+        "Extend and tune DLP to every path data can leave by."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-dlp"
+      ]
+    },
+    {
+      "concept_id": "4.5-C26",
+      "name": "NAC",
+      "definition": "Network access control: technology that decides whether and how devices may connect to a network, based on authentication (often 802.1X) and posture checks such as patch level and endpoint protection. NIST SP 800-41 Rev. 1 describes it more narrowly, as a feature provided by some firewalls that allows access based on a user's credentials and the results of health checks on the telework client device.",
+      "definition_basis": "official_term_only",
+      "explanation": "NAC stops unknown devices plugging in and reaching sensitive systems, and keeps known devices healthy. Compliant devices get normal access; guests get an internet-only network; non-compliant corporate devices go to a remediation segment until fixed. Agent-based NAC inspects device posture in detail; agentless NAC relies on network observation and directory information.",
+      "examples": [
+        "A printer is identified by profiling and placed on the printer VLAN.",
+        "802.1X authenticates laptops with machine certificates.",
+        "Devices missing the disk-encryption agent get a remediation network."
+      ],
+      "misconceptions": [
+        "\"NAC only checks passwords.\" It can check device identity and health.",
+        "\"NAC always needs an agent on each device.\" Agentless NAC also exists."
+      ],
+      "exam_cues": [
+        "Device admission and posture: NAC."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-nac"
+      ]
+    },
+    {
+      "concept_id": "4.5-C27",
+      "name": "EDR/XDR",
+      "definition": "Endpoint detection and response: tools that record detailed endpoint activity, detect threats and let responders investigate and act on endpoints (for example killing processes or isolating hosts); extended detection and response (XDR) extends this across multiple layers such as email, network, identity and cloud, correlating detections into incidents.",
+      "definition_basis": "official_term_only",
+      "explanation": "EDR gives deep visibility and response on each device. XDR addresses the problem that one attack can leave evidence in several places, each watched by a different tool. XDR correlates detections from layers such as endpoint, network, identity and cloud into single incidents and coordinates response from one place. Both depend on broad deployment and tuning.",
+      "examples": [
+        "EDR blocks a process that is encrypting files and rolls back its changes.",
+        "An XDR console groups a suspicious sign-in and a later file-share download into one incident.",
+        "Responders use EDR to collect a memory image remotely."
+      ],
+      "misconceptions": [
+        "\"EDR is just antivirus.\" It adds telemetry, investigation and response.",
+        "\"XDR is a single product category with one definition.\" Vendors vary; the idea is cross-layer correlation."
+      ],
+      "exam_cues": [
+        "Endpoint visibility and response: EDR. Cross-layer correlation: XDR."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.5-C28",
+      "name": "User behavior analytics",
+      "definition": "Analytics that build baselines of normal activity for users (and, in UEBA, other entities such as hosts and service accounts) and flag significant deviations that may indicate compromised accounts or insider threats.",
+      "definition_basis": "official_term_only",
+      "explanation": "Rules catch what someone thought to write; behavior analytics catches what is unusual for this particular user or entity: logins at odd hours or from new places, sudden access to many systems, unusual data volumes. UBA needs time to learn baselines, enough data sources, and analyst review, because unusual is not always malicious.",
+      "examples": [
+        "A service account suddenly logs in interactively for the first time.",
+        "An engineer accesses a finance share never used by their team.",
+        "A user's logins arrive from two continents within an hour."
+      ],
+      "misconceptions": [
+        "\"UBA works instantly.\" It needs a baseline.",
+        "\"Every anomaly is an attack.\" Alerts need context and review."
+      ],
+      "exam_cues": [
+        "Deviation from a user's or entity's normal pattern: UBA/UEBA."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "title": "Firewall rules versus ACLs versus screened subnets",
+      "concept_ids": [
+        "4.5-C02",
+        "4.5-C03",
+        "4.5-C05"
+      ],
+      "points": [
+        "Firewall rules: ordered, often stateful policy between zones.",
+        "ACLs: simpler permit/deny lists on devices and resources, often with implicit deny.",
+        "Screened subnet: an architectural zone for exposed services, enforced by firewalls."
+      ]
+    },
+    {
+      "title": "Agent-based filtering versus centralized proxy versus DNS filtering",
+      "concept_ids": [
+        "4.5-C08",
+        "4.5-C09",
+        "4.5-C19"
+      ],
+      "points": [
+        "Agent: on the device, works anywhere, managed devices only.",
+        "Proxy: one inspection point for traffic that passes through it.",
+        "DNS filtering: at the resolver, covers any device and protocol using it; bypassed by other resolvers or raw IPs."
+      ]
+    },
+    {
+      "title": "Signatures versus trends versus behavior analytics",
+      "concept_ids": [
+        "4.5-C07",
+        "4.5-C06",
+        "4.5-C28"
+      ],
+      "points": [
+        "Signatures: known patterns, precise, miss new attacks.",
+        "Trends: patterns over time across many events.",
+        "Behavior analytics: deviations from each user's or entity's normal baseline."
+      ]
+    },
+    {
+      "title": "SPF versus DKIM versus DMARC versus gateway",
+      "concept_ids": [
+        "4.5-C22",
+        "4.5-C21",
+        "4.5-C20",
+        "4.5-C23"
+      ],
+      "points": [
+        "SPF: which servers may send.",
+        "DKIM: a signature proving the signing domain and integrity.",
+        "DMARC: policy, alignment with From and reporting.",
+        "Gateway: inspects what the message contains."
+      ]
+    },
+    {
+      "title": "Group Policy versus SELinux",
+      "concept_ids": [
+        "4.5-C14",
+        "4.5-C15"
+      ],
+      "points": [
+        "Group Policy: central configuration of Windows systems through Active Directory.",
+        "SELinux: mandatory access control confining processes on Linux."
+      ]
+    },
+    {
+      "title": "Decision rules for 4.5 BEST, MOST and FIRST questions",
+      "concept_ids": [
+        "4.5-C29",
+        "4.5-C30",
+        "4.5-C31",
+        "4.5-C16",
+        "4.5-C32",
+        "4.5-C26",
+        "4.5-C27"
+      ],
+      "points": [
+        "Start from least privilege: deny by default, allow narrowly.",
+        "Prefer replacing insecure protocols to disguising them; wrap what cannot be replaced.",
+        "Match the control to where the problem is: network, web, DNS, email, host, admission or identity behavior.",
+        "Tune detection and prevention rather than disabling it."
+      ]
+    }
+  ],
+  "worked_examples": [
+    {
+      "scenario": "A growing company has a flat network, direct internet access from every PC and email with no domain authentication. Which capabilities should it add, in a sensible order?",
+      "analysis": "First, move public services into a screened subnet and adopt default-deny firewall policy with narrow rules. Second, publish SPF and DKIM for its domains and DMARC at p=none, reviewing reports before tightening, and route mail through a gateway. Third, force web traffic through a proxy or cloud filter (agents for remote laptops) and point all devices at a filtering DNS resolver, blocking outside DNS. Fourth, deploy EDR to endpoints, apply baselines with Group Policy, and add NAC to admit only known, healthy devices. Finally, centralize logs so trends and behavior analytics can be used, and tune IPS and filtering rules over time."
+    },
+    {
+      "scenario": "After a phishing incident, leadership asks which capability changes would have reduced the impact at each stage.",
+      "analysis": "At delivery, gateway content analysis and time-of-click URL scanning could have caught the message or link. At the click, web filtering by reputation and category, and DNS filtering of the malicious domain, could have blocked the site. On the endpoint, EDR could have detected and contained the payload. On the network, segmentation and narrow firewall rules would have limited movement, and behavior analytics could have flagged the compromised account's unusual activity. DLP could have blocked sensitive data leaving."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "4.5-EX01",
+      "type": "classification",
+      "title": "Which capability?",
+      "instructions": "Choose the capability that MOST directly fits each requirement.",
+      "axes": [
+        {
+          "name": "Capability",
+          "options": [
+            "4.5-C05",
+            "4.5-C30",
+            "4.5-C19",
+            "4.5-C24",
+            "4.5-C26",
+            "4.5-C27",
+            "4.5-C28"
+          ]
+        }
+      ],
+      "items": [
+        {
+          "prompt": "A partner extranet portal must be reachable from the internet but isolated from internal systems.",
+          "accepted": [
+            [
+              "4.5-C05"
+            ]
+          ],
+          "explanation": "Exposed services belong in a screened subnet."
+        },
+        {
+          "prompt": "Attacks hidden in allowed traffic to the web tier must be stopped automatically.",
+          "accepted": [
+            [
+              "4.5-C30"
+            ]
+          ],
+          "explanation": "Blocking known attacks inline is an IPS function."
+        },
+        {
+          "prompt": "Guest Wi-Fi users must not resolve known malware domains, whatever device they bring.",
+          "accepted": [
+            [
+              "4.5-C19"
+            ]
+          ],
+          "explanation": "Filtering at the resolver applies to every device that uses it."
+        },
+        {
+          "prompt": "An alert must fire if a server's authentication module file changes unexpectedly.",
+          "accepted": [
+            [
+              "4.5-C24"
+            ]
+          ],
+          "explanation": "Detecting unexpected changes to critical files is FIM."
+        },
+        {
+          "prompt": "Contractors' laptops must pass a health check before joining the corporate network.",
+          "accepted": [
+            [
+              "4.5-C26"
+            ]
+          ],
+          "explanation": "Posture-based admission is NAC."
+        },
+        {
+          "prompt": "Responders must be able to kill a process and collect evidence on a remote laptop.",
+          "accepted": [
+            [
+              "4.5-C27"
+            ]
+          ],
+          "explanation": "Endpoint investigation and response is EDR."
+        },
+        {
+          "prompt": "A service account's first-ever interactive logon should be flagged as unusual.",
+          "accepted": [
+            [
+              "4.5-C28"
+            ]
+          ],
+          "explanation": "Deviations from an entity's baseline are what behavior analytics flags."
+        }
+      ]
+    },
+    {
+      "id": "4.5-EX02",
+      "type": "classification",
+      "title": "Email and web controls",
+      "instructions": "Choose the control that MOST directly fits each statement.",
+      "axes": [
+        {
+          "name": "Control",
+          "options": [
+            "4.5-C20",
+            "4.5-C21",
+            "4.5-C22",
+            "4.5-C23",
+            "4.5-C11",
+            "4.5-C13",
+            "4.5-C10"
+          ]
+        }
+      ],
+      "items": [
+        {
+          "prompt": "A domain owner tells receivers how to treat its unaligned mail and where to send summaries.",
+          "accepted": [
+            [
+              "4.5-C20"
+            ]
+          ],
+          "explanation": "Aggregate reporting is a DMARC feature."
+        },
+        {
+          "prompt": "Each outgoing message carries a signature verifiable with a key in our DNS.",
+          "accepted": [
+            [
+              "4.5-C21"
+            ]
+          ],
+          "explanation": "DNS-published key and message signature: DKIM."
+        },
+        {
+          "prompt": "Receivers must be able to look up which hosts may send for the domain.",
+          "accepted": [
+            [
+              "4.5-C22"
+            ]
+          ],
+          "explanation": "Authorized sending hosts are listed in SPF."
+        },
+        {
+          "prompt": "Attachments are opened in a sandbox before messages reach mailboxes.",
+          "accepted": [
+            [
+              "4.5-C23"
+            ]
+          ],
+          "explanation": "Content inspection and sandboxing happen at the email gateway."
+        },
+        {
+          "prompt": "Streaming video sites are blocked as a group during working hours.",
+          "accepted": [
+            [
+              "4.5-C11"
+            ]
+          ],
+          "explanation": "Acting on a group of sites is content categorization."
+        },
+        {
+          "prompt": "A file download is stopped because threat intelligence gives its hash a poor score.",
+          "accepted": [
+            [
+              "4.5-C13"
+            ]
+          ],
+          "explanation": "Acting on a score built from threat history is reputation."
+        },
+        {
+          "prompt": "A link in a chat message is evaluated at the moment a user clicks it.",
+          "accepted": [
+            [
+              "4.5-C10"
+            ]
+          ],
+          "explanation": "Real-time link evaluation is URL scanning."
+        }
+      ]
+    }
+  ],
+  "check_questions": [
+    "Q0001",
+    "Q0735",
+    "Q0736",
+    "Q0737",
+    "Q0738",
+    "Q0739",
+    "Q0740",
+    "Q0741",
+    "Q0742",
+    "Q0743",
+    "Q0744",
+    "Q0745",
+    "Q0746",
+    "Q0747",
+    "Q0748",
+    "Q0749",
+    "Q0750",
+    "Q0751",
+    "Q0752",
+    "Q0753",
+    "Q0754",
+    "Q0755",
+    "Q0756",
+    "Q0757",
+    "Q0758",
+    "Q0759",
+    "Q0760",
+    "Q0761",
+    "Q0762",
+    "Q0763",
+    "Q0764",
+    "Q0765",
+    "Q0766",
+    "Q0767",
+    "Q0768",
+    "Q0769",
+    "Q0770",
+    "Q0771",
+    "Q0772",
+    "Q0773",
+    "Q0774",
+    "Q0775",
+    "Q0776",
+    "Q0777",
+    "Q0778",
+    "Q0779",
+    "Q0780",
+    "Q0781",
+    "Q0782",
+    "Q0783",
+    "Q0784",
+    "Q0785",
+    "Q0786",
+    "Q0787",
+    "Q0788",
+    "Q0789",
+    "Q0790",
+    "Q0791",
+    "Q0792",
+    "Q0793",
+    "Q0794",
+    "Q0795",
+    "Q0796",
+    "Q0797",
+    "Q0798"
+  ],
+  "summary": [
+    "Firewalls: deny by default, order rules carefully, keep ACLs tight (implicit deny), and isolate exposed services in a screened subnet.",
+    "IDS alerts, IPS blocks; signatures catch known attacks, trends reveal patterns; tune rather than disable.",
+    "Web: agents follow devices, proxies centralize; URL scanning, categories, block rules and reputation decide; DNS filtering covers every device using the resolver.",
+    "Hosts and protocols: Group Policy (Windows), SELinux (MAC on Linux); replace cleartext protocols, choose matching ports, wrap legacy traffic in TLS, IPsec or SSH.",
+    "Email: SPF (who may send), DKIM (signature), DMARC (policy, alignment, reports), gateway (content). Plus FIM, DLP, NAC, EDR/XDR and UBA for files, data, admission, endpoints and behavior."
+  ],
+  "caveats": [
+    "No primary definitional source was fetched for these 22 terms, so their definitions are written by an AI agent from common industry usage and are marked in the lesson: firewall rules, ports/protocols, ids/ips, trends, web filter, agent-based filtering, url scanning, content categorization, block rules, reputation, group policy, protocol selection, port selection, transport method, dns filtering, email security, email gateway, file integrity monitoring, edr/xdr, user behavior analytics, nac (enterprise scope; NIST describes only a firewall/telework feature), selinux (only the mandatory access control idea is sourced, from NIST SP 800-192). On 2026-11-06 the NIST glossary returned 404 for screened subnet, web content filtering software, anomaly-based detection, domain name system, SELinux and group policy; the FIM, EDR and UEBA pages had no definition text.",
+    "DMARC is cited from RFC 7489, which the RFC Editor page marked obsolete by RFCs 9989, 9990 and 9991 on 2026-11-06; those newer RFCs were not fetched, so any changes they make to DMARC are not reflected here.",
+    "Facts from common knowledge, not checked against a fetched source: specific port numbers, stateful versus stateless filtering, next-generation firewall features, implicit deny, HSTS, LDAPS/IMAPS/POP3S ports, DNS over HTTPS/TLS, DMARC rollout practice and selector syntax, SPF -all, 802.1X, NAC profiling, EDR rollback, XDR scope, and UEBA baselining.",
+    "4.5-C01 HTTPS is supplemental (not a listed 4.5 item; alignment recorded as supplemental in the blueprint) and is the canonical HTTPS concept in this engine (historical 4.1-C01 progress is canonicalized in memory); the original question Q0001 is included unchanged in this module's assessment list.",
+    "Questions and examples are original. NIST and IETF sources define terms; they do not endorse these questions."
+  ],
+  "sources": [
+    {
+      "id": "comptia-sy0-701-v5",
+      "title": "CompTIA Security+ SY0-701 Exam Objectives, version 5.0, objective 4.5",
+      "url": "https://assets.ctfassets.net/82ripq7fjls2/6TYWUym0Nudqa8nGEnegjG/0f9b974d3b1837fe85ab8e6553f4d623/CompTIA-Security-Plus-SY0-701-Exam-Objectives.pdf",
+      "authority": "official_objective",
+      "used_for": "Objective title and all 33 objective 4.5 items: firewall, IDS/IPS, web filter, operating system security, secure protocols, DNS filtering, email security, FIM, DLP, NAC, EDR/XDR and user behavior analytics (docs/sources/sy0-701-v5-objectives.tsv).",
+      "retrieved_on": "2026-11-05"
+    },
+    {
+      "id": "nist-firewall",
+      "title": "NIST CSRC Glossary: firewall (NIST SP 800-12 Rev. 1)",
+      "url": "https://csrc.nist.gov/glossary/term/firewall",
+      "authority": "primary_technical_reference",
+      "used_for": "A gateway that limits access between networks in accordance with local security policy.",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-acl",
+      "title": "NIST CSRC Glossary: access control list (CNSSI 4009-2022, from RFC 4949)",
+      "url": "https://csrc.nist.gov/glossary/term/access_control_list",
+      "authority": "primary_technical_reference",
+      "used_for": "A mechanism that implements access control for a system resource by enumerating the system entities that are permitted to access the resource.",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-dmz",
+      "title": "NIST CSRC Glossary: demilitarized zone (CNSSI 4009-2022; NIST SP 800-44 Version 2)",
+      "url": "https://csrc.nist.gov/glossary/term/demilitarized_zone",
+      "authority": "primary_technical_reference",
+      "used_for": "Perimeter network segment that is logically between internal and external networks; a host or network segment inserted as a neutral zone between an organization's private network and the Internet. The screened subnet glossary page returned 404; the independent reviewer reported that the DMZ page also cites NIST SP 1800-16 describing a perimeter network or screened subnet.",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-ids-ips",
+      "title": "NIST CSRC Glossary: intrusion detection system and intrusion prevention system (SP 800-12 Rev. 1; SP 800-82r3)",
+      "url": "https://csrc.nist.gov/glossary/term/intrusion_detection_system",
+      "authority": "primary_technical_reference",
+      "used_for": "IDS: software that automates the intrusion detection process. IPS: a system that can detect an intrusive activity and also attempt to stop it. Used as context; the IDS/IPS concept definition here is agent-written.",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-signature",
+      "title": "NIST CSRC Glossary: signature (CNSSI 4009-2022; NIST SP 800-12 Rev. 1 attack signature)",
+      "url": "https://csrc.nist.gov/glossary/term/signature",
+      "authority": "primary_technical_reference",
+      "used_for": "A recognizable, distinguishing pattern; a specific sequence of events indicative of an unauthorized access attempt.",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-proxy",
+      "title": "NIST CSRC Glossary: proxy (NIST SP 800-113; SP 800-95)",
+      "url": "https://csrc.nist.gov/glossary/term/proxy",
+      "authority": "primary_technical_reference",
+      "used_for": "An intermediary device or program that provides communication and other services between a client and server.",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-mac",
+      "title": "NIST CSRC Glossary: mandatory access control (NIST SP 800-192; SP 800-44 Version 2)",
+      "url": "https://csrc.nist.gov/glossary/term/mandatory_access_control",
+      "authority": "primary_technical_reference",
+      "used_for": "Access control policy decisions are made by a central authority, not by the individual owner of an object; restricting access based on sensitivity labels. Used for SELinux; the NIST SELinux page returned 404.",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-https",
+      "title": "NIST CSRC Glossary: Hypertext Transfer Protocol Secure (NIST SP 1800-21C)",
+      "url": "https://csrc.nist.gov/glossary/term/hypertext_transfer_protocol_secure",
+      "authority": "primary_technical_reference",
+      "used_for": "HTTP transmitted over TLS.",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-dlp",
+      "title": "NIST CSRC Glossary: data loss prevention (CNSSI 4009-2022)",
+      "url": "https://csrc.nist.gov/glossary/term/data_loss_prevention",
+      "authority": "primary_technical_reference",
+      "used_for": "A system's ability to identify, monitor and protect data in use, data in motion and data at rest.",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-nac",
+      "title": "NIST CSRC Glossary: network access control (NIST SP 800-41 Rev. 1)",
+      "url": "https://csrc.nist.gov/glossary/term/network_access_control",
+      "authority": "primary_technical_reference",
+      "used_for": "A feature provided by some firewalls that allows access based on a user's credentials and the results of health checks performed on the telework client device.",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "ietf-rfc7208",
+      "title": "IETF RFC 7208, Sender Policy Framework (SPF) for Authorizing Use of Domains in Email, Version 1 (2014; Proposed Standard)",
+      "url": "https://www.rfc-editor.org/rfc/rfc7208",
+      "authority": "primary_technical_reference",
+      "used_for": "Describes SPF, by which domain owners authorize hosts to use their domain names in mail, and receivers check that authorization.",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "ietf-rfc6376",
+      "title": "IETF RFC 6376, DomainKeys Identified Mail (DKIM) Signatures (2011; Internet Standard STD 76)",
+      "url": "https://www.rfc-editor.org/rfc/rfc6376",
+      "authority": "primary_technical_reference",
+      "used_for": "DKIM permits a person, role or organization that owns the signing domain to claim some responsibility for a message by associating the domain with the message through a digital signature.",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "ietf-rfc7489",
+      "title": "IETF RFC 7489, Domain-based Message Authentication, Reporting, and Conformance (DMARC) (2015; Informational; marked obsolete by RFCs 9989-9991 when fetched)",
+      "url": "https://www.rfc-editor.org/rfc/rfc7489",
+      "authority": "primary_technical_reference",
+      "used_for": "DMARC is a scalable mechanism by which a mail-originating organization can express domain-level policies and preferences for message validation, disposition and reporting. The page states the RFC is now obsoleted by RFCs 9989, 9990 and 9991, which were not fetched.",
+      "retrieved_on": "2026-11-06"
+    }
+  ],
+  "review": {
+    "content_origin": "generated",
+    "author": "Claude Code (AI agent), 2026-11-06",
+    "reviews": [
+      {
+        "type": "agent_self_review",
+        "reviewer": "Claude Code author agent",
+        "date": "2026-11-06",
+        "outcome": "Objective 4.5: checked definitions against the cited sources fetched on 2026-11-06, each answer key against the scenario facts, and item placement against the official outline transcription.",
+        "findings": [
+          {
+            "summary": "Agent-written definitions and common-knowledge facts are recorded as caveats.",
+            "resolution": "retained_as_caveat"
+          }
+        ]
+      },
+      {
+        "type": "independent_agent_review",
+        "reviewer": "Separate read-only Claude Code reviewer agent (no-edit instruction), 4.5 content review",
+        "date": "2026-11-06",
+        "outcome": "Pass 1: all 32 concepts, sections, diagrams, comparisons, worked examples, EX01-EX02, Q0735-Q0798, Q0001 and checks Q0799-Q0830 reviewed; the reviewer fetched NIST firewall, HTTPS, proxy, signature, DMZ, DLP and NAC glossary pages and RFC 7489, all matching the citations. Technical content accurate; nine defect groups reported; all fixed. AI agent review, not human SME verification.",
+        "findings": [
+          {
+            "summary": "About 20 lesson passages (explanations, examples, misconceptions, cues, exercises) restated assessment scenarios with their answers; generalized.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "HSTS first-visit (trust on first use) and preload list were not taught though Q0770 tested them; taught and key made explicit.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Stem echoes of the key (Q0745, Q0758, Q0783); knowledge check Q0805 near-copied Q0748.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Knowledge-check keys ran in a strict 1-2-3-4 cycle and assessments repeated a 1324 motif; positions reshuffled with a seeded balanced shuffle. The same cycle exists in earlier modules' checks and is logged as a known issue.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "HTTPS (supplemental) presented without saying it is not a listed 4.5 item; NAC labelled primary_source though NIST's definition is narrower (firewall/telework); relabelled and disclosed.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Implausible distractors in six items and inflated or deflated difficulty labels in nine items.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "RFCs 9989-9991, which obsolete RFC 7489, were not fetched.",
+            "resolution": "retained_as_caveat"
+          }
+        ]
+      },
+      {
+        "type": "independent_agent_review",
+        "reviewer": "Separate read-only Claude Code reviewer agent (no-edit instruction), 4.5 verification pass",
+        "date": "2026-11-06",
+        "outcome": "Every pass-1 defect re-checked and confirmed fixed; no new defect introduced; every key still taught by the lesson; positions and lengths balanced. Verdict: ready for L3. Two optional suggestions (port-noise clause in C17; a sideways distractor for Q0817) were applied afterward.",
+        "findings": [
+          {
+            "summary": "C17 restored a clause on noise reduction so Q0773's key is taught; Q0817 given a sideways distractor.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "One check option (Q0778 encrypted-content distractor) remains weak but acceptable.",
+            "resolution": "retained_as_caveat"
+          }
+        ]
+      }
+    ]
+  },
+  "sections": [
+    {
+      "id": "4.5-S01",
+      "title": "Firewalls: rules, access lists, ports and screened subnets",
+      "concept_ids": [
+        "4.5-C29",
+        "4.5-C02",
+        "4.5-C03",
+        "4.5-C04",
+        "4.5-C05"
+      ],
+      "knowledge_checks": [
+        "Q0799",
+        "Q0800",
+        "Q0801",
+        "Q0802",
+        "Q0803"
+      ],
+      "diagram_titles": [
+        "Layered enterprise capabilities"
+      ]
+    },
+    {
+      "id": "4.5-S02",
+      "title": "IDS/IPS: trends and signatures",
+      "concept_ids": [
+        "4.5-C30",
+        "4.5-C06",
+        "4.5-C07"
+      ],
+      "knowledge_checks": [
+        "Q0804",
+        "Q0805",
+        "Q0806"
+      ]
+    },
+    {
+      "id": "4.5-S03",
+      "title": "Web filtering: agents and centralized proxies",
+      "concept_ids": [
+        "4.5-C31",
+        "4.5-C08",
+        "4.5-C09"
+      ],
+      "knowledge_checks": [
+        "Q0807",
+        "Q0808",
+        "Q0809"
+      ]
+    },
+    {
+      "id": "4.5-S04",
+      "title": "Web filtering techniques: URL scanning, categories, block rules and reputation",
+      "concept_ids": [
+        "4.5-C10",
+        "4.5-C11",
+        "4.5-C12",
+        "4.5-C13"
+      ],
+      "knowledge_checks": [
+        "Q0810",
+        "Q0811",
+        "Q0812",
+        "Q0813"
+      ]
+    },
+    {
+      "id": "4.5-S05",
+      "title": "Operating system security and secure protocols",
+      "concept_ids": [
+        "4.5-C14",
+        "4.5-C15",
+        "4.5-C01",
+        "4.5-C16"
+      ],
+      "knowledge_checks": [
+        "Q0814",
+        "Q0815",
+        "Q0816",
+        "Q0817"
+      ]
+    },
+    {
+      "id": "4.5-S06",
+      "title": "Ports, transport methods and DNS filtering",
+      "concept_ids": [
+        "4.5-C17",
+        "4.5-C18",
+        "4.5-C19"
+      ],
+      "knowledge_checks": [
+        "Q0818",
+        "Q0819",
+        "Q0820"
+      ]
+    },
+    {
+      "id": "4.5-S07",
+      "title": "Email security: DMARC, DKIM, SPF and gateways",
+      "concept_ids": [
+        "4.5-C32",
+        "4.5-C20",
+        "4.5-C21",
+        "4.5-C22",
+        "4.5-C23"
+      ],
+      "knowledge_checks": [
+        "Q0821",
+        "Q0822",
+        "Q0823",
+        "Q0824",
+        "Q0825"
+      ],
+      "diagram_titles": [
+        "How SPF, DKIM and DMARC fit together"
+      ]
+    },
+    {
+      "id": "4.5-S08",
+      "title": "File integrity monitoring, DLP, NAC, EDR/XDR and user behavior analytics",
+      "concept_ids": [
+        "4.5-C24",
+        "4.5-C25",
+        "4.5-C26",
+        "4.5-C27",
+        "4.5-C28"
+      ],
+      "knowledge_checks": [
+        "Q0826",
+        "Q0827",
+        "Q0828",
+        "Q0829",
+        "Q0830"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1100 @@
+{
+  "schema_version": 1,
+  "objective_id": "2.3",
+  "title": "Explain various types of vulnerabilities",
+  "module_status": "independent_agent_reviewed",
+  "scope": {
+    "status": "complete"
+  },
+  "independently_verified": false,
+  "estimated_minutes": 130,
+  "learning_outcomes": [
+    "Describe application vulnerabilities: memory injection, buffer overflow, race conditions (TOC/TOU) and malicious update.",
+    "Explain OS-based, cloud-specific, SQL injection and cross-site scripting vulnerabilities and their fixes.",
+    "Distinguish hardware vulnerabilities (firmware, end-of-life, legacy) and virtualization vulnerabilities (VM escape, resource reuse).",
+    "Explain supply-chain vulnerabilities through service, hardware and software providers.",
+    "Describe cryptographic, misconfiguration, zero-day, side-loading and jailbreaking vulnerabilities."
+  ],
+  "prerequisites": {
+    "objectives": [
+      "2.2"
+    ],
+    "knowledge": [
+      "Objective 2.2 (threat vectors and attack surfaces) is helpful background."
+    ]
+  },
+  "overview": "This objective explains the main types of vulnerabilities, the weaknesses attackers exploit. NIST defines a vulnerability as a weakness in a system, its security procedures, controls or implementation that could be exploited by a threat source (FIPS 200). You will study application flaws (memory injection, buffer overflow, race conditions with time-of-check and time-of-use, malicious update), operating system and cloud-specific flaws, web flaws (SQL injection and cross-site scripting), hardware flaws (firmware, end-of-life, legacy), virtualization flaws (VM escape, resource reuse), supply-chain flaws, and cryptographic, misconfiguration, mobile and zero-day vulnerabilities.",
+  "overview_source_refs": [
+    "comptia-sy0-701-v5",
+    "nist-vulnerability"
+  ],
+  "diagrams": [
+    {
+      "title": "Vulnerability categories",
+      "text": "  APPLICATION  memory injection, buffer overflow, race (TOC/TOU), malicious update\n  OS / CLOUD   OS-based flaws ; cloud misconfiguration and identity\n  WEB          SQL injection, cross-site scripting\n  HARDWARE     firmware, end-of-life, legacy\n  VIRTUALIZATION  VM escape, resource reuse\n  SUPPLY CHAIN service provider, hardware provider, software provider\n  OTHER        cryptographic, misconfiguration, zero-day\n  MOBILE       side loading, jailbreaking",
+      "text_alternative": "Vulnerabilities group into: application (memory injection, buffer overflow, race conditions with time-of-check and time-of-use, malicious update); operating system and cloud-specific; web (SQL injection, cross-site scripting); hardware (firmware, end-of-life, legacy); virtualization (VM escape, resource reuse); supply chain (service provider, hardware provider, software provider); other (cryptographic, misconfiguration, zero-day); and mobile (side loading, jailbreaking)."
+    }
+  ],
+  "concepts": [
+    {
+      "concept_id": "2.3-C01",
+      "name": "Memory injection",
+      "definition": "A class of application vulnerability in which an attacker writes code or data into the memory of a running process and causes it to execute, often inside a legitimate process and without a file on disk.",
+      "definition_basis": "official_term_only",
+      "explanation": "Techniques such as process injection, reflective loading and hollowing place attacker code into another process's address space so it runs with that process's identity and privileges. Because the code lives in memory and borrows a trusted process, it evades tools that scan files or watch process names. Defenses include memory-protection features, application allow-listing, behavior-based endpoint detection and least privilege.",
+      "examples": [
+        "Malware injects a payload into a browser process so network traffic looks normal.",
+        "A loader runs code directly from memory without writing an executable.",
+        "Endpoint detection flags one process writing executable memory in another."
+      ],
+      "misconceptions": [
+        "\"Malware always leaves a file to scan.\" Memory injection can be fileless.",
+        "\"Antivirus signatures catch all injection.\" Behavior-based detection is often needed."
+      ],
+      "exam_cues": [
+        "Memory injection: code run inside another process, often fileless."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "2.3-C02",
+      "name": "Buffer overflow",
+      "definition": "An application vulnerability in which more data is written to a buffer than it can hold; NIST describes a buffer overflow as a condition in which more input can be placed into a buffer than the intended allotment, overwriting adjacent memory (CNSSI 4009-2022).",
+      "definition_basis": "primary_source",
+      "explanation": "When a program copies input without checking its length, the excess overwrites neighboring memory, including return addresses or pointers, which can crash the program or let an attacker run chosen code. Stack and heap overflows are classic examples. Defenses include bounds checking, memory-safe languages and functions, and operating-system protections such as non-executable memory and address-space layout randomization.",
+      "examples": [
+        "A network service crashes when sent an over-long packet field.",
+        "A fixed-size array is overrun, corrupting a function's return address.",
+        "Compiling with stack protections stops a known overflow from executing code."
+      ],
+      "misconceptions": [
+        "\"Overflows only crash programs.\" They can also give code execution.",
+        "\"Modern systems make overflows impossible.\" Protections reduce, not eliminate, them."
+      ],
+      "exam_cues": [
+        "Buffer overflow: input exceeds buffer, overwriting memory."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-buffer-overflow"
+      ]
+    },
+    {
+      "concept_id": "2.3-C03",
+      "name": "Race conditions",
+      "definition": "A flaw in which the outcome depends on the uncontrolled timing or ordering of concurrent operations on a shared resource, so that interleaving produces unintended results.",
+      "definition_basis": "official_term_only",
+      "explanation": "When two or more threads or processes act on shared data without proper coordination, the result depends on who runs first. Attackers can exploit the window between operations to change state unexpectedly. The classic security case is time-of-check to time-of-use (TOCTOU). Defenses are synchronization primitives (locks, mutexes), atomic operations and transactions that make a sequence indivisible.",
+      "examples": [
+        "Two processes both claim the last seat because each checked availability before the other booked.",
+        "A counter loses updates when threads increment it without locking.",
+        "Adding a database transaction makes a read-then-update sequence atomic."
+      ],
+      "misconceptions": [
+        "\"Race conditions are only reliability bugs.\" Some are exploitable security flaws.",
+        "\"They are easy to reproduce.\" Timing-dependent bugs are often intermittent."
+      ],
+      "exam_cues": [
+        "Race condition: timing of concurrent operations changes the result."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "2.3-C04",
+      "name": "Time-of-check",
+      "definition": "In a time-of-check to time-of-use (TOCTOU) race, the moment when a program verifies a condition about a resource, such as permissions or existence.",
+      "definition_basis": "official_term_only",
+      "explanation": "The check is correct at the instant it runs, but the program relies on its result later. If the resource can change between the check and the use, the earlier result becomes stale. Attackers exploit this gap, for example by swapping a file for a symbolic link after a privilege check but before the file is opened. Fixing it means removing the gap, not adding more checks.",
+      "examples": [
+        "A program verifies a user may open a path, intending to use it shortly after.",
+        "A privileged tool checks a file's owner before acting on the filename.",
+        "An atomic open-and-check call removes the separate verification step."
+      ],
+      "misconceptions": [
+        "\"Checking again fixes TOCTOU.\" Any gap before use can still be exploited.",
+        "\"Time-of-check means the check is wrong.\" It is correct when made, then relied on too late."
+      ],
+      "exam_cues": [
+        "Time-of-check: the verification moment, valid only then."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "2.3-C05",
+      "name": "Time-of-use",
+      "definition": "In a TOCTOU race, the moment when a program actually acts on a resource, which may have changed since it was checked.",
+      "definition_basis": "official_term_only",
+      "explanation": "The vulnerability is completed at the time of use: the program trusts the stale result of the earlier check and operates on a resource that is no longer what it verified. The fix is to bind the check to the exact object used, for example by operating on an opened file handle rather than a path, or by re-validating atomically at the moment of use.",
+      "examples": [
+        "A program opens and writes to a filename it validated a moment earlier.",
+        "A service acts on a record it checked before another process altered it.",
+        "Using the already-opened handle avoids re-resolving the name at use."
+      ],
+      "misconceptions": [
+        "\"Time-of-use is a separate bug from time-of-check.\" They are two halves of one TOCTOU flaw.",
+        "\"Logging the use prevents the flaw.\" Only closing the gap does."
+      ],
+      "exam_cues": [
+        "Time-of-use: acting on possibly changed state."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "2.3-C06",
+      "name": "Malicious update",
+      "definition": "An application vulnerability in which an attacker delivers a harmful software update, exploiting update mechanisms that do not verify the integrity and authenticity of what they install.",
+      "definition_basis": "official_term_only",
+      "explanation": "Software that updates itself is trusted to install new code, so an update channel is a powerful target. If updates are not signed and verified, an attacker on the network or a compromised server can substitute malware. Even signed updates can be malicious if the vendor's build or signing systems are compromised. Defenses include code signing, authenticated and encrypted transport, and verifying integrity before installing.",
+      "examples": [
+        "An updater accepts any file served over plain HTTP from a spoofed mirror.",
+        "A compromised build server ships a signed but malicious update.",
+        "An update client refuses a package whose signature does not verify."
+      ],
+      "misconceptions": [
+        "\"Signed updates are always safe.\" Compromised signing keys defeat that.",
+        "\"Updates are too trusted to attack.\" That trust is exactly why they are targeted."
+      ],
+      "exam_cues": [
+        "Malicious update: verify integrity and authenticity before installing."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "2.3-C07",
+      "name": "OS-based",
+      "definition": "Vulnerabilities in the operating system itself, including its kernel, drivers, services and bundled components, which attackers exploit to gain access or elevate privileges.",
+      "definition_basis": "official_term_only",
+      "explanation": "Operating systems are large and run with high privilege, so flaws in them are valuable targets, especially for privilege escalation after an initial foothold. Many are fixed by vendor patches. Reducing exposure means patching promptly by risk, removing or disabling unneeded components and services, applying hardening baselines and limiting privileges.",
+      "examples": [
+        "A kernel driver flaw lets a normal user gain administrative rights.",
+        "An unpatched OS service is exploited for remote code execution.",
+        "Disabling an unused OS feature removes a known weakness."
+      ],
+      "misconceptions": [
+        "\"Only servers have OS vulnerabilities.\" Workstations and devices do too.",
+        "\"Antivirus replaces OS patching.\" Patching fixes the flaws themselves."
+      ],
+      "exam_cues": [
+        "OS-based: flaws in the operating system; patch and harden."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "2.3-C08",
+      "name": "Cloud-specific",
+      "definition": "Vulnerabilities that arise from cloud service models and the shared-responsibility division, such as misconfigured storage and access, over-permissive identities, exposed management interfaces and leaked keys.",
+      "definition_basis": "official_term_only",
+      "explanation": "In the cloud, the provider secures the underlying platform while the customer configures identities, access, storage exposure and, in IaaS, the guest systems. Most cloud incidents come from customer-side misconfiguration and identity problems rather than provider flaws. Because identity is the perimeter, leaked or over-privileged credentials are especially dangerous. Defenses include secure-by-default policies, least-privilege IAM with MFA, encryption, logging and configuration scanning.",
+      "examples": [
+        "An over-permissive role lets a web app read every customer's files.",
+        "A management API is left reachable from the internet.",
+        "A policy blocks creation of public storage without approval."
+      ],
+      "misconceptions": [
+        "\"The provider secures everything in the cloud.\" Customers own their configuration and identities.",
+        "\"Cloud vulnerabilities are always provider bugs.\" Most are configuration and identity issues."
+      ],
+      "exam_cues": [
+        "Cloud-specific: configuration, identity and shared-responsibility gaps."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "2.3-C09",
+      "name": "SQL injection",
+      "definition": "A web vulnerability in which unvalidated user input is incorporated into a database query so the attacker alters the query; NIST describes SQL injection as attacks that look for web sites that pass insufficiently processed user input to database back-ends (NISTIR 7682).",
+      "definition_basis": "primary_source",
+      "explanation": "When input is concatenated into SQL, an attacker can change the query's logic to read, modify or delete data, bypass authentication or sometimes run commands. It remains one of the most common and damaging web flaws. The primary defense is parameterized queries (prepared statements), which keep input as data; input validation, least-privilege database accounts and stored-procedure discipline add defense in depth.",
+      "examples": [
+        "A product-ID parameter is manipulated to dump the catalog table.",
+        "A URL parameter is altered to read another account's orders.",
+        "Rewriting a query to use parameters stops the injection."
+      ],
+      "misconceptions": [
+        "\"Escaping quotes is enough.\" Parameterized queries are the reliable fix.",
+        "\"Only login forms are affected.\" Any input reaching a query can be exploited."
+      ],
+      "exam_cues": [
+        "SQL injection: input changes a database query; use parameterized queries."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-sqli"
+      ]
+    },
+    {
+      "concept_id": "2.3-C10",
+      "name": "Cross-site scripting",
+      "definition": "A web vulnerability that allows attackers to inject malicious code into an otherwise benign website (NIST SP 800-63-4), so the script runs in other users' browsers.",
+      "definition_basis": "primary_source",
+      "explanation": "In cross-site scripting (XSS), an application reflects or stores attacker input and later serves it to users without proper encoding, so the browser runs it as script. The script can steal session cookies, perform actions as the victim or alter the page. Forms include reflected, stored and DOM-based XSS. Defenses are output encoding for the context, input validation, a content security policy and secure cookie attributes.",
+      "examples": [
+        "A profile field reflects script back into the page unencoded.",
+        "A search term reflected into the results page executes in the browser.",
+        "Encoding user input on output prevents the script from running."
+      ],
+      "misconceptions": [
+        "\"XSS attacks the server.\" It runs in victims' browsers.",
+        "\"Input validation alone stops XSS.\" Output encoding for the right context is essential."
+      ],
+      "exam_cues": [
+        "XSS: injected script runs in victims' browsers; encode output."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-xss"
+      ]
+    },
+    {
+      "concept_id": "2.3-C11",
+      "name": "Firmware",
+      "definition": "A hardware vulnerability in the low-level software embedded in devices; NIST describes firmware as computer programs and data stored in hardware, typically in ROM or PROM, so that the programs cannot be dynamically written or modified during execution (CNSSI 4009-2022).",
+      "definition_basis": "primary_source",
+      "explanation": "Firmware runs below the operating system in devices such as routers, BIOS/UEFI, drives and peripherals. Flaws or hard-coded credentials in firmware can give deep, persistent control that survives reinstalling the OS and is hard to detect. Updates come from the device vendor, may be infrequent and can be risky to apply, so flaws can linger. Defenses include vendor firmware updates, secure/verified boot, and verifying firmware integrity.",
+      "examples": [
+        "A hidden maintenance account is found in a device's firmware.",
+        "A UEFI implant persists after the operating system is reinstalled.",
+        "Secure boot refuses firmware whose signature does not verify."
+      ],
+      "misconceptions": [
+        "\"Reinstalling the OS removes any infection.\" Firmware implants can survive it.",
+        "\"Firmware cannot be attacked.\" It is software and has flaws."
+      ],
+      "exam_cues": [
+        "Firmware: low-level device software; persistent, vendor-patched."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-firmware"
+      ]
+    },
+    {
+      "concept_id": "2.3-C12",
+      "name": "End-of-life",
+      "definition": "A hardware (or software) vulnerability condition in which a product has passed the date after which the vendor no longer provides security updates or support.",
+      "definition_basis": "official_term_only",
+      "explanation": "After end-of-life (or end-of-support), newly discovered vulnerabilities are never patched, so risk accumulates the longer the product stays in service. Devices often remain because replacement is costly or disruptive. Where they must stay, organizations isolate them, restrict and monitor access, remove unneeded functions and plan replacement; some vendors sell time-limited extended support.",
+      "examples": [
+        "A switch model stops receiving firmware fixes but is still racked.",
+        "An old appliance is placed on an isolated segment until it is retired.",
+        "An inventory flags devices reaching end-of-life next year."
+      ],
+      "misconceptions": [
+        "\"If it still works, it is fine.\" It no longer receives fixes.",
+        "\"End-of-life devices are harmless offline.\" Many remain networked."
+      ],
+      "exam_cues": [
+        "End-of-life: no more updates; isolate and plan replacement."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "2.3-C13",
+      "name": "Legacy",
+      "definition": "Outdated hardware or software still in use that was designed under older assumptions and often lacks modern security features, whether or not it is still supported.",
+      "definition_basis": "official_term_only",
+      "explanation": "Legacy systems persist because they run critical functions or custom applications that are hard to replace. They may assume a trusted network, lack authentication or encryption, or depend on obsolete protocols. Legacy and end-of-life overlap but differ: legacy is about dated design, end-of-life about lost vendor support; a system can be either, both or neither. Mitigations are isolation, compensating controls, monitoring and modernization plans.",
+      "examples": [
+        "A manufacturing terminal relies on an obsolete, unsupported protocol.",
+        "A legacy protocol is wrapped in a VPN because it cannot be secured directly.",
+        "A modernization project replaces a legacy system in phases."
+      ],
+      "misconceptions": [
+        "\"Legacy just means old.\" The issue is dated security design still in use.",
+        "\"Legacy and end-of-life are identical.\" One is about design, the other about support."
+      ],
+      "exam_cues": [
+        "Legacy: dated design and assumptions; isolate and modernize."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "2.3-C14",
+      "name": "VM escape",
+      "definition": "A virtualization vulnerability in which code running in a guest virtual machine breaks the isolation and executes on the hypervisor or host, potentially reaching other guests.",
+      "definition_basis": "official_term_only",
+      "explanation": "Virtual machines are meant to be isolated from each other and from the host by the hypervisor. A VM escape exploits a hypervisor or virtualization flaw to cross that boundary. It is severe, especially in multi-tenant clouds, because one tenant could reach the host and other tenants. Defenses are prompt hypervisor patching, minimizing the hypervisor's attack surface, and isolating sensitive workloads.",
+      "examples": [
+        "A hypervisor patch closes a flaw that let one VM affect another.",
+        "A proof-of-concept shows one VM reading another's memory via a hypervisor flaw.",
+        "A provider patches its hypervisors to close an escape vulnerability."
+      ],
+      "misconceptions": [
+        "\"VMs are perfectly isolated.\" Hypervisor flaws can be escaped.",
+        "\"An escape only affects the attacker's VM.\" It can reach the host and other guests."
+      ],
+      "exam_cues": [
+        "VM escape: guest breaks hypervisor isolation; severe in multi-tenant clouds."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "2.3-C15",
+      "name": "Resource reuse",
+      "definition": "A virtualization and cloud vulnerability in which memory, storage or other resources are reassigned to a new tenant or workload without being cleared, exposing the previous occupant's data.",
+      "definition_basis": "official_term_only",
+      "explanation": "Shared infrastructure constantly reassigns memory and storage. If a resource is not sanitized before reuse, residual data can leak to whoever receives it next. This is a confidentiality risk unique to multi-tenant and virtualized environments. Providers and platforms mitigate it by zeroing or cryptographically erasing memory and storage before reassignment, and by per-tenant encryption.",
+      "examples": [
+        "Freed cache pages return a previous workload's secrets.",
+        "Freed memory handed to another process reveals old secrets.",
+        "The platform zeroes pages before giving them to a new workload."
+      ],
+      "misconceptions": [
+        "\"Deleting a VM erases its data everywhere.\" Underlying resources must be cleared too.",
+        "\"Resource reuse is the same as VM escape.\" Reuse leaks leftover data; escape breaks isolation by code."
+      ],
+      "exam_cues": [
+        "Resource reuse: uncleared resources leak prior-tenant data."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "2.3-C16",
+      "name": "Service provider",
+      "definition": "A supply-chain vulnerability in which an organization's dependence on a third-party service (such as SaaS, hosting or managed services) means the provider's compromise or weakness becomes the customer's exposure.",
+      "definition_basis": "official_term_only",
+      "explanation": "Relying on a service provider transfers work but not accountability. If the provider is breached, misconfigures a shared platform or suffers an outage, its customers are affected. Managing this risk involves due diligence, security requirements in contracts, reviewing audit reports and certifications, limiting and monitoring the provider's access, and planning for provider incidents.",
+      "examples": [
+        "A breach at a SaaS vendor exposes many customers' hosted records.",
+        "A shared hosting misconfiguration affects every tenant on the platform.",
+        "A contract requires the provider to report incidents promptly."
+      ],
+      "misconceptions": [
+        "\"Outsourcing transfers the risk entirely.\" Accountability stays with the customer.",
+        "\"Certifications guarantee safety.\" They are evidence, not a guarantee."
+      ],
+      "exam_cues": [
+        "Service provider: dependence makes their compromise your exposure."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "2.3-C17",
+      "name": "Hardware provider",
+      "definition": "A supply-chain vulnerability introduced through the hardware supply chain, such as tampered, counterfeit or flawed hardware and firmware delivered by a manufacturer or vendor.",
+      "definition_basis": "official_term_only",
+      "explanation": "Hardware and its firmware operate below the operating system, so compromise there can undermine every software control. Risks include tampering in manufacturing or shipping, counterfeit components and vulnerable default firmware. Defenses include trusted sourcing and authorized distributors, verifying hardware and firmware integrity on receipt, tamper-evident controls and secure boot.",
+      "examples": [
+        "A batch of network cards ships with altered onboard firmware.",
+        "Counterfeit network cards contain undocumented functions.",
+        "Firmware is checked against the manufacturer's measurements before deployment."
+      ],
+      "misconceptions": [
+        "\"Hardware cannot be tampered with.\" Firmware and components can be.",
+        "\"New equipment is automatically trustworthy.\" Supply-chain tampering is a real risk."
+      ],
+      "exam_cues": [
+        "Hardware provider: tampered or flawed hardware and firmware; verify integrity."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "2.3-C18",
+      "name": "Software provider",
+      "definition": "A supply-chain vulnerability in which trusted software or its components and updates carry compromise to customers, for example through a breached vendor, a poisoned dependency or a malicious update.",
+      "definition_basis": "official_term_only",
+      "explanation": "Organizations run large amounts of third-party and open-source code, and they trust vendor updates. Attackers exploit that trust: compromising a vendor's build or update system, taking over a popular dependency, or publishing malicious packages. Because the code is trusted and often signed, detection is hard. Defenses include vendor assessment, software bills of materials, dependency monitoring, integrity verification and staged deployment of updates.",
+      "examples": [
+        "A popular library is hijacked and ships a backdoor to downstream users.",
+        "A vendor's update mechanism is abused to distribute malware.",
+        "A software bill of materials helps locate every app using a compromised component."
+      ],
+      "misconceptions": [
+        "\"Signed vendor software needs no scrutiny.\" A compromised vendor can sign malware.",
+        "\"Only the code we write matters.\" Dependencies and updates are part of the risk."
+      ],
+      "exam_cues": [
+        "Software provider: trusted code and updates can carry compromise."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "2.3-C19",
+      "name": "Cryptographic",
+      "definition": "Vulnerabilities in how cryptography is chosen, implemented or configured, such as weak or broken algorithms, poor key management, weak randomness, or insecure protocols and modes.",
+      "definition_basis": "official_term_only",
+      "explanation": "Cryptography protects confidentiality and integrity, but only when it is strong and used correctly. Weaknesses include obsolete algorithms (such as MD5 or outdated TLS versions), unsalted or fast password hashing, hard-coded or poorly managed keys, weak random number generation, and misused modes. These let attackers decrypt, forge or crack protected data. Defenses are current algorithms and protocols, strong salted password hashing, sound key management and well-reviewed libraries.",
+      "examples": [
+        "Passwords stored with an unsalted, fast hash are cracked quickly.",
+        "An application reuses the same static key across all customers.",
+        "A hard-coded encryption key is found in an application's code."
+      ],
+      "misconceptions": [
+        "\"Any encryption is good enough.\" Weak or misconfigured crypto fails.",
+        "\"Encryption fixes all data risk.\" Key management and algorithm choice matter."
+      ],
+      "exam_cues": [
+        "Cryptographic: weak algorithms, keys, randomness or configuration."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "2.3-C20",
+      "name": "Misconfiguration",
+      "definition": "A vulnerability arising from an incorrect or insecure configuration; NIST describes misconfiguration as an incorrect or suboptimal configuration of an information system or component that may lead to vulnerabilities (NIST SP 800-128).",
+      "definition_basis": "primary_source",
+      "explanation": "Misconfigurations are among the most common causes of incidents: default credentials left in place, unnecessary services enabled, overly permissive access, exposed management interfaces, disabled security features and public cloud storage. They are usually easy to exploit and easy to prevent. Defenses are secure baselines, configuration management, regular configuration scanning and change control.",
+      "examples": [
+        "A storage service is left world-readable after a rushed deployment.",
+        "A permission set grants far more access than a role needs.",
+        "A configuration scanner flags servers that drift from the baseline."
+      ],
+      "misconceptions": [
+        "\"Misconfigurations are minor.\" They cause many serious breaches.",
+        "\"Secure once, secure forever.\" Configurations drift and need rechecking."
+      ],
+      "exam_cues": [
+        "Misconfiguration: insecure settings; use baselines and scanning."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-misconfiguration"
+      ]
+    },
+    {
+      "concept_id": "2.3-C21",
+      "name": "Zero-day",
+      "definition": "A vulnerability unknown to those who would fix it, and for which no patch yet exists; NIST describes a zero-day attack as one that exploits a previously unknown hardware, firmware, or software vulnerability (CNSSI 4009-2022).",
+      "definition_basis": "primary_source",
+      "explanation": "A zero-day is dangerous because defenders have had zero days to prepare: there is no patch and often no signature. Attackers who discover or buy them can operate until the flaw is found and fixed. Since patching is not possible before disclosure, defense relies on reducing exposure and catching exploitation: defense in depth, segmentation, least privilege, behavior-based detection and rapid patching once a fix appears.",
+      "examples": [
+        "A browser flaw is exploited in the wild weeks before a fix ships.",
+        "A vendor races to release an emergency fix after a zero-day is reported.",
+        "Behavior-based detection flags unusual activity from a zero-day exploit."
+      ],
+      "misconceptions": [
+        "\"Zero-days can be patched immediately.\" By definition no patch exists yet.",
+        "\"Only nation-states use zero-days.\" They are bought and sold more widely."
+      ],
+      "exam_cues": [
+        "Zero-day: unknown, unpatched flaw; rely on defense in depth."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-zero-day"
+      ]
+    },
+    {
+      "concept_id": "2.3-C22",
+      "name": "Side loading",
+      "definition": "A mobile-device vulnerability in which applications are installed from outside the official, vetted app store, bypassing its security review.",
+      "definition_basis": "official_term_only",
+      "explanation": "Official app stores review apps and can remove malicious ones. Side loading installs apps from websites, third-party stores or files, skipping that vetting, so malicious or unsafe apps are more likely to reach the device. It is sometimes enabled for legitimate reasons but widens the attack surface. Controls include mobile device management policies that restrict installation sources and allow only approved apps.",
+      "examples": [
+        "An employee enables unknown sources to install a third-party store.",
+        "An enterprise restricts phones to the managed app catalog.",
+        "A malicious app spreads because users enabled unknown sources."
+      ],
+      "misconceptions": [
+        "\"Side loading is the same as jailbreaking.\" Side loading installs an outside app; jailbreaking removes device restrictions.",
+        "\"Store apps are always safe.\" Vetting reduces but does not remove risk."
+      ],
+      "exam_cues": [
+        "Side loading: apps from outside the official store."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "2.3-C23",
+      "name": "Jailbreaking",
+      "definition": "A mobile-device vulnerability in which a user removes the manufacturer's or operating system's built-in restrictions (also called rooting on some platforms) to gain privileged control and install unauthorized software.",
+      "definition_basis": "official_term_only",
+      "explanation": "Jailbreaking or rooting disables protections such as app sandboxing, code-signing enforcement and update integrity, weakening the whole device rather than adding a single risky app. It can expose corporate data, allow malware deeper access and bypass management controls. Organizations detect jailbroken or rooted devices through mobile device management and block them from corporate resources.",
+      "examples": [
+        "A rooted phone lets an app read data from other apps.",
+        "Management software detects a jailbroken device and revokes access.",
+        "A user jailbreaks a phone and disables its update checks."
+      ],
+      "misconceptions": [
+        "\"Jailbreaking only voids the warranty.\" It removes core security protections.",
+        "\"A jailbroken device is as safe with antivirus.\" The OS protections it removes cannot be fully replaced."
+      ],
+      "exam_cues": [
+        "Jailbreaking: removing device restrictions weakens the whole device."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "title": "SQL injection versus cross-site scripting",
+      "concept_ids": [
+        "2.3-C09",
+        "2.3-C10"
+      ],
+      "points": [
+        "SQL injection: input alters a database query on the server.",
+        "Cross-site scripting: injected script runs in other users' browsers.",
+        "Both come from trusting unvalidated input; fixes differ (parameterized queries versus output encoding)."
+      ]
+    },
+    {
+      "title": "Time-of-check versus time-of-use",
+      "concept_ids": [
+        "2.3-C04",
+        "2.3-C05"
+      ],
+      "points": [
+        "Time-of-check: when the condition is verified.",
+        "Time-of-use: when the program acts on the resource.",
+        "The TOCTOU race is the exploitable gap between them."
+      ]
+    },
+    {
+      "title": "End-of-life versus legacy",
+      "concept_ids": [
+        "2.3-C12",
+        "2.3-C13"
+      ],
+      "points": [
+        "End-of-life: the vendor no longer issues updates.",
+        "Legacy: dated design lacking modern protections.",
+        "A system can be one, both or neither."
+      ]
+    },
+    {
+      "title": "VM escape versus resource reuse",
+      "concept_ids": [
+        "2.3-C14",
+        "2.3-C15"
+      ],
+      "points": [
+        "VM escape: code breaks out of a guest to the host.",
+        "Resource reuse: uncleared memory or storage leaks old data.",
+        "Escape breaks isolation; reuse leaks leftovers."
+      ]
+    },
+    {
+      "title": "Service versus hardware versus software provider",
+      "concept_ids": [
+        "2.3-C16",
+        "2.3-C17",
+        "2.3-C18"
+      ],
+      "points": [
+        "Service provider: a relied-upon service's compromise becomes your exposure.",
+        "Hardware provider: tampered or flawed hardware and firmware.",
+        "Software provider: trusted code, dependencies and updates carry compromise."
+      ]
+    },
+    {
+      "title": "Side loading versus jailbreaking",
+      "concept_ids": [
+        "2.3-C22",
+        "2.3-C23"
+      ],
+      "points": [
+        "Side loading: installing an app from outside the store.",
+        "Jailbreaking: removing the device's built-in restrictions.",
+        "Jailbreaking weakens the whole device; side loading adds one unvetted app."
+      ]
+    }
+  ],
+  "worked_examples": [
+    {
+      "scenario": "A security analyst triages four findings and must name the vulnerability type for each: a web form that returns extra database rows for crafted input; a device whose infection survives an OS reinstall; a cloud bucket readable by anyone; and an attack exploiting a flaw with no patch.",
+      "analysis": "The web form is SQL injection (input reaching a query). The persistent infection is a firmware vulnerability, which lives below the OS and survives reinstalling it. The open bucket is a cloud-specific misconfiguration. The unpatched flaw under active attack is a zero-day. Naming the category points to the right fix: parameterized queries, firmware integrity and secure boot, secure cloud configuration, and defense in depth until a patch exists."
+    },
+    {
+      "scenario": "An architect must decide how to handle an unsupported, decades-old controller that cannot be replaced for a year.",
+      "analysis": "It is both legacy (dated, unauthenticated design) and end-of-life (no updates). Since it cannot be patched or redesigned now, apply compensating controls: isolate it on its own segment, strictly limit and monitor who and what can reach it, remove unneeded functions and plan the replacement. The same approach suits most legacy and end-of-life systems that must stay in service."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "2.3-EX01",
+      "type": "classification",
+      "title": "Which vulnerability type?",
+      "instructions": "Choose the vulnerability that MOST directly fits each description.",
+      "axes": [
+        {
+          "name": "Vulnerability",
+          "options": [
+            "2.3-C02",
+            "2.3-C03",
+            "2.3-C06",
+            "2.3-C09",
+            "2.3-C10",
+            "2.3-C14",
+            "2.3-C21"
+          ]
+        }
+      ],
+      "items": [
+        {
+          "prompt": "Input longer than a fixed array overwrites a return address.",
+          "accepted": [
+            [
+              "2.3-C02"
+            ]
+          ],
+          "explanation": "Overrunning a buffer is a buffer overflow."
+        },
+        {
+          "prompt": "A script's read and write of a shared file interleave.",
+          "accepted": [
+            [
+              "2.3-C03"
+            ]
+          ],
+          "explanation": "A timing-dependent result is a race condition."
+        },
+        {
+          "prompt": "An updater installs an unsigned package served by a spoofed server.",
+          "accepted": [
+            [
+              "2.3-C06"
+            ]
+          ],
+          "explanation": "An unverified update is a malicious-update vulnerability."
+        },
+        {
+          "prompt": "A form field is used to append extra conditions to a query.",
+          "accepted": [
+            [
+              "2.3-C09"
+            ]
+          ],
+          "explanation": "Altering a query through input is SQL injection."
+        },
+        {
+          "prompt": "A profile name is rendered to other users as active script.",
+          "accepted": [
+            [
+              "2.3-C10"
+            ]
+          ],
+          "explanation": "Script running in browsers is cross-site scripting."
+        },
+        {
+          "prompt": "A flaw lets a VM read memory belonging to the host.",
+          "accepted": [
+            [
+              "2.3-C14"
+            ]
+          ],
+          "explanation": "Breaking guest isolation is a VM escape."
+        },
+        {
+          "prompt": "A flaw is attacked in the wild before any fix is available.",
+          "accepted": [
+            [
+              "2.3-C21"
+            ]
+          ],
+          "explanation": "An unknown, unpatched flaw is a zero-day."
+        }
+      ]
+    },
+    {
+      "id": "2.3-EX02",
+      "type": "classification",
+      "title": "Hardware, supply chain and mobile",
+      "instructions": "Choose the vulnerability that MOST directly fits each description.",
+      "axes": [
+        {
+          "name": "Vulnerability",
+          "options": [
+            "2.3-C11",
+            "2.3-C12",
+            "2.3-C15",
+            "2.3-C16",
+            "2.3-C18",
+            "2.3-C20",
+            "2.3-C23"
+          ]
+        }
+      ],
+      "items": [
+        {
+          "prompt": "A smart sensor's onboard code has an undocumented backdoor.",
+          "accepted": [
+            [
+              "2.3-C11"
+            ]
+          ],
+          "explanation": "A flaw in embedded device software is a firmware vulnerability."
+        },
+        {
+          "prompt": "A device model stops receiving any security updates.",
+          "accepted": [
+            [
+              "2.3-C12"
+            ]
+          ],
+          "explanation": "No more vendor updates is end-of-life."
+        },
+        {
+          "prompt": "Recycled cloud memory still holds another customer's keys.",
+          "accepted": [
+            [
+              "2.3-C15"
+            ]
+          ],
+          "explanation": "Uncleared reassigned resources are resource reuse."
+        },
+        {
+          "prompt": "A hosting provider's platform fault takes a customer site offline.",
+          "accepted": [
+            [
+              "2.3-C16"
+            ]
+          ],
+          "explanation": "A service provider's compromise becoming your exposure is a service provider vulnerability."
+        },
+        {
+          "prompt": "A vendor's build server is breached and signs a poisoned release.",
+          "accepted": [
+            [
+              "2.3-C18"
+            ]
+          ],
+          "explanation": "Compromise through trusted code is a software provider vulnerability."
+        },
+        {
+          "prompt": "An admin panel is reachable publicly with no access limits.",
+          "accepted": [
+            [
+              "2.3-C20"
+            ]
+          ],
+          "explanation": "Insecure settings are a misconfiguration."
+        },
+        {
+          "prompt": "A tablet is rooted to bypass its app-signing checks.",
+          "accepted": [
+            [
+              "2.3-C23"
+            ]
+          ],
+          "explanation": "Removing device restrictions is jailbreaking."
+        }
+      ]
+    }
+  ],
+  "check_questions": [
+    "Q1185",
+    "Q1186",
+    "Q1187",
+    "Q1188",
+    "Q1189",
+    "Q1190",
+    "Q1191",
+    "Q1192",
+    "Q1193",
+    "Q1194",
+    "Q1195",
+    "Q1196",
+    "Q1197",
+    "Q1198",
+    "Q1199",
+    "Q1200",
+    "Q1201",
+    "Q1202",
+    "Q1203",
+    "Q1204",
+    "Q1205",
+    "Q1206",
+    "Q1207",
+    "Q1208",
+    "Q1209",
+    "Q1210",
+    "Q1211",
+    "Q1212",
+    "Q1213",
+    "Q1214",
+    "Q1215",
+    "Q1216",
+    "Q1217",
+    "Q1218",
+    "Q1219",
+    "Q1220",
+    "Q1221",
+    "Q1222",
+    "Q1223",
+    "Q1224",
+    "Q1225",
+    "Q1226",
+    "Q1227",
+    "Q1228",
+    "Q1229",
+    "Q1230"
+  ],
+  "summary": [
+    "Application: memory injection (fileless code in a process), buffer overflow (input overruns memory), race conditions (TOCTOU timing), malicious update (verify integrity).",
+    "OS and web: patch and harden the OS; secure cloud configuration and identity; stop SQL injection with parameterized queries and XSS with output encoding.",
+    "Hardware and virtualization: firmware persists below the OS; end-of-life loses updates; legacy is dated design; VM escape breaks isolation; resource reuse leaks leftovers.",
+    "Supply chain: service, hardware and software providers are trusted paths that can carry compromise.",
+    "Other and mobile: fix weak cryptography and misconfigurations, defend in depth against zero-days, and restrict side loading and jailbreaking."
+  ],
+  "caveats": [
+    "No primary definitional source was fetched for these 17 terms, so their definitions are written by an AI agent from common industry usage and are marked in the lesson: memory injection, race conditions, time-of-check, time-of-use, malicious update, os-based, cloud-specific, end-of-life, legacy, vm escape, resource reuse, service provider, hardware provider, software provider, cryptographic, side loading, jailbreaking. On 2026-11-07 the NIST glossary returned 404 for race condition, VM escape, sideloading, time-of-check-time-of-use, end-of-life and memory injection; its 'jailbreak' entry defines an unrelated AI prompt-injection meaning, so it was not used for the mobile concept here.",
+    "Facts from common knowledge, not checked against a fetched source: process injection and fileless techniques, ASLR and non-executable memory, TOCTOU symbolic-link exploitation, parameterized queries, content security policy, secure/verified boot, software bills of materials, and the legacy-versus-end-of-life distinction.",
+    "Questions and examples are original. NIST sources define terms; they do not endorse these questions."
+  ],
+  "sources": [
+    {
+      "id": "comptia-sy0-701-v5",
+      "title": "CompTIA Security+ SY0-701 Exam Objectives, version 5.0, objective 2.3",
+      "url": "https://assets.ctfassets.net/82ripq7fjls2/6TYWUym0Nudqa8nGEnegjG/0f9b974d3b1837fe85ab8e6553f4d623/CompTIA-Security-Plus-SY0-701-Exam-Objectives.pdf",
+      "authority": "official_objective",
+      "used_for": "Objective title and all 29 objective 2.3 items: application, OS-based, web-based, hardware, virtualization, cloud-specific, supply chain, cryptographic, misconfiguration, mobile device and zero-day vulnerabilities (docs/sources/sy0-701-v5-objectives.tsv).",
+      "retrieved_on": "2026-11-05"
+    },
+    {
+      "id": "nist-vulnerability",
+      "title": "NIST CSRC Glossary: vulnerability (FIPS 200, from CNSSI 4009)",
+      "url": "https://csrc.nist.gov/glossary/term/vulnerability",
+      "authority": "primary_technical_reference",
+      "used_for": "Weakness in an information system, system security procedures, internal controls, or implementation that could be exploited or triggered by a threat source. Cited for the overview definition of vulnerability.",
+      "retrieved_on": "2026-11-07"
+    },
+    {
+      "id": "nist-buffer-overflow",
+      "title": "NIST CSRC Glossary: buffer overflow (CNSSI 4009-2022, from CNSSI 1011, adapted)",
+      "url": "https://csrc.nist.gov/glossary/term/buffer_overflow",
+      "authority": "primary_technical_reference",
+      "used_for": "A condition at an interface under which more input can be placed into a buffer or data holding area than the intended allotment, overwriting adjacent memory (completion paraphrased).",
+      "retrieved_on": "2026-11-07"
+    },
+    {
+      "id": "nist-sqli",
+      "title": "NIST CSRC Glossary: SQL injection (NISTIR 7682)",
+      "url": "https://csrc.nist.gov/glossary/term/sql_injection",
+      "authority": "primary_technical_reference",
+      "used_for": "Attacks that look for web sites that pass insufficiently-processed user input to database back-ends.",
+      "retrieved_on": "2026-11-07"
+    },
+    {
+      "id": "nist-xss",
+      "title": "NIST CSRC Glossary: cross-site scripting (NIST SP 800-63-4)",
+      "url": "https://csrc.nist.gov/glossary/term/cross_site_scripting",
+      "authority": "primary_technical_reference",
+      "used_for": "A vulnerability that allows attackers to inject malicious code into an otherwise benign website.",
+      "retrieved_on": "2026-11-07"
+    },
+    {
+      "id": "nist-firmware",
+      "title": "NIST CSRC Glossary: firmware (CNSSI 4009-2022, from RFC 4949)",
+      "url": "https://csrc.nist.gov/glossary/term/firmware",
+      "authority": "primary_technical_reference",
+      "used_for": "Computer programs and data stored in hardware, typically in read-only memory (ROM) or programmable read-only memory (PROM), such that the programs cannot be dynamically written or modified during execution (completion paraphrased).",
+      "retrieved_on": "2026-11-07"
+    },
+    {
+      "id": "nist-misconfiguration",
+      "title": "NIST CSRC Glossary: misconfiguration (NIST SP 800-128)",
+      "url": "https://csrc.nist.gov/glossary/term/misconfiguration",
+      "authority": "primary_technical_reference",
+      "used_for": "An incorrect or suboptimal configuration of an information system or system component that may lead to vulnerabilities (page spells it 'subobtimal').",
+      "retrieved_on": "2026-11-07"
+    },
+    {
+      "id": "nist-zero-day",
+      "title": "NIST CSRC Glossary: zero-day attack (CNSSI 4009-2022)",
+      "url": "https://csrc.nist.gov/glossary/term/zero_day_attack",
+      "authority": "primary_technical_reference",
+      "used_for": "An attack that exploits a previously unknown hardware, firmware, or software vulnerability.",
+      "retrieved_on": "2026-11-07"
+    }
+  ],
+  "review": {
+    "content_origin": "generated",
+    "author": "Claude Code (AI agent), 2026-11-06",
+    "reviews": [
+      {
+        "type": "agent_self_review",
+        "reviewer": "Claude Code author agent",
+        "date": "2026-11-06",
+        "outcome": "Objective 2.3: checked definitions against the cited sources fetched on 2026-11-06, each answer key against the scenario facts, and item placement against the official outline transcription.",
+        "findings": [
+          {
+            "summary": "Agent-written definitions and common-knowledge facts are recorded as caveats.",
+            "resolution": "retained_as_caveat"
+          }
+        ]
+      },
+      {
+        "type": "independent_agent_review",
+        "reviewer": "Separate read-only Claude Code reviewer agent (no-edit instruction), 2.3 content review",
+        "date": "2026-11-07",
+        "outcome": "All 23 concepts, sections, diagram, comparisons, worked examples, EX01-EX02, Q1185-Q1230 and checks Q1231-Q1253 reviewed; the reviewer fetched all six cited NIST glossary pages and confirmed the quotes (including the 'subobtimal' spelling on the misconfiguration page). No technical errors and no wrong or ambiguous keys; coverage complete. Quality defects (stem echoes, exercise near-duplicates, some absolutes and inflated difficulty) were fixed. AI agent review, not human SME verification.",
+        "findings": [
+          {
+            "summary": "Stem echoed the key in Q1205, Q1209 and Q1219; category words removed from the stems.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Four lesson exercise items nearly duplicated assessment scenarios; reworded.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Q1190, Q1202, Q1211 and Q1221 over-rated hard; relabelled medium. Some absolutes-only distractors softened. FIPS 200 added as the vulnerability-definition source.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "C21 quotes NIST's 'zero-day attack' for a vulnerability concept, attributed correctly.",
+            "resolution": "retained_as_caveat"
+          }
+        ]
+      }
+    ]
+  },
+  "sections": [
+    {
+      "id": "2.3-S01",
+      "title": "Application vulnerabilities: memory injection, buffer overflow and race conditions",
+      "concept_ids": [
+        "2.3-C01",
+        "2.3-C02",
+        "2.3-C03"
+      ],
+      "diagram_titles": [
+        "Vulnerability categories"
+      ],
+      "knowledge_checks": [
+        "Q1231",
+        "Q1232",
+        "Q1233"
+      ]
+    },
+    {
+      "id": "2.3-S01b",
+      "title": "Application vulnerabilities: TOCTOU and malicious update",
+      "concept_ids": [
+        "2.3-C04",
+        "2.3-C05",
+        "2.3-C06"
+      ],
+      "knowledge_checks": [
+        "Q1234",
+        "Q1235",
+        "Q1236"
+      ]
+    },
+    {
+      "id": "2.3-S02",
+      "title": "Operating system and cloud-specific vulnerabilities",
+      "concept_ids": [
+        "2.3-C07",
+        "2.3-C08"
+      ],
+      "knowledge_checks": [
+        "Q1237",
+        "Q1238"
+      ]
+    },
+    {
+      "id": "2.3-S03",
+      "title": "Web vulnerabilities: SQL injection and cross-site scripting",
+      "concept_ids": [
+        "2.3-C09",
+        "2.3-C10"
+      ],
+      "knowledge_checks": [
+        "Q1239",
+        "Q1240"
+      ]
+    },
+    {
+      "id": "2.3-S04",
+      "title": "Hardware vulnerabilities: firmware, end-of-life and legacy",
+      "concept_ids": [
+        "2.3-C11",
+        "2.3-C12",
+        "2.3-C13"
+      ],
+      "knowledge_checks": [
+        "Q1241",
+        "Q1242",
+        "Q1243"
+      ]
+    },
+    {
+      "id": "2.3-S05",
+      "title": "Virtualization vulnerabilities: VM escape and resource reuse",
+      "concept_ids": [
+        "2.3-C14",
+        "2.3-C15"
+      ],
+      "knowledge_checks": [
+        "Q1244",
+        "Q1245"
+      ]
+    },
+    {
+      "id": "2.3-S06",
+      "title": "Supply-chain vulnerabilities: service, hardware and software providers",
+      "concept_ids": [
+        "2.3-C16",
+        "2.3-C17",
+        "2.3-C18"
+      ],
+      "knowledge_checks": [
+        "Q1246",
+        "Q1247",
+        "Q1248"
+      ]
+    },
+    {
+      "id": "2.3-S07",
+      "title": "Cryptographic, misconfiguration and zero-day vulnerabilities",
+      "concept_ids": [
+        "2.3-C19",
+        "2.3-C20",
+        "2.3-C21"
+      ],
+      "knowledge_checks": [
+        "Q1249",
+        "Q1250",
+        "Q1251"
+      ]
+    },
+    {
+      "id": "2.3-S08",
+      "title": "Mobile device vulnerabilities: side loading and jailbreaking",
+      "concept_ids": [
+        "2.3-C22",
+        "2.3-C23"
+      ],
+      "knowledge_checks": [
+        "Q1252",
+        "Q1253"
+      ]
+    }
+  ]
+}

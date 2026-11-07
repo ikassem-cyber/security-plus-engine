@@ -1,0 +1,931 @@
+[
+  {
+    "question_id": "Q0291",
+    "domain": "1.0",
+    "objective_id": "1.4",
+    "concept_id": "1.4-C16",
+    "difficulty": "medium",
+    "question_type": "scenario",
+    "prompt": "A company enables full-disk encryption on its laptops. It wants each disk key tied to that laptop's own hardware, so that a drive moved to another computer cannot be unlocked, and it wants the laptop to check that boot components have not been altered before releasing the key. Which component BEST provides this?",
+    "options": [
+      "A Trusted Platform Module built into each laptop",
+      "A network hardware security module in the company data center",
+      "A cloud key management system that stores a copy of each disk key",
+      "A salted hash of each user's password stored on the drive"
+    ],
+    "correct_answer": 1,
+    "explanation": "A TPM is a tamper-resistant chip built into a computer that protects small secrets such as keys and can check (measure) boot components.",
+    "source": "Original Security+ SY0-701 practice question",
+    "option_explanations": [
+      "Correct. A TPM is a tamper-resistant chip on the motherboard. It can seal the disk key to that device and its measured boot state, releasing it only if the boot components match.",
+      "An HSM is a separate device that protects keys for servers and applications. It does not sit inside each laptop or measure that laptop's boot process.",
+      "A KMS manages key lifecycles centrally, but a key stored in the cloud is not bound to the laptop's hardware or boot state.",
+      "A password hash can help verify a password, but it does not bind a key to the laptop or check boot integrity."
+    ],
+    "selection_explanation": "BEST: two requirements, binding to this laptop's hardware and checking its boot components, both point to the chip inside the laptop.",
+    "purpose": "assessment",
+    "content_review": {
+      "batch": "1.4-partB",
+      "status": "independent_agent_reviewed",
+      "independently_verified": false
+    }
+  },
+  {
+    "question_id": "Q0292",
+    "domain": "1.0",
+    "objective_id": "1.4",
+    "concept_id": "1.4-C16",
+    "difficulty": "medium",
+    "question_type": "scenario",
+    "prompt": "A company's laptops use full-disk encryption that unlocks automatically through the TPM at startup, with no PIN. An auditor warns that a thief who steals a powered-off laptop could still boot it to the Windows login screen and then attack the running system. Which change MOST directly reduces this risk?",
+    "options": [
+      "Move every laptop's disk key to an HSM in the company data center",
+      "Replace AES in the disk encryption with the stronger SHA-256 algorithm",
+      "Disable the TPM and store the disk key in a protected file on the drive",
+      "Require a PIN at startup in addition to the TPM"
+    ],
+    "correct_answer": 4,
+    "explanation": "A TPM can release a key automatically when boot measurements match; adding a PIN (TPM plus PIN) adds a user factor before the key is released.",
+    "source": "Original Security+ SY0-701 practice question",
+    "option_explanations": [
+      "Laptops must boot when offline, and an HSM in the data center would not stop the TPM releasing the key locally. This does not fit the problem.",
+      "SHA-256 is a hash function, not a cipher, so it cannot encrypt a disk. The weakness here is how the key is released, not the algorithm.",
+      "Storing the key on the same drive would let anyone holding the drive read it. This makes the problem much worse.",
+      "Correct. With TPM-only unlock, the TPM releases the key to anyone who boots the unmodified laptop. Adding a PIN means the key is released only when the user also proves knowledge of a secret."
+    ],
+    "selection_explanation": "MOST directly: the gap is that the key is released with no user involvement, so the fix is to require a user secret at boot.",
+    "purpose": "assessment",
+    "content_review": {
+      "batch": "1.4-partB",
+      "status": "independent_agent_reviewed",
+      "independently_verified": false
+    }
+  },
+  {
+    "question_id": "Q0293",
+    "domain": "1.0",
+    "objective_id": "1.4",
+    "concept_id": "1.4-C17",
+    "difficulty": "medium",
+    "question_type": "scenario",
+    "prompt": "An internal certificate authority must keep its signing private keys inside tamper-resistant hardware that never exports them, while performing thousands of signing operations per hour for servers across the company. Which solution BEST meets these requirements?",
+    "options": [
+      "A TPM in the CA administrator's laptop",
+      "A hardware security module attached to the CA servers",
+      "A key file on a server protected by full-disk encryption",
+      "A secure enclave in each administrator's smartphone"
+    ],
+    "correct_answer": 2,
+    "explanation": "An HSM is a dedicated, tamper-resistant hardware device that securely generates, stores and uses keys, typically for servers and applications.",
+    "source": "Original Security+ SY0-701 practice question",
+    "option_explanations": [
+      "A TPM is tied to one device and is designed to protect a small number of that device's own secrets, not to provide high-volume signing for many servers.",
+      "Correct. An HSM is dedicated, tamper-resistant hardware that generates and stores keys and performs high volumes of cryptographic operations internally, so the private key need not leave it.",
+      "Full-disk encryption protects the file only while the server is off. When the server runs, the key file is readable and the key is loaded into ordinary memory.",
+      "A phone's enclave protects that phone's own secrets. It is not built to provide a shared, high-volume signing service for a CA."
+    ],
+    "selection_explanation": "BEST: \"never exports\" plus \"thousands of operations for many servers\" describes a dedicated server-side cryptographic appliance.",
+    "purpose": "assessment",
+    "content_review": {
+      "batch": "1.4-partB",
+      "status": "independent_agent_reviewed",
+      "independently_verified": false
+    }
+  },
+  {
+    "question_id": "Q0294",
+    "domain": "1.0",
+    "objective_id": "1.4",
+    "concept_id": "1.4-C17",
+    "difficulty": "hard",
+    "question_type": "scenario",
+    "prompt": "A payment processor's application servers must encrypt card data, but administrators who have full control of those servers must never be able to obtain the encryption keys. Which design BEST meets this requirement?",
+    "options": [
+      "Store the keys in a KMS and let each server download and cache the keys in memory",
+      "Seal the keys to each server's TPM and unseal them into the application at startup",
+      "Keep the keys inside an HSM and have the servers send it requests to encrypt data",
+      "Place the keys in a file protected by full-disk encryption on each server"
+    ],
+    "correct_answer": 3,
+    "explanation": "An HSM performs cryptographic operations inside its tamper-resistant boundary, so applications can use keys without ever holding them.",
+    "source": "Original Security+ SY0-701 practice question",
+    "option_explanations": [
+      "Once the key is cached in a server's memory, an administrator with full control of that server could extract it. Central storage alone does not keep it from the server.",
+      "Unsealing places the key in the application's memory on a server the administrators control, so they could extract it.",
+      "Correct. When the HSM performs the encryption internally, the key never exists outside the HSM, so even a server administrator who can read the server's memory cannot obtain it.",
+      "Full-disk encryption only protects data while the server is off. On a running server, administrators can read the file."
+    ],
+    "selection_explanation": "BEST: the deciding phrase is \"must never be able to obtain\". Every other option puts the plaintext key somewhere the administrators control.",
+    "purpose": "assessment",
+    "content_review": {
+      "batch": "1.4-partB",
+      "status": "independent_agent_reviewed",
+      "independently_verified": false
+    }
+  },
+  {
+    "question_id": "Q0295",
+    "domain": "1.0",
+    "objective_id": "1.4",
+    "concept_id": "1.4-C18",
+    "difficulty": "medium",
+    "question_type": "scenario",
+    "prompt": "A company has hundreds of encryption keys spread across cloud storage, databases and applications. Auditors find that keys are never rotated, nobody can show who used which key, and keys for retired systems were never destroyed. Which solution BEST addresses all three findings?",
+    "options": [
+      "A TPM installed in every server that uses encryption",
+      "Longer key lengths for all existing encryption keys",
+      "Tokenization of all data that is currently encrypted",
+      "A centralized key management system"
+    ],
+    "correct_answer": 4,
+    "explanation": "A key management system manages cryptographic keys and their metadata through their lifecycle, including rotation, access control, auditing and destruction.",
+    "source": "Original Security+ SY0-701 practice question",
+    "option_explanations": [
+      "A TPM protects keys on one device. It does not provide central rotation, audit or destruction across many systems.",
+      "Longer keys improve resistance to brute force, but they do nothing about rotation, auditing or destruction.",
+      "Tokenization replaces data with surrogate values. It does not solve the key lifecycle problems the auditors found.",
+      "Correct. A key management system manages keys through their lifecycle (generation, storage, rotation, use, revocation and destruction) and records who used them, which covers all three findings."
+    ],
+    "selection_explanation": "BEST: all three findings (rotation, usage records, destruction) are key lifecycle problems, which is what a KMS manages.",
+    "purpose": "assessment",
+    "content_review": {
+      "batch": "1.4-partB",
+      "status": "independent_agent_reviewed",
+      "independently_verified": false
+    }
+  },
+  {
+    "question_id": "Q0296",
+    "domain": "1.0",
+    "objective_id": "1.4",
+    "concept_id": "1.4-C18",
+    "difficulty": "medium",
+    "question_type": "scenario",
+    "prompt": "A company's cloud KMS uses envelope encryption: each file is encrypted with its own data key, and that data key is stored next to the file after being encrypted by a master key that never leaves the KMS. An attacker copies a file together with its stored data key. Why does the file MOST likely remain protected?",
+    "options": [
+      "The stored data key is encrypted, and only the KMS can unwrap it",
+      "The master key is stored beside the file, but it is encrypted too",
+      "The file was also hashed, so the attacker cannot read its contents",
+      "The KMS logs every copy of the file and then blocks the attacker"
+    ],
+    "correct_answer": 1,
+    "explanation": "In envelope encryption, data is encrypted with data keys, and the data keys are encrypted (wrapped) by a master key held in the KMS.",
+    "source": "Original Security+ SY0-701 practice question",
+    "option_explanations": [
+      "Correct. The attacker has only the wrapped (encrypted) data key. Unwrapping it requires a request to the KMS, which checks access policy and logs the attempt, and the master key itself never leaves the KMS.",
+      "In envelope encryption the master key never leaves the KMS; only the wrapped data key is stored with the file.",
+      "A hash does not protect a file's contents. The protection here is that the data key is wrapped by the KMS master key.",
+      "A KMS cannot see or block file copies. It controls and logs requests to unwrap data keys."
+    ],
+    "selection_explanation": "MOST likely: the stolen key is useless because it is wrapped by a master key that the attacker cannot reach.",
+    "purpose": "assessment",
+    "content_review": {
+      "batch": "1.4-partB",
+      "status": "independent_agent_reviewed",
+      "independently_verified": false
+    }
+  },
+  {
+    "question_id": "Q0297",
+    "domain": "1.0",
+    "objective_id": "1.4",
+    "concept_id": "1.4-C19",
+    "difficulty": "medium",
+    "question_type": "scenario",
+    "prompt": "A mobile banking app needs the phone to protect a fingerprint template and a signing key so that malware that fully compromises the phone's main operating system still cannot read them. Which feature BEST supports this?",
+    "options": [
+      "Full-disk encryption of the phone's storage",
+      "A secure enclave isolated from the main operating system",
+      "A data masking rule applied to the stored fingerprint template",
+      "A cloud HSM operated by the bank that stores the template"
+    ],
+    "correct_answer": 2,
+    "explanation": "A secure enclave is an isolated, processor-protected environment that keeps keys and sensitive code separate from the main operating system.",
+    "source": "Original Security+ SY0-701 practice question",
+    "option_explanations": [
+      "While the phone is running and unlocked, the OS (and malware in it) can read decrypted storage. Full-disk encryption mainly protects a device that is off.",
+      "Correct. A secure enclave is a protected area of the processor that keeps keys and sensitive operations isolated, even from a compromised main OS. The OS can ask the enclave to use a key, but it cannot read the key.",
+      "Masking hides values on screens or in copies. It does not protect a key from code running on the device.",
+      "The fingerprint template is meant to stay on the device, and the requirement is about protecting it there. Sending it to the bank changes the design rather than meeting the requirement."
+    ],
+    "selection_explanation": "BEST: the threat is a compromised main OS, so the protection must be isolated from that OS.",
+    "purpose": "assessment",
+    "content_review": {
+      "batch": "1.4-partB",
+      "status": "independent_agent_reviewed",
+      "independently_verified": false
+    }
+  },
+  {
+    "question_id": "Q0298",
+    "domain": "1.0",
+    "objective_id": "1.4",
+    "concept_id": "1.4-C19",
+    "difficulty": "hard",
+    "question_type": "scenario",
+    "prompt": "A developer argues that because a tablet already uses full-disk encryption, storing an authentication key in the processor's secure enclave adds no protection. Which response is MOST accurate?",
+    "options": [
+      "The developer is right, because both controls protect the key only while the tablet is powered off",
+      "The enclave's main value is that it doubles the key length used by the full-disk encryption",
+      "Disk encryption covers a device that is off; the enclave guards keys even from a compromised OS",
+      "The enclave removes the need for any user authentication, such as a PIN, on the tablet"
+    ],
+    "correct_answer": 3,
+    "explanation": "Full-disk encryption protects data at rest on a powered-off device; a secure enclave protects keys and sensitive operations on a running device.",
+    "source": "Original Security+ SY0-701 practice question",
+    "option_explanations": [
+      "An enclave protects keys while the device is running, which is exactly when full-disk encryption no longer helps.",
+      "An enclave isolates where keys are kept and used. It does not change key lengths.",
+      "Correct. The two controls address different threats. Full-disk encryption protects a lost or stolen device that is off, while an enclave protects keys during operation, even from malware in the main OS.",
+      "Enclaves often support user authentication (such as biometrics); they do not replace it."
+    ],
+    "selection_explanation": "MOST accurate: compare the threat each control addresses. One covers a powered-off device and the other covers a running, possibly compromised, system.",
+    "purpose": "assessment",
+    "content_review": {
+      "batch": "1.4-partB",
+      "status": "independent_agent_reviewed",
+      "independently_verified": false
+    }
+  },
+  {
+    "question_id": "Q0299",
+    "domain": "1.0",
+    "objective_id": "1.4",
+    "concept_id": "1.4-C42",
+    "difficulty": "medium",
+    "question_type": "scenario",
+    "prompt": "During a design review, a team lists ways to protect a mobile app. Which proposal is obfuscation, meaning it disguises code that must still run normally, without relying on a secret key for its protection?",
+    "options": [
+      "Encrypting the app's local database with AES-256 under a device key",
+      "Signing the app package with the publisher's private key",
+      "Requiring TLS 1.3 for all of the app's API connections",
+      "Renaming the app's functions to meaningless names"
+    ],
+    "correct_answer": 4,
+    "explanation": "Obfuscation makes data or code harder to understand or find. Unlike encryption, it usually does not depend on a secret key, so it raises effort rather than guaranteeing secrecy.",
+    "source": "Original Security+ SY0-701 practice question",
+    "option_explanations": [
+      "This is encryption. It relies on a secret key, and without the key the data cannot be read.",
+      "This is a digital signature, which proves origin and integrity. It does not hide anything.",
+      "This is transport encryption, which relies on keys negotiated for each session.",
+      "Correct. Code obfuscation makes the app harder to reverse-engineer, but anyone with enough time can still study it, because no secret key protects it."
+    ],
+    "purpose": "assessment",
+    "content_review": {
+      "batch": "1.4-partB",
+      "status": "independent_agent_reviewed",
+      "independently_verified": false
+    }
+  },
+  {
+    "question_id": "Q0300",
+    "domain": "1.0",
+    "objective_id": "1.4",
+    "concept_id": "1.4-C42",
+    "difficulty": "medium",
+    "question_type": "scenario",
+    "prompt": "A developer stores an API key in a mobile app after XOR-ing it with a fixed value that is also embedded in the app, and describes the key as \"encrypted\". Which assessment is MOST accurate?",
+    "options": [
+      "It is obfuscation: anyone who studies the app can reverse it",
+      "It is strong encryption, because XOR operations are also used inside AES",
+      "It is hashing, so the API key cannot be recovered",
+      "It is steganography, because the key is hidden among the app's files"
+    ],
+    "correct_answer": 1,
+    "explanation": "Obfuscation makes data harder to understand but offers no real secrecy when the means to reverse it is available to the attacker.",
+    "source": "Original Security+ SY0-701 practice question",
+    "option_explanations": [
+      "Correct. Because the value needed to undo the XOR ships inside the same app, there is no real secret. This is obfuscation, not encryption. Secrets like this should be kept on a server or in protected key storage.",
+      "Using an operation that also appears inside AES does not make a scheme secure. Here the \"key\" ships with the data, so anyone can reverse it.",
+      "XOR with a known value is fully reversible. A hash is one-way, and the app must be able to recover the key to use it.",
+      "Steganography hides that data exists inside a carrier such as an image. Here the stored value is plainly present; it is only disguised."
+    ],
+    "selection_explanation": "MOST accurate: ask whether a secret the attacker lacks protects the data. Here nothing is secret, so it is obfuscation.",
+    "purpose": "assessment",
+    "content_review": {
+      "batch": "1.4-partB",
+      "status": "independent_agent_reviewed",
+      "independently_verified": false
+    }
+  },
+  {
+    "question_id": "Q0301",
+    "domain": "1.0",
+    "objective_id": "1.4",
+    "concept_id": "1.4-C20",
+    "difficulty": "easy",
+    "question_type": "scenario",
+    "prompt": "A data loss prevention team notices an employee uploading ordinary-looking holiday photos to a personal website. Forensic analysis shows extra data embedded in the pixel values of each image. Which technique is MOST likely being used?",
+    "options": [
+      "Tokenization",
+      "Data masking",
+      "Steganography",
+      "Key stretching"
+    ],
+    "correct_answer": 3,
+    "explanation": "Steganography conceals the existence of a message by embedding it within other data, such as an image or audio file.",
+    "source": "Original Security+ SY0-701 practice question",
+    "option_explanations": [
+      "Tokenization replaces sensitive values with surrogate tokens in a system. It does not hide data inside images.",
+      "Data masking hides parts of a value, such as card digits on a screen. It does not embed data in pictures.",
+      "Correct. Steganography hides data inside other data, such as an image, so that the existence of the hidden message is concealed.",
+      "Key stretching makes password hashing slower. It has nothing to do with images."
+    ],
+    "selection_explanation": "MOST likely: data hidden inside innocent-looking images is the classic sign of steganography.",
+    "purpose": "assessment",
+    "content_review": {
+      "batch": "1.4-partB",
+      "status": "independent_agent_reviewed",
+      "independently_verified": false
+    }
+  },
+  {
+    "question_id": "Q0302",
+    "domain": "1.0",
+    "objective_id": "1.4",
+    "concept_id": "1.4-C20",
+    "difficulty": "medium",
+    "question_type": "scenario",
+    "prompt": "A journalist must send information past a monitoring system and wants the monitors not to realize that any secret message is being sent at all. Which approach BEST meets this goal?",
+    "options": [
+      "Encrypt the message with AES-256 and send it as an email attachment",
+      "Hide the message in an innocent image, encrypting it first",
+      "Sign the message with the journalist's private key before sending it",
+      "Send the editor only the SHA-256 hash of the full message"
+    ],
+    "correct_answer": 2,
+    "explanation": "Steganography hides the existence of a message; encryption hides its content. They can be combined.",
+    "source": "Original Security+ SY0-701 practice question",
+    "option_explanations": [
+      "Encryption protects the content, but the monitors can see that an encrypted attachment was sent, which is what the journalist wants to avoid.",
+      "Correct. Steganography conceals the existence of the message. Encrypting it first means that even if the hidden data is found, it cannot be read.",
+      "A signature proves who sent the message and that it was not changed, but it hides neither the content nor its existence.",
+      "A hash is one-way, so the editor could not recover the message, and the transmission would still be visible."
+    ],
+    "selection_explanation": "BEST: the requirement is to hide that a message exists at all, which only steganography addresses. Encryption adds protection if the hidden message is found.",
+    "purpose": "assessment",
+    "content_review": {
+      "batch": "1.4-partB",
+      "status": "independent_agent_reviewed",
+      "independently_verified": false
+    }
+  },
+  {
+    "question_id": "Q0303",
+    "domain": "1.0",
+    "objective_id": "1.4",
+    "concept_id": "1.4-C21",
+    "difficulty": "medium",
+    "question_type": "scenario",
+    "prompt": "An online retailer wants to keep a reference to each customer's card for repeat purchases, but remove real card numbers from its own systems to reduce its compliance scope. Which approach BEST fits?",
+    "options": [
+      "Data masking that shows only the last four digits on staff screens",
+      "Hashing each card number with SHA-256 before it is stored",
+      "Full-disk encryption on all of the retailer's database and web servers",
+      "Tokenization, with the real numbers kept in the provider's vault"
+    ],
+    "correct_answer": 4,
+    "explanation": "Tokenization replaces sensitive data with a surrogate token that has no exploitable meaning on its own; the mapping to the real value is kept in a secured token vault.",
+    "source": "Original Security+ SY0-701 practice question",
+    "option_explanations": [
+      "Masking only changes what staff see. The retailer would still store the full card numbers.",
+      "A hash cannot be used to charge a card. Card numbers also have a limited format, so unsalted hashes of them can be brute-forced.",
+      "Full-disk encryption protects powered-off disks, but the retailer would still store and process real card numbers.",
+      "Correct. The retailer stores only tokens. The real card numbers live in the provider's token vault, and the provider maps tokens back to cards when charging them, so the retailer's systems no longer hold card data."
+    ],
+    "selection_explanation": "BEST: \"keep a reference\" plus \"remove real card numbers from our systems\" describes tokenization with an external vault.",
+    "purpose": "assessment",
+    "content_review": {
+      "batch": "1.4-partB",
+      "status": "independent_agent_reviewed",
+      "independently_verified": false
+    }
+  },
+  {
+    "question_id": "Q0304",
+    "domain": "1.0",
+    "objective_id": "1.4",
+    "concept_id": "1.4-C21",
+    "difficulty": "hard",
+    "question_type": "scenario",
+    "prompt": "An analyst is comparing vault-based tokenization with encryption for a database of national ID numbers. Which statement is MOST accurate?",
+    "options": [
+      "A stolen token cannot be decrypted; only the vault can map it back to the ID",
+      "A stolen token can be decrypted with the right key, just like ciphertext",
+      "Tokens are produced by hashing the ID, so no token vault is needed at all",
+      "Tokenization protects the IDs while in transit, but not while they are stored"
+    ],
+    "correct_answer": 1,
+    "explanation": "Vault-based tokenization replaces a value with a random surrogate and keeps the mapping in a protected vault; unlike ciphertext, the token cannot be decrypted with a key.",
+    "source": "Original Security+ SY0-701 practice question",
+    "option_explanations": [
+      "Correct. With vault-based tokenization, the token is typically a random substitute. There is no key to steal that turns it back into the ID; the only path back is the mapping held in the vault.",
+      "That describes encryption. Ciphertext can be reversed by anyone with the key, but a vault-based token cannot be reversed mathematically.",
+      "Vault-based tokens are usually random values mapped in a vault, not hashes. A hash of a short, structured ID could also be brute-forced.",
+      "Tokenization is mainly used to keep real values out of stored records and the systems that process them."
+    ],
+    "selection_explanation": "MOST accurate: the key difference from encryption is that there is no decryption key, only a vault lookup.",
+    "purpose": "assessment",
+    "content_review": {
+      "batch": "1.4-partB",
+      "status": "independent_agent_reviewed",
+      "independently_verified": false
+    }
+  },
+  {
+    "question_id": "Q0305",
+    "domain": "1.0",
+    "objective_id": "1.4",
+    "concept_id": "1.4-C22",
+    "difficulty": "easy",
+    "question_type": "scenario",
+    "prompt": "Call-center agents must confirm a caller's identity using the last four digits of their account number, but should never see the full number. Which control BEST meets this need?",
+    "options": [
+      "Full-disk encryption on the agents' workstations",
+      "Data masking that displays only the last four digits",
+      "Digital signatures on every call record",
+      "Key stretching applied to the account numbers"
+    ],
+    "correct_answer": 2,
+    "explanation": "Data masking hides all or part of a sensitive value, for example showing only the last four digits.",
+    "source": "Original Security+ SY0-701 practice question",
+    "option_explanations": [
+      "Full-disk encryption protects a powered-off device. A logged-in agent would still see the full numbers.",
+      "Correct. Masking hides most of the value and shows only what the agent needs, here the last four digits.",
+      "Signatures prove who created a record and that it was not changed. They do not hide data from viewers.",
+      "Key stretching slows password guessing. It is not a way to display partial values."
+    ],
+    "selection_explanation": "BEST: agents need to see part of the value but not all of it, which is exactly what masking provides.",
+    "purpose": "assessment",
+    "content_review": {
+      "batch": "1.4-partB",
+      "status": "independent_agent_reviewed",
+      "independently_verified": false
+    }
+  },
+  {
+    "question_id": "Q0306",
+    "domain": "1.0",
+    "objective_id": "1.4",
+    "concept_id": "1.4-C22",
+    "difficulty": "hard",
+    "question_type": "scenario",
+    "prompt": "Developers need a copy of production customer data for testing. The copy must look realistic and keep its formats, but real names and account numbers must not be recoverable from it. Which approach BEST meets this?",
+    "options": [
+      "Encrypting the test copy with the production database key",
+      "Dynamic masking rules on the production database's reporting screens",
+      "Static data masking that permanently replaces sensitive values in the test copy",
+      "Tokenizing the test copy and giving testers access to the production token vault"
+    ],
+    "correct_answer": 3,
+    "explanation": "Static data masking permanently alters values in a copy, such as test data; dynamic masking hides values only as they are displayed.",
+    "source": "Original Security+ SY0-701 practice question",
+    "option_explanations": [
+      "Developers would need the key to use the data, and with it the real values are fully recoverable.",
+      "Dynamic masking changes what users see in production. It does not create a safe copy, and the stored data remains real.",
+      "Correct. Static masking replaces the real values in the copy itself with realistic fake ones, so nothing in the test environment can be turned back into the originals.",
+      "Giving testers vault access lets them turn tokens back into real values, so the data would be recoverable."
+    ],
+    "selection_explanation": "BEST: \"must not be recoverable from the copy\" rules out every reversible option, leaving static masking.",
+    "purpose": "assessment",
+    "content_review": {
+      "batch": "1.4-partB",
+      "status": "independent_agent_reviewed",
+      "independently_verified": false
+    }
+  },
+  {
+    "question_id": "Q0307",
+    "domain": "1.0",
+    "objective_id": "1.4",
+    "concept_id": "1.4-C23",
+    "difficulty": "medium",
+    "question_type": "scenario",
+    "prompt": "An administrator downloads an installer and computes its SHA-256 hash. The result matches the hash listed on the same download mirror. What does this match MOST directly confirm?",
+    "options": [
+      "The file was encrypted in transit and could not have been read",
+      "The file is identical to the file the listed hash was computed from",
+      "The file came from the vendor, even though the mirror is not trusted",
+      "The file contains no malware"
+    ],
+    "correct_answer": 2,
+    "explanation": "A hash is a fixed-length digest of data. Matching digests show the data is unchanged relative to the reference, but a hash alone does not prove who created it.",
+    "source": "Original Security+ SY0-701 practice question",
+    "option_explanations": [
+      "Hashing does not encrypt anything, so it says nothing about who could read the file in transit.",
+      "Correct. With a collision-resistant hash such as SHA-256, a match shows the file is identical to the file the listed hash came from. It shows integrity against that reference, but not where the reference came from.",
+      "Someone who controls the mirror could replace both the file and its hash. Proving origin needs a digital signature or a hash from a trusted source.",
+      "A hash shows the file was not altered relative to the reference. If the original was malicious, it matches perfectly."
+    ],
+    "selection_explanation": "MOST directly: a hash check proves sameness (integrity) relative to the reference value, and nothing more.",
+    "purpose": "assessment",
+    "content_review": {
+      "batch": "1.4-partB",
+      "status": "independent_agent_reviewed",
+      "independently_verified": false
+    }
+  },
+  {
+    "question_id": "Q0308",
+    "domain": "1.0",
+    "objective_id": "1.4",
+    "concept_id": "1.4-C23",
+    "difficulty": "medium",
+    "question_type": "scenario",
+    "prompt": "A developer proposes protecting stored user passwords with SHA-256 so that administrators can decrypt them and remind users who forget. Which response is MOST accurate?",
+    "options": [
+      "SHA-256 works for this, because a hash can be decrypted with the right key",
+      "Use MD5 instead, because MD5 hashes are easier for administrators to decrypt",
+      "Hashes are one-way; use salted, slow hashing and password resets instead",
+      "Store the passwords in plaintext in an encrypted database so they can be emailed"
+    ],
+    "correct_answer": 3,
+    "explanation": "A cryptographic hash is one-way: it is infeasible to recover the input from the digest.",
+    "source": "Original Security+ SY0-701 practice question",
+    "option_explanations": [
+      "A hash has no key and no decryption. Its one-way property is the point.",
+      "MD5 is also one-way and is no longer considered secure. No hash is meant to be decrypted.",
+      "Correct. A hash cannot be decrypted. Password storage should use a unique salt and a slow key-stretching function, and forgotten passwords should be reset rather than recovered.",
+      "Recoverable passwords are exposed by anyone who obtains the key, and emailing them exposes them further. Systems should never be able to recover users' passwords."
+    ],
+    "selection_explanation": "MOST accurate: it fixes the misconception (hashes cannot be decrypted) and gives the right practice.",
+    "purpose": "assessment",
+    "content_review": {
+      "batch": "1.4-partB",
+      "status": "independent_agent_reviewed",
+      "independently_verified": false
+    }
+  },
+  {
+    "question_id": "Q0309",
+    "domain": "1.0",
+    "objective_id": "1.4",
+    "concept_id": "1.4-C23",
+    "difficulty": "medium",
+    "question_type": "scenario",
+    "prompt": "An attacker creates two different contracts that produce the same MD5 digest. After one is approved, the attacker substitutes the other. Which hash property failed, and what is the BEST fix?",
+    "options": [
+      "Confidentiality; encrypt both contracts with MD5 and a secret key",
+      "Key length; increase MD5's key from 128 to 256 bits",
+      "Preimage resistance only; hash the MD5 digest a second time with MD5",
+      "Collision resistance; use a current hash function such as SHA-256"
+    ],
+    "correct_answer": 4,
+    "explanation": "Collision resistance means it is computationally infeasible to find two distinct inputs with the same output. MD5 and SHA-1 no longer meet it.",
+    "source": "Original Security+ SY0-701 practice question",
+    "option_explanations": [
+      "MD5 is not an encryption algorithm, and confidentiality is not what failed. The problem is that two documents share a fingerprint.",
+      "MD5 has no key. Its 128-bit value is the output (digest) size, and the fix is a stronger algorithm, not a key.",
+      "The attacker did not reverse a digest; two documents simply share one. Hashing the MD5 output again keeps the same collision.",
+      "Correct. Finding two different inputs with the same digest is a collision. MD5 is known to be vulnerable to collisions, so documents should be hashed with a current algorithm such as SHA-256 or SHA-3."
+    ],
+    "selection_explanation": "BEST: name the failed property (two inputs, one digest is a collision) and replace the broken algorithm.",
+    "purpose": "assessment",
+    "content_review": {
+      "batch": "1.4-partB",
+      "status": "independent_agent_reviewed",
+      "independently_verified": false
+    }
+  },
+  {
+    "question_id": "Q0310",
+    "domain": "1.0",
+    "objective_id": "1.4",
+    "concept_id": "1.4-C24",
+    "difficulty": "medium",
+    "question_type": "scenario",
+    "prompt": "After a breach, investigators find that every user with the same password has an identical stored hash, so attackers cracked thousands of accounts using a precomputed table. Which change MOST directly prevents identical passwords from producing identical hashes?",
+    "options": [
+      "Add a unique random salt to each password before hashing it",
+      "Encrypt the whole hash table with one key shared by all servers",
+      "Require all users to change their passwords every 30 days",
+      "Mask the stored hashes whenever administrators view the table"
+    ],
+    "correct_answer": 1,
+    "explanation": "A salt is a non-secret random value added to each password before hashing, so identical passwords produce different hashes and precomputed tables fail.",
+    "source": "Original Security+ SY0-701 practice question",
+    "option_explanations": [
+      "Correct. A unique salt changes the input for every account, so two users with the same password get different hashes, and a precomputed (rainbow) table no longer matches.",
+      "Encryption hides the table until the key is found, but every identical password would still produce an identical hash underneath.",
+      "Password changes do not affect how hashes are computed. Identical new passwords would still produce identical hashes.",
+      "Masking affects only what is displayed; the stored hashes stay the same."
+    ],
+    "selection_explanation": "MOST directly: the specific problem is \"identical passwords give identical hashes\", which is exactly what a per-user salt removes.",
+    "purpose": "assessment",
+    "content_review": {
+      "batch": "1.4-partB",
+      "status": "independent_agent_reviewed",
+      "independently_verified": false
+    }
+  },
+  {
+    "question_id": "Q0311",
+    "domain": "1.0",
+    "objective_id": "1.4",
+    "concept_id": "1.4-C24",
+    "difficulty": "hard",
+    "question_type": "scenario",
+    "prompt": "A developer insists that password salts must be kept secret, otherwise salting is pointless, and plans a separate encrypted vault just for salts. Which statement is MOST accurate?",
+    "options": [
+      "The developer is right; a known salt lets attackers reverse it",
+      "Salts need not be secret; their job is to be unique for each account",
+      "Salts work better when every user shares one secret, site-wide salt value",
+      "Salts make strong passwords unnecessary, because salted hashes cannot be guessed"
+    ],
+    "correct_answer": 2,
+    "explanation": "A salt is a non-secret, per-instance value; its purpose is to make each hash unique, not to be a secret.",
+    "source": "Original Security+ SY0-701 practice question",
+    "option_explanations": [
+      "A salt does not make a hash reversible. Knowing it only lets the attacker attack one account at a time, which is the intended cost.",
+      "Correct. NIST describes a salt as a non-secret value. Its job is uniqueness, which defeats precomputed tables and forces an attacker to crack each account separately. A secret value added separately is a different technique, often called a pepper.",
+      "A shared salt lets identical passwords produce identical hashes again, and one table could be built for all users.",
+      "An attacker can still guess common passwords against each salted hash. Weak passwords fall quickly even with salts."
+    ],
+    "selection_explanation": "MOST accurate: it corrects the misconception that a salt must be secret and states what a salt is actually for.",
+    "purpose": "assessment",
+    "content_review": {
+      "batch": "1.4-partB",
+      "status": "independent_agent_reviewed",
+      "independently_verified": false
+    }
+  },
+  {
+    "question_id": "Q0312",
+    "domain": "1.0",
+    "objective_id": "1.4",
+    "concept_id": "1.4-C25",
+    "difficulty": "medium",
+    "question_type": "scenario",
+    "prompt": "A software company wants customers to be able to confirm both that an update really came from the company and that it was not modified after release, even if a download mirror is compromised. Which control BEST provides both?",
+    "options": [
+      "Publish a SHA-256 hash of each update on the same download mirror pages",
+      "Encrypt the update with each customer's public key before distribution",
+      "Digitally sign it with the company's private key",
+      "Compress the update and give each release a randomly generated file name"
+    ],
+    "correct_answer": 3,
+    "explanation": "A digital signature provides origin authentication, data integrity and support for non-repudiation (FIPS 186-5).",
+    "source": "Original Security+ SY0-701 practice question",
+    "option_explanations": [
+      "An attacker who controls the mirror can replace both the file and the hash, so a hash on the same mirror proves neither origin nor integrity.",
+      "Encrypting to the customers' public keys gives confidentiality, not proof of who created the update.",
+      "Correct. A digital signature verifies origin (only the company's private key could have produced it) and integrity (any change breaks verification), even if a mirror is compromised.",
+      "Compression and random names provide no cryptographic protection."
+    ],
+    "selection_explanation": "BEST: \"came from the company\" plus \"not modified\", even with a compromised mirror, requires a signature rather than a bare hash.",
+    "purpose": "assessment",
+    "content_review": {
+      "batch": "1.4-partB",
+      "status": "independent_agent_reviewed",
+      "independently_verified": false
+    }
+  },
+  {
+    "question_id": "Q0313",
+    "domain": "1.0",
+    "objective_id": "1.4",
+    "concept_id": "1.4-C25",
+    "difficulty": "easy",
+    "question_type": "scenario",
+    "prompt": "A manager digitally signed a purchase approval but later claims never to have approved it. The signature verifies with the manager's public key, and the manager's private key has never been reported lost or shared. Which security property MOST directly undermines the manager's claim?",
+    "options": [
+      "Confidentiality",
+      "Availability",
+      "Obfuscation",
+      "Non-repudiation"
+    ],
+    "correct_answer": 4,
+    "explanation": "Digital signatures support non-repudiation: a signer cannot easily deny a valid signature made with their private key.",
+    "source": "Original Security+ SY0-701 practice question",
+    "option_explanations": [
+      "Confidentiality keeps data secret. It does not prove who approved something.",
+      "Availability means systems and data are accessible when needed. It is unrelated to proving who signed.",
+      "Obfuscation makes data harder to understand. It provides no proof of origin.",
+      "Correct. Only the holder of the private key could have created a signature that verifies with the matching public key, so the signer cannot easily deny it. This relies on the private key being kept under the signer's sole control."
+    ],
+    "selection_explanation": "MOST directly: the dispute is about denying an action, which is exactly what non-repudiation addresses.",
+    "purpose": "assessment",
+    "content_review": {
+      "batch": "1.4-partB",
+      "status": "independent_agent_reviewed",
+      "independently_verified": false
+    }
+  },
+  {
+    "question_id": "Q0314",
+    "domain": "1.0",
+    "objective_id": "1.4",
+    "concept_id": "1.4-C25",
+    "difficulty": "medium",
+    "question_type": "scenario",
+    "prompt": "A new team member is explaining how the company's document-signing tool works. Which description is MOST accurate?",
+    "options": [
+      "Hash the document, sign the hash with the signer's private key, verify with the signer's public key",
+      "It encrypts the whole document with the recipient's public key, which proves who sent it",
+      "It hashes the document with the signer's public key, so only the signer can later verify it",
+      "It encrypts the hash with a symmetric key shared by all employees, which proves which employee signed"
+    ],
+    "correct_answer": 1,
+    "explanation": "A digital signature is created over a hash of the data with the signer's private key and verified with the signer's public key.",
+    "source": "Original Security+ SY0-701 practice question",
+    "option_explanations": [
+      "Correct. Signing a short hash is efficient, the private key ensures only the signer could produce the signature, and anyone with the public key can verify it.",
+      "Encrypting to the recipient's public key provides confidentiality, but anyone can do that, so it proves nothing about the sender.",
+      "Public keys are used to verify signatures, not to create them, and verification is meant to be possible for anyone, not only the signer.",
+      "Any employee who shares the key could have produced the value, so it cannot show which one did. Non-repudiation needs a private key held by one signer."
+    ],
+    "selection_explanation": "MOST accurate: only this option has the right key on each side (private to sign, public to verify) and includes the hashing step.",
+    "purpose": "assessment",
+    "content_review": {
+      "batch": "1.4-partB",
+      "status": "independent_agent_reviewed",
+      "independently_verified": false
+    }
+  },
+  {
+    "question_id": "Q0315",
+    "domain": "1.0",
+    "objective_id": "1.4",
+    "concept_id": "1.4-C26",
+    "difficulty": "medium",
+    "question_type": "scenario",
+    "prompt": "A company stores salted SHA-256 password hashes. A penetration tester shows that a GPU rig can test billions of guesses per second against stolen hashes. Which change BEST slows this offline guessing?",
+    "options": [
+      "Remove the salts so that the stored hashes are smaller and faster to check",
+      "Use a slow key-stretching function such as Argon2, bcrypt or PBKDF2",
+      "Switch to MD5, because it produces shorter digests that are faster to store",
+      "Protect the hashes in transit between servers with TLS 1.3"
+    ],
+    "correct_answer": 2,
+    "explanation": "Key stretching makes each password-derived key or hash deliberately expensive to compute, slowing brute-force and dictionary attacks.",
+    "source": "Original Security+ SY0-701 practice question",
+    "option_explanations": [
+      "Removing salts makes attacks easier, because identical passwords would share hashes and precomputed tables would work again.",
+      "Correct. Key stretching deliberately makes each hash computation slow (and with some functions memory-hard), so each guess costs far more and billions of guesses per second become impractical.",
+      "MD5 is faster and broken. Faster hashing helps the attacker.",
+      "TLS protects data moving across networks. The attack is on hashes that have already been stolen."
+    ],
+    "selection_explanation": "BEST: the problem is the speed of guesses against stolen hashes, so the fix makes each guess slower.",
+    "purpose": "assessment",
+    "content_review": {
+      "batch": "1.4-partB",
+      "status": "independent_agent_reviewed",
+      "independently_verified": false
+    }
+  },
+  {
+    "question_id": "Q0316",
+    "domain": "1.0",
+    "objective_id": "1.4",
+    "concept_id": "1.4-C26",
+    "difficulty": "hard",
+    "question_type": "scenario",
+    "prompt": "A security team raises the iteration count (work factor) of its PBKDF2 password hashing. A developer asks what this trades off. Which statement is MOST accurate?",
+    "options": [
+      "It makes salts unnecessary, because the extra iterations make every stored hash unique",
+      "It lets administrators reverse the hashes more quickly when needed",
+      "Each login costs a little more, but every attacker guess costs the same extra work",
+      "It slows attackers mainly by making the stored hash value longer"
+    ],
+    "correct_answer": 3,
+    "explanation": "Key stretching increases the work per guess; the defender pays it once per login, while an attacker pays it for every guess.",
+    "source": "Original Security+ SY0-701 practice question",
+    "option_explanations": [
+      "Iterations do not make identical passwords produce different hashes; salts do. The two are used together.",
+      "Key stretching is still one-way. It makes computation slower, not reversible.",
+      "Correct. The server pays the extra cost once per login. An attacker trying millions of guesses pays it for every guess, which is why work factors are tuned as high as acceptable login time allows.",
+      "The output length stays the same. The slowdown comes from repeated computation, not output size."
+    ],
+    "selection_explanation": "MOST accurate: it states the real trade-off (a small cost per login versus a large cost for attackers) and avoids the misconceptions.",
+    "purpose": "assessment",
+    "content_review": {
+      "batch": "1.4-partB",
+      "status": "independent_agent_reviewed",
+      "independently_verified": false
+    }
+  },
+  {
+    "question_id": "Q0317",
+    "domain": "1.0",
+    "objective_id": "1.4",
+    "concept_id": "1.4-C27",
+    "difficulty": "medium",
+    "question_type": "scenario",
+    "prompt": "A consortium of shipping companies wants a shared record of container handoffs that no single member controls, where any change to an earlier entry would be evident. Which technology BEST fits?",
+    "options": [
+      "A central database administered by the largest member of the consortium",
+      "Tokenization of all container IDs held in each member company's own system",
+      "Steganography that hides the handoff records inside shipping photos",
+      "A blockchain with hash-linked blocks and a copy held by every member"
+    ],
+    "correct_answer": 4,
+    "explanation": "A blockchain is a distributed digital ledger of transactions grouped into blocks; each block is cryptographically linked to the previous one, making it tamper evident (NISTIR 8202).",
+    "source": "Original Security+ SY0-701 practice question",
+    "option_explanations": [
+      "A central database puts one member in control and does not make changes to past entries evident to the others.",
+      "Tokenization protects sensitive values. It does not create a shared, tamper-evident record.",
+      "Steganography hides data. It provides neither sharing nor tamper evidence.",
+      "Correct. A blockchain is a distributed ledger in which blocks are cryptographically linked to earlier blocks, making tampering evident, and no single party controls the record."
+    ],
+    "selection_explanation": "BEST: \"no single member controls it\" plus \"changes would be evident\" are the defining properties of a blockchain.",
+    "purpose": "assessment",
+    "content_review": {
+      "batch": "1.4-partB",
+      "status": "independent_agent_reviewed",
+      "independently_verified": false
+    }
+  },
+  {
+    "question_id": "Q0318",
+    "domain": "1.0",
+    "objective_id": "1.4",
+    "concept_id": "1.4-C27",
+    "difficulty": "medium",
+    "question_type": "scenario",
+    "prompt": "On one node of a blockchain network, an attacker edits a transaction stored in an old block. Why will this change MOST likely be detected and rejected?",
+    "options": [
+      "Its changed hash breaks the next block's link, and other nodes disagree",
+      "Every block is encrypted, so the attacker cannot actually change its contents",
+      "Block data is masked, so the attacker saw and edited only placeholder values",
+      "Each block is sealed to the node's TPM, which blocks any edit"
+    ],
+    "correct_answer": 1,
+    "explanation": "Hash linking makes changes to earlier blocks evident, and distribution with consensus means one altered copy is outvoted.",
+    "source": "Original Security+ SY0-701 practice question",
+    "option_explanations": [
+      "Correct. Changing a block changes its hash, which breaks the link stored in the following block. Because other nodes hold their own copies and follow consensus rules, the altered copy is rejected.",
+      "Blockchain integrity comes from hash linking and distribution, not from encryption. Data is often readable.",
+      "Masking is not how a blockchain protects its records.",
+      "A TPM protects one device's secrets. It is not what makes a blockchain tamper evident."
+    ],
+    "selection_explanation": "MOST likely: two mechanisms work together. The broken hash link exposes the edit, and the other copies outvote it.",
+    "purpose": "assessment",
+    "content_review": {
+      "batch": "1.4-partB",
+      "status": "independent_agent_reviewed",
+      "independently_verified": false
+    }
+  },
+  {
+    "question_id": "Q0319",
+    "domain": "1.0",
+    "objective_id": "1.4",
+    "concept_id": "1.4-C28",
+    "difficulty": "medium",
+    "question_type": "scenario",
+    "prompt": "A city plans to record property transfers on an open public ledger so that anyone can audit them. A resident raises a concern. Which concern is MOST valid?",
+    "options": [
+      "Any reader of the ledger could silently edit past property transfers at will",
+      "Entries are public and permanent, so personal data should stay off it",
+      "The ledger would hide property transfers from the city's own auditors",
+      "Each reader would need a copy of the city's private signing key to view entries"
+    ],
+    "correct_answer": 2,
+    "explanation": "An open public ledger is a shared transaction record that anyone can read and verify; entries are intended to be permanent.",
+    "source": "Original Security+ SY0-701 practice question",
+    "option_explanations": [
+      "Ledgers are tamper evident. Readers cannot silently edit past entries.",
+      "Correct. An open public ledger is readable by anyone, and entries are designed to be permanent. Personal data written there is effectively public forever, so designs usually store only references or hashes.",
+      "The ledger's purpose is transparency, including to auditors.",
+      "Anyone can read a public ledger without holding the city's private keys. Private keys are used to sign new entries, not to read them."
+    ],
+    "selection_explanation": "MOST valid: openness and permanence are the ledger's strengths, and they become a privacy risk when personal data is written to it.",
+    "purpose": "assessment",
+    "content_review": {
+      "batch": "1.4-partB",
+      "status": "independent_agent_reviewed",
+      "independently_verified": false
+    }
+  },
+  {
+    "question_id": "Q0320",
+    "domain": "1.0",
+    "objective_id": "1.4",
+    "concept_id": "1.4-C28",
+    "difficulty": "easy",
+    "question_type": "scenario",
+    "prompt": "A charity wants donors, not just its own staff, to be able to verify how donations move between its accounts. It records the transfers on an open public ledger. Which property MOST directly supports this goal?",
+    "options": [
+      "Only the charity's administrators can read ledger entries",
+      "Transfers are hidden inside images using steganography",
+      "Anyone can view and check the full transaction history",
+      "Each entry is tokenized so outsiders see only placeholder values"
+    ],
+    "correct_answer": 3,
+    "explanation": "An open public ledger supports transparency because anyone can view and verify its transactions.",
+    "source": "Original Security+ SY0-701 practice question",
+    "option_explanations": [
+      "Restricting reading to administrators would defeat the goal of outside verification.",
+      "Hiding transfers prevents verification, which is the opposite of the goal.",
+      "Correct. Because the ledger is public, any donor can examine the transactions and check that the history is consistent, without trusting the charity's own reports.",
+      "Placeholders would stop outsiders from following the transfers."
+    ],
+    "selection_explanation": "MOST directly: outside verification requires that outsiders can read the record.",
+    "purpose": "assessment",
+    "content_review": {
+      "batch": "1.4-partB",
+      "status": "independent_agent_reviewed",
+      "independently_verified": false
+    }
+  }
+]

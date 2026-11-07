@@ -1,0 +1,745 @@
+{
+  "schema_version": 1,
+  "objective_id": "4.9",
+  "title": "Given a scenario, use data sources to support an investigation.",
+  "module_status": "independent_agent_reviewed",
+  "scope": {
+    "status": "complete"
+  },
+  "independently_verified": false,
+  "estimated_minutes": 75,
+  "learning_outcomes": [
+    "Choose the data source that best answers a given investigation question.",
+    "Explain what firewall, IDS/IPS, application, endpoint, OS security and network logs record, and what they cannot show.",
+    "Use metadata (email headers, file attributes, EXIF) as investigative leads, and recognize that it can be altered.",
+    "Compare packet captures, flow records and logs by detail, retention cost and the effect of encryption.",
+    "Use vulnerability scans, automated reports and dashboards to give context, while checking data completeness and timing."
+  ],
+  "prerequisites": {
+    "objectives": [
+      "4.8"
+    ],
+    "knowledge": [
+      "Objective 4.8 (incident response and forensics) is helpful background.",
+      "Helpful: basic idea of IP addresses, ports, DNS and DHCP."
+    ]
+  },
+  "overview": "Investigations run on data. This objective is about choosing the right source for the question you are asking. Log data comes from firewalls (connections and decisions), IDS/IPS sensors (matched attacks), applications (what happened inside them), endpoints (processes and files on each device), operating system security logs (logons and privileges) and network services such as DNS, DHCP and VPNs, plus the metadata attached to emails, files and records. Other data sources include vulnerability scans (what weaknesses existed), automated reports and dashboards (summaries and trends) and packet captures (the actual traffic). Exam scenarios usually ask which source BEST answers a specific question, so this module stresses what each source can and cannot show.",
+  "overview_source_refs": [
+    "comptia-sy0-701-v5",
+    "nist-log"
+  ],
+  "diagrams": [
+    {
+      "title": "Which data source answers which question",
+      "text": "  QUESTION                                         LOOK AT\n  Did address X connect? Allowed or blocked?       Firewall logs\n  Which attack signature matched?                  IDS/IPS logs\n  What did the user/attacker do inside the app?    Application logs\n  Which process ran, with what command line?       Endpoint logs (EDR)\n  Who logged on, failed, gained privileges?        OS security logs\n  Which device had this IP? Which domains looked up? Network logs (DHCP, DNS, proxy, VPN, flow)\n  Who really sent this email? Who wrote this file? Metadata\n  What exactly was sent, including content?        Packet captures\n  Was the target actually vulnerable?              Vulnerability scans\n  What is the weekly trend?                        Automated reports\n  What is happening right now, at a glance?        Dashboards",
+      "text_alternative": "A two-column lookup table. To see whether an address connected and whether it was allowed or blocked, use firewall logs. For which attack signature matched, IDS/IPS logs. For what a user or attacker did inside an application, application logs. For which process ran with what command line, endpoint logs such as EDR. For who logged on, failed or gained privileges, OS security logs. For which device had an IP address or which domains were looked up, network logs such as DHCP, DNS, proxy, VPN and flow records. For who really sent an email or wrote a file, metadata. For exactly what was sent, including content, packet captures. For whether a target was actually vulnerable, vulnerability scans. For weekly trends, automated reports. For what is happening right now at a glance, dashboards."
+    },
+    {
+      "title": "Detail versus retention",
+      "text": "  MORE DETAIL, SHORTER RETENTION                       LESS DETAIL, LONGER RETENTION\n  Packet capture  -->  flow records  -->  firewall / DNS / proxy logs  -->  reports and dashboards\n  (headers + payload)  (who, when, how much)  (connections, lookups, decisions)  (summaries, trends)\n\n  Encryption hides payloads in captures; metadata (flows, DNS, headers) still shows who talked to whom.",
+      "text_alternative": "A scale from more detail and shorter retention to less detail and longer retention: packet captures with headers and payloads, then flow records showing who, when and how much, then firewall, DNS and proxy logs showing connections, lookups and decisions, then reports and dashboards showing summaries and trends. Encryption hides payloads in packet captures, but metadata such as flows, DNS and headers still shows who talked to whom."
+    }
+  ],
+  "concepts": [
+    {
+      "concept_id": "4.9-C01",
+      "name": "Firewall logs",
+      "definition": "Records produced by a firewall (a gateway that limits access between networks in accordance with local security policy, NIST SP 800-12) of the connections it handled: typically time, source and destination addresses and ports, protocol, the rule matched and whether the traffic was allowed or denied. A log is a record of the events occurring within an organization's systems and networks (NIST SP 800-92).",
+      "definition_basis": "primary_source",
+      "explanation": "Firewall logs answer \"who tried to talk to whom, when, on which port, and what did the firewall decide?\" They are the first place to check whether a suspicious external address ever reached the network, whether internal hosts are calling out to known-bad addresses, or whether a port scan hit the perimeter. Because they record connection metadata rather than content, they can reveal patterns such as beaconing (regular connections at fixed intervals) without showing what was sent. Next-generation firewalls may also log application names, users and URLs. Remember that address translation (NAT) can hide which internal host was involved, so firewall logs are often correlated with DHCP, proxy or endpoint data.",
+      "examples": [
+        "A spike of denied inbound connections to many ports from one address shows a port scan at the perimeter.",
+        "A firewall log shows the same internal host repeatedly denied when it tries to reach a blocked gambling site.",
+        "A firewall log shows denied inbound SMB attempts from the internet."
+      ],
+      "misconceptions": [
+        "\"Firewall logs show what data was stolen.\" They show connections and decisions, not the content.",
+        "\"Traffic on port 443 in the logs must be safe.\" Malware often uses common ports to blend in."
+      ],
+      "exam_cues": [
+        "Did this address connect, and was it allowed or blocked: firewall logs.",
+        "Regular connections at fixed intervals to one address: possible beaconing; confirm with other sources."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-log",
+        "nist-firewall"
+      ]
+    },
+    {
+      "concept_id": "4.9-C05",
+      "name": "IPS/IDS logs",
+      "definition": "Records produced by intrusion detection systems (which monitor and analyze network or system events to find attempts to access resources in an unauthorized manner) and intrusion prevention systems (which can also attempt to stop the activity) (NIST SP 800-82r3, from RFC 4949; NIST SP 800-12 Rev. 1 describes an IDS as software that automates the intrusion detection process): typically the signature or rule matched, severity, source and destination, and any action taken.",
+      "definition_basis": "primary_source",
+      "explanation": "IDS/IPS logs tell you that known attack patterns or anomalies were seen. Each alert usually names the signature or rule, its severity, the hosts and ports involved, and for an IPS whether the traffic was blocked. They are excellent for spotting exploitation attempts, scans and known malware traffic, but they generate false positives and lack context on their own. Context decides how much an alert matters: correlating with vulnerability scan data, endpoint logs and firewall logs tells analysts which alerts matter. Network-based sensors see traffic; host-based IDS/IPS see activity on the device.",
+      "examples": [
+        "A network IDS logs a port-scan signature from a contractor's laptop on the internal network.",
+        "An IDS alert for a known remote access trojan's traffic leads analysts to an infected workstation.",
+        "A host-based IPS on a database server records and blocks an unusual privilege-escalation attempt."
+      ],
+      "misconceptions": [
+        "\"Every IDS alert is a real compromise.\" Alerts need validation; many are attempts that failed or false positives.",
+        "\"An IPS log entry means the attack succeeded.\" A blocked entry usually means the IPS stopped it."
+      ],
+      "exam_cues": [
+        "Known attack patterns seen on the wire or on a host: IDS/IPS logs.",
+        "Judge an alert's impact by correlating with vulnerability scan data."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-ids-ips"
+      ]
+    },
+    {
+      "concept_id": "4.9-C02",
+      "name": "Application logs",
+      "definition": "Records that an application writes about its own events, such as user logins to the application, requests and parameters, transactions, configuration changes and errors; web server access and error logs and database audit logs are common examples.",
+      "definition_basis": "official_term_only",
+      "explanation": "Network devices see connections; only the application sees what happens inside it. A web server access log shows each request (URL, parameters, client address, status code), so injection attempts and directory brute forcing stand out. Application audit logs show which account viewed, exported or changed which records, which is useful whenever activity looks legitimate to network controls. Database logs can show unusual queries. Logging quality varies widely between applications, so preparation includes deciding what each important application must log, and sending those logs to a central SIEM.",
+      "examples": [
+        "A web access log shows one client requesting /admin, /backup and /.git in rapid succession.",
+        "A cloud CRM's audit log shows one account exporting the entire customer list at 3 a.m.",
+        "An application error log shows repeated stack traces after a particular malformed request."
+      ],
+      "misconceptions": [
+        "\"If the firewall allowed it, the logs there tell the whole story.\" Actions inside an application are only in its own logs.",
+        "\"Valid logins leave no trace.\" Applications usually log logins and user actions."
+      ],
+      "exam_cues": [
+        "Injection attempts, errors, in-app user actions, HTTP status codes: application logs.",
+        "Only the application knows what a logged-in user did inside it."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.9-C03",
+      "name": "Endpoint logs",
+      "definition": "Records collected from individual devices, such as workstations, laptops, servers and mobile devices, by the operating system and security agents (antivirus, EDR, host firewall): for example process creation and command lines, file and registry changes, removable media use and local detections.",
+      "definition_basis": "official_term_only",
+      "explanation": "Endpoint logs show what actually ran on a device. EDR tools record which process started which (parent and child), the full command line, network connections per process, files written and registry keys changed, so analysts can trace an attack from a phishing attachment to a PowerShell download to persistence. Endpoint logs also capture local activity that never touches the network, such as copying files to a USB drive. Attackers often try to clear local logs or disable agents, so forwarding endpoint logs to a central SIEM preserves evidence, and a log-cleared event is itself a strong indicator.",
+      "examples": [
+        "EDR telemetry shows winword.exe spawning powershell.exe with an encoded command.",
+        "Endpoint logs record a USB storage device connected minutes before large file copies.",
+        "An antivirus log shows malware quarantined on a laptop, and the analyst checks which other hosts saw the same file hash."
+      ],
+      "misconceptions": [
+        "\"Network logs are enough to know what happened on a host.\" They do not show which process or user did it. (Windows can also audit process creation in its Security log, but EDR is the richer source.)",
+        "\"If the local logs are empty, nothing happened.\" Attackers clear logs; check central copies."
+      ],
+      "exam_cues": [
+        "Process, command line, parent process, files, USB: endpoint logs (EDR).",
+        "Central copies of endpoint logs survive local tampering."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.9-C04",
+      "name": "OS-specific security logs",
+      "definition": "Security event logs maintained by the operating system itself, recording authentication, account management, privilege use, policy changes and audit events; for example the Windows Security event log and Linux authentication logs (auth.log or secure) or the systemd journal. An audit log is a chronological record of system activities, including records of system accesses and operations (NIST SP 800-53 Rev. 5, via CNSSI 4009).",
+      "definition_basis": "official_term_only",
+      "explanation": "Each operating system keeps its own security record. On Windows, the Security event log records successful and failed logons, account creation, group membership changes, privilege use and audit policy changes, each with an event ID. Repeated failed logons followed by a success point to password guessing that worked, and a log-cleared event is a red flag. On Linux, SSH authentication, sudo use and account changes go to /var/log/auth.log (Debian, Ubuntu) or /var/log/secure (Red Hat family), or to the systemd journal. macOS uses its unified logging system. These logs are essential for tracking accounts and privileges during an investigation, and they need audit policies configured in advance so the right events are actually recorded.",
+      "examples": [
+        "A Windows Security log records that the audit log was cleared by an administrator account at night.",
+        "auth.log on a Linux web server shows sudo used by an account that never normally administers it.",
+        "A Windows Security log shows a new local administrator account created at 01:30."
+      ],
+      "misconceptions": [
+        "\"All OS logs are the same across platforms.\" Windows, Linux and macOS store and name security events differently.",
+        "\"Every event is logged by default.\" Audit policies determine what is recorded; configure them in advance."
+      ],
+      "exam_cues": [
+        "Logons, failed logons, account creation, privilege use: OS security logs (Windows Security log, Linux auth/secure).",
+        "Brute force: many failures then a success in the security log."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-audit-log"
+      ]
+    },
+    {
+      "concept_id": "4.9-C06",
+      "name": "Network logs",
+      "definition": "Records produced by network infrastructure and services, such as routers, switches, wireless controllers, VPN concentrators, proxies, DNS and DHCP servers, and flow collectors (for example NetFlow), describing network events and connections.",
+      "definition_basis": "official_term_only",
+      "explanation": "Network logs tie activity to devices and destinations. DHCP logs show which device (MAC address, hostname) held which IP address at a given time, which is essential when addresses are dynamic. DNS logs show which hosts looked up which names, revealing command-and-control domains even when the later traffic is encrypted (unless clients use DNS over HTTPS or TLS to an outside resolver, which hides lookups from internal DNS logs). Proxy logs show requested URLs. VPN logs show who connected from where. Switch and wireless logs show which port or access point a device used. Flow records (NetFlow, IPFIX, sFlow) summarize conversations, including addresses, ports, timing and byte counts, without payloads, so they can be kept far longer than packet captures. Accurate, synchronized time (NTP) across devices is critical for correlating them.",
+      "examples": [
+        "DHCP logs tie 172.16.8.91 to a conference-room PC's MAC address for one morning.",
+        "DNS logs reveal one workstation resolving hundreds of random-looking domains per hour.",
+        "Flow data shows 40 GB sent from a database server to an unfamiliar external address overnight."
+      ],
+      "misconceptions": [
+        "\"An IP address in an alert identifies the device.\" With DHCP or NAT, you need logs from that time to map it.",
+        "\"Encrypted traffic leaves no useful network evidence.\" DNS, flow and proxy logs still show who talked to whom."
+      ],
+      "exam_cues": [
+        "Map a dynamic IP to a device at a time: DHCP logs. Which domains were resolved: DNS logs.",
+        "Who talked to whom and how much, without content, kept long-term: flow data."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.9-C07",
+      "name": "Metadata",
+      "definition": "Data about data (NIST SP 800-86); information describing the characteristics of data, such as file timestamps and authors, email headers, image EXIF fields, or the time and source attributes of a log record (NIST SP 800-150).",
+      "definition_basis": "primary_source",
+      "explanation": "Metadata often tells investigators more than the content. Email headers record every mail server that handled a message, the originating address and the results of SPF, DKIM and DMARC checks, which exposes spoofed senders. File metadata records modified, accessed and changed (or, on NTFS, created) times, known as MAC times, plus authors and editing applications. Photo EXIF data can include GPS coordinates, device model and timestamps. Log metadata such as time, source host and user is what makes correlation possible. Metadata can be stripped, altered or forged, so it is a strong lead that should be corroborated rather than treated as proof on its own.",
+      "examples": [
+        "Email headers show a \"CEO\" message actually originated from an unrelated mail server and failed DMARC.",
+        "A leaked document's metadata lists the author account and the date it was last saved.",
+        "An image posted online contains GPS coordinates of a restricted facility in its EXIF data."
+      ],
+      "misconceptions": [
+        "\"The visible From line proves who sent an email.\" Headers and authentication results tell the real story.",
+        "\"Metadata cannot be changed.\" It can be edited or stripped, so corroborate it."
+      ],
+      "exam_cues": [
+        "Email headers, file timestamps, author fields, EXIF: metadata.",
+        "Spoofed email investigation: examine header metadata and SPF/DKIM/DMARC results."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-metadata"
+      ]
+    },
+    {
+      "concept_id": "4.9-C11",
+      "name": "Packet captures",
+      "definition": "Recordings of network packets (PCAP files), including headers and, where captured, payloads, collected with tools such as tcpdump or Wireshark at a capture point such as a span port or network tap.",
+      "definition_basis": "official_term_only",
+      "explanation": "A packet capture is the most detailed network evidence: it records the actual packets. With a full capture, analysts can reconstruct sessions, extract transferred files from unencrypted protocols, see exact commands sent to a server and confirm what an IDS alert matched. The costs are high. Full capture of busy links needs enormous storage, it may capture personal data, and encrypted traffic (TLS, SSH, VPNs) hides payloads unless keys are available. Many organizations therefore keep full packets for a short time, or only on critical segments, and keep flow records much longer. Captures also depend on where they are taken: a capture point sees only traffic that passes it.",
+      "examples": [
+        "Analysts extract an image that was sent over plain HTTP from a capture.",
+        "A capture confirms that an IDS alert matched a real exploit payload rather than a harmless string.",
+        "Responders start a temporary capture on a span port to watch a suspected infected server."
+      ],
+      "misconceptions": [
+        "\"Packet captures can always show the content.\" Encrypted payloads are unreadable without keys.",
+        "\"Capture everything forever.\" Storage, privacy and performance limits make that impractical."
+      ],
+      "exam_cues": [
+        "Reconstruct what was actually sent, including payload: packet capture (PCAP).",
+        "Most detailed but storage-heavy and limited by encryption: packet captures."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.9-C08",
+      "name": "Vulnerability scans",
+      "definition": "Results of vulnerability scanning, a technique used to identify hosts and host attributes and associated vulnerabilities (NIST SP 800-115), used in investigations as evidence of what weaknesses existed on which systems.",
+      "definition_basis": "primary_source",
+      "explanation": "In an investigation, scan results answer questions like \"was this server actually vulnerable to the exploit we saw?\" and \"which other systems have the same weakness?\" They help prioritize alerts (context changes an alert's priority) and scope exposure when a new exploit is announced. Two points matter. First, timing matters: a system can change after an incident, so investigators need evidence of how it looked at the relevant time. Second, scans can produce false positives and false negatives; credentialed scans (which log in to hosts) usually give more accurate results than non-credentialed ones. Vulnerability management itself is covered in objective 4.3.",
+      "examples": [
+        "After an exploit is published, an analyst filters the latest scan for hosts running the affected version.",
+        "A scan shows which branch-office routers still expose a management interface to the internet.",
+        "A scan history shows when a weakness first appeared on a server."
+      ],
+      "misconceptions": [
+        "\"A scan result never goes out of date.\" Systems change, and each result describes one point in time.",
+        "\"Scan results are only for compliance.\" They are valuable context for prioritizing and scoping incidents."
+      ],
+      "exam_cues": [
+        "Was the host vulnerable, which hosts share the weakness: vulnerability scan results.",
+        "Combine scan data with IDS alerts to judge impact."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-vulnerability-scanning"
+      ]
+    },
+    {
+      "concept_id": "4.9-C09",
+      "name": "Automated reports",
+      "definition": "Summaries generated automatically on a schedule or trigger from collected security data, for example a weekly SIEM report of failed logins, malware detections and blocked connections, or a scanner's monthly vulnerability report.",
+      "definition_basis": "official_term_only",
+      "explanation": "Automated reports turn large volumes of data into regular summaries that people actually read: daily alert counts, weekly top-blocked destinations, monthly patch status, compliance evidence. They are good for spotting trends and for giving managers and auditors consistent information without manual work. Their weakness is that they only report what their inputs contain. An unusual change, up or down, can reflect the data pipeline rather than reality, so analysts understand how a number was produced before trusting it. Reports summarize; investigators go back to the underlying logs for detail.",
+      "examples": [
+        "Every Monday the SIEM emails a summary of last week's authentication failures by department.",
+        "A monthly scanner report lists critical vulnerabilities older than 30 days.",
+        "An automated compliance report shows which servers stopped forwarding logs."
+      ],
+      "misconceptions": [
+        "\"Reports are always complete.\" They only cover the data that actually reached them.",
+        "\"Reports replace investigation.\" They point to issues; the raw data explains them."
+      ],
+      "exam_cues": [
+        "Scheduled summary from collected data, delivered without manual work: automated report.",
+        "An unexplained change in a report needs explaining before it is believed."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.9-C10",
+      "name": "Dashboards",
+      "definition": "Visual, usually near-real-time displays that aggregate data from multiple sources (such as SIEM alerts, endpoint status and incident queues) into charts and indicators for at-a-glance situational awareness, with the ability to drill down into details.",
+      "definition_basis": "official_term_only",
+      "explanation": "A dashboard is the SOC's window onto current activity: trend charts, the incident queue, the health of agents and feeds. Its strength is making changes visible quickly, such as a spike in outbound traffic, a flood of failed logins or a drop in reporting endpoints. Its limit is that it summarizes: a chart cannot tell you why the spike happened. Analysts use the dashboard to decide where to look, then drill into the underlying firewall, flow, endpoint and application data. Dashboards are also used to report status to managers, with different views for different audiences.",
+      "examples": [
+        "A SOC wall screen shows alerts per hour by business unit.",
+        "An executive dashboard shows the percentage of laptops with up-to-date EDR agents.",
+        "An analyst clicks a dashboard panel to open the raw events behind a surge in denied connections."
+      ],
+      "misconceptions": [
+        "\"Dashboards are the evidence.\" They summarize; evidence is in the underlying data.",
+        "\"A dashboard and an automated report are the same.\" Dashboards are live and interactive; reports are scheduled snapshots."
+      ],
+      "exam_cues": [
+        "At-a-glance, near-real-time, aggregated visual view: dashboard.",
+        "Dashboards point to where to look; raw data explains what happened."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "title": "Firewall logs versus packet captures versus flow records",
+      "concept_ids": [
+        "4.9-C01",
+        "4.9-C11",
+        "4.9-C06"
+      ],
+      "points": [
+        "Firewall logs: connection attempts and allow/deny decisions, with addresses, ports and rule.",
+        "Flow records: summaries of conversations (who, when, how much) without content; cheap to keep for long periods.",
+        "Packet captures: the actual packets including payload; most detail, most storage, limited by encryption."
+      ]
+    },
+    {
+      "title": "Endpoint logs versus OS security logs versus application logs",
+      "concept_ids": [
+        "4.9-C03",
+        "4.9-C04",
+        "4.9-C02"
+      ],
+      "points": [
+        "Endpoint logs (EDR, antivirus): processes, command lines, files, registry, USB on the device.",
+        "OS security logs: authentication, account and privilege events recorded by the operating system.",
+        "Application logs: what happened inside one application, such as requests, errors and user actions."
+      ]
+    },
+    {
+      "title": "Dashboards versus automated reports",
+      "concept_ids": [
+        "4.9-C10",
+        "4.9-C09"
+      ],
+      "points": [
+        "Dashboards: live, interactive, at-a-glance; show what is happening now and let analysts drill down.",
+        "Automated reports: scheduled snapshots and trends delivered to people who need them.",
+        "Both summarize; investigations confirm findings in the underlying data, and check that the data feeds are complete."
+      ]
+    },
+    {
+      "title": "Decision rules for 4.9 BEST, MOST and FIRST questions",
+      "concept_ids": [
+        "4.9-C01",
+        "4.9-C05",
+        "4.9-C02",
+        "4.9-C03",
+        "4.9-C04",
+        "4.9-C06",
+        "4.9-C07",
+        "4.9-C11",
+        "4.9-C08",
+        "4.9-C09",
+        "4.9-C10"
+      ],
+      "points": [
+        "Match the question to the source that records it: decision at the edge (firewall), signature (IDS/IPS), in-app action (application), process (endpoint), logon (OS security log), IP-to-device or domain lookup (DHCP/DNS), true sender (email header metadata), content (packet capture), weakness (scan).",
+        "Legitimate-looking access: in-app and OS records show what the account actually did.",
+        "Payload needed but traffic encrypted: use DNS, flow and endpoint data instead.",
+        "A trend that looks too good: question the data behind it before celebrating.",
+        "Evidence about the past must come from records made at the time."
+      ]
+    }
+  ],
+  "worked_examples": [
+    {
+      "scenario": "An IDS alert reports a known exploit against 10.1.4.20 at 02:05. Walk through how different data sources build the picture.",
+      "analysis": "The IDS log gives the signature, time and addresses. The vulnerability scan from last week shows whether 10.1.4.20 runs the targeted software, and so whether the attempt could have worked. Firewall logs show whether the attacker's address made other connections, and whether the server started new outbound connections after 02:05. Endpoint logs on the server show any new processes, such as a web server spawning a shell. The OS security log shows new accounts or privilege use. DNS and flow logs show where the server connected afterwards and how much data left. If the traffic was unencrypted and captured, the packet capture shows the exact payload. Each source answers a different question, and together they show whether this was a failed attempt or a breach."
+    },
+    {
+      "scenario": "Finance staff receive an email that appears to be from the CFO asking for an urgent wire transfer. How should the analyst investigate?",
+      "analysis": "Examine the email's header metadata: the Received lines show which servers handled it, and the SPF, DKIM and DMARC results show whether the sending domain authorized it. Mail gateway logs show who else received it. If anyone clicked a link, proxy and DNS logs show which hosts visited the site, and endpoint logs show any downloads. Application logs from the payment system show whether a transfer was attempted. Finally, an automated report or dashboard can track similar messages over the following weeks."
+    },
+    {
+      "scenario": "A company can afford to keep only some data for a year. Which sources should it keep long-term, and which only briefly?",
+      "analysis": "Full packet captures are the most detailed but the most expensive, so keep them for days, or only on critical segments. Flow records, DNS, DHCP, proxy, VPN and firewall logs are compact and answer most \"who talked to whom, and when\" questions, so keep them for a year or as regulations require. OS security logs, endpoint telemetry and application audit logs are essential for reconstructing account and host activity, and should be forwarded centrally and retained long-term. Scan results and automated reports are small and provide historical context, such as what was vulnerable and when. Whatever is kept should have synchronized timestamps and protected storage."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "4.9-EX01",
+      "type": "classification",
+      "title": "Which data source?",
+      "instructions": "Choose the data source that MOST directly answers each investigation question.",
+      "axes": [
+        {
+          "name": "Data source",
+          "options": [
+            "4.9-C01",
+            "4.9-C05",
+            "4.9-C02",
+            "4.9-C03",
+            "4.9-C04",
+            "4.9-C06"
+          ]
+        }
+      ],
+      "items": [
+        {
+          "prompt": "Was traffic from an attacker's address permitted or dropped by the edge firewall's rules?",
+          "accepted": [
+            [
+              "4.9-C01"
+            ]
+          ],
+          "explanation": "Allow/deny decisions at the edge are in firewall logs."
+        },
+        {
+          "prompt": "Which exploit rule fired, and was the traffic blocked inline?",
+          "accepted": [
+            [
+              "4.9-C05"
+            ]
+          ],
+          "explanation": "Matched rules and inline blocking are recorded in IDS/IPS logs."
+        },
+        {
+          "prompt": "Which records did a compromised account export from the ticketing system?",
+          "accepted": [
+            [
+              "4.9-C02"
+            ]
+          ],
+          "explanation": "In-app actions are recorded in the application's own logs."
+        },
+        {
+          "prompt": "Trace the full parent-child process tree recorded by the security agent on a laptop.",
+          "accepted": [
+            [
+              "4.9-C03"
+            ]
+          ],
+          "explanation": "Process lineage and command lines are endpoint telemetry."
+        },
+        {
+          "prompt": "When was a new member added to the server's local Administrators group?",
+          "accepted": [
+            [
+              "4.9-C04"
+            ]
+          ],
+          "explanation": "Account and group changes are recorded in the OS security log."
+        },
+        {
+          "prompt": "Which laptop held a particular dynamic IP address on Tuesday at 15:00?",
+          "accepted": [
+            [
+              "4.9-C06"
+            ]
+          ],
+          "explanation": "DHCP logs, a network log, map addresses to devices over time."
+        }
+      ]
+    },
+    {
+      "id": "4.9-EX02",
+      "type": "classification",
+      "title": "Detail, context or overview?",
+      "instructions": "Choose the data source that MOST directly fits each need.",
+      "axes": [
+        {
+          "name": "Data source",
+          "options": [
+            "4.9-C07",
+            "4.9-C11",
+            "4.9-C08",
+            "4.9-C09",
+            "4.9-C10"
+          ]
+        }
+      ],
+      "items": [
+        {
+          "prompt": "Determine whether an invoice email really passed DMARC for the vendor's domain.",
+          "accepted": [
+            [
+              "4.9-C07"
+            ]
+          ],
+          "explanation": "Authentication results in the email header are metadata."
+        },
+        {
+          "prompt": "Recover the exact commands sent over an unencrypted Telnet session.",
+          "accepted": [
+            [
+              "4.9-C11"
+            ]
+          ],
+          "explanation": "Payload content is only in a packet capture."
+        },
+        {
+          "prompt": "Decide whether a printer was exposed to a newly announced firmware flaw.",
+          "accepted": [
+            [
+              "4.9-C08"
+            ]
+          ],
+          "explanation": "Known weaknesses on hosts come from vulnerability scan results."
+        },
+        {
+          "prompt": "Give the audit committee the same security metrics summary every month without manual effort.",
+          "accepted": [
+            [
+              "4.9-C09"
+            ]
+          ],
+          "explanation": "Scheduled summaries are automated reports."
+        },
+        {
+          "prompt": "Give the night shift a wall screen of open incidents by severity.",
+          "accepted": [
+            [
+              "4.9-C10"
+            ]
+          ],
+          "explanation": "A live, aggregated visual display is a dashboard."
+        }
+      ]
+    }
+  ],
+  "check_questions": [
+    "Q0444",
+    "Q0445",
+    "Q0446",
+    "Q0447",
+    "Q0448",
+    "Q0449",
+    "Q0450",
+    "Q0451",
+    "Q0452",
+    "Q0453",
+    "Q0454",
+    "Q0455",
+    "Q0456",
+    "Q0457",
+    "Q0458",
+    "Q0459",
+    "Q0460",
+    "Q0461",
+    "Q0462",
+    "Q0463",
+    "Q0464",
+    "Q0465",
+    "Q0466",
+    "Q0467"
+  ],
+  "summary": [
+    "Firewall logs: connections and allow/deny decisions. IDS/IPS logs: matched signatures and actions. Neither shows full content.",
+    "Application logs: in-app actions and errors. Endpoint logs: processes, command lines, files and USB. OS security logs: logons, accounts and privileges.",
+    "Network logs: DHCP maps IPs to devices, DNS shows lookups, flow data shows who talked to whom; still useful when traffic is encrypted.",
+    "Metadata (headers, timestamps, EXIF) gives strong leads but can be altered. Packet captures give full detail at high storage cost.",
+    "Vulnerability scans show whether a target was exposed (use data from the right time). Reports and dashboards summarize; drill into raw data, and check that feeds are complete."
+  ],
+  "caveats": [
+    "No primary definitional source was fetched for these 7 terms, so their definitions are written by an AI agent from common industry usage and are marked in the lesson: application logs, endpoint logs, OS-specific security logs, network logs, packet captures, automated reports, dashboards. On 2026-11-06 the NIST glossary pages for packet capture and endpoint detection and response had no definition text, the dashboard page only cross-referenced agency dashboards, and NetFlow and network flow returned 404. The NIST audit log entry is cited as context for OS security logs.",
+    "Facts from common knowledge, not checked against a fetched source: Windows Security log contents and event behavior, Linux log file names (auth.log, secure) and the systemd journal, macOS unified logging, NetFlow/IPFIX/sFlow, EXIF and MAC times, SPF/DKIM/DMARC header results, credentialed versus non-credentialed scans, span ports and taps, tcpdump and Wireshark as capture tools, beaconing, algorithm-generated domains, next-generation firewall log fields, the Windows log-cleared event, HTTP status codes in web logs, Windows process-creation auditing, and DNS over HTTPS or TLS.",
+    "NIST SP 800-92 (2006) is the current final log management guide; a Rev. 1 initial public draft was listed in October 2023 and was not fetched.",
+    "Questions and examples are original. NIST sources define terms; they do not endorse these questions."
+  ],
+  "sources": [
+    {
+      "id": "comptia-sy0-701-v5",
+      "title": "CompTIA Security+ SY0-701 Exam Objectives, version 5.0, objective 4.9",
+      "url": "https://assets.ctfassets.net/82ripq7fjls2/6TYWUym0Nudqa8nGEnegjG/0f9b974d3b1837fe85ab8e6553f4d623/CompTIA-Security-Plus-SY0-701-Exam-Objectives.pdf",
+      "authority": "official_objective",
+      "used_for": "Objective title and all 13 objective 4.9 items: log data (firewall, application, endpoint, OS-specific security, IPS/IDS and network logs, metadata) and data sources (vulnerability scans, automated reports, dashboards, packet captures) (docs/sources/sy0-701-v5-objectives.tsv).",
+      "retrieved_on": "2026-11-05"
+    },
+    {
+      "id": "nist-log",
+      "title": "NIST CSRC Glossary: log (NIST SP 800-92); SP 800-92 Guide to Computer Security Log Management (2006) abstract",
+      "url": "https://csrc.nist.gov/glossary/term/log",
+      "authority": "primary_technical_reference",
+      "used_for": "A log is a record of the events occurring within an organization's systems and networks. The SP 800-92 abstract (https://csrc.nist.gov/pubs/sp/800/92/final) covers log management practices; a Rev. 1 initial public draft (Cybersecurity Log Management Planning Guide) was listed 10/11/2023.",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-firewall",
+      "title": "NIST CSRC Glossary: firewall (NIST SP 800-12 Rev. 1; NISTIR 7621 Rev. 1)",
+      "url": "https://csrc.nist.gov/glossary/term/firewall",
+      "authority": "primary_technical_reference",
+      "used_for": "A gateway that limits access between networks in accordance with local security policy.",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-ids-ips",
+      "title": "NIST CSRC Glossary: intrusion detection system and intrusion prevention system (NIST SP 800-12 Rev. 1 from SP 800-94; SP 800-82r3; NISTIR 7711)",
+      "url": "https://csrc.nist.gov/glossary/term/intrusion_detection_system",
+      "authority": "primary_technical_reference",
+      "used_for": "IDS: software that automates the intrusion detection process; a security service that monitors and analyzes network or system events to find and warn of attempts to access resources in an unauthorized manner. IPS (https://csrc.nist.gov/glossary/term/intrusion_prevention_system): a system that can detect an intrusive activity and also attempt to stop it, ideally before it reaches its targets.",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-audit-log",
+      "title": "NIST CSRC Glossary: audit log (NIST SP 800-53 Rev. 5 via CNSSI 4009-2022; SP 800-152)",
+      "url": "https://csrc.nist.gov/glossary/term/audit_log",
+      "authority": "primary_technical_reference",
+      "used_for": "A chronological record of system activities, including records of system accesses and operations. Used as context for OS security logs; it does not define OS-specific security logs.",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-metadata",
+      "title": "NIST CSRC Glossary: metadata (NIST SP 800-86; SP 800-150)",
+      "url": "https://csrc.nist.gov/glossary/term/metadata",
+      "authority": "primary_technical_reference",
+      "used_for": "Data about data; for filesystems, metadata is data that provides information about a file's contents (SP 800-86). Information describing the characteristics of data (SP 800-150).",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-vulnerability-scanning",
+      "title": "NIST CSRC Glossary: vulnerability scanning (NIST SP 800-115)",
+      "url": "https://csrc.nist.gov/glossary/term/vulnerability_scanning",
+      "authority": "primary_technical_reference",
+      "used_for": "A technique used to identify hosts/host attributes and associated vulnerabilities.",
+      "retrieved_on": "2026-11-06"
+    }
+  ],
+  "review": {
+    "content_origin": "generated",
+    "author": "Claude Code (AI agent), 2026-11-06",
+    "reviews": [
+      {
+        "type": "agent_self_review",
+        "reviewer": "Claude Code author agent",
+        "date": "2026-11-06",
+        "outcome": "Objective 4.9: checked definitions against the cited sources fetched on 2026-11-06, each answer key against the scenario facts, and item placement against the official outline transcription.",
+        "findings": [
+          {
+            "summary": "Agent-written definitions and common-knowledge facts are recorded as caveats.",
+            "resolution": "retained_as_caveat"
+          }
+        ]
+      },
+      {
+        "type": "independent_agent_review",
+        "reviewer": "Separate read-only Claude Code reviewer agent (no-edit instruction), 4.9 content review",
+        "date": "2026-11-06",
+        "outcome": "Pass 1: all 11 concepts, sections, diagrams, comparisons, worked examples, EX01-EX02, Q0444-Q0467 and checks Q0468-Q0478 reviewed; every option read beside its rationale; all keys correct. The reviewer fetched 8 NIST glossary pages. 3 defects and several accuracy fixes reported; all fixed. AI agent review, not human SME verification.",
+        "findings": [
+          {
+            "summary": "nist-log source title and used_for claimed syslog and SIEM text not on the cited page.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Lesson text restated the scenario and answer of seven assessment questions.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Hard labels overstated (7 of 24); relabelled to 2 hard.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Accuracy and wording: firewall URL logging, a hedged EXIF distractor, Q0449 absolutes, EX01 item 4 second defensible answer (Windows process auditing), IDS and metadata citation attribution, DoH/DoT, MAC times.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "SIEM correlation, syslog, NTP, retention and proxy/VPN/flow logs are not separately assessed in 4.9 (SIEM and aggregation are taught in 4.4).",
+            "resolution": "retained_as_caveat"
+          }
+        ]
+      },
+      {
+        "type": "independent_agent_review",
+        "reviewer": "Separate read-only Claude Code reviewer agent (no-edit instruction), 4.9 verification pass",
+        "date": "2026-11-06",
+        "outcome": "All pass-1 fixes confirmed and the changed options re-read beside their rationales. Three lesson passages (C02 explanation, C09 explanation and decision rule, C08 example and decision rule) still gave away Q0449, Q0465 and Q0463; they were generalized afterward, together with two borderline passages. Verdict: ready for L3 once these three were fixed. The advisory overlap tool was extended to check adjacent sentence pairs because it had missed these.",
+        "findings": [
+          {
+            "summary": "Remaining give-aways for Q0449, Q0465 and Q0463.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Some medium distractors (Q0447, Q0461, Q0465) remain easy to rule out.",
+            "resolution": "retained_as_caveat"
+          }
+        ]
+      }
+    ]
+  },
+  "sections": [
+    {
+      "id": "4.9-S01",
+      "title": "Logs from security devices: firewall and IDS/IPS logs",
+      "concept_ids": [
+        "4.9-C01",
+        "4.9-C05"
+      ],
+      "knowledge_checks": [
+        "Q0468",
+        "Q0469"
+      ],
+      "diagram_titles": [
+        "Which data source answers which question"
+      ]
+    },
+    {
+      "id": "4.9-S02",
+      "title": "Host and application logs: application, endpoint and OS security logs",
+      "concept_ids": [
+        "4.9-C02",
+        "4.9-C03",
+        "4.9-C04"
+      ],
+      "knowledge_checks": [
+        "Q0470",
+        "Q0471",
+        "Q0472"
+      ]
+    },
+    {
+      "id": "4.9-S03",
+      "title": "Network logs, metadata and packet captures",
+      "concept_ids": [
+        "4.9-C06",
+        "4.9-C07",
+        "4.9-C11"
+      ],
+      "knowledge_checks": [
+        "Q0473",
+        "Q0474",
+        "Q0475"
+      ],
+      "diagram_titles": [
+        "Detail versus retention"
+      ]
+    },
+    {
+      "id": "4.9-S04",
+      "title": "Other data sources: vulnerability scans, automated reports and dashboards",
+      "concept_ids": [
+        "4.9-C08",
+        "4.9-C09",
+        "4.9-C10"
+      ],
+      "knowledge_checks": [
+        "Q0476",
+        "Q0477",
+        "Q0478"
+      ]
+    }
+  ]
+}

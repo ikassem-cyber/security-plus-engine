@@ -1,0 +1,1550 @@
+{
+  "schema_version": 1,
+  "objective_id": "4.6",
+  "title": "Given a scenario, implement and maintain identity and access management.",
+  "module_status": "independent_agent_reviewed",
+  "scope": {
+    "status": "complete"
+  },
+  "independently_verified": false,
+  "estimated_minutes": 170,
+  "learning_outcomes": [
+    "Manage the identity lifecycle: provisioning, permission assignment, identity proofing, attestation and de-provisioning.",
+    "Explain federation, SSO and interoperability, and distinguish LDAP, OAuth and SAML.",
+    "Choose among MAC, DAC, RBAC, rule-based and ABAC, and apply time-of-day restrictions and least privilege.",
+    "Implement MFA with biometrics, hard and soft tokens and security keys, and classify the four factor types.",
+    "Apply password practices, including current NIST guidance, password managers and passwordless methods, and use PAM tools (JIT, vaulting, ephemeral credentials)."
+  ],
+  "prerequisites": {
+    "objectives": [
+      "1.2"
+    ],
+    "knowledge": [
+      "Objective 1.2 (authentication, authorization and accounting) is helpful background."
+    ]
+  },
+  "overview": "This objective is about implementing and maintaining identity and access management: running the identity lifecycle (provisioning, permission assignment, identity proofing, attestation and de-provisioning), connecting systems with federation, SSO and interoperable protocols (LDAP, OAuth, SAML), choosing access control models (mandatory, discretionary, role-based, rule-based, attribute-based) with time-of-day restrictions and least privilege, implementing multifactor authentication, applying modern password practices, and controlling privileged access with just-in-time permissions, vaulting and ephemeral credentials.",
+  "overview_source_refs": [
+    "comptia-sy0-701-v5",
+    "nist-mfa"
+  ],
+  "diagrams": [
+    {
+      "title": "Identity lifecycle",
+      "text": "  PROOF identity -> PROVISION account + permissions -> CHANGE (mover: add new, remove old)\n        -> ATTEST periodically (owners confirm or revoke) -> DE-PROVISION (leaver: disable, remove)",
+      "text_alternative": "Proof the person's identity, provision an account and permissions, change access when the person moves (adding new rights and removing old ones), have owners attest periodically to confirm or revoke access, and de-provision when the person leaves by disabling and removing access."
+    },
+    {
+      "title": "Federated sign-in",
+      "text": "  User -> Service provider (app): 'please sign in'\n  SP -> redirect -> Identity provider: user authenticates (password + MFA)\n  IdP -> signed assertion / token -> SP validates signature, audience, time -> session\n  (SAML: XML assertion; OIDC: ID token on OAuth 2.0; OAuth alone: access token for an API)",
+      "text_alternative": "The user asks the service provider to sign in; the SP redirects to the identity provider, where the user authenticates with a password and MFA. The IdP returns a signed assertion or token, which the SP validates for signature, audience and time before creating a session. SAML uses XML assertions; OpenID Connect uses ID tokens on OAuth 2.0; OAuth alone issues access tokens for APIs."
+    }
+  ],
+  "concepts": [
+    {
+      "concept_id": "4.6-C01",
+      "name": "Provisioning/de-provisioning",
+      "definition": "Creating, updating and removing accounts and access as people join, move within and leave an organization (and as systems and services are commissioned and retired).",
+      "definition_basis": "official_term_only",
+      "explanation": "The identity lifecycle starts with provisioning: creating an account and granting the access a role needs. It continues with changes when people move, and ends with de-provisioning: disabling and later removing accounts and access promptly when they are no longer needed. Lifecycle events are best driven automatically from an authoritative source such as the HR system, so that joiners, movers and leavers are handled consistently. Orphaned accounts, still active after their owner has gone, are a common way in for attackers.",
+      "examples": [
+        "A contractor's account is created with an end date that disables it automatically.",
+        "A university disables student accounts a set time after graduation.",
+        "Service accounts are inventoried, and each has a named owner."
+      ],
+      "misconceptions": [
+        "\"Disabling the mailbox is enough.\" Every account and access path must be removed.",
+        "\"De-provisioning can wait for the annual review.\" Leftover access is exploitable immediately."
+      ],
+      "exam_cues": [
+        "Joiner, mover, leaver: provision, adjust and de-provision promptly, ideally automatically."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.6-C02",
+      "name": "Permission assignments",
+      "definition": "Granting the specific rights users and services need, typically through groups or roles rather than directly to individuals, and adjusting them as needs change.",
+      "definition_basis": "official_term_only",
+      "explanation": "Permissions given directly to individuals are hard to track; assigning them to groups or roles makes access consistent and reviewable. When people change jobs, old rights should be removed as new ones are added; otherwise rights accumulate, which is called privilege creep. Approvals, documented owners for each resource and periodic reviews keep assignments accurate.",
+      "examples": [
+        "A new engineer joins the 'Engineering-Read' group instead of receiving individual folder rights.",
+        "A resource owner approves every request to join a sensitive group.",
+        "A report lists users with rights from more than one department."
+      ],
+      "misconceptions": [
+        "\"More access saves support tickets.\" It increases risk.",
+        "\"Rights only need adding, never removing.\" That causes privilege creep."
+      ],
+      "exam_cues": [
+        "Assign by group or role; watch for privilege creep."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.6-C03",
+      "name": "Identity proofing",
+      "definition": "Verifying that a person is who they claim to be before issuing credentials; NIST describes it as the process of providing sufficient information (e.g., identity history, credentials, documents) to establish an identity (FIPS 201-3).",
+      "definition_basis": "primary_source",
+      "explanation": "Credentials are only as trustworthy as the process that issued them. Proofing collects evidence such as identity documents, validates it and confirms that it belongs to the applicant, in person or remotely. The same rigor applies when credentials are reissued or reset, since attackers often target recovery processes rather than the original enrollment.",
+      "examples": [
+        "A government agency checks two forms of ID before issuing a smart card.",
+        "A bank verifies a new customer's documents with an identity verification service.",
+        "An employee who lost their badge must reappear in person with photo ID."
+      ],
+      "misconceptions": [
+        "\"Proofing happens only once.\" Re-issuance and recovery need it too.",
+        "\"Knowing an employee number proves identity.\" It is easily learned."
+      ],
+      "exam_cues": [
+        "Identity proofing: verify the person before issuing or reissuing credentials."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-identity-proofing"
+      ]
+    },
+    {
+      "concept_id": "4.6-C04",
+      "name": "Federation",
+      "definition": "A trust relationship that lets identities from one domain be used in another; NIST describes federation as a process that allows for the conveyance of identity and authentication information across a set of networked systems (FIPS 201-3).",
+      "definition_basis": "primary_source",
+      "explanation": "In federation, an identity provider (IdP) authenticates the user and sends a signed assertion or token to a relying party or service provider (SP), which trusts it under an agreed configuration. Users keep one identity managed by their home organization, and access ends there when the person leaves. Common protocols include SAML and OpenID Connect.",
+      "examples": [
+        "A research consortium lets members' universities authenticate their own staff.",
+        "A company's employees sign in to a SaaS tool with their corporate accounts.",
+        "A government portal accepts sign-ins from approved external identity providers."
+      ],
+      "misconceptions": [
+        "\"Federation copies accounts between organizations.\" It shares assertions, not account databases.",
+        "\"The service provider checks the user's password.\" The IdP does."
+      ],
+      "exam_cues": [
+        "Federation: IdP authenticates; SP trusts its assertion."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-federation"
+      ]
+    },
+    {
+      "concept_id": "4.6-C05",
+      "name": "SSO",
+      "definition": "Single sign-on: an authentication process by which one account and its authenticators are used to access multiple applications (NIST SP 800-63-4).",
+      "definition_basis": "primary_source",
+      "explanation": "SSO reduces the number of credentials users manage and centralizes authentication, MFA, session control and logging at the identity provider. The trade-off is concentration: the IdP and its sessions become high-value targets and a single point of failure, so they need strong MFA, monitoring and resilience. SSO often uses federation protocols, but can also work within one organization.",
+      "examples": [
+        "Staff sign in once in the morning and open email, HR and ticketing tools without further prompts.",
+        "Disabling one IdP account cuts off access to every connected application.",
+        "The IdP enforces MFA for all applications behind it."
+      ],
+      "misconceptions": [
+        "\"SSO means one password shared by every app.\" Apps rely on the IdP and never see the password.",
+        "\"SSO removes the need for MFA.\" It makes MFA at the IdP more important."
+      ],
+      "exam_cues": [
+        "SSO: one sign-in, many apps; protect the IdP strongly."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-sso"
+      ]
+    },
+    {
+      "concept_id": "4.6-C06",
+      "name": "Interoperability",
+      "definition": "The ability of identity systems and applications from different vendors to work together, achieved mainly through shared standards such as SAML, OAuth 2.0, OpenID Connect, LDAP and SCIM.",
+      "definition_basis": "official_term_only",
+      "explanation": "Enterprises mix cloud services, legacy applications and partner systems. Standards let one identity provider serve them all and let organizations change vendors without rebuilding every integration. When selecting products, teams check which protocols each side supports and how attributes, groups and lifecycle events are exchanged.",
+      "examples": [
+        "A university links its directory to a cloud learning platform with a standard connector.",
+        "SCIM synchronizes user accounts from the IdP to a SaaS application.",
+        "A legacy app is placed behind a gateway that translates headers into a standard protocol."
+      ],
+      "misconceptions": [
+        "\"Any two identity products work together.\" They need common protocols.",
+        "\"Standards remove all configuration.\" Each integration is still configured."
+      ],
+      "exam_cues": [
+        "Interoperability depends on shared standards."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.6-C07",
+      "name": "Attestation",
+      "definition": "A term with two meanings in identity and access management: access attestation, where accountable owners periodically confirm that existing access is still appropriate and revoke what is not (access recertification), and device or platform attestation, where a device proves its identity and integrity with a signed report, for example from a TPM.",
+      "definition_basis": "official_term_only",
+      "explanation": "Reviews catch privilege creep, missed de-provisioning and inappropriate grants. They work only if reviewers make real, informed decisions, and results are recorded as evidence for auditors. Device attestation serves a different purpose: before granting access, a service can require a device to prove, with a hardware-signed report, that it is a genuine, known device in a trusted state. The official outline does not say which meaning it intends, so learn both.",
+      "examples": [
+        "A resource owner reviews everyone with access to a customer database twice a year.",
+        "A review report shows that 40 rights were revoked and why.",
+        "Privileged groups are reviewed more often than ordinary ones."
+      ],
+      "misconceptions": [
+        "\"Attestation is only about user access.\" Devices can attest to their identity and integrity too.",
+        "\"Attestation replaces de-provisioning.\" It is a safety net, not the main control."
+      ],
+      "exam_cues": [
+        "Attestation: owners confirm or revoke access; devices can attest identity and integrity."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.6-C08",
+      "name": "LDAP",
+      "definition": "Lightweight Directory Access Protocol: the standard protocol for accessing directory services (RFC 4511). In practice it is used with directories such as Active Directory to look up users, groups and attributes, and often serves as the authentication backend behind SSO. LDAP uses TCP 389, and LDAPS uses TCP 636.",
+      "definition_basis": "primary_source",
+      "explanation": "Directories hold the organization's identities, groups and attributes, and many applications query them over LDAP. Plain LDAP does not encrypt its traffic, so directory connections should be protected with TLS. Service accounts used for LDAP binds should have least privilege, and anonymous binds should be disabled where not needed.",
+      "examples": [
+        "A VPN appliance checks group membership in the directory before granting access.",
+        "An HR application reads employees' managers from directory attributes.",
+        "Directory servers are configured to refuse unencrypted binds."
+      ],
+      "misconceptions": [
+        "\"LDAP is a single sign-on protocol by itself.\" It is a directory protocol that SSO systems often rely on.",
+        "\"LDAP traffic is encrypted by default.\" It needs LDAPS or StartTLS."
+      ],
+      "exam_cues": [
+        "LDAP: directory protocol; protect it with TLS."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "ietf-rfc4511"
+      ]
+    },
+    {
+      "concept_id": "4.6-C09",
+      "name": "OAuth",
+      "definition": "OAuth 2.0: an authorization framework that enables a third-party application to obtain limited access to an HTTP service on behalf of a resource owner (RFC 6749), using access tokens with defined scopes instead of the user's credentials.",
+      "definition_basis": "primary_source",
+      "explanation": "With OAuth, a user approves an application's request for specific scopes; an authorization server then issues the application an access token for the API. The application never receives the user's password, and the user or administrator can revoke the grant. OAuth is about authorization; OpenID Connect adds an identity layer (ID tokens) for sign-in. Tokens should be short-lived, limited in scope and protected in transit.",
+      "examples": [
+        "A calendar app is allowed to read, but not delete, a user's events.",
+        "A user revokes a fitness app's access to their account from a settings page.",
+        "A partner integration receives a token limited to one API."
+      ],
+      "misconceptions": [
+        "\"OAuth logs users in by itself.\" Sign-in is OpenID Connect on top of OAuth.",
+        "\"The app needs the user's password.\" Tokens replace password sharing."
+      ],
+      "exam_cues": [
+        "OAuth: delegated, scoped authorization with tokens; OIDC adds authentication."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "ietf-rfc6749"
+      ]
+    },
+    {
+      "concept_id": "4.6-C10",
+      "name": "SAML",
+      "definition": "Security Assertion Markup Language: an XML-based open standard (OASIS) for exchanging signed authentication and attribute assertions between an identity provider and a service provider, widely used for browser-based enterprise SSO.",
+      "definition_basis": "official_term_only",
+      "explanation": "In SAML SSO, the user's browser is redirected to the IdP, which authenticates the user and returns a digitally signed assertion that the browser posts to the SP. The SP validates the signature, the intended audience, the time window and other conditions, then creates a session. SAML is common for enterprise SaaS; newer applications often use OpenID Connect instead.",
+      "examples": [
+        "A university's library portal accepts SAML assertions from member campuses.",
+        "An administrator uploads the IdP's signing certificate to a SaaS tenant.",
+        "An assertion's attributes tell the application which department the user is in."
+      ],
+      "misconceptions": [
+        "\"SAML sends the user's password to the application.\" It sends a signed assertion.",
+        "\"Any well-formed assertion can be trusted.\" Signature, audience and timing must be checked."
+      ],
+      "exam_cues": [
+        "SAML: signed XML assertions from IdP to SP."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.6-C11",
+      "name": "Mandatory",
+      "definition": "Mandatory access control (MAC): access control policy decisions are made by a central authority, not by the individual owner of an object (NIST SP 800-192). In practice MAC typically compares subjects' clearances with objects' security labels.",
+      "definition_basis": "primary_source",
+      "explanation": "MAC suits environments that classify information, such as government and military systems, and appears in operating systems as label-based enforcement (for example SELinux). Users cannot pass information to people without the right clearance simply by changing permissions. It is strict and predictable but less flexible to administer.",
+      "examples": [
+        "A classified network enforces read access by clearance level.",
+        "A Linux security module confines a service to files with its label.",
+        "Only security officers can change a document's classification."
+      ],
+      "misconceptions": [
+        "\"Owners can override MAC labels.\" Only the central policy authority can.",
+        "\"MAC is the same as RBAC.\" MAC uses labels and clearances."
+      ],
+      "exam_cues": [
+        "MAC: central policy, labels and clearances."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-mac"
+      ]
+    },
+    {
+      "concept_id": "4.6-C12",
+      "name": "Discretionary",
+      "definition": "Discretionary access control (DAC): a model that leaves a certain amount of access control to the discretion of the object's owner (NIST SP 800-192), common in ordinary file systems.",
+      "definition_basis": "primary_source",
+      "explanation": "Most desktop and file-server permissions are discretionary: the owner can grant others read or write access. DAC is flexible and familiar but hard to control centrally, because each owner's judgment decides, and programs running as the owner (including malware) can change permissions too.",
+      "examples": [
+        "A user shares a document with two colleagues from its sharing menu.",
+        "A file's owner removes write access from a former team member.",
+        "Default permissions on a new folder are inherited from its parent."
+      ],
+      "misconceptions": [
+        "\"DAC enforces company classification centrally.\" Owners decide.",
+        "\"DAC cannot be audited.\" Permissions can be reviewed, but they are spread across owners."
+      ],
+      "exam_cues": [
+        "DAC: the owner decides."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-dac"
+      ]
+    },
+    {
+      "concept_id": "4.6-C13",
+      "name": "Role-based",
+      "definition": "Role-based access control (RBAC): a model in which permitted actions on resources are identified with roles rather than with individual subject identities (NIST SP 800-95), and users receive access by being assigned roles.",
+      "definition_basis": "primary_source",
+      "explanation": "RBAC maps permissions to job functions such as teller, auditor or developer. Assigning people to roles makes onboarding, transfers and reviews simpler and supports separation of duties. Its weakness is role explosion: too many narrowly different roles become unmanageable, so organizations periodically analyze and consolidate roles (role engineering).",
+      "examples": [
+        "A help desk role can reset passwords but not change group memberships.",
+        "Auditors receive a read-only role across financial systems.",
+        "Separation of duties prevents one person holding both 'request payment' and 'approve payment' roles."
+      ],
+      "misconceptions": [
+        "\"RBAC means each user gets a custom role.\" Roles are shared by people with the same function.",
+        "\"RBAC uses classification labels.\" That is MAC."
+      ],
+      "exam_cues": [
+        "RBAC: permissions on roles; users get roles; beware role explosion."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-rbac"
+      ]
+    },
+    {
+      "concept_id": "4.6-C14",
+      "name": "Rule-based",
+      "definition": "Rule-based access control: access decided by administrator-defined rules that apply uniformly to all subjects, such as firewall and router access lists or system-wide conditions, regardless of who the user is.",
+      "definition_basis": "official_term_only",
+      "explanation": "Rule-based control evaluates conditions, for example source network, protocol or request type, and allows or denies accordingly for everyone. It is common in network devices and can be combined with other models (for example, rules applied on top of roles). The term should not be confused with role-based control, despite the shared abbreviation RBAC.",
+      "examples": [
+        "An access list permits SSH only from the network operations subnet.",
+        "A file server denies writes from any client during a backup window.",
+        "A web application blocks all requests that exceed a size limit."
+      ],
+      "misconceptions": [
+        "\"Rule-based and role-based are the same.\" Rules apply to all subjects; roles vary by job.",
+        "\"Rules are chosen by each owner.\" Administrators define them centrally."
+      ],
+      "exam_cues": [
+        "Rule-based: the same rules for everyone (ACL style)."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.6-C15",
+      "name": "Attribute-based",
+      "definition": "Attribute-based access control (ABAC): an approach in which access is mediated based on attributes associated with subjects and objects (and often the environment) (NIST SP 800-95), evaluated against policy.",
+      "definition_basis": "primary_source",
+      "explanation": "ABAC policies combine many attributes: user department and clearance, resource sensitivity and owner, device compliance, location and time. This allows fine-grained, context-aware decisions that roles alone cannot express, and it underpins many zero trust and conditional access designs. The cost is complexity: attributes must be accurate and policies carefully written and tested.",
+      "examples": [
+        "A document is viewable only by employees of the same region as its owner.",
+        "Downloads of sensitive files are blocked from unmanaged devices.",
+        "Contractors can access a system only while their contract attribute is active."
+      ],
+      "misconceptions": [
+        "\"ABAC needs no policy.\" It depends on well-written policy.",
+        "\"ABAC ignores roles.\" Role can be one attribute among many."
+      ],
+      "exam_cues": [
+        "ABAC: policy over user, resource, device and context attributes."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-abac"
+      ]
+    },
+    {
+      "concept_id": "4.6-C16",
+      "name": "Time-of-day restrictions",
+      "definition": "Access rules that allow accounts to authenticate or use resources only during defined hours or days.",
+      "definition_basis": "official_term_only",
+      "explanation": "Restricting when access is possible limits the window for misuse of credentials and helps detect unusual activity. Restrictions should fit each identity's purpose: people, automated jobs and emergency accounts often need different rules.",
+      "examples": [
+        "Temporary staff can sign in only during their scheduled shifts.",
+        "A school's student accounts are blocked overnight.",
+        "An emergency 'break glass' account has no time limit but triggers alerts when used."
+      ],
+      "misconceptions": [
+        "\"Time limits replace authentication.\" They add a condition.",
+        "\"Time restrictions stop insider misuse.\" They only narrow the window."
+      ],
+      "exam_cues": [
+        "Time-of-day restrictions limit when accounts work."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.6-C17",
+      "name": "Least privilege",
+      "definition": "A security principle that a system should restrict the access privileges of users (or processes acting on behalf of users) to the minimum necessary to accomplish assigned tasks (CNSSI 4009-2022).",
+      "definition_basis": "primary_source",
+      "explanation": "Least privilege limits the damage from mistakes, insider misuse and compromised accounts, because an attacker inherits only the rights of the account they control. It applies to people, service accounts and applications, and it is maintained through careful permission assignment, separate administrative accounts, just-in-time elevation and regular reviews.",
+      "examples": [
+        "Administrators use a separate privileged account only for admin tasks.",
+        "A reporting service account has read-only database rights.",
+        "A mobile app requests access only to the phone features it needs."
+      ],
+      "misconceptions": [
+        "\"Least privilege slows everyone down.\" Well-designed roles and JIT keep work flowing.",
+        "\"It applies only to people.\" Services and applications need it too."
+      ],
+      "exam_cues": [
+        "Least privilege: minimum rights needed for the task."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-least-privilege"
+      ]
+    },
+    {
+      "concept_id": "4.6-C18",
+      "name": "Biometrics",
+      "definition": "A measurable physical characteristic or personal behavioral trait used to recognize the identity, or verify the claimed identity, of an applicant (NIST SP 800-12 Rev. 1). Biometric authentication compares such traits, for example fingerprints, face, iris, voice or typing rhythm, with stored templates.",
+      "definition_basis": "primary_source",
+      "explanation": "Biometric systems compare a fresh sample with a stored template. They make two kinds of errors: false acceptance (an impostor is accepted, FAR) and false rejection (a genuine user is rejected, FRR); tuning trades one for the other, and the crossover error rate (CER) is where they are equal. Biometrics cannot be changed if compromised, so templates must be protected, and presentation-attack (spoofing) detection matters. On phones, biometrics usually unlock a key stored on the device rather than being sent to a server.",
+      "examples": [
+        "A laptop unlocks with a fingerprint reader.",
+        "An airport gate compares a traveler's face with their passport photo.",
+        "A call center verifies customers by voice."
+      ],
+      "misconceptions": [
+        "\"Biometric readers cannot be fooled.\" Spoofing is why presentation attack detection exists.",
+        "\"A stolen fingerprint can be reset.\" Biometric traits are permanent."
+      ],
+      "exam_cues": [
+        "FAR = impostors accepted; FRR = genuine users rejected; CER where they meet."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-biometrics"
+      ]
+    },
+    {
+      "concept_id": "4.6-C19",
+      "name": "Hard/soft tokens",
+      "definition": "Possession-based authenticators that generate or hold one-time codes or keys: hard tokens are dedicated physical devices (key fobs, smart cards), and soft tokens are software on a general-purpose device such as an authenticator app.",
+      "definition_basis": "official_term_only",
+      "explanation": "Tokens commonly generate time-based (TOTP) or counter-based (HOTP) one-time passwords. Hard tokens are separate from the user's phone or PC, which makes them harder to compromise remotely but costlier to distribute and replace. Soft tokens are cheap and convenient but share the risks of the device they run on. One-time codes typed into a page can still be phished and relayed.",
+      "examples": [
+        "A bank issues key fobs to business customers for payment approval.",
+        "An authenticator app shows a new six-digit code every 30 seconds.",
+        "A smart card holds a certificate used at sign-in."
+      ],
+      "misconceptions": [
+        "\"Any OTP is phishing-proof.\" Codes can be relayed by fake sites.",
+        "\"Soft tokens are the same as SMS.\" Apps generate codes locally; SMS delivers them over the phone network."
+      ],
+      "exam_cues": [
+        "Hard token = dedicated device; soft token = app; OTPs can still be phished."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.6-C20",
+      "name": "Security keys",
+      "definition": "Dedicated hardware authenticators, typically using FIDO2/WebAuthn (or FIDO U2F), that perform public-key authentication bound to the website's origin, often with a PIN or touch, over USB, NFC or Bluetooth.",
+      "definition_basis": "official_term_only",
+      "explanation": "During registration a security key creates a key pair for that specific site; at sign-in it signs a challenge only for the genuine origin. Because a look-alike site cannot obtain a valid signature, security keys resist phishing and real-time relay attacks. Because keys can be lost, enrollment and recovery processes need planning.",
+      "examples": [
+        "Administrators of a cloud console must use hardware security keys.",
+        "A journalist uses an NFC security key with a phone.",
+        "A security key unlocks a password manager vault."
+      ],
+      "misconceptions": [
+        "\"Security keys store passwords.\" They hold private keys for public-key authentication.",
+        "\"Security keys need their own batteries.\" Most are powered by the device or NFC field."
+      ],
+      "exam_cues": [
+        "Security keys (FIDO2): phishing-resistant; register a backup."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.6-C21",
+      "name": "Something you know",
+      "definition": "The knowledge authentication factor: secrets the user memorizes, such as passwords, passphrases and PINs.",
+      "definition_basis": "official_term_only",
+      "explanation": "Knowledge factors are familiar and cheap but can be guessed, phished, reused or stolen from breaches. Two secrets of the same kind are still one factor type. Knowledge-based answers (such as security questions) are weak because answers are often discoverable, and SP 800-63B-4 says verifiers shall not prompt subscribers to use knowledge-based authentication or security questions when choosing passwords.",
+      "examples": [
+        "A smartphone is unlocked with a six-digit PIN.",
+        "A password manager is opened with a long passphrase.",
+        "A hardware token requires a PIN before it generates a code."
+      ],
+      "misconceptions": [
+        "\"Long passwords make a second factor unnecessary.\" They do not stop phishing or reuse.",
+        "\"A PIN is always weaker than a password.\" A device-bound PIN with lockout can be strong."
+      ],
+      "exam_cues": [
+        "Something you know: passwords, passphrases, PINs."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.6-C22",
+      "name": "Something you have",
+      "definition": "The possession authentication factor: a physical or digital item the user holds, such as a smart card, hardware token, security key or registered phone.",
+      "definition_basis": "official_term_only",
+      "explanation": "Possession factors prove that the user controls a particular device or credential. Their strength varies: security keys and smart cards are strong, app-based codes are good, and SMS codes are weakest because phone numbers can be hijacked through SIM swapping and messages intercepted.",
+      "examples": [
+        "A badge with a chip is inserted into a laptop reader.",
+        "A push notification is approved on a registered phone.",
+        "A certificate stored on a managed device is presented at sign-in."
+      ],
+      "misconceptions": [
+        "\"SMS is as strong as a hardware token.\" SIM swaps and interception weaken it.",
+        "\"Two cards are two factor types.\" Both are possession."
+      ],
+      "exam_cues": [
+        "Something you have: cards, tokens, keys, registered devices; SMS is weakest."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.6-C23",
+      "name": "Something you are",
+      "definition": "The inherence authentication factor: biometric characteristics of the user, such as fingerprint, face, iris or voice.",
+      "definition_basis": "official_term_only",
+      "explanation": "Inherence factors are convenient because they cannot be forgotten, but they are probabilistic, can sometimes be spoofed, and cannot be changed. They are often used locally to unlock a stronger credential, such as a device-bound key.",
+      "examples": [
+        "A face scan unlocks a phone's stored passkey.",
+        "A border gate uses iris recognition.",
+        "A safe opens with a palm scan plus a PIN."
+      ],
+      "misconceptions": [
+        "\"Biometric matching is exact.\" It is a similarity score against a threshold.",
+        "\"Biometrics are secret.\" Faces and fingerprints are exposed everywhere."
+      ],
+      "exam_cues": [
+        "Something you are: biometrics."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.6-C24",
+      "name": "Somewhere you are",
+      "definition": "The location factor: using where an access request comes from, such as network address ranges, GPS location or country, as an authentication or access condition.",
+      "definition_basis": "official_term_only",
+      "explanation": "Location is useful context: requests from expected places can proceed smoothly and others can be challenged or blocked, and impossible-travel patterns can reveal stolen credentials. Location is useful context but weak evidence on its own, so it normally supports stronger factors.",
+      "examples": [
+        "A payroll system requires extra verification for sign-ins from new countries.",
+        "An alert fires when one account signs in from two continents within an hour.",
+        "Point-of-sale terminals accept sign-ins only from store networks."
+      ],
+      "misconceptions": [
+        "\"Location alone proves identity.\" It can be spoofed.",
+        "\"Location checks need special hardware.\" IP and device signals are commonly used."
+      ],
+      "exam_cues": [
+        "Somewhere you are: network or GPS location; a supporting factor."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.6-C25",
+      "name": "Length",
+      "definition": "The number of characters in a password; the most important factor in password strength. NIST SP 800-63B-4 requires at least 15 characters for passwords used as a single factor and at least 8 for passwords used only as part of MFA, and says verifiers should permit at least 64.",
+      "definition_basis": "primary_source",
+      "explanation": "Each added character multiplies the number of possible passwords, so length matters more than character variety. Long passphrases made of several words are both strong and memorable. Policies should set a sensible minimum, allow long maximums, and accept spaces and all printable characters so passphrases work.",
+      "examples": [
+        "A policy accepts a four-word passphrase with spaces.",
+        "A system's maximum password length is raised from 16 to 128 characters.",
+        "A password used with MFA must be at least eight characters."
+      ],
+      "misconceptions": [
+        "\"Short complex passwords beat long simple ones.\" Length dominates.",
+        "\"Low maximum lengths are harmless.\" They block passphrases."
+      ],
+      "exam_cues": [
+        "Length first: 15+ single-factor, 8+ with MFA, allow 64+."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-800-63b-4"
+      ]
+    },
+    {
+      "concept_id": "4.6-C26",
+      "name": "Complexity",
+      "definition": "Password composition requirements, such as mixing uppercase, lowercase, digits and symbols. Traditional policies require them; NIST SP 800-63B-4 states that verifiers shall not impose such composition rules.",
+      "definition_basis": "primary_source",
+      "explanation": "Composition rules seem to add strength, but users satisfy them predictably, such as a capital first letter and a digit and symbol at the end, which cracking tools try first. Current guidance instead emphasizes length, blocklists of common and breached passwords and MFA. Many organizations and exam questions still mention complexity settings, so know both the traditional setting and the current guidance.",
+      "examples": [
+        "An old policy requires three of four character types.",
+        "A modernized policy removes character-type rules and raises the minimum length.",
+        "Cracking dictionaries include rules that add a digit and symbol to words."
+      ],
+      "misconceptions": [
+        "\"Complexity rules make passwords uncrackable.\" They create patterns.",
+        "\"Removing complexity rules weakens security.\" Length and blocklists do more."
+      ],
+      "exam_cues": [
+        "Current NIST: no composition rules; favor length and blocklists."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-800-63b-4"
+      ]
+    },
+    {
+      "concept_id": "4.6-C27",
+      "name": "Reuse",
+      "definition": "Using the same password for more than one account or returning to previous passwords. Reuse lets credentials leaked from one breach be used elsewhere (credential stuffing); controls include password history, blocklists of breached passwords, password managers and MFA.",
+      "definition_basis": "official_term_only",
+      "explanation": "When one site is breached, attackers try the same username and password combinations on many other sites. Because each account sees only a few attempts, lockout rarely helps. Organizations limit reuse with history settings, checking new passwords against breach corpuses (SP 800-63B-4 requires comparison against a blocklist of commonly used, expected or compromised passwords), promoting password managers and requiring MFA.",
+      "examples": [
+        "A sign-up form rejects a password found in a public breach list.",
+        "A policy remembers the last 24 passwords.",
+        "A security team monitors breach dumps for employees' work addresses."
+      ],
+      "misconceptions": [
+        "\"Reusing a strong password is safe.\" One breach exposes every account using it.",
+        "\"Lockout stops credential stuffing.\" Attempts are spread across accounts."
+      ],
+      "exam_cues": [
+        "Reuse enables credential stuffing; counter with history, blocklists, managers and MFA."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-800-63b-4"
+      ]
+    },
+    {
+      "concept_id": "4.6-C28",
+      "name": "Expiration",
+      "definition": "Requiring passwords to be changed after a set period (maximum age). NIST SP 800-63B-4 states that verifiers shall not require periodic changes, but shall force a change if there is evidence that the authenticator has been compromised.",
+      "definition_basis": "primary_source",
+      "explanation": "Frequent forced changes lead users to small predictable variations and more resets, without much security gain. Current guidance therefore replaces periodic expiry with event-driven changes after suspected compromise, supported by monitoring and blocklists. Some regulations and legacy policies still specify expiry periods, so the setting remains common in practice and on exams.",
+      "examples": [
+        "After a phishing incident, affected users must reset their passwords.",
+        "An agency documents why it no longer expires passwords on a schedule.",
+        "A legacy system still enforces a 90-day maximum age."
+      ],
+      "misconceptions": [
+        "\"Frequent expiry always improves security.\" It encourages patterns.",
+        "\"No expiry means never changing.\" Compromise still forces a change."
+      ],
+      "exam_cues": [
+        "Current NIST: no periodic expiry; change on evidence of compromise."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-800-63b-4"
+      ]
+    },
+    {
+      "concept_id": "4.6-C29",
+      "name": "Age",
+      "definition": "Password age settings: maximum password age (how long a password may be used before it must change) and minimum password age (how long a user must wait before changing it again).",
+      "definition_basis": "official_term_only",
+      "explanation": "Maximum age implements expiration. Minimum age exists mainly to make password history effective. Where expiry is not used, minimum age matters less, but it remains a common configurable setting.",
+      "examples": [
+        "A domain policy sets a minimum age of one day.",
+        "A setting requires a change only after 365 days on a legacy system.",
+        "A self-service reset tool respects the minimum age except after a compromise."
+      ],
+      "misconceptions": [
+        "\"Minimum and maximum age do the same job.\" One limits how soon, the other how long.",
+        "\"Minimum age improves strength.\" It supports history; it does not strengthen passwords."
+      ],
+      "exam_cues": [
+        "Maximum age = how long until change; minimum age = how soon a change is allowed."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.6-C30",
+      "name": "Password managers",
+      "definition": "Applications that generate, store and fill unique strong passwords for each site, protected by a master secret and ideally MFA.",
+      "definition_basis": "official_term_only",
+      "explanation": "Password managers make unique, long, random passwords practical, which defeats reuse. Autofill also helps against phishing, because managers fill credentials only on the matching site. The vault itself becomes a valuable target and must be well protected.",
+      "examples": [
+        "An enterprise password manager lets a team share a vendor login without revealing it.",
+        "A manager refuses to autofill on a look-alike domain.",
+        "The vault requires a security key to unlock on new devices."
+      ],
+      "misconceptions": [
+        "\"Password managers are riskier than reuse.\" Reuse is the bigger risk.",
+        "\"A password manager makes MFA unnecessary.\" MFA still protects accounts and the vault."
+      ],
+      "exam_cues": [
+        "Password managers: unique passwords; protect the vault."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.6-C31",
+      "name": "Passwordless",
+      "definition": "Authentication without a password, using methods such as passkeys (FIDO2/WebAuthn credentials), security keys, smart cards or device-bound credentials unlocked locally by a PIN or biometric.",
+      "definition_basis": "official_term_only",
+      "explanation": "Passwordless methods remove the shared secret that can be phished, reused or stolen from a server. A passkey is a per-site key pair; the private key stays on the user's device or synced credential store, and the server keeps only the public key. Organizations still need secure enrollment, device loss and recovery processes.",
+      "examples": [
+        "A website offers 'Sign in with a passkey' using the phone's screen lock.",
+        "A shopping site lets customers replace their passwords with passkeys.",
+        "A recovery process requires identity verification before registering a new passkey."
+      ],
+      "misconceptions": [
+        "\"Passwordless means no authentication.\" It uses stronger factors.",
+        "\"A local PIN is sent to the server.\" It only unlocks the key on the device."
+      ],
+      "exam_cues": [
+        "Passwordless: no shared secret typed into sites or stored on servers."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.6-C32",
+      "name": "Just-in-time permissions",
+      "definition": "Granting privileged rights only when needed, for a limited time, often after approval, and removing them automatically afterward, so no standing privileged access exists.",
+      "definition_basis": "official_term_only",
+      "explanation": "Standing administrator rights are a constant target. JIT elevation means accounts are ordinary most of the time; when a task needs privilege, the user requests it, it is approved and logged, and it expires automatically. This shrinks the window in which a stolen account is valuable and creates clear records of who held privilege when.",
+      "examples": [
+        "An engineer requests one hour of cloud administrator rights for a change ticket.",
+        "Membership in a privileged group expires automatically after four hours.",
+        "Emergency elevation is allowed without approval but alerts the security team."
+      ],
+      "misconceptions": [
+        "\"JIT removes the need for logging.\" Every elevation should be recorded.",
+        "\"JIT suits only cloud systems.\" It applies on premises too."
+      ],
+      "exam_cues": [
+        "JIT: no standing privilege; time-limited, approved elevation."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.6-C33",
+      "name": "Password vaulting",
+      "definition": "Storing privileged and shared credentials in a secure vault that controls who may check them out, records each use and often rotates the password after use.",
+      "definition_basis": "official_term_only",
+      "explanation": "Shared administrative passwords for servers, network devices and applications are high-value secrets. A vault keeps them encrypted, releases them only to authorized users (often after approval), may inject them into sessions without revealing them, and rotates them automatically, limiting the value of any copy.",
+      "examples": [
+        "A vault rotates the local administrator password on every server nightly.",
+        "A firewall password is checked out for a maintenance window and then changed.",
+        "Applications retrieve database credentials from the vault at start-up instead of config files."
+      ],
+      "misconceptions": [
+        "\"An encrypted file is a vault.\" Vaults add access control, logging and rotation.",
+        "\"Vaulted passwords never need changing.\" Rotation is a core feature."
+      ],
+      "exam_cues": [
+        "Password vaulting: controlled checkout, logging, rotation."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.6-C34",
+      "name": "Ephemeral credentials",
+      "definition": "Short-lived credentials, such as temporary tokens, certificates or keys, issued for a specific task or session and expiring quickly.",
+      "definition_basis": "official_term_only",
+      "explanation": "Long-lived keys and passwords leak through code repositories, logs and backups. Ephemeral credentials are issued on demand to an authenticated user or workload identity and expire in minutes or hours, so a stolen copy has little value. They are common in cloud platforms, privileged access tools and modern SSH and database access.",
+      "examples": [
+        "An administrator receives an SSH certificate valid for eight hours.",
+        "A database issues a one-hour login for a reporting job.",
+        "Contractors receive VPN certificates that expire at the end of each day."
+      ],
+      "misconceptions": [
+        "\"Ephemeral credentials need no protection.\" They still must be issued and handled securely.",
+        "\"Long-lived keys are fine if rotated yearly.\" Exposure windows remain long."
+      ],
+      "exam_cues": [
+        "Ephemeral credentials: short-lived, issued on demand."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.6-C35",
+      "name": "Multifactor authentication",
+      "definition": "Authentication using two or more different factors to achieve authentication (CNSSI 4009-2022). The factor types are something you know, something you have and something you are; somewhere you are is commonly added as supporting context.",
+      "definition_basis": "primary_source",
+      "explanation": "MFA means an attacker must defeat different kinds of evidence, so a stolen password alone is not enough. Factor types matter, not the number of items. MFA strength varies: phishing-resistant methods (security keys, passkeys, smart cards) are strongest, app-based codes and push are good, and SMS is weakest. Organizations prioritize MFA where compromise is most likely or most damaging, and watch for attacks such as push fatigue, which number matching (typing a number shown at sign-in) helps counter.",
+      "examples": [
+        "A VPN requires a certificate on the laptop plus the user's password.",
+        "A cloud tenant requires phishing-resistant MFA for administrators.",
+        "A cloud tenant blocks legacy protocols that cannot do MFA."
+      ],
+      "misconceptions": [
+        "\"Two passwords are MFA.\" They are one factor type.",
+        "\"All MFA is equally strong.\" Phishing resistance varies."
+      ],
+      "exam_cues": [
+        "MFA = different factor types; prefer phishing-resistant methods."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-mfa"
+      ]
+    },
+    {
+      "concept_id": "4.6-C36",
+      "name": "Privileged access management tools",
+      "definition": "PAM tools: products that discover, control and monitor privileged accounts and sessions, providing capabilities such as password vaulting, just-in-time elevation, ephemeral credentials, session brokering and recording, and approval workflows.",
+      "definition_basis": "official_term_only",
+      "explanation": "Privileged accounts can change systems, disable controls and reach sensitive data, so attackers seek them first. PAM tools put a controlled gateway in front of them: they discover privileged accounts, keep credentials in a vault, grant elevation just in time, broker and record sessions, and send activity to monitoring. They also produce the evidence auditors need.",
+      "examples": [
+        "A PAM gateway injects vaulted credentials so admins never see them.",
+        "Discovery finds forgotten local admin accounts on old servers.",
+        "Privileged sessions are terminated automatically when a risky command is typed."
+      ],
+      "misconceptions": [
+        "\"PAM is only a password safe.\" It also covers elevation, sessions and auditing.",
+        "\"PAM removes the need for MFA.\" Access to the PAM tool itself needs strong MFA."
+      ],
+      "exam_cues": [
+        "PAM tools: vaulting, JIT, ephemeral credentials, session recording."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "title": "Federation versus SSO versus interoperability",
+      "concept_ids": [
+        "4.6-C04",
+        "4.6-C05",
+        "4.6-C06"
+      ],
+      "points": [
+        "Federation: trust that carries identity across organizations or systems.",
+        "SSO: one sign-in reused across many applications.",
+        "Interoperability: products working together through shared standards."
+      ]
+    },
+    {
+      "title": "LDAP versus OAuth versus SAML",
+      "concept_ids": [
+        "4.6-C08",
+        "4.6-C09",
+        "4.6-C10"
+      ],
+      "points": [
+        "LDAP: query and update directories.",
+        "OAuth: delegated, scoped authorization for APIs (OIDC adds sign-in).",
+        "SAML: signed XML assertions for browser SSO."
+      ]
+    },
+    {
+      "title": "MAC versus DAC versus RBAC versus rule-based versus ABAC",
+      "concept_ids": [
+        "4.6-C11",
+        "4.6-C12",
+        "4.6-C13",
+        "4.6-C14",
+        "4.6-C15"
+      ],
+      "points": [
+        "MAC: central policy, labels and clearances.",
+        "DAC: owners decide.",
+        "RBAC: permissions on job roles.",
+        "Rule-based: the same rules for everyone.",
+        "ABAC: policy over many attributes and context."
+      ]
+    },
+    {
+      "title": "The four factor types",
+      "concept_ids": [
+        "4.6-C21",
+        "4.6-C22",
+        "4.6-C23",
+        "4.6-C24"
+      ],
+      "points": [
+        "Know: passwords, PINs.",
+        "Have: tokens, cards, keys, registered devices.",
+        "Are: biometrics.",
+        "Somewhere: location as supporting context."
+      ]
+    },
+    {
+      "title": "Traditional password settings versus current NIST guidance",
+      "concept_ids": [
+        "4.6-C25",
+        "4.6-C26",
+        "4.6-C27",
+        "4.6-C28",
+        "4.6-C29"
+      ],
+      "points": [
+        "Length: still central; NIST raises single-factor minimum to 15.",
+        "Complexity: traditional setting; NIST says do not impose composition rules.",
+        "Reuse: limit with history, blocklists and managers.",
+        "Expiration: traditional setting; NIST says no periodic changes, change on compromise.",
+        "Age: minimum age supports history; maximum age implements expiry."
+      ]
+    },
+    {
+      "title": "JIT versus vaulting versus ephemeral credentials",
+      "concept_ids": [
+        "4.6-C32",
+        "4.6-C33",
+        "4.6-C34"
+      ],
+      "points": [
+        "JIT: privilege exists only when needed.",
+        "Vaulting: privileged secrets stored, checked out and rotated.",
+        "Ephemeral: credentials that expire quickly."
+      ]
+    }
+  ],
+  "worked_examples": [
+    {
+      "scenario": "A growing nonprofit has accounts created by hand, shared administrator passwords and dozens of separate application logins. Leadership wants an IAM roadmap.",
+      "analysis": "Connect the HR system to an identity provider so joiners, movers and leavers are handled automatically. Assign permissions through groups or roles, and schedule owner attestation. Put applications behind SSO with standards such as SAML or OIDC, and require MFA at the IdP, prioritizing the highest-risk access first and moving toward phishing-resistant methods. Replace shared admin passwords with a PAM vault, JIT elevation and session recording. Update the password policy to current guidance: longer minimums, no composition rules or periodic expiry, breached-password checks and an approved password manager."
+    },
+    {
+      "scenario": "An architect must choose access control models for three systems: a classified archive, a customer-support tool and a document platform whose rules depend on many contextual conditions.",
+      "analysis": "The classified archive fits MAC, because labels and clearances must be enforced centrally. The support tool fits RBAC, because agents with the same job need the same rights. The document platform fits ABAC, because decisions must combine several attributes under policy. Network devices protecting all three apply rule-based ACLs, and least privilege applies throughout."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "4.6-EX01",
+      "type": "classification",
+      "title": "Which access control model or principle?",
+      "instructions": "Choose the concept that MOST directly fits each statement.",
+      "axes": [
+        {
+          "name": "Concept",
+          "options": [
+            "4.6-C11",
+            "4.6-C12",
+            "4.6-C13",
+            "4.6-C14",
+            "4.6-C15",
+            "4.6-C16",
+            "4.6-C17"
+          ]
+        }
+      ],
+      "items": [
+        {
+          "prompt": "Only the classification officer can relabel an intelligence report.",
+          "accepted": [
+            [
+              "4.6-C11"
+            ]
+          ],
+          "explanation": "Central control of labels is MAC."
+        },
+        {
+          "prompt": "A photographer chooses which clients can see each album.",
+          "accepted": [
+            [
+              "4.6-C12"
+            ]
+          ],
+          "explanation": "Owner choice is DAC."
+        },
+        {
+          "prompt": "Every warehouse supervisor gets the same inventory permissions.",
+          "accepted": [
+            [
+              "4.6-C13"
+            ]
+          ],
+          "explanation": "Permissions by job role are RBAC."
+        },
+        {
+          "prompt": "A switch ACL drops telnet from every source.",
+          "accepted": [
+            [
+              "4.6-C14"
+            ]
+          ],
+          "explanation": "A rule applied to everyone is rule-based."
+        },
+        {
+          "prompt": "Exports are allowed only when the user's department attribute, device-compliance flag and the current office hours all satisfy policy.",
+          "accepted": [
+            [
+              "4.6-C15"
+            ]
+          ],
+          "explanation": "Several attributes evaluated by policy is ABAC."
+        },
+        {
+          "prompt": "Seasonal staff accounts work only on weekends.",
+          "accepted": [
+            [
+              "4.6-C16"
+            ]
+          ],
+          "explanation": "Limiting when access works is a time-of-day restriction."
+        },
+        {
+          "prompt": "A backup service account can read data but not delete it.",
+          "accepted": [
+            [
+              "4.6-C17"
+            ]
+          ],
+          "explanation": "Granting only needed rights is least privilege."
+        }
+      ]
+    },
+    {
+      "id": "4.6-EX02",
+      "type": "classification",
+      "title": "Factors and privileged access tools",
+      "instructions": "Choose the concept that MOST directly fits each statement.",
+      "axes": [
+        {
+          "name": "Concept",
+          "options": [
+            "4.6-C21",
+            "4.6-C22",
+            "4.6-C23",
+            "4.6-C24",
+            "4.6-C32",
+            "4.6-C33",
+            "4.6-C34"
+          ]
+        }
+      ],
+      "items": [
+        {
+          "prompt": "A passphrase unlocks an encrypted drive.",
+          "accepted": [
+            [
+              "4.6-C21"
+            ]
+          ],
+          "explanation": "A memorized secret is something you know."
+        },
+        {
+          "prompt": "A badge must be tapped on a reader to unlock a workstation.",
+          "accepted": [
+            [
+              "4.6-C22"
+            ]
+          ],
+          "explanation": "A badge is something you have."
+        },
+        {
+          "prompt": "An iris scan opens a lab door.",
+          "accepted": [
+            [
+              "4.6-C23"
+            ]
+          ],
+          "explanation": "A biometric is something you are."
+        },
+        {
+          "prompt": "Sign-ins from outside the hospital network need an extra step.",
+          "accepted": [
+            [
+              "4.6-C24"
+            ]
+          ],
+          "explanation": "Network location is somewhere you are."
+        },
+        {
+          "prompt": "Admin rights appear for two hours after a ticket is approved, then vanish.",
+          "accepted": [
+            [
+              "4.6-C32"
+            ]
+          ],
+          "explanation": "Time-limited elevation on request is JIT."
+        },
+        {
+          "prompt": "Router passwords are checked out from a safe system and changed afterward.",
+          "accepted": [
+            [
+              "4.6-C33"
+            ]
+          ],
+          "explanation": "Checkout and rotation are password vaulting."
+        },
+        {
+          "prompt": "A build job receives a token that expires in fifteen minutes.",
+          "accepted": [
+            [
+              "4.6-C34"
+            ]
+          ],
+          "explanation": "A short-lived credential is ephemeral."
+        }
+      ]
+    }
+  ],
+  "check_questions": [
+    "Q0930",
+    "Q0931",
+    "Q0932",
+    "Q0933",
+    "Q0934",
+    "Q0935",
+    "Q0936",
+    "Q0937",
+    "Q0938",
+    "Q0939",
+    "Q0940",
+    "Q0941",
+    "Q0942",
+    "Q0943",
+    "Q0944",
+    "Q0945",
+    "Q0946",
+    "Q0947",
+    "Q0948",
+    "Q0949",
+    "Q0950",
+    "Q0951",
+    "Q0952",
+    "Q0953",
+    "Q0954",
+    "Q0955",
+    "Q0956",
+    "Q0957",
+    "Q0958",
+    "Q0959",
+    "Q0960",
+    "Q0961",
+    "Q0962",
+    "Q0963",
+    "Q0964",
+    "Q0965",
+    "Q0966",
+    "Q0967",
+    "Q0968",
+    "Q0969",
+    "Q0970",
+    "Q0971",
+    "Q0972",
+    "Q0973",
+    "Q0974",
+    "Q0975",
+    "Q0976",
+    "Q0977",
+    "Q0978",
+    "Q0979",
+    "Q0980",
+    "Q0981",
+    "Q0982",
+    "Q0983",
+    "Q0984",
+    "Q0985",
+    "Q0986",
+    "Q0987",
+    "Q0988",
+    "Q0989",
+    "Q0990",
+    "Q0991",
+    "Q0992",
+    "Q0993",
+    "Q0994",
+    "Q0995",
+    "Q0996",
+    "Q0997",
+    "Q0998",
+    "Q0999",
+    "Q1000",
+    "Q1001"
+  ],
+  "summary": [
+    "Lifecycle: proof, provision through groups or roles, adjust on moves, attest periodically, de-provision promptly.",
+    "Federation carries identity across organizations; SSO reuses one sign-in; standards make it interoperable (LDAP directories, OAuth authorization, SAML assertions).",
+    "Models: MAC labels, DAC owners, RBAC roles, rule-based rules for all, ABAC attributes; add time restrictions and least privilege.",
+    "MFA needs different factor types; prefer phishing-resistant keys and passkeys; SMS is weakest; mind FAR and FRR for biometrics.",
+    "Passwords: length first, no composition rules or periodic expiry under current NIST, block breached passwords, use managers or go passwordless; PAM: JIT, vaulting, ephemeral credentials, session recording."
+  ],
+  "caveats": [
+    "No primary definitional source was fetched for these 21 terms, so their definitions are written by an AI agent from common industry usage and are marked in the lesson: provisioning/de-provisioning, permission assignments, interoperability, attestation, saml, rule-based, time-of-day restrictions, hard/soft tokens, security keys, something you know, something you have, something you are, somewhere you are, reuse, age, password managers, passwordless, just-in-time permissions, password vaulting, ephemeral credentials, privileged access management tools. On 2026-11-06 the NIST provisioning entry was IoT-specific, the attestation entry described hardware measurement attestation (the device sense, taught alongside access attestation), and the privileged access management page had no definition text.",
+    "Several NIST definitions were captured only as opening phrases (SSO, ABAC, RBAC, least privilege, biometrics) and their completions are paraphrased. The superseded 2017 SP 800-63B was not used; the password guidance is from SP 800-63B-4 (2025).",
+    "Facts from common knowledge, not checked against a fetched source: SCIM, OpenID Connect, SAML message flow and validation checks, FIDO2/WebAuthn and passkeys, TOTP/HOTP, SIM swapping, push fatigue and number matching, FAR/FRR/CER, role explosion, LDAPS port 636, minimum password age behavior, and PAM product capabilities.",
+    "Exam questions may still describe complexity and expiration settings as standard policy; the lesson teaches both those settings and current NIST guidance, and questions that depend on NIST say so explicitly.",
+    "The official outline lists attestation without saying whether it means access recertification or device attestation; the lesson teaches both.",
+    "Questions and examples are original. NIST and IETF sources define terms; they do not endorse these questions."
+  ],
+  "sources": [
+    {
+      "id": "comptia-sy0-701-v5",
+      "title": "CompTIA Security+ SY0-701 Exam Objectives, version 5.0, objective 4.6",
+      "url": "https://assets.ctfassets.net/82ripq7fjls2/6TYWUym0Nudqa8nGEnegjG/0f9b974d3b1837fe85ab8e6553f4d623/CompTIA-Security-Plus-SY0-701-Exam-Objectives.pdf",
+      "authority": "official_objective",
+      "used_for": "Objective title and all objective 4.6 items: provisioning, permissions, identity proofing, federation, SSO (LDAP, OAuth, SAML), interoperability, attestation, access controls, MFA, password concepts and privileged access management tools (docs/sources/sy0-701-v5-objectives.tsv).",
+      "retrieved_on": "2026-11-05"
+    },
+    {
+      "id": "nist-identity-proofing",
+      "title": "NIST CSRC Glossary: identity proofing (FIPS 201-3)",
+      "url": "https://csrc.nist.gov/glossary/term/identity_proofing",
+      "authority": "primary_technical_reference",
+      "used_for": "The process of providing sufficient information (e.g., identity history, credentials, documents) to establish an identity.",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-federation",
+      "title": "NIST CSRC Glossary: federation (FIPS 201-3)",
+      "url": "https://csrc.nist.gov/glossary/term/federation",
+      "authority": "primary_technical_reference",
+      "used_for": "A process that allows for the conveyance of identity and authentication information across a set of networked systems.",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-sso",
+      "title": "NIST CSRC Glossary: single sign-on (NIST SP 800-63-4)",
+      "url": "https://csrc.nist.gov/glossary/term/single_sign_on",
+      "authority": "primary_technical_reference",
+      "used_for": "An authentication process by which one account and its authenticators are used to access multiple applications (remainder paraphrased: seamlessly, generally using a federation protocol).",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-abac",
+      "title": "NIST CSRC Glossary: attribute based access control (NIST SP 800-95, from Common Criteria)",
+      "url": "https://csrc.nist.gov/glossary/term/attribute_based_access_control",
+      "authority": "primary_technical_reference",
+      "used_for": "An access control approach in which access is mediated based on attributes associated with subjects (remainder paraphrased: and objects).",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-rbac",
+      "title": "NIST CSRC Glossary: role based access control (NIST SP 800-95)",
+      "url": "https://csrc.nist.gov/glossary/term/role_based_access_control",
+      "authority": "primary_technical_reference",
+      "used_for": "A model for controlling access to resources where permitted actions on resources are identified with roles (remainder paraphrased: rather than with individual subject identities).",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-dac",
+      "title": "NIST CSRC Glossary: discretionary access control (NIST SP 800-192)",
+      "url": "https://csrc.nist.gov/glossary/term/discretionary_access_control",
+      "authority": "primary_technical_reference",
+      "used_for": "DAC leaves a certain amount of access control to the discretion of the object's owner.",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-mac",
+      "title": "NIST CSRC Glossary: mandatory access control (NIST SP 800-192; SP 800-44 Version 2)",
+      "url": "https://csrc.nist.gov/glossary/term/mandatory_access_control",
+      "authority": "primary_technical_reference",
+      "used_for": "Access control policy decisions are made by a central authority, not by the individual owner of an object; restricting access based on sensitivity labels. Used for SELinux; the NIST SELinux page returned 404.",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-least-privilege",
+      "title": "NIST CSRC Glossary: least privilege (CNSSI 4009-2022)",
+      "url": "https://csrc.nist.gov/glossary/term/least_privilege",
+      "authority": "primary_technical_reference",
+      "used_for": "A security principle that a system should restrict the access privileges of users (or processes acting on behalf of users) to the minimum necessary to accomplish assigned tasks (completion paraphrased).",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-mfa",
+      "title": "NIST CSRC Glossary: multifactor authentication (CNSSI 4009-2022)",
+      "url": "https://csrc.nist.gov/glossary/term/multi_factor_authentication",
+      "authority": "primary_technical_reference",
+      "used_for": "Authentication using two or more different factors to achieve authentication.",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-biometrics",
+      "title": "NIST CSRC Glossary: biometrics (NIST SP 800-12 Rev. 1)",
+      "url": "https://csrc.nist.gov/glossary/term/biometrics",
+      "authority": "primary_technical_reference",
+      "used_for": "A measurable physical characteristic or personal behavioral trait used to recognize the identity, or verify the claimed identity, of an applicant (completion paraphrased).",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "ietf-rfc6749",
+      "title": "IETF RFC 6749, The OAuth 2.0 Authorization Framework (2012; Proposed Standard; updated by RFCs 8252, 8996, 9700)",
+      "url": "https://www.rfc-editor.org/rfc/rfc6749",
+      "authority": "primary_technical_reference",
+      "used_for": "The OAuth 2.0 authorization framework enables a third-party application to obtain limited access to an HTTP service (on behalf of a resource owner; completion paraphrased).",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "ietf-rfc4511",
+      "title": "IETF RFC 4511, Lightweight Directory Access Protocol (LDAP): The Protocol (2006; Proposed Standard)",
+      "url": "https://www.rfc-editor.org/rfc/rfc4511",
+      "authority": "primary_technical_reference",
+      "used_for": "Describes the protocol elements, semantics and encodings of LDAP, used to access directory services.",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-800-63b-4",
+      "title": "NIST SP 800-63B-4, Digital Identity Guidelines: Authentication and Authenticator Management (August 2025; supersedes SP 800-63B)",
+      "url": "https://pages.nist.gov/800-63-4/sp800-63b.html",
+      "authority": "primary_technical_reference",
+      "used_for": "Sec. 3.1.1.2: single-factor passwords at least 15 characters; passwords used only within MFA at least 8; permit a maximum of at least 64; shall not impose other composition rules; shall not require periodic changes but shall force a change on evidence of compromise; compare against a blocklist of commonly used, expected or compromised passwords; no hints; no knowledge-based authentication prompts. Password manager and paste wording was not verified verbatim.",
+      "retrieved_on": "2026-11-06"
+    }
+  ],
+  "review": {
+    "content_origin": "generated",
+    "author": "Claude Code (AI agent), 2026-11-06",
+    "reviews": [
+      {
+        "type": "agent_self_review",
+        "reviewer": "Claude Code author agent",
+        "date": "2026-11-06",
+        "outcome": "Objective 4.6: checked definitions against the cited sources fetched on 2026-11-06, each answer key against the scenario facts, and item placement against the official outline transcription.",
+        "findings": [
+          {
+            "summary": "Agent-written definitions and common-knowledge facts are recorded as caveats.",
+            "resolution": "retained_as_caveat"
+          }
+        ]
+      },
+      {
+        "type": "independent_agent_review",
+        "reviewer": "Separate read-only Claude Code reviewer agent (no-edit instruction), 4.6 content review",
+        "date": "2026-11-07",
+        "outcome": "Pass 1: all 36 concepts, sections, diagrams, comparisons, worked examples, EX01-EX02, Q0930-Q1001 and checks Q1002-Q1037 reviewed. The reviewer verified the SP 800-63B-4 password requirements verbatim (Sec. 3.1.1.2) and seven NIST glossary pages. Content mostly accurate and coverage complete; not ready because of an attestation ambiguity, about 20 lesson give-aways, source-labelling overstatements and item defects. All fixed. AI agent review, not human SME verification.",
+        "findings": [
+          {
+            "summary": "Attestation taught only as access recertification while a check treated the device (TPM) meaning as wrong; both meanings now taught and the ambiguity disclosed.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "About 20 lesson passages restated assessment scenarios with their answers; generalized.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Location folded into the CNSSI MFA quote; RFC 4511 cited for Active Directory text; MAC and biometrics quotes blended or reworded; KBA qualifier missing.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Item defects: SMS rationale, an advantage offered as a disadvantage, passkeys described as device-bound, an overstated passkey key, duplicate distractors, absolutes, category-answerable and bundled-key items, a duplicate MFA item, five over-rated hard items; seven near-copy checks.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Some exam-style items still bundle several controls; SAML, OIDC, FIDO2 and SCIM specifications not fetched.",
+            "resolution": "retained_as_caveat"
+          }
+        ]
+      },
+      {
+        "type": "independent_agent_review",
+        "reviewer": "Separate read-only Claude Code reviewer agent (no-edit instruction), 4.6 verification pass",
+        "date": "2026-11-07",
+        "outcome": "Pass-1 fixes confirmed. Two must-fix defects found, one introduced by the fixes (EX01 ABAC item also fit MAC; Q0977 key no longer fit its rewritten stem). Both fixed afterward, with should-fix items (LDAP ports restored, Q0948 rationale, a near-copy check, minor wording). The reviewer stated no further round was needed once these were fixed. Verdict: ready for L3 after the fixes.",
+        "findings": [
+          {
+            "summary": "EX01 item 5 rewritten with non-label attributes; Q0977 key now 'It checks a network, not who the person is' with a selection explanation; C24 sentence generalized.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Device attestation is taught but not assessed; a few borderline principle cues remain (C20 backup key, C35 number matching).",
+            "resolution": "retained_as_caveat"
+          }
+        ]
+      }
+    ]
+  },
+  "sections": [
+    {
+      "id": "4.6-S01",
+      "title": "Identity lifecycle: provisioning, permissions and identity proofing",
+      "concept_ids": [
+        "4.6-C01",
+        "4.6-C02",
+        "4.6-C03"
+      ],
+      "knowledge_checks": [
+        "Q1002",
+        "Q1003",
+        "Q1004"
+      ],
+      "diagram_titles": [
+        "Identity lifecycle"
+      ]
+    },
+    {
+      "id": "4.6-S02",
+      "title": "Federation, SSO, interoperability and attestation",
+      "concept_ids": [
+        "4.6-C04",
+        "4.6-C05",
+        "4.6-C06",
+        "4.6-C07"
+      ],
+      "knowledge_checks": [
+        "Q1005",
+        "Q1006",
+        "Q1007",
+        "Q1008"
+      ],
+      "diagram_titles": [
+        "Federated sign-in"
+      ]
+    },
+    {
+      "id": "4.6-S03",
+      "title": "Identity protocols: LDAP, OAuth and SAML",
+      "concept_ids": [
+        "4.6-C08",
+        "4.6-C09",
+        "4.6-C10"
+      ],
+      "knowledge_checks": [
+        "Q1009",
+        "Q1010",
+        "Q1011"
+      ]
+    },
+    {
+      "id": "4.6-S04",
+      "title": "Access control models",
+      "concept_ids": [
+        "4.6-C11",
+        "4.6-C12",
+        "4.6-C13",
+        "4.6-C14",
+        "4.6-C15"
+      ],
+      "knowledge_checks": [
+        "Q1012",
+        "Q1013",
+        "Q1014",
+        "Q1015",
+        "Q1016"
+      ]
+    },
+    {
+      "id": "4.6-S05",
+      "title": "Time-of-day restrictions and least privilege",
+      "concept_ids": [
+        "4.6-C16",
+        "4.6-C17"
+      ],
+      "knowledge_checks": [
+        "Q1017",
+        "Q1018"
+      ]
+    },
+    {
+      "id": "4.6-S06",
+      "title": "Multifactor authentication implementations",
+      "concept_ids": [
+        "4.6-C35",
+        "4.6-C18",
+        "4.6-C19",
+        "4.6-C20"
+      ],
+      "knowledge_checks": [
+        "Q1019",
+        "Q1020",
+        "Q1021",
+        "Q1022"
+      ]
+    },
+    {
+      "id": "4.6-S07",
+      "title": "Authentication factors",
+      "concept_ids": [
+        "4.6-C21",
+        "4.6-C22",
+        "4.6-C23",
+        "4.6-C24"
+      ],
+      "knowledge_checks": [
+        "Q1023",
+        "Q1024",
+        "Q1025",
+        "Q1026"
+      ]
+    },
+    {
+      "id": "4.6-S08",
+      "title": "Password practices: length, complexity, reuse, expiration and age",
+      "concept_ids": [
+        "4.6-C25",
+        "4.6-C26",
+        "4.6-C27",
+        "4.6-C28",
+        "4.6-C29"
+      ],
+      "knowledge_checks": [
+        "Q1027",
+        "Q1028",
+        "Q1029",
+        "Q1030",
+        "Q1031"
+      ]
+    },
+    {
+      "id": "4.6-S09",
+      "title": "Password managers and passwordless authentication",
+      "concept_ids": [
+        "4.6-C30",
+        "4.6-C31"
+      ],
+      "knowledge_checks": [
+        "Q1032",
+        "Q1033"
+      ]
+    },
+    {
+      "id": "4.6-S10",
+      "title": "Privileged access management tools",
+      "concept_ids": [
+        "4.6-C36",
+        "4.6-C32",
+        "4.6-C33",
+        "4.6-C34"
+      ],
+      "knowledge_checks": [
+        "Q1034",
+        "Q1035",
+        "Q1036",
+        "Q1037"
+      ]
+    }
+  ]
+}

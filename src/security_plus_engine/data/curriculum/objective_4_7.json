@@ -1,0 +1,1083 @@
+{
+  "schema_version": 1,
+  "objective_id": "4.7",
+  "title": "Explain the importance of automation and orchestration related to secure operations.",
+  "module_status": "independent_agent_reviewed",
+  "scope": {
+    "status": "complete"
+  },
+  "independently_verified": false,
+  "estimated_minutes": 90,
+  "learning_outcomes": [
+    "Identify common automation use cases in secure operations and the security problem each one solves.",
+    "Distinguish the benefits of automation, especially the closely related pairs (efficiency versus workforce multiplier, standard configurations versus enforcing baselines).",
+    "Recognize the considerations automation brings (complexity, cost, single point of failure, technical debt, supportability) and how to mitigate them.",
+    "Explain how APIs and orchestration connect tools, and why integration credentials and automated actions need safeguards."
+  ],
+  "prerequisites": {
+    "objectives": [
+      "4.4"
+    ],
+    "knowledge": [
+      "Objective 4.4 (alerting and monitoring) is helpful background.",
+      "Helpful: a general idea of what scripts, cloud consoles and ticketing systems are."
+    ]
+  },
+  "overview": "Automation uses scripts and tools to perform tasks without manual effort; orchestration coordinates many automated steps across different tools into a workflow. This objective covers where automation is used in secure operations (provisioning users and resources, guard rails, security groups, tickets, escalation, enabling and disabling access, CI pipelines and API integrations), the benefits it brings, and the considerations that come with it, such as complexity, cost and technical debt. Exam questions often describe a situation and ask which use case, benefit or consideration it illustrates, so it pays to know exactly what each term means.",
+  "overview_source_refs": [
+    "comptia-sy0-701-v5",
+    "nist-orchestration"
+  ],
+  "diagrams": [
+    {
+      "title": "Where automation fits in secure operations",
+      "text": "  IDENTITY        user provisioning / deprovisioning, enable-disable access\n  INFRASTRUCTURE  resource provisioning (IaC), standard configs, baselines, security groups, guard rails\n  DEVELOPMENT     continuous integration and security testing (CI/CD)\n  OPERATIONS      ticket creation, escalation, response playbooks\n  GLUE            integrations and APIs (orchestration / SOAR coordinates the steps)",
+      "text_alternative": "A layered list. Identity automation covers user provisioning and deprovisioning and enabling or disabling access. Infrastructure automation covers resource provisioning with infrastructure as code, standard configurations, baseline enforcement, security groups and guard rails. Development automation covers continuous integration and security testing in CI/CD pipelines. Operations automation covers ticket creation, escalation and response playbooks. Integrations and APIs are the glue, with orchestration or SOAR platforms coordinating the steps."
+    },
+    {
+      "title": "Benefits versus considerations",
+      "text": "  BENEFITS                                   CONSIDERATIONS\n  efficiency / time saving                   complexity\n  enforcing baselines                        cost (build + ongoing maintenance)\n  standard infrastructure configurations     single point of failure\n  secure scaling                             technical debt\n  employee retention                         ongoing supportability\n  reaction time\n  workforce multiplier\n\n  Automate where benefits clearly outweigh considerations; monitor the automation itself.",
+      "text_alternative": "Two columns. Benefits of automation: efficiency and time saving, enforcing baselines, standard infrastructure configurations, secure scaling, employee retention, reaction time and workforce multiplier. Considerations: complexity, cost including building and ongoing maintenance, single point of failure, technical debt and ongoing supportability. Automate where the benefits clearly outweigh the considerations, and monitor the automation itself."
+    }
+  ],
+  "concepts": [
+    {
+      "concept_id": "4.7-C01",
+      "name": "User provisioning",
+      "definition": "Automating the creation, change and removal of user accounts and their entitlements, typically driven by an authoritative source such as the HR system and by role definitions.",
+      "definition_basis": "official_term_only",
+      "explanation": "Manual account administration is slow and error-prone. Joiners wait for access, people who change jobs keep their old rights, and leavers' accounts linger. Automated provisioning links identity management to authoritative events (hire, transfer, termination) and assigns access from defined roles, so the right access appears and disappears at the right time. This supports least privilege and reduces orphaned accounts. Provisioning workflows often include approvals for sensitive roles, and they integrate with directories, single sign-on and SaaS applications through connectors and APIs.",
+      "examples": [
+        "A transfer from sales to finance automatically swaps the employee's group memberships.",
+        "Contractor accounts are created with an expiry date that matches the contract end.",
+        "A request for a privileged role routes to the system owner for approval before it is granted."
+      ],
+      "misconceptions": [
+        "\"Automated provisioning means no approvals.\" Sensitive access can still require approval steps.",
+        "\"Provisioning is only about creating accounts.\" Changes and removals matter just as much."
+      ],
+      "exam_cues": [
+        "Account lifecycle driven by authoritative events and roles: user provisioning.",
+        "Deprovisioning is part of provisioning automation."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.7-C02",
+      "name": "Resource provisioning",
+      "definition": "Automating the creation and configuration of infrastructure resources, such as servers, networks, storage and cloud services, from definitions or templates (for example infrastructure as code).",
+      "definition_basis": "official_term_only",
+      "explanation": "Building infrastructure by hand produces snowflakes: systems that are each slightly different, hard to audit and hard to rebuild. Resource provisioning automation creates infrastructure from machine-readable definitions kept in version control, so every deployment is repeatable, reviewable and consistent. NIST SP 800-204C describes infrastructure as code as code for provisioning and configuring computing, networking and storage resources. Security benefits come from building controls into the definitions: hardened images, encryption, logging agents, network rules and ownership tags applied from the start.",
+      "examples": [
+        "A test environment is created and destroyed nightly from the same templates.",
+        "A pull request changes a network definition and is reviewed before it is applied.",
+        "Every new storage account is created with encryption and logging switched on."
+      ],
+      "misconceptions": [
+        "\"Provisioning automation is only for speed.\" Consistency and built-in security are equally important.",
+        "\"Templates never need updating.\" Images and definitions must be maintained, or they spread outdated settings."
+      ],
+      "exam_cues": [
+        "Repeatable infrastructure from version-controlled definitions: resource provisioning.",
+        "Build security controls into the templates."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-sp800-204c"
+      ]
+    },
+    {
+      "concept_id": "4.7-C03",
+      "name": "Guard rails",
+      "definition": "Automated policy constraints that prevent or immediately correct prohibited actions, while leaving teams free to work within the allowed boundaries.",
+      "definition_basis": "official_term_only",
+      "explanation": "Guard rails let organizations offer self-service without giving up control. Instead of approving every request, security defines what must never happen, such as disabling logging, creating resources in unapproved regions, or deploying without encryption, and automated policy enforcement blocks or reverts those actions. Examples include cloud organization policies, service control policies, admission controllers in container platforms, and policy-as-code checks in pipelines. Guard rails complement monitoring rather than replacing it, since they cover only the rules someone thought to write.",
+      "examples": [
+        "An organization policy prevents anyone from turning off audit logging in any cloud account.",
+        "A container platform refuses to run images that are not from the approved registry.",
+        "Resources created outside approved regions are automatically blocked."
+      ],
+      "misconceptions": [
+        "\"Guard rails are only for cloud.\" Pipelines and container platforms use them too.",
+        "\"Guard rails and monitoring do the same job.\" One prevents, the other detects."
+      ],
+      "exam_cues": [
+        "Automatically prevent prohibited actions while allowing self-service: guard rails.",
+        "Speed and safety together: rails, not gates."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.7-C04",
+      "name": "Security groups",
+      "definition": "Sets of network access rules attached to resources (for example cloud security groups) that define which traffic is allowed; automation assigns and updates them consistently based on roles or tags.",
+      "definition_basis": "official_term_only",
+      "explanation": "In cloud and virtual environments, network access is often controlled by security groups attached to each resource. Doing this by hand invites mistakes such as overly broad rules. Automation assigns standard, reviewed groups based on a resource's role, updates them when roles change, and can detect or remove rules that violate policy. Security groups also appear in identity systems as groups that grant permissions; the same principle of automated, role-based assignment applies.",
+      "examples": [
+        "An application tier automatically receives a group that allows traffic only from the load balancer.",
+        "A nightly job flags any security group rule that allows all traffic from the internet.",
+        "Removing a server's role tag automatically detaches its role-based group."
+      ],
+      "misconceptions": [
+        "\"Security groups are just firewall rules typed by hand.\" Automation keeps them consistent and least-privilege.",
+        "\"Security groups only matter for internet-facing systems.\" Internal traffic needs scoped rules too."
+      ],
+      "exam_cues": [
+        "Consistent, scoped network permissions applied automatically: security groups.",
+        "Role-based assignment keeps rules consistent."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.7-C05",
+      "name": "Ticket creation",
+      "definition": "Automatically creating tracked work items (tickets) in a service management or case system from events such as alerts, scan findings or requests, with context, ownership and status.",
+      "definition_basis": "official_term_only",
+      "explanation": "Events that nobody tracks get forgotten. Automated ticket creation turns alerts, vulnerability findings, access requests and other events into work items with an owner, a priority, a deadline and a history, so progress is visible and service levels can be measured. Good ticket automation adds context such as the asset, owner and severity. Tickets also create an audit trail of what was done and when.",
+      "examples": [
+        "A failed backup automatically opens a ticket for the storage team with the job's error log.",
+        "Expiring certificates generate tickets 30 days before expiry, assigned to each service owner.",
+        "Phishing reports from users create cases in the SOC's case management tool."
+      ],
+      "misconceptions": [
+        "\"More tickets mean better tracking.\" Unrouted, context-free tickets become noise.",
+        "\"Email is as good as a ticket.\" Email lacks ownership, status and deadlines."
+      ],
+      "exam_cues": [
+        "Turn events into owned, tracked work items: ticket creation.",
+        "Good tickets carry context and reach the right owner."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.7-C06",
+      "name": "Escalation",
+      "definition": "Automatically routing events to the appropriate people or teams based on severity, type and time, and moving them up a defined chain when they are not acknowledged or resolved in time.",
+      "definition_basis": "official_term_only",
+      "explanation": "Escalation makes sure important events reach someone who can act. Rules route events by severity and category (for example, critical security incidents to the on-call responder), set acknowledgement and resolution timers, and notify the next level, such as a team lead or manager, when timers expire. Escalation paths should match the type and severity of the event. Well-defined escalation paths are part of incident response preparation, and automation enforces them consistently, including at night and on weekends.",
+      "examples": [
+        "An unacknowledged critical outage moves from the primary to the secondary on-call engineer after ten minutes.",
+        "Privacy-related incidents automatically notify the data protection officer.",
+        "A ticket that breaches its deadline is raised to the team manager's queue."
+      ],
+      "misconceptions": [
+        "\"Escalation means telling the CEO.\" Most escalations go to the next responsible tier.",
+        "\"Escalation is only for outages.\" Security, privacy and legal events have their own paths."
+      ],
+      "exam_cues": [
+        "Route by severity and time, and move up the chain when needed: escalation.",
+        "Escalation paths should be defined and selective."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.7-C07",
+      "name": "Enable/disable services and access",
+      "definition": "Using automation to turn services, features, accounts or access on or off, for example as part of provisioning, maintenance, or incident response actions such as revoking a compromised account's sessions.",
+      "definition_basis": "official_term_only",
+      "explanation": "Automation can change the state of systems far faster than a person. In daily operations it enables services for new projects, disables unused ones to shrink the attack surface, and grants or removes access as roles change. In incident response, playbooks can disable accounts, revoke tokens, shut down exposed services or block traffic within seconds of a high-confidence detection. Because these actions are powerful, they need safeguards: confidence thresholds, scope limits, human approval for disruptive steps and logging.",
+      "examples": [
+        "A script disables legacy protocols on all servers during a hardening project.",
+        "Access to a production database is granted for four hours for an approved change, then removed automatically.",
+        "An exposed management interface is shut down automatically when an external scan discovers it."
+      ],
+      "misconceptions": [
+        "\"Enabling and disabling only happens during incidents.\" It is routine operations work too.",
+        "\"Disabling an account deletes its data.\" Disabling removes access; data handling is separate."
+      ],
+      "exam_cues": [
+        "Turn access or services on or off quickly and consistently: automation.",
+        "Powerful automated actions need safeguards against mistakes and abuse."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.7-C08",
+      "name": "Continuous integration and testing",
+      "definition": "Continuous integration (CI): automatically building and testing every code or configuration change as it is merged, typically including security checks such as static analysis, dependency scanning and secret detection, as part of a CI/CD pipeline.",
+      "definition_basis": "official_term_only",
+      "explanation": "In CI, each change triggers an automated pipeline that builds the software and runs tests. Adding security tests to that pipeline catches problems early, when they are cheapest to fix: insecure code patterns (static analysis), known-vulnerable libraries (software composition analysis), hard-coded secrets, misconfigured infrastructure-as-code templates, and failing unit tests. Pipelines can act as gates that block a release on critical findings. NIST SP 800-204C discusses CI/CD pipelines as DevSecOps primitives, and SP 800-218 (SSDF) describes secure development practices that pipelines help enforce.",
+      "examples": [
+        "Every pull request runs static analysis and a license and vulnerability check on dependencies.",
+        "An infrastructure-as-code template that opens SSH to the internet fails its pipeline check.",
+        "Nightly pipelines rebuild container images so they pick up patched base layers."
+      ],
+      "misconceptions": [
+        "\"Security testing happens once, before go-live.\" CI tests every change.",
+        "\"CI is only for developers.\" Infrastructure and policy code go through pipelines too."
+      ],
+      "exam_cues": [
+        "Build and test every change automatically, including security tests: CI.",
+        "Catch insecure code before release, not after."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-sp800-204c",
+        "nist-sp800-218"
+      ]
+    },
+    {
+      "concept_id": "4.7-C09",
+      "name": "Integrations and APIs",
+      "definition": "Connecting security and IT tools so they exchange data and trigger actions automatically, usually through application programming interfaces: system access points or library functions with a well-defined syntax that application programs can call to obtain well-defined functionality (NIST SP 1800-16C, from NISTIR 5153).",
+      "definition_basis": "primary_source",
+      "explanation": "Most security automation is integration. A SIEM enriches an alert by querying threat intelligence, asks EDR to isolate a host, opens a ticket and posts to a chat channel, all through APIs. Orchestration (SOAR) platforms coordinate these steps across many tools. NIST's glossary, writing about web services, describes orchestration as the sequence and conditions in which one service invokes others; the same idea applies by analogy to security tools. Integrations create new risks. API credentials are powerful, so how they are scoped and stored matters. APIs change, so integrations need maintenance and error handling. Unauthenticated or over-permissive APIs are themselves attack targets.",
+      "examples": [
+        "A SOAR playbook queries a reputation service for a URL, then blocks it at the proxy through the proxy's API.",
+        "The HR system calls the identity platform's API when an employee's status changes.",
+        "A cloud function posts high-severity findings into the SOC chat channel."
+      ],
+      "misconceptions": [
+        "\"Integrations are set-and-forget.\" APIs change and integrations need maintenance.",
+        "\"API keys are just configuration.\" They are credentials and need least privilege and vaulting."
+      ],
+      "exam_cues": [
+        "Tools exchanging data and triggering actions programmatically: integrations and APIs.",
+        "Integration credentials are high-value secrets."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-api",
+        "nist-orchestration"
+      ]
+    },
+    {
+      "concept_id": "4.7-C10",
+      "name": "Efficiency/time saving",
+      "definition": "The benefit of automation that comes from performing repetitive tasks faster and with less manual effort, freeing people for work that needs human judgment.",
+      "definition_basis": "official_term_only",
+      "explanation": "The most visible benefit of automation is time. Tasks such as enriching alerts, collecting evidence, creating tickets or running routine checks happen in seconds, every time, without someone copying and pasting. The saved time goes to investigation, threat hunting and improvement. Efficiency also brings consistency, because a script performs a task the same way each time. Not every task is worth automating: the time saved should exceed the effort to build, test and maintain the automation, so frequent, repetitive and well-defined tasks are the best candidates.",
+      "examples": [
+        "Evidence collection that took an hour per incident now runs automatically when a case opens.",
+        "A script checks certificate expiry across 400 sites every day.",
+        "Routine user-access reports are generated and delivered without manual compilation."
+      ],
+      "misconceptions": [
+        "\"Time saved is the only measure of success.\" Accuracy and consistency matter too.",
+        "\"Efficiency is the only benefit.\" Consistency, speed and scale matter too."
+      ],
+      "exam_cues": [
+        "Faster, consistent completion of repetitive tasks: efficiency/time saving.",
+        "Repetitive, well-defined tasks are the usual candidates."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.7-C11",
+      "name": "Enforcing baselines",
+      "definition": "Using automation to keep systems at their approved baseline configuration: a set of specifications formally reviewed and agreed on at a given point in time, which can be changed only through change control procedures (NIST SP 800-128), by detecting and correcting drift.",
+      "definition_basis": "primary_source",
+      "explanation": "Systems drift over time as people make changes directly, troubleshoot and forget to revert, or install software. Configuration management tools compare each system with its approved baseline continuously and either report differences or automatically restore the approved settings. This keeps hardening in place without manual audits. Baseline enforcement works alongside change control. Baseline enforcement also produces evidence for audits that systems remain compliant.",
+      "examples": [
+        "A configuration tool restores the approved audit policy on any workstation where it was changed.",
+        "Cloud configuration rules flag storage accounts that lose their encryption setting.",
+        "A drift report each morning lists servers whose installed software differs from their baseline."
+      ],
+      "misconceptions": [
+        "\"Baselines prevent all change.\" Changes go through change control and then update the baseline.",
+        "\"A baseline checked once stays correct.\" Drift happens continuously."
+      ],
+      "exam_cues": [
+        "Detect and correct drift from the approved configuration: enforcing baselines.",
+        "Baseline changes go through change control."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-baseline-configuration"
+      ]
+    },
+    {
+      "concept_id": "4.7-C12",
+      "name": "Standard infrastructure configurations",
+      "definition": "Using automation and templates so that infrastructure is deployed in the same approved way every time, making environments predictable, easier to secure, audit, troubleshoot and fix.",
+      "definition_basis": "official_term_only",
+      "explanation": "When infrastructure comes from standard templates, every instance of a server type, network segment or cloud account looks the same. That predictability helps security in several ways. Reviews and audits examine one design instead of hundreds of variants. Unusual behavior is easier to spot. A fix applied to the template can be rolled out everywhere. Standard configurations are closely related to enforcing baselines: standardization is about how things are built, and baseline enforcement is about keeping them that way.",
+      "examples": [
+        "Every branch office router is deployed from the same reviewed configuration template.",
+        "New cloud accounts are created from a landing-zone template with logging and guard rails already set.",
+        "Database servers of the same tier share one build specification."
+      ],
+      "misconceptions": [
+        "\"Standardization makes systems less secure because they are all alike.\" It makes them predictable, auditable and quick to fix.",
+        "\"Standard configurations remove the need for patching.\" The templates themselves must be patched."
+      ],
+      "exam_cues": [
+        "Same approved build every time, predictable and auditable: standard infrastructure configurations.",
+        "Fix the template once and roll it out everywhere."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.7-C13",
+      "name": "Secure scaling",
+      "definition": "The benefit of automation that lets environments grow quickly, for example by autoscaling or rapid deployment, while every new resource automatically receives the required security controls.",
+      "definition_basis": "official_term_only",
+      "explanation": "Manual processes break down when an environment grows from tens of servers to thousands, or doubles for a seasonal peak. Automation lets organizations scale without leaving security behind: new resources come from hardened templates, join the right security groups, enroll in monitoring and receive patches automatically. Templates and images used for scaling are maintained like any other system.",
+      "examples": [
+        "A container platform scales a service from 10 to 200 instances, each with the same network policy and logging.",
+        "New branch offices are brought online in hours using automated, pre-secured network templates.",
+        "Autoscaled servers enroll in EDR automatically at boot."
+      ],
+      "misconceptions": [
+        "\"Scaling is only an availability concern.\" Without automation, controls lag behind growth.",
+        "\"Scaling only needs more servers.\" Monitoring, access and network controls must scale too."
+      ],
+      "exam_cues": [
+        "Grow quickly with controls applied automatically: secure scaling.",
+        "Keep templates and images current, because they are what gets scaled."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.7-C14",
+      "name": "Employee retention",
+      "definition": "The benefit that automation can improve staff satisfaction and reduce burnout and turnover by removing repetitive, low-value work and letting people focus on more meaningful tasks.",
+      "definition_basis": "official_term_only",
+      "explanation": "Security teams are hard to hire and expensive to replace. Analysts who spend their days on repetitive copy-and-paste tasks burn out and leave. Automating routine work lets people focus on investigation, hunting, engineering and learning, which tends to improve morale and retention. How change is managed affects whether this benefit appears.",
+      "examples": [
+        "A SOC rotates analysts into building automation, giving them new skills.",
+        "After automating evidence collection, junior analysts spend more time learning investigation techniques.",
+        "A team holds monthly demos where analysts show automation they have built."
+      ],
+      "misconceptions": [
+        "\"Automation always harms morale because people fear for their jobs.\" Managed well, it removes drudgery and adds growth.",
+        "\"Retention is unrelated to security.\" Losing skilled staff weakens security operations."
+      ],
+      "exam_cues": [
+        "Less drudgery, more engaging work, lower turnover: employee retention.",
+        "How change is managed affects morale."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.7-C15",
+      "name": "Reaction time",
+      "definition": "The benefit that automation shortens the time between detecting an event and responding to it, for example by enriching, routing or containing within seconds.",
+      "definition_basis": "official_term_only",
+      "explanation": "Attackers move quickly, so minutes matter. Automation removes the delays of manual handling: waiting for someone to notice an alert, gathering context, finding the right person and performing the action. Playbooks can enrich an alert, open a case, notify the right responder and, for high-confidence detections, contain the threat in seconds. Faster reactions limit how far an attack spreads. Speed has to be weighed against the impact of acting on a wrong detection.",
+      "examples": [
+        "A credential-stuffing detection automatically forces password resets for the affected accounts within a minute.",
+        "Enrichment data is attached to every alert before an analyst opens it.",
+        "A phishing playbook removes a reported message from all mailboxes once it is confirmed malicious."
+      ],
+      "misconceptions": [
+        "\"Faster is always better.\" Fast automated action on weak signals can cause outages.",
+        "\"Reaction time only matters for big incidents.\" Small delays let small incidents grow."
+      ],
+      "exam_cues": [
+        "Shorter time from detection to response: reaction time.",
+        "Balance speed against the impact of false positives."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.7-C16",
+      "name": "Workforce multiplier",
+      "definition": "The benefit that automation lets a team accomplish far more work than its size would otherwise allow, expanding its effective capacity without proportional hiring.",
+      "definition_basis": "official_term_only",
+      "explanation": "Time saving is measured per task; the workforce multiplier is measured across the whole team. When dozens of routine activities are automated, the same people can cover more systems, more alerts and more responses. That matters because security teams rarely grow as fast as the organizations they protect. A workforce multiplier does not mean replacing people. It means extending what skilled people can do, and the automation itself still needs people to design, monitor and improve it.",
+      "examples": [
+        "A two-person cloud security team oversees 300 accounts thanks to automated guard rails and reporting.",
+        "One analyst handles a full shift's phishing reports because triage is automated.",
+        "Automated patch orchestration lets a small IT team keep thousands of endpoints current."
+      ],
+      "misconceptions": [
+        "\"A workforce multiplier means hiring more people.\" It means doing more with the same people.",
+        "\"Automation removes the need for skilled staff.\" Someone must build, run and improve it."
+      ],
+      "exam_cues": [
+        "Same team, much more capacity: workforce multiplier.",
+        "Per-task time saving versus whole-team capacity."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.7-C17",
+      "name": "Complexity",
+      "definition": "The consideration that automation adds components, dependencies and failure modes, which can make systems harder to understand, troubleshoot and change safely.",
+      "definition_basis": "official_term_only",
+      "explanation": "Every script, integration and workflow is another moving part. Automation across many tools depends on APIs, credentials, data formats and timing. Complex automation can also fail silently, leaving everyone believing a control is working when it is not. Managing complexity means modular design, clear documentation, error handling, alerting when automation fails, version control and testing before changes reach production. Sometimes the right answer is to keep a process simple, or manual.",
+      "examples": [
+        "A workflow that reads a CSV export breaks when a column is renamed in another tool.",
+        "A team maps every automation workflow and its dependencies in a single diagram.",
+        "Each workflow logs its own failures to the SIEM."
+      ],
+      "misconceptions": [
+        "\"More automation always reduces risk.\" Poorly managed complexity adds risk.",
+        "\"If it ran once, it keeps working.\" Dependencies change and automation can fail silently."
+      ],
+      "exam_cues": [
+        "More dependencies, more failure modes, harder troubleshooting: complexity.",
+        "Monitor the automation itself."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.7-C18",
+      "name": "Cost",
+      "definition": "The consideration that automation requires money and effort to acquire, build, integrate, test, train for and maintain, which must be weighed against its benefits.",
+      "definition_basis": "official_term_only",
+      "explanation": "Automation is an investment. Upfront costs include platform licenses, engineering time for integrations and playbooks, testing and training. Ongoing costs include maintaining integrations, updating playbooks and the staff who own them. A sound decision compares these costs with the benefits, such as time saved, faster response and capacity gained, for the specific processes being automated.",
+      "examples": [
+        "A business case for SOAR includes three years of licensing and two engineers' time.",
+        "A team budgets for training analysts on the new automation platform.",
+        "Procurement compares the cost of building playbooks in-house with buying them."
+      ],
+      "misconceptions": [
+        "\"Once built, automation is free.\" Maintenance and support continue.",
+        "\"Cost is only the license.\" Engineering, training and upkeep are usually larger."
+      ],
+      "exam_cues": [
+        "Licensing, building, integrating, training and maintaining: cost.",
+        "Cost covers both building and running automation."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.7-C19",
+      "name": "Single point of failure",
+      "definition": "The consideration that concentrating processes in one automation platform, integration, script or credential creates a dependency whose failure or compromise disrupts everything that relies on it.",
+      "definition_basis": "official_term_only",
+      "explanation": "Centralizing automation is efficient, but it concentrates risk. If one orchestration server, one integration account or one critical script stops working, every dependent process stops too. If it is compromised, an attacker may gain control of everything it can reach. Mitigations include high availability and redundancy for critical platforms, monitoring the automation itself, least-privilege credentials for each integration, and documented manual fallback procedures so people can keep working when automation is unavailable.",
+      "examples": [
+        "Two load-balanced orchestration nodes keep playbooks running when one is patched.",
+        "A team runs its orchestration platform in an active-passive pair across two sites.",
+        "Runbooks describe the manual steps to follow if the automation platform is down."
+      ],
+      "misconceptions": [
+        "\"Central automation is always more resilient.\" Concentration creates a single point of failure.",
+        "\"If the platform fails, we just wait.\" Fallback procedures should exist."
+      ],
+      "exam_cues": [
+        "One component whose failure stops many processes: single point of failure.",
+        "Mitigate with redundancy, monitoring and manual fallbacks."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.7-C20",
+      "name": "Technical debt",
+      "definition": "The accumulated future cost of shortcuts, quick fixes and deferred maintenance in automation, such as undocumented, brittle or outdated scripts, that makes systems harder and riskier to change.",
+      "definition_basis": "official_term_only",
+      "explanation": "Shortcuts taken in building automation accumulate into a future burden; that burden is technical debt. In security automation, debt can mean silent failures of controls. Treating automation as software (code review, version control, testing, documentation and scheduled time to refactor or retire old scripts) keeps debt under control.",
+      "examples": [
+        "A playbook still calls an API version the vendor deprecated two years ago.",
+        "Credentials hard-coded in old scripts must be found and rotated before they can be retired.",
+        "A team reserves time each quarter to refactor its oldest automation."
+      ],
+      "misconceptions": [
+        "\"Working scripts have no debt.\" Undocumented, brittle code is debt even while it works.",
+        "\"Debt can be ignored until something breaks.\" The cost grows the longer it is deferred."
+      ],
+      "exam_cues": [
+        "Shortcuts and deferred maintenance that cost more later: technical debt.",
+        "Manage automation like software to limit debt."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.7-C21",
+      "name": "Ongoing supportability",
+      "definition": "The consideration that automation must remain understandable, maintainable and supported over time, with clear ownership, documentation, monitoring and skills beyond any single person.",
+      "definition_basis": "official_term_only",
+      "explanation": "Automation outlives the people and tools that created it. Supportability asks who owns each workflow, whether others can understand and fix it, whether it is documented and monitored, and whether it will still work as the tools it depends on are upgraded. Building supportability in from the start (ownership, documentation, standard tooling, logging and handover) costs far less than reconstructing a mystery later.",
+      "examples": [
+        "Each playbook record names an owning team and a backup contact.",
+        "Automation code lives in a shared repository with a readme for each workflow.",
+        "A new engineer's onboarding includes walking through the critical playbooks."
+      ],
+      "misconceptions": [
+        "\"The author will always be around to fix it.\" People change roles and leave.",
+        "\"Supportability can be added later.\" Retrofitting documentation and ownership is much harder."
+      ],
+      "exam_cues": [
+        "Ownership, documentation and monitoring that outlast the author: ongoing supportability.",
+        "Knowledge in one person's head is a support risk."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "title": "Efficiency versus workforce multiplier",
+      "concept_ids": [
+        "4.7-C10",
+        "4.7-C16"
+      ],
+      "points": [
+        "Efficiency/time saving: an individual task gets done faster and more consistently.",
+        "Workforce multiplier: across many tasks, the whole team covers far more than its size suggests."
+      ]
+    },
+    {
+      "title": "Standard configurations versus enforcing baselines",
+      "concept_ids": [
+        "4.7-C12",
+        "4.7-C11"
+      ],
+      "points": [
+        "Standard infrastructure configurations: everything is built the same approved way.",
+        "Enforcing baselines: systems are kept that way, by detecting and correcting drift.",
+        "Both depend on change control and maintained templates."
+      ]
+    },
+    {
+      "title": "Guard rails versus approval gates",
+      "concept_ids": [
+        "4.7-C03",
+        "4.7-C08"
+      ],
+      "points": [
+        "Guard rails: automated limits that block only prohibited actions, leaving teams free inside them.",
+        "Approval gates: a person or a pipeline check must pass each change; CI security gates are an automated form.",
+        "Both encode policy so that it is applied the same way every time."
+      ]
+    },
+    {
+      "title": "Technical debt versus ongoing supportability versus complexity",
+      "concept_ids": [
+        "4.7-C20",
+        "4.7-C21",
+        "4.7-C17"
+      ],
+      "points": [
+        "Complexity: how many moving parts and dependencies automation adds.",
+        "Technical debt: the accumulated cost of shortcuts in how it was built.",
+        "Ongoing supportability: whether people can own, understand and maintain it over time."
+      ]
+    },
+    {
+      "title": "Safeguards for security automation",
+      "concept_ids": [
+        "4.7-C04",
+        "4.7-C07",
+        "4.7-C08",
+        "4.7-C09",
+        "4.7-C11",
+        "4.7-C13",
+        "4.7-C15"
+      ],
+      "points": [
+        "Automation is only as trustworthy as the data and credentials it relies on; protect both, and give each integration only the access it needs.",
+        "Disruptive automated actions need limits: confidence thresholds, scope limits, human approval where impact is high, and resistance to deliberate abuse.",
+        "Automated gates and enforcement need a controlled way to make approved exceptions and changes, so they neither get switched off nor fight legitimate work.",
+        "Whatever automation copies, it copies everywhere, so the templates and images it uses must be kept current.",
+        "Escalation and alerting stay meaningful only if they are selective."
+      ]
+    },
+    {
+      "title": "Decision rules for 4.7 BEST, MOST and FIRST questions",
+      "concept_ids": [
+        "4.7-C01",
+        "4.7-C03",
+        "4.7-C07",
+        "4.7-C09",
+        "4.7-C15",
+        "4.7-C19"
+      ],
+      "points": [
+        "Decide first whether the question asks for a use case, a benefit or a consideration.",
+        "Benefit questions: match the outcome described (time, capacity, consistency, speed, scale, morale) to one benefit.",
+        "Consideration questions: identify the risk created by the automation itself.",
+        "Powerful automated actions need safeguards, least-privilege credentials and fallbacks."
+      ]
+    }
+  ],
+  "worked_examples": [
+    {
+      "scenario": "A mid-sized company wants to start using automation in its security operations. Which processes should it automate first, and what should it watch out for?",
+      "analysis": "Good first candidates are frequent, well-defined and low-risk: provisioning and deprovisioning accounts from HR events, creating tickets from alerts with context, enriching alerts, and enforcing configuration baselines. These save time, improve consistency and reduce risky manual errors. Higher-impact actions, such as automatically disabling accounts or isolating hosts, can follow once detections are reliable, with approval steps for low-confidence cases. From the start, the company should plan for the considerations: assign owners, document workflows, store API credentials in a vault with least privilege, monitor the automation's own health, avoid a single unprotected orchestration server, and budget for ongoing maintenance."
+    },
+    {
+      "scenario": "A team's collection of security scripts has grown over five years. Many are undocumented, and two recently failed silently. How should the team bring this under control?",
+      "analysis": "Inventory every script and workflow, with an owner, purpose and dependencies. Move them into version control with code review and tests. Add error handling and send failures to the SIEM, so silent failures become alerts. Retire scripts that are no longer needed and refactor the most critical ones, removing hard-coded credentials into a vault. Document each workflow and its manual fallback. This addresses complexity, technical debt, supportability and single points of failure together."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "4.7-EX01",
+      "type": "classification",
+      "title": "Which automation use case?",
+      "instructions": "Choose the use case each automation MOST directly represents.",
+      "axes": [
+        {
+          "name": "Use case",
+          "options": [
+            "4.7-C01",
+            "4.7-C02",
+            "4.7-C03",
+            "4.7-C05",
+            "4.7-C06",
+            "4.7-C08",
+            "4.7-C09"
+          ]
+        }
+      ],
+      "items": [
+        {
+          "prompt": "A promotion recorded in HR automatically adds the employee to the managers' access group.",
+          "accepted": [
+            [
+              "4.7-C01"
+            ]
+          ],
+          "explanation": "Changing entitlements from an authoritative event is user provisioning."
+        },
+        {
+          "prompt": "A complete staging environment is built from version-controlled definitions.",
+          "accepted": [
+            [
+              "4.7-C02"
+            ]
+          ],
+          "explanation": "Creating infrastructure from definitions is resource provisioning."
+        },
+        {
+          "prompt": "No one in the organization can create a database without encryption enabled.",
+          "accepted": [
+            [
+              "4.7-C03"
+            ]
+          ],
+          "explanation": "An automated limit that prevents a prohibited action is a guard rail."
+        },
+        {
+          "prompt": "A failed patch deployment opens a tracked work item for the server owner.",
+          "accepted": [
+            [
+              "4.7-C05"
+            ]
+          ],
+          "explanation": "Turning an event into an owned, tracked work item is ticket creation."
+        },
+        {
+          "prompt": "An unresolved high-severity case moves to the team lead after two hours.",
+          "accepted": [
+            [
+              "4.7-C06"
+            ]
+          ],
+          "explanation": "Moving work up a defined chain on a timer is escalation."
+        },
+        {
+          "prompt": "Every merge request runs secret detection and dependency checks before it can be merged.",
+          "accepted": [
+            [
+              "4.7-C08"
+            ]
+          ],
+          "explanation": "Automated build and test on each change is continuous integration and testing."
+        },
+        {
+          "prompt": "The ticketing system automatically pulls asset owner details from the CMDB.",
+          "accepted": [
+            [
+              "4.7-C09"
+            ]
+          ],
+          "explanation": "Tools exchanging data programmatically is an integration through APIs."
+        }
+      ]
+    },
+    {
+      "id": "4.7-EX02",
+      "type": "classification",
+      "title": "Benefit or consideration?",
+      "instructions": "Choose the benefit or consideration each statement MOST directly describes.",
+      "axes": [
+        {
+          "name": "Benefit or consideration",
+          "options": [
+            "4.7-C10",
+            "4.7-C13",
+            "4.7-C15",
+            "4.7-C16",
+            "4.7-C17",
+            "4.7-C19",
+            "4.7-C20"
+          ]
+        }
+      ],
+      "items": [
+        {
+          "prompt": "A compliance evidence pack that took a day to assemble now builds itself in minutes.",
+          "accepted": [
+            [
+              "4.7-C10"
+            ]
+          ],
+          "explanation": "One task done faster is efficiency/time saving."
+        },
+        {
+          "prompt": "A new region comes online with hundreds of resources, each enrolled in logging and policy checks at creation.",
+          "accepted": [
+            [
+              "4.7-C13"
+            ]
+          ],
+          "explanation": "Growth with controls applied automatically is secure scaling."
+        },
+        {
+          "prompt": "A phishing message is pulled from every mailbox within a minute of being confirmed malicious.",
+          "accepted": [
+            [
+              "4.7-C15"
+            ]
+          ],
+          "explanation": "Shorter time from detection to action is reaction time."
+        },
+        {
+          "prompt": "A small IAM team keeps access reviews current for 40 business units it could never cover by hand.",
+          "accepted": [
+            [
+              "4.7-C16"
+            ]
+          ],
+          "explanation": "The same team covering far more is a workforce multiplier."
+        },
+        {
+          "prompt": "A change to one alert field ripples through enrichment, ticketing and chat workflows in ways no one can predict.",
+          "accepted": [
+            [
+              "4.7-C17"
+            ]
+          ],
+          "explanation": "Many interdependent parts with unclear interactions is complexity."
+        },
+        {
+          "prompt": "One credentials vault outage stops every playbook, because all of them fetch secrets from it at run time.",
+          "accepted": [
+            [
+              "4.7-C19"
+            ]
+          ],
+          "explanation": "One component whose failure stops many processes is a single point of failure."
+        },
+        {
+          "prompt": "Placeholder values hard-coded during a rushed migration must now be hunted down in dozens of scripts.",
+          "accepted": [
+            [
+              "4.7-C20"
+            ]
+          ],
+          "explanation": "Accumulated cost from earlier shortcuts is technical debt."
+        }
+      ]
+    }
+  ],
+  "check_questions": [
+    "Q0573",
+    "Q0574",
+    "Q0575",
+    "Q0576",
+    "Q0577",
+    "Q0578",
+    "Q0579",
+    "Q0580",
+    "Q0581",
+    "Q0582",
+    "Q0583",
+    "Q0584",
+    "Q0585",
+    "Q0586",
+    "Q0587",
+    "Q0588",
+    "Q0589",
+    "Q0590",
+    "Q0591",
+    "Q0592",
+    "Q0593",
+    "Q0594",
+    "Q0595",
+    "Q0596",
+    "Q0597",
+    "Q0598",
+    "Q0599",
+    "Q0600",
+    "Q0601",
+    "Q0602",
+    "Q0603",
+    "Q0604",
+    "Q0605",
+    "Q0606",
+    "Q0607",
+    "Q0608",
+    "Q0609",
+    "Q0610",
+    "Q0611",
+    "Q0612",
+    "Q0613",
+    "Q0614"
+  ],
+  "summary": [
+    "Use cases: user and resource provisioning, guard rails, security groups, ticket creation, escalation, enabling/disabling access, CI and testing, integrations and APIs.",
+    "Benefits: efficiency, baseline enforcement, standard configurations, secure scaling, retention, reaction time, workforce multiplier.",
+    "Considerations: complexity, cost, single point of failure, technical debt, ongoing supportability.",
+    "Automation copies whatever it is given, good or bad: maintain templates, protect its inputs and credentials, and monitor the automation itself."
+  ],
+  "caveats": [
+    "No primary definitional source was fetched for these 19 terms, so their definitions are written by an AI agent from common industry usage and are marked in the lesson: user provisioning, resource provisioning, guard rails, security groups, ticket creation, escalation, enable/disable services and access, continuous integration and testing, efficiency/time saving, standard infrastructure configurations, secure scaling, employee retention, reaction time, workforce multiplier, complexity, cost, single point of failure, technical debt, ongoing supportability. On 2026-11-06 the NIST glossary returned 404 for automation, continuous integration, single point of failure, technical debt, guardrail, continuous delivery and security group; the SOAR and infrastructure-as-code pages had no definition text; the provisioning entry is specific to IoT onboarding.",
+    "Facts from common knowledge, not checked against a fetched source: cloud organization and service control policies, admission controllers, policy as code, SOAR platform capabilities, static analysis, software composition analysis and secret scanning in pipelines, and the HR-driven joiner-mover-leaver pattern.",
+    "Objective 4.7 overlaps with 4.4 (monitoring tools), 4.6 (identity and access management) and 4.8 (incident response); this module teaches the automation view.",
+    "Questions and examples are original. NIST sources define terms; they do not endorse these questions."
+  ],
+  "sources": [
+    {
+      "id": "comptia-sy0-701-v5",
+      "title": "CompTIA Security+ SY0-701 Exam Objectives, version 5.0, objective 4.7",
+      "url": "https://assets.ctfassets.net/82ripq7fjls2/6TYWUym0Nudqa8nGEnegjG/0f9b974d3b1837fe85ab8e6553f4d623/CompTIA-Security-Plus-SY0-701-Exam-Objectives.pdf",
+      "authority": "official_objective",
+      "used_for": "Objective title and all 24 objective 4.7 items: use cases (user provisioning, resource provisioning, guard rails, security groups, ticket creation, escalation, enabling/disabling services and access, continuous integration and testing, integrations and APIs), benefits (efficiency/time saving, enforcing baselines, standard infrastructure configurations, scaling in a secure manner, employee retention, reaction time, workforce multiplier) and other considerations (complexity, cost, single point of failure, technical debt, ongoing supportability) (docs/sources/sy0-701-v5-objectives.tsv).",
+      "retrieved_on": "2026-11-05"
+    },
+    {
+      "id": "nist-api",
+      "title": "NIST CSRC Glossary: application programming interface (NIST SP 1800-16C, from NISTIR 5153)",
+      "url": "https://csrc.nist.gov/glossary/term/application_programming_interface",
+      "authority": "primary_technical_reference",
+      "used_for": "A system access point or library function that has a well-defined syntax and is accessible from application programs or user code to provide well-defined functionality.",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-orchestration",
+      "title": "NIST CSRC Glossary: orchestration (NIST SP 800-95, from the W3C Web Services Glossary)",
+      "url": "https://csrc.nist.gov/glossary/term/orchestration",
+      "authority": "primary_technical_reference",
+      "used_for": "Defines the sequence and conditions in which one Web service invokes other Web services to realize some useful function. Used as context for orchestration of security tools; the NIST SOAR glossary page had no definition text.",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-baseline-configuration",
+      "title": "NIST CSRC Glossary: baseline configuration (NIST SP 800-128; SP 800-53 Rev. 5)",
+      "url": "https://csrc.nist.gov/glossary/term/baseline_configuration",
+      "authority": "primary_technical_reference",
+      "used_for": "A set of specifications for a system, or configuration item within a system, that has been formally reviewed and agreed on at a given point in time, and which can be changed only through change control procedures; used as a basis for future builds, releases and changes.",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-sp800-204c",
+      "title": "NIST SP 800-204C, Implementation of DevSecOps for a Microservices-based Application with Service Mesh (March 2022), abstract",
+      "url": "https://csrc.nist.gov/pubs/sp/800/204/c/final",
+      "authority": "primary_technical_reference",
+      "used_for": "Describes DevSecOps primitives such as continuous integration, continuous delivery and continuous deployment (CI/CD) pipelines, and infrastructure as code for provisioning and configuring computing, networking and storage resources. Used as context for resource provisioning and CI.",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-sp800-218",
+      "title": "NIST SP 800-218, Secure Software Development Framework (SSDF) Version 1.1 (February 2022), abstract",
+      "url": "https://csrc.nist.gov/pubs/sp/800/218/final",
+      "authority": "primary_technical_reference",
+      "used_for": "Recommends a core set of high-level secure software development practices that can be integrated into any software development life cycle model to reduce vulnerabilities in released software. Used as context for security testing in CI.",
+      "retrieved_on": "2026-11-06"
+    }
+  ],
+  "review": {
+    "content_origin": "generated",
+    "author": "Claude Code (AI agent), 2026-11-06",
+    "reviews": [
+      {
+        "type": "agent_self_review",
+        "reviewer": "Claude Code author agent",
+        "date": "2026-11-06",
+        "outcome": "Objective 4.7: checked definitions against the cited sources fetched on 2026-11-06, each answer key against the scenario facts, and item placement against the official outline transcription.",
+        "findings": [
+          {
+            "summary": "Agent-written definitions and common-knowledge facts are recorded as caveats.",
+            "resolution": "retained_as_caveat"
+          }
+        ]
+      },
+      {
+        "type": "independent_agent_review",
+        "reviewer": "Separate read-only Claude Code reviewer agent (no-edit instruction), 4.7 content review",
+        "date": "2026-11-06",
+        "outcome": "Pass 1: all 21 concepts, sections, diagrams, comparisons, worked examples, EX01-EX02, Q0573-Q0614 and checks Q0615-Q0635 reviewed; the reviewer fetched the NIST API, baseline configuration and orchestration glossary pages and the SP 800-204C abstract, all matching. 7 defect groups reported; all fixed. AI agent review, not human SME verification.",
+        "findings": [
+          {
+            "summary": "Benefit and consideration questions could be answered from the category word alone; 11 items rewritten with same-category distractors and discriminating stem facts.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Lesson text restated about 15 assessment scenarios and answers; generalized, with a principle-level safeguards comparison added.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "EX02 repeated assessment scenarios; one item had two defensible answers.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Q0606 option 2 contradicted its rationale.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Absurd distractors, absolutes only in distractors, stem echoes and inflated difficulty labels.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Q0586 had a selection explanation without a cue word.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Identity-group meaning of security groups is mentioned only in passing.",
+            "resolution": "retained_as_caveat"
+          }
+        ]
+      },
+      {
+        "type": "independent_agent_review",
+        "reviewer": "Separate read-only Claude Code reviewer agent (no-edit instruction), 4.7 verification pass",
+        "date": "2026-11-06",
+        "outcome": "Rewritten items checked option by option; six clean, four needed a MOST cue because a rationale admitted a partial fit. The new EX02 complexity item echoed Q0605, and two items still relied on absolute distractors. All were fixed afterward. Verdict: ready for L3 once these were made.",
+        "findings": [
+          {
+            "summary": "MOST cues and selection explanations added to Q0593, Q0597, Q0603, Q0611; Q0607 rationale corrected.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "EX02 complexity item replaced; Q0592 and Q0602 each given a plausible non-absolute distractor.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Only one assessment item is rated hard; optional absolutes remain in a few distractors (Q0578, Q0590, Q0596, Q0598).",
+            "resolution": "retained_as_caveat"
+          }
+        ]
+      }
+    ]
+  },
+  "sections": [
+    {
+      "id": "4.7-S01",
+      "title": "Automating identity and resources: provisioning, guard rails and security groups",
+      "concept_ids": [
+        "4.7-C01",
+        "4.7-C02",
+        "4.7-C03",
+        "4.7-C04"
+      ],
+      "knowledge_checks": [
+        "Q0615",
+        "Q0616",
+        "Q0617",
+        "Q0618"
+      ],
+      "diagram_titles": [
+        "Where automation fits in secure operations"
+      ]
+    },
+    {
+      "id": "4.7-S02",
+      "title": "Automating workflows: tickets, escalation and enabling or disabling access",
+      "concept_ids": [
+        "4.7-C05",
+        "4.7-C06",
+        "4.7-C07"
+      ],
+      "knowledge_checks": [
+        "Q0619",
+        "Q0620",
+        "Q0621"
+      ]
+    },
+    {
+      "id": "4.7-S03",
+      "title": "Pipelines and integrations: continuous integration and APIs",
+      "concept_ids": [
+        "4.7-C08",
+        "4.7-C09"
+      ],
+      "knowledge_checks": [
+        "Q0622",
+        "Q0623"
+      ]
+    },
+    {
+      "id": "4.7-S04",
+      "title": "Benefits: efficiency, baselines, standard configurations and secure scaling",
+      "concept_ids": [
+        "4.7-C10",
+        "4.7-C11",
+        "4.7-C12",
+        "4.7-C13"
+      ],
+      "knowledge_checks": [
+        "Q0624",
+        "Q0625",
+        "Q0626",
+        "Q0627"
+      ]
+    },
+    {
+      "id": "4.7-S05",
+      "title": "Benefits: employee retention, reaction time and workforce multiplier",
+      "concept_ids": [
+        "4.7-C14",
+        "4.7-C15",
+        "4.7-C16"
+      ],
+      "knowledge_checks": [
+        "Q0628",
+        "Q0629",
+        "Q0630"
+      ],
+      "diagram_titles": [
+        "Benefits versus considerations"
+      ]
+    },
+    {
+      "id": "4.7-S06",
+      "title": "Other considerations: complexity, cost, single point of failure, technical debt and supportability",
+      "concept_ids": [
+        "4.7-C17",
+        "4.7-C18",
+        "4.7-C19",
+        "4.7-C20",
+        "4.7-C21"
+      ],
+      "knowledge_checks": [
+        "Q0631",
+        "Q0632",
+        "Q0633",
+        "Q0634",
+        "Q0635"
+      ],
+      "diagram_titles": [
+        "Benefits versus considerations"
+      ]
+    }
+  ]
+}

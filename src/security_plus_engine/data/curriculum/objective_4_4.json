@@ -1,0 +1,1142 @@
+{
+  "schema_version": 1,
+  "objective_id": "4.4",
+  "title": "Explain security alerting and monitoring concepts and tools.",
+  "module_status": "independent_agent_reviewed",
+  "scope": {
+    "status": "complete"
+  },
+  "independently_verified": false,
+  "estimated_minutes": 120,
+  "learning_outcomes": [
+    "Explain what systems, applications and infrastructure monitoring each watch, and which symptoms point to which layer.",
+    "Describe log aggregation, alerting, scanning, reporting and archiving, and choose the right activity for a monitoring problem.",
+    "Respond to alerts correctly: validate, respond (including quarantine), remediate, validate the fix, and tune rules without creating blind spots.",
+    "Compare SCAP, benchmarks, vulnerability scanners and agent versus agentless collection.",
+    "Choose between SIEM, antivirus, DLP, SNMP traps and NetFlow for a scenario, and state each tool's limits."
+  ],
+  "prerequisites": {
+    "objectives": [
+      "4.9"
+    ],
+    "knowledge": [
+      "Objective 4.9 (investigation data sources) is helpful background.",
+      "Helpful: basic networking (IP addresses, ports, switches) and what a server and an endpoint are."
+    ]
+  },
+  "overview": "Security monitoring is how an organization sees what is happening across its estate and notices when something goes wrong. This objective covers what to monitor (systems, applications and infrastructure), the activities that make monitoring work (log aggregation, alerting, scanning, reporting, archiving, and responding to alerts with validation, quarantine and tuning), and the tools involved: SIEM, antivirus, DLP, SNMP traps, NetFlow, vulnerability scanners, and configuration assessment with SCAP and benchmarks, using agents or agentless collection. Exam questions usually describe a monitoring problem, such as alert fatigue, missing logs, a noisy rule or a data leak, and ask which activity or tool BEST addresses it.",
+  "overview_source_refs": [
+    "comptia-sy0-701-v5",
+    "nist-siem"
+  ],
+  "diagrams": [
+    {
+      "title": "The monitoring pipeline",
+      "text": "  SOURCES                      COLLECT              ANALYZE                  ACT\n  systems (agents, OS logs)  \\                                              alert -> validate -> respond\n  applications (logs, checks) --> log aggregation --> SIEM: normalize,        (quarantine, remediate)\n  infrastructure (syslog,    /     (agents,           correlate, alert   -->  validate the fix (rescan)\n   SNMP traps, NetFlow)            agentless)         dashboards             tune noisy rules\n  scanners (vuln, SCAP,                                                      report to stakeholders\n   benchmarks), AV, DLP                                                      archive for retention",
+      "text_alternative": "A left-to-right pipeline. Sources include systems (through agents and OS logs), applications (logs and health checks), infrastructure (syslog, SNMP traps and NetFlow), scanners (vulnerability, SCAP and benchmark checks), antivirus and DLP. Data is collected by log aggregation, using agents or agentless methods. The SIEM normalizes, correlates, alerts and provides dashboards. Actions follow: each alert is validated and responded to (for example by quarantine and remediation), the fix is validated (for example by rescanning), noisy rules are tuned, results are reported to stakeholders, and data is archived for retention."
+    },
+    {
+      "title": "Alert outcomes",
+      "text": "                      REALLY MALICIOUS?\n                      yes                    no\n  ALERT FIRED   true positive          false positive  -> tune narrowly\n  NO ALERT      false negative (missed) true negative\n                 -> over-tuning or a\n                    detection gap\n\n  Tuning trades the two errors: suppress too little = alert fatigue; suppress too much = missed attacks.",
+      "text_alternative": "A two-by-two table. If an alert fires and the activity really is malicious, it is a true positive. If an alert fires but the activity is benign, it is a false positive, fixed by narrow tuning. If no alert fires but the activity is malicious, it is a false negative, a missed attack caused by over-tuning or a detection gap. If no alert fires and the activity is benign, it is a true negative. Tuning trades the two errors: suppressing too little causes alert fatigue, and suppressing too much causes missed attacks."
+    }
+  ],
+  "concepts": [
+    {
+      "concept_id": "4.4-C01",
+      "name": "Systems",
+      "definition": "Monitoring of individual computing systems (servers, workstations, virtual machines) for health and security: resource use, running services and processes, accounts and privileges, configuration and file integrity, patch status and security events.",
+      "definition_basis": "official_term_only",
+      "explanation": "Systems monitoring watches each host. Health metrics (CPU, memory, disk, uptime) catch failures before users notice, and the same metrics can reveal attacks: resource use that does not match a system's known workload can mean malware or data being staged for theft. Security-relevant system events include new local accounts, privilege changes, stopped security services, changed system files (file integrity monitoring) and missing patches. Baselines matter: monitoring works by noticing deviations from what is normal for that system, so unexplained changes are investigated rather than simply suppressed.",
+      "examples": [
+        "File integrity monitoring alerts when a system binary on a web server is modified.",
+        "A monitoring agent reports that the endpoint protection service on a server has stopped.",
+        "Disk usage on a database server grows by 200 GB overnight with no planned import."
+      ],
+      "misconceptions": [
+        "\"System metrics are only about performance.\" Unusual resource use is often an indicator of compromise.",
+        "\"If a metric alerts too often, raise the threshold.\" First find out why the metric changed."
+      ],
+      "exam_cues": [
+        "Host state: resources, services, accounts, file integrity, patches: systems monitoring.",
+        "Unexplained deviation from a system's baseline: investigate before tuning."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.4-C02",
+      "name": "Applications",
+      "definition": "Monitoring of applications and services for availability, performance, errors and security-relevant behavior, for example health checks, synthetic transactions, error rates, authentication failures and application logs.",
+      "definition_basis": "official_term_only",
+      "explanation": "Hosts can look healthy while the service users depend on is broken, so applications are monitored directly. Health endpoints and synthetic transactions (a scripted login or test purchase every minute) prove that the service actually works. Application metrics such as response time and error rates by type show both faults and attacks: unusual patterns in authentication results or error types can reveal attacks as well as faults. Application logs record in-app user activity that network tools cannot see. Monitoring is defined per application, because each has different critical functions.",
+      "examples": [
+        "A synthetic checkout runs every two minutes and pages on-call staff if it fails.",
+        "An API gateway dashboard tracks request rates and HTTP status codes per endpoint.",
+        "A sudden rise in password reset requests for one application triggers an investigation."
+      ],
+      "misconceptions": [
+        "\"If the servers are up, the application is fine.\" Test the service itself.",
+        "\"Application monitoring is only for developers.\" Error and authentication patterns are security signals."
+      ],
+      "exam_cues": [
+        "Service availability, response time, error rates, synthetic transactions: application monitoring.",
+        "Application metrics can reveal attacks that host metrics miss."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.4-C03",
+      "name": "Infrastructure",
+      "definition": "Monitoring of the shared platforms that systems and applications depend on: network devices and links, firewalls, load balancers, hypervisors, storage, cloud services, and supporting facilities such as power and cooling.",
+      "definition_basis": "official_term_only",
+      "explanation": "Infrastructure is everything underneath: switches, routers, wireless, firewalls, VPN concentrators, storage arrays, hypervisors and cloud platforms. Monitoring it covers device health, interface status and errors, link utilization, configuration changes and security events from network devices. Problems in shared components tend to affect many services at once. Tools include SNMP (polling and traps), NetFlow for traffic patterns, syslog from devices and cloud provider monitoring services. Unexpected configuration changes on network devices are especially important, because they can open paths for attackers.",
+      "examples": [
+        "SNMP traps report that a core switch's power supply has failed.",
+        "Cloud provider monitoring shows a storage service's latency rising across a whole region.",
+        "A configuration-change alert fires when a firewall rule allowing any-to-any is added."
+      ],
+      "misconceptions": [
+        "\"Infrastructure monitoring is just uptime.\" Configuration changes and device security events matter too.",
+        "\"Each application's problems are always its own.\" Shared infrastructure can affect many at once."
+      ],
+      "exam_cues": [
+        "Network devices, links, hypervisors, cloud platform health: infrastructure monitoring.",
+        "A shared component can be the common cause behind many symptoms."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.4-C04",
+      "name": "Log aggregation",
+      "definition": "Collecting logs from many sources (systems, applications, network devices, security tools, cloud services) into a central platform, typically via agents, syslog or APIs, where they are stored, normalized and made searchable together.",
+      "definition_basis": "official_term_only",
+      "explanation": "Without aggregation, analysts must log in to each device separately, logs are kept for different periods in different formats, and an attacker who clears a server's local log erases the evidence. Aggregation forwards copies to a central log platform or SIEM as events happen. Centrally, logs are parsed and normalized (common field names for user, source address and so on), stored with consistent retention, and searched and correlated together. Accurate time is essential: devices should synchronize with NTP, and the platform should normalize time zones, or cross-source correlation becomes unreliable. Forwarding should be protected (for example, TLS for syslog) and monitored, because a source that stops sending is itself a warning sign.",
+      "examples": [
+        "Domain controllers, firewalls and cloud audit logs all forward to one log platform.",
+        "A web server's logs survive an attacker clearing them locally, because copies were already forwarded.",
+        "An alert fires when a critical server stops sending logs for more than fifteen minutes."
+      ],
+      "misconceptions": [
+        "\"Aggregation just means bigger local logs.\" It means central copies from many sources.",
+        "\"Timestamps take care of themselves.\" Unsynchronized clocks break correlation."
+      ],
+      "exam_cues": [
+        "Centralize logs from many sources for search and correlation: log aggregation.",
+        "Correlation depends on consistent, synchronized time."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.4-C05",
+      "name": "Alerting",
+      "definition": "Generating timely notifications when monitored data matches a rule, threshold, signature or anomaly, routed and escalated according to severity so that the right people can act.",
+      "definition_basis": "official_term_only",
+      "explanation": "Alerting turns monitoring into action. Rules can be simple thresholds (more than 20 failed logins in five minutes), specific events (a user added to Domain Admins), correlation across sources, or anomalies compared with a baseline. Each alert should carry a severity and context, and be routed to the right team, with escalation paths such as paging on-call staff for critical alerts. Volume needs managing too: a constant stream of low-value alerts dulls attention, a problem known as alert fatigue. (NIST uses the word alert differently for a published security advisory; here it means a monitoring notification.)",
+      "examples": [
+        "A critical alert pages on-call staff when an EDR agent reports ransomware behavior.",
+        "A threshold alert fires when outbound traffic from one host exceeds 10 GB in an hour.",
+        "A medium-severity alert creates a ticket for review during business hours."
+      ],
+      "misconceptions": [
+        "\"More alerts mean better security.\" Too many alerts cause fatigue and missed incidents.",
+        "\"Every alert needs the same response.\" Severity drives routing and urgency."
+      ],
+      "exam_cues": [
+        "Notify people when a rule or threshold is matched: alerting.",
+        "Too much noise hides the signal: alert fatigue."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.4-C06",
+      "name": "Scanning",
+      "definition": "Regularly and automatically assessing the environment, for example with discovery, vulnerability, configuration (compliance) and port scans, to find assets, open services and exposures as part of ongoing monitoring.",
+      "definition_basis": "official_term_only",
+      "explanation": "Scanning is the active side of monitoring. Discovery scans find devices on the network; comparing results with the asset inventory reveals unknown or rogue systems. Vulnerability scans identify known weaknesses, and configuration scans compare settings with benchmarks. Scans run on a schedule and after significant changes, because new vulnerabilities are published constantly. Credentialed scans log in to hosts to read installed software and settings, giving more accurate results; non-credentialed scans show what an outside attacker would see. Scanning finds problems but does not fix or prevent them: findings flow into alerting, reporting and remediation, which is then validated by rescanning.",
+      "examples": [
+        "A weekly discovery scan finds a new wireless access point that is not in the inventory.",
+        "A monthly configuration scan compares servers with the company's hardening baseline.",
+        "An urgent scan is run across the estate the day a critical vulnerability is announced."
+      ],
+      "misconceptions": [
+        "\"Scanning prevents attacks.\" It reveals exposures; remediation reduces them.",
+        "\"Scan results stay valid indefinitely.\" Systems and threats change; results describe one point in time."
+      ],
+      "exam_cues": [
+        "Periodic discovery of assets and exposures: scanning.",
+        "Accurate patch and configuration detail: credentialed scanning."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.4-C07",
+      "name": "Reporting",
+      "definition": "Producing summaries of monitoring results for stakeholders, such as executives, auditors, system owners and the SOC, showing status, trends and compliance over time, often on a schedule.",
+      "definition_basis": "official_term_only",
+      "explanation": "Monitoring generates far more data than anyone can read, so reporting condenses it: monthly patch compliance, open critical vulnerabilities by age, incident counts and response times, coverage of logging and endpoint agents. Reports serve different audiences. Leaders need trends and risk, system owners need their own findings, and auditors need evidence that controls operated over a period. Because reports are generated and retained at the time, they also form a historical record. Reports are only as good as their inputs, so data completeness should be checked.",
+      "examples": [
+        "A monthly report shows the percentage of servers patched within the 14-day policy window.",
+        "Quarterly reports to the board track mean time to detect and respond.",
+        "A system owner receives a list of findings older than 30 days on their servers."
+      ],
+      "misconceptions": [
+        "\"Reports are only for managers.\" System owners and auditors rely on them too.",
+        "\"Reports replace investigation.\" They summarize; investigations need the detail."
+      ],
+      "exam_cues": [
+        "Summaries and trends for stakeholders, compliance evidence: reporting.",
+        "Reports also serve as a historical record."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.4-C08",
+      "name": "Archiving",
+      "definition": "Placing information into long-term storage (NIST SP 800-57 Part 1 Rev. 5); in monitoring, moving logs and records that are no longer actively searched to protected, lower-cost storage for the required retention period while keeping them retrievable.",
+      "definition_basis": "primary_source",
+      "explanation": "Laws, regulations, contracts and internal policy often require keeping logs for years, yet most searches concern the last few weeks. Archiving moves older data from expensive, fast storage to cheaper long-term storage, according to a retention policy, while keeping it retrievable when an investigation, audit or legal request needs it. Archives must be protected. Encryption and access control protect confidentiality, while immutability (write once, read many) and recorded hashes show that archived logs were not changed, which matters when logs may be used as evidence. Retention periods should be defined: deleting too early violates requirements, and keeping data far longer than needed adds cost and privacy risk. Legal holds can override normal deletion.",
+      "examples": [
+        "Logs older than 90 days move from the SIEM's hot storage to an immutable cloud archive tier.",
+        "An investigator retrieves two-year-old firewall logs from the archive for a legal case.",
+        "Archived log files are hashed when they are written, and the hashes are stored separately."
+      ],
+      "misconceptions": [
+        "\"Archived data no longer needs protection.\" Archives must stay protected and intact.",
+        "\"Keep everything forever.\" Retention periods balance requirements, cost and privacy."
+      ],
+      "exam_cues": [
+        "Long-term retention at lower cost, still retrievable: archiving.",
+        "Archives need integrity protection as well as capacity."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-archive"
+      ]
+    },
+    {
+      "concept_id": "4.4-C09",
+      "name": "Alert response and validation",
+      "definition": "The handling of alerts: triaging and validating each alert (true or false positive, severity and scope), responding and remediating, and then validating that the remediation worked before closing it.",
+      "definition_basis": "official_term_only",
+      "explanation": "An alert is the start of a process, not the end. First, validate it: is it a true positive? Check the related logs, the host and context such as asset criticality. Then respond in proportion: contain if needed (for example, quarantine), remediate the cause, and record what was done. Finally, validate the remediation. A rescan should no longer show the vulnerability, the malware should no longer be present, and the configuration should now match the baseline. Closing tickets because a fix was assigned, or because most alerts are false positives, is how real problems survive. False positives found during validation feed back into alert tuning.",
+      "examples": [
+        "An analyst confirms a phishing alert by checking proxy logs before resetting the user's password.",
+        "After a firewall rule change, an analyst re-tests the port from outside before closing the ticket.",
+        "A false positive found during triage is sent to the detection engineers for tuning."
+      ],
+      "misconceptions": [
+        "\"Act on every alert immediately without checking.\" Validation avoids disruptive responses to false alarms.",
+        "\"A fix is done when it is assigned.\" Validation proves it worked."
+      ],
+      "exam_cues": [
+        "Confirm the alert, respond, remediate, then verify the fix: alert response and validation.",
+        "Close a finding only after validation, such as a rescan."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.4-C10",
+      "name": "Quarantine",
+      "definition": "Isolating a suspicious or malicious item, such as a file, an email or an entire host, so that it cannot cause further harm, while preserving it for analysis or possible restoration.",
+      "definition_basis": "official_term_only",
+      "explanation": "Quarantine is a containment action used in alert response. Endpoint tools hold suspicious files in a protected area where they cannot execute. Email security tools quarantine suspicious messages before they reach users. EDR can network-isolate an entire host, cutting it off from everything except the management console, while keeping the machine available to responders. Network access control can place non-compliant devices in a quarantine VLAN until they are fixed. Quarantine preserves evidence that deleting or powering off would destroy.",
+      "examples": [
+        "An email gateway quarantines messages with suspicious attachments for an administrator to review.",
+        "A security gateway holds a suspicious file download in a sandbox until it is cleared.",
+        "NAC moves a device with outdated antivirus into a remediation VLAN."
+      ],
+      "misconceptions": [
+        "\"Quarantine means deleting the file.\" It isolates and preserves; deletion is a separate decision.",
+        "\"Powering off is always the best isolation.\" It stops activity but loses volatile evidence."
+      ],
+      "exam_cues": [
+        "Isolate a suspicious file, message or host while keeping it for analysis: quarantine.",
+        "Quarantine contains without destroying."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.4-C11",
+      "name": "Alert tuning",
+      "definition": "Adjusting detection rules, thresholds, exclusions and enrichment so that alerts are accurate, reducing false positives without creating false negatives.",
+      "definition_basis": "official_term_only",
+      "explanation": "Every detection makes two kinds of mistakes. A false positive is an alert that incorrectly flags benign activity (NIST SP 800-115 and SP 800-83 describe false positives for vulnerability and malware tools), and a false negative is a missed attack. Tuning improves accuracy. Exclude known-benign activity narrowly (the vulnerability scanner's own address, not a whole subnet), adjust thresholds to the environment, add context such as asset criticality, and combine weak signals into correlated alerts. Over-tuning is the opposite failure: suppressing too broadly lets real attacks through. Good practice treats tuning as a controlled change. Changes are documented, reviewed, tested against known attack data and revisited.",
+      "examples": [
+        "A rule excludes the vulnerability scanner's IP address from port-scan alerts.",
+        "A threshold for failed logins is raised for a kiosk that legitimately fails often, but only for that device.",
+        "Detection engineers replay a recorded attack to confirm a tuned rule still fires."
+      ],
+      "misconceptions": [
+        "\"Delete noisy rules.\" Tune them narrowly instead, or you lose the detection.",
+        "\"Fewer alerts always means better tuning.\" It may mean false negatives."
+      ],
+      "exam_cues": [
+        "Reduce false positives without creating false negatives: alert tuning.",
+        "Tuning that removes real detections creates false negatives."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-false-positive"
+      ]
+    },
+    {
+      "concept_id": "4.4-C12",
+      "name": "SCAP",
+      "definition": "Security Content Automation Protocol: a suite of specifications that standardize the format and nomenclature by which software flaw and security configuration information is communicated, both to machines and humans (NIST SP 800-126; CNSSI 4009-2022).",
+      "definition_basis": "primary_source",
+      "explanation": "SCAP lets security tools speak a common language. Its component specifications include XCCDF (checklists and benchmarks), OVAL (how to test a system's state), CVE (vulnerability identifiers), CPE (platform names), CCE (configuration identifiers) and CVSS (severity scoring). A configuration baseline written as SCAP content can be run by any SCAP-validated scanner, giving consistent, comparable, machine-readable results across thousands of systems. That makes SCAP valuable for automated compliance checking, especially in government environments. SCAP describes and checks configurations and vulnerabilities; it does not fix them by itself.",
+      "examples": [
+        "A government agency runs SCAP-validated scanners against a DISA STIG checklist on all servers.",
+        "A vendor publishes its hardening guide as SCAP content so customers' tools can check it automatically.",
+        "Scan results reference CVE and CCE identifiers so different teams' reports line up."
+      ],
+      "misconceptions": [
+        "\"SCAP is a scanning product.\" It is a set of standards that products implement.",
+        "\"SCAP fixes misconfigurations.\" It expresses and checks them; remediation is separate."
+      ],
+      "exam_cues": [
+        "Standardized, machine-readable configuration and vulnerability checks: SCAP.",
+        "SCAP components: XCCDF, OVAL, CVE, CPE, CCE, CVSS."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-scap"
+      ]
+    },
+    {
+      "concept_id": "4.4-C13",
+      "name": "Benchmarks",
+      "definition": "Published secure configuration baselines, such as the CIS Benchmarks or DISA STIGs, that give prescriptive recommended settings for an operating system, application or device, against which systems can be assessed.",
+      "definition_basis": "official_term_only",
+      "explanation": "A benchmark answers \"what does a securely configured Windows server, Linux host, browser or cloud account look like?\" The CIS Benchmarks are consensus-based configuration recommendations for many product families, and DISA STIGs serve a similar role for U.S. defense systems. Organizations adopt a benchmark (often a specific profile level), adapt it to their needs and scan systems against it, frequently using SCAP content. Where an organization deviates from its chosen benchmark, the deviation is recorded and periodically reviewed. In NIST's SCAP vocabulary, a benchmark is also the root element of an XCCDF checklist document.",
+      "examples": [
+        "A company hardens new Ubuntu servers to CIS Level 1 and scans monthly for drift.",
+        "A defense contractor applies DISA STIGs to its network devices.",
+        "A failed benchmark check is recorded as an exception with a compensating firewall rule."
+      ],
+      "misconceptions": [
+        "\"Benchmarks must be applied exactly with no exceptions.\" Documented, risk-accepted exceptions are normal.",
+        "\"A benchmark is a performance test.\" Here it means a secure configuration baseline."
+      ],
+      "exam_cues": [
+        "Recommended secure configuration to measure against: benchmark (CIS, STIG).",
+        "Deviations are documented, not hidden."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "cis-benchmarks",
+        "nist-scap"
+      ]
+    },
+    {
+      "concept_id": "4.4-C14",
+      "name": "Agents/agentless",
+      "definition": "Two ways of collecting monitoring data: an agent is software installed on the monitored system that collects and sends data; agentless monitoring collects remotely without installed software, for example over syslog, SNMP, SSH, WMI or vendor APIs.",
+      "definition_basis": "official_term_only",
+      "explanation": "Agents (EDR, log forwarders, vulnerability scanning agents) run on the host, so they see deep detail such as processes, files and registry, work continuously, keep collecting while a laptop is off the network, and send data when it reconnects. The costs are deployment and maintenance, resource use and compatibility; some appliances and legacy systems do not allow third-party software at all. Agentless collection reads data remotely using protocols and credentials. It is easier to deploy and suits network devices, appliances and cloud APIs, but usually gives less detail, needs the system to be reachable at collection time and requires managing the credentials it uses. Many organizations combine both.",
+      "examples": [
+        "EDR agents on all laptops send telemetry even when staff work from home.",
+        "Firewalls and switches send syslog to the collector with nothing installed on them.",
+        "A cloud security tool reads configuration through the provider's API without agents."
+      ],
+      "misconceptions": [
+        "\"Agentless is always worse.\" It is often the only option for appliances and is easier to deploy.",
+        "\"Agents need network access at all times.\" They can buffer data and send it later."
+      ],
+      "exam_cues": [
+        "Installed software on the host, deep and continuous visibility: agent.",
+        "Agentless trades depth for reach."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-agent"
+      ]
+    },
+    {
+      "concept_id": "4.4-C20",
+      "name": "Vulnerability scanners",
+      "definition": "Tools (hardware and/or software) used to identify hosts and host attributes and associated vulnerabilities, such as CVEs and CWEs (NISTIR 8011 Vol. 4).",
+      "definition_basis": "primary_source",
+      "explanation": "Vulnerability scanners compare what they find (installed software, versions, open services, configurations) against databases of known vulnerabilities and report findings with severity, often using CVSS scores. They run on a schedule and after changes, either from the network (non-credentialed), with credentials, or through agents. Their results include false positives (findings that do not actually apply to the host) and false negatives (missed issues), so findings are validated, prioritized by risk and tracked to remediation. In monitoring, scanners feed alerting, reporting and dashboards. Vulnerability management as a process is covered in objective 4.3.",
+      "examples": [
+        "A scanner reports a critical remote code execution flaw on an internet-facing VPN appliance.",
+        "Credentialed scans of workstations list missing browser updates.",
+        "An analyst marks a finding as a false positive after confirming that the affected component is not installed."
+      ],
+      "misconceptions": [
+        "\"Every scanner finding is real.\" Validate findings; false positives occur.",
+        "\"A clean scan means the system is secure.\" Scanners find known issues only."
+      ],
+      "exam_cues": [
+        "Identify hosts and known vulnerabilities: vulnerability scanner.",
+        "Validate findings before acting on them."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-vulnerability-scanner",
+        "nist-false-positive"
+      ]
+    },
+    {
+      "concept_id": "4.4-C15",
+      "name": "SIEM",
+      "definition": "Security information and event management: a platform that provides centralized logging for a variety of log types (NIST SP 800-92) and adds normalization, correlation, alerting, dashboards, reporting and retention for security monitoring.",
+      "definition_basis": "primary_source",
+      "explanation": "A SIEM is the hub of most security operations centers. It aggregates logs from systems, applications, network devices, security tools and cloud services, then normalizes them into common fields so they can be searched together. Correlation rules link related events from different sources: a password reset, then a new MFA device registration, then privileged actions by the same account become one high-priority alert, although each event alone looks harmless. SIEMs also provide dashboards, scheduled reports and long-term storage. They need tuning, accurate time, complete data feeds and skilled analysts; a SIEM fed incomplete data or flooded with untuned rules gives a false sense of security. SOAR tools, covered under automation in objective 4.7, can act on SIEM alerts.",
+      "examples": [
+        "A correlation rule raises one alert when a user fails MFA five times and then logs in from a new device.",
+        "A SIEM dashboard shows alert volumes by source and severity for the SOC.",
+        "Normalized fields let one query find the same user across firewall, VPN and Windows logs."
+      ],
+      "misconceptions": [
+        "\"Buying a SIEM means the organization is monitored.\" It needs complete feeds, tuning and analysts.",
+        "\"A SIEM blocks attacks.\" It detects and alerts; other controls block."
+      ],
+      "exam_cues": [
+        "Aggregate, normalize, correlate and alert across many log sources: SIEM.",
+        "Events that look harmless alone but suspicious together: SIEM correlation."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-siem"
+      ]
+    },
+    {
+      "concept_id": "4.4-C16",
+      "name": "Antivirus",
+      "definition": "Antivirus software: a program that monitors a computer or network to identify all major types of malware and prevent or contain malware incidents (NIST SP 800-83 Rev. 1), typically using signatures plus heuristic and behavioral detection.",
+      "definition_basis": "primary_source",
+      "explanation": "Antivirus scans files, memory and sometimes email and web traffic for malware. Signature detection matches known malware patterns. It is fast and accurate for known threats but misses brand-new or heavily modified strains until signatures are updated. Heuristic and behavior-based detection looks for suspicious characteristics or actions, which catches some unknown malware at the cost of more false positives. When malware is found, antivirus typically blocks it and quarantines the file. For monitoring, what matters is that antivirus is installed everywhere, running and up to date, and that its detections reach the SIEM. Modern endpoint protection and EDR extend antivirus with richer behavior monitoring and response actions.",
+      "examples": [
+        "Antivirus blocks a known banking trojan in a downloaded file and quarantines it.",
+        "A monitoring report lists twelve servers whose definitions failed to update.",
+        "Behavioral detection flags an unsigned program rapidly encrypting many files."
+      ],
+      "misconceptions": [
+        "\"Antivirus catches all malware.\" Signature detection misses new strains; layers are needed.",
+        "\"Installed antivirus needs no monitoring.\" Stopped services and stale definitions must be detected."
+      ],
+      "exam_cues": [
+        "Signature and heuristic malware detection, quarantine: antivirus.",
+        "Signatures recognize what has been seen before; behavior detection helps with the rest."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-antivirus"
+      ]
+    },
+    {
+      "concept_id": "4.4-C17",
+      "name": "DLP",
+      "definition": "Data loss prevention: a system's ability to identify, monitor and protect data in use (for example endpoint actions), data in motion (for example network actions) and data at rest (for example data storage) (CNSSI 4009-2022), typically through content inspection and policy-based actions.",
+      "definition_basis": "primary_source",
+      "explanation": "DLP looks at the content and context of data to stop sensitive information leaving where it should not. Policies describe what is sensitive, such as card numbers, national ID patterns, documents with classification labels or fingerprints of specific files, and what to do: log, warn the user, block, encrypt or quarantine. Placement determines what DLP sees. Network DLP inspects traffic such as email and web uploads. Endpoint DLP sees actions on the device itself, such as printing or saving files. Cloud DLP inspects data in SaaS and storage services. No single placement sees every path, so layers are combined. DLP produces alerts that feed monitoring and investigation.",
+      "examples": [
+        "Endpoint DLP blocks copying files labeled Confidential to removable media.",
+        "Email DLP encrypts outgoing messages that contain card numbers instead of blocking them.",
+        "Cloud DLP alerts when a spreadsheet with national ID numbers is shared publicly."
+      ],
+      "misconceptions": [
+        "\"One DLP placement covers every path.\" Each placement has blind spots.",
+        "\"DLP is the same as antivirus.\" DLP protects sensitive data; antivirus detects malware."
+      ],
+      "exam_cues": [
+        "Detect and block sensitive data leaving by email, upload or USB: DLP.",
+        "Each DLP placement sees different paths; match the placement to where the data leaves."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-dlp"
+      ]
+    },
+    {
+      "concept_id": "4.4-C18",
+      "name": "SNMP traps",
+      "definition": "Unsolicited notifications sent by a Simple Network Management Protocol agent on a managed device to a management station when a significant event occurs (for example, an interface going down or a power supply failing), as opposed to the manager polling the device.",
+      "definition_basis": "official_term_only",
+      "explanation": "SNMP is widely used to monitor network and infrastructure devices. The manager can poll devices for values (normally UDP port 161), but polling only notices problems at the next poll. Traps reverse the direction: the device's agent sends a message to the manager (normally UDP port 162) as soon as an event occurs, so critical faults are reported immediately. Security matters here. SNMP versions 1 and 2c authenticate with plaintext community strings, often left at defaults such as \"public\" and \"private\", which attackers can guess or sniff to read or even change configurations. SNMPv3 adds user authentication and encryption and should be used, with SNMP access restricted to management networks.",
+      "examples": [
+        "A core switch sends a trap the moment a fiber uplink goes down.",
+        "A wireless controller sends a trap when an access point goes offline.",
+        "An audit flags routers still accepting the default \"public\" community string."
+      ],
+      "misconceptions": [
+        "\"Traps are requests from the manager.\" Traps are sent by the device; polling is the manager asking.",
+        "\"SNMP v2c community strings are secure.\" They are plaintext; use SNMPv3."
+      ],
+      "exam_cues": [
+        "Device pushes an immediate event notification: SNMP trap. Manager asks periodically: polling.",
+        "Plaintext community strings: replace SNMP v1/v2c with SNMPv3."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.4-C19",
+      "name": "NetFlow",
+      "definition": "A flow export technology originally from Cisco (version 9 is documented in informational RFC 3954) in which network devices export records summarizing observed IP packet flows, with fields such as addresses, ports, protocol, first and last packet times, and byte and packet counts.",
+      "definition_basis": "primary_source",
+      "explanation": "NetFlow answers \"who talked to whom, when, for how long, and how much?\" Flow records carry no packet payloads, and the IETF later standardized a similar format, IPFIX, based on NetFlow version 9 (both points from common knowledge). Routers, switches and firewalls export flow records to a collector, where analysts look for patterns: one host connecting to hundreds of others (scanning or worm spread), traffic at unusual times or on unusual ports, regular small connections (beaconing), or traffic to unexpected countries. Because flows carry no payload, they are compact enough to keep for months, and they still work when traffic is encrypted, but they cannot show what was sent. High-volume links are often sampled, which can miss short connections. Flow data complements packet capture and logs rather than replacing them.",
+      "examples": [
+        "Flow data shows a printer suddenly talking to an external address.",
+        "A collector flags one workstation connecting to 500 internal hosts on port 445 within minutes.",
+        "Months of flow records show when a compromised host first contacted an attacker's server."
+      ],
+      "misconceptions": [
+        "\"NetFlow shows the content of traffic.\" It records metadata about flows, not payloads.",
+        "\"NetFlow only covers allowed traffic.\" What is exported depends on the device and its configuration, not on whether traffic was approved."
+      ],
+      "exam_cues": [
+        "Flow records are compact traffic metadata.",
+        "Flow anomalies are leads, not conclusions."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "ietf-rfc3954"
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "title": "Systems versus applications versus infrastructure monitoring",
+      "concept_ids": [
+        "4.4-C01",
+        "4.4-C02",
+        "4.4-C03"
+      ],
+      "points": [
+        "Systems: each host's resources, services, accounts, file integrity and patches.",
+        "Applications: whether the service works, plus response times, error rates and in-app security events.",
+        "Infrastructure: the shared network, platform and cloud components that everything depends on."
+      ]
+    },
+    {
+      "title": "Agent versus agentless",
+      "concept_ids": [
+        "4.4-C14"
+      ],
+      "points": [
+        "Agent: installed on the host; deep, continuous, works offline and buffers; needs deployment, maintenance and resources.",
+        "Agentless: remote collection through syslog, SNMP, SSH, WMI or APIs; easy to deploy, suits appliances; less depth, needs reachability and credentials."
+      ]
+    },
+    {
+      "title": "SNMP polling versus SNMP traps versus NetFlow",
+      "concept_ids": [
+        "4.4-C18",
+        "4.4-C19"
+      ],
+      "points": [
+        "SNMP polling: the manager asks devices for values on a schedule (UDP 161).",
+        "SNMP traps: the device pushes an event notification immediately (UDP 162). Use SNMPv3 for authentication and encryption.",
+        "NetFlow: devices export summaries of traffic flows (no payloads) to a collector for pattern analysis."
+      ]
+    },
+    {
+      "title": "Antivirus versus DLP versus SIEM",
+      "concept_ids": [
+        "4.4-C16",
+        "4.4-C17",
+        "4.4-C15"
+      ],
+      "points": [
+        "Antivirus: detects and quarantines malware on systems.",
+        "DLP: detects and controls movement of sensitive data on endpoints, networks and cloud services.",
+        "SIEM: collects and correlates events from everything, including antivirus and DLP alerts, and raises alerts."
+      ]
+    },
+    {
+      "title": "SCAP versus benchmarks versus vulnerability scanners",
+      "concept_ids": [
+        "4.4-C12",
+        "4.4-C13",
+        "4.4-C20"
+      ],
+      "points": [
+        "Benchmark: what the secure configuration should be (CIS, STIG).",
+        "SCAP: the standard machine-readable language for expressing such checks and vulnerability information.",
+        "Vulnerability scanner: the tool that runs checks and finds known vulnerabilities, often SCAP-validated."
+      ]
+    },
+    {
+      "title": "Decision rules for 4.4 BEST, MOST, FIRST and NEXT questions",
+      "concept_ids": [
+        "4.4-C04",
+        "4.4-C05",
+        "4.4-C08",
+        "4.4-C09",
+        "4.4-C10",
+        "4.4-C11",
+        "4.4-C14",
+        "4.4-C15",
+        "4.4-C17",
+        "4.4-C18",
+        "4.4-C19"
+      ],
+      "points": [
+        "Central collection and synchronized time are the foundations of monitoring.",
+        "Tuning changes should be narrow, documented and tested.",
+        "New alert: validate FIRST. Fix applied: validate it (rescan) before closing.",
+        "Contain without destroying evidence: quarantine.",
+        "Sensitive data leaving: DLP at the right layer. Events meaningful only together: SIEM correlation.",
+        "Device must report a fault immediately: SNMP trap; secure SNMP with v3. Long-term traffic patterns without payload: NetFlow.",
+        "Long retention at low cost: archive, protected and immutable if it may be evidence."
+      ]
+    }
+  ],
+  "worked_examples": [
+    {
+      "scenario": "A mid-sized company is building its first monitoring program on a limited budget. What should it put in place, and in what order?",
+      "analysis": "Start with log aggregation of the most valuable sources (identity systems, firewalls, VPN, endpoint protection, critical servers and cloud audit logs) into a SIEM or central log platform, with NTP on every device. Deploy endpoint agents where possible and use agentless collection (syslog, APIs, SNMPv3 traps) for appliances. Define a small set of high-value alerts with severities and on-call routing, and a process to validate every alert, respond and verify fixes. Schedule vulnerability and benchmark scans and send the results to reports for system owners. Set retention and archiving rules. Review alert quality monthly and tune noisy rules narrowly."
+    },
+    {
+      "scenario": "One SIEM rule, \"impossible travel\", fires hundreds of times a week, mostly for staff using a corporate VPN exit in another country. How should the team improve it?",
+      "analysis": "First validate a sample of the alerts to confirm what is driving them. If most come from the VPN exit, add a narrow exclusion for that known corporate egress address rather than disabling the rule, and enrich alerts with device and MFA context so remaining ones are easier to triage. Document the change, replay a known suspicious login to confirm the rule still fires, and track the rule's true positive rate afterward. Disabling the rule would remove a useful account-takeover detection."
+    },
+    {
+      "scenario": "During a routine compliance scan, 40 servers fail the same benchmark setting, and the vulnerability scanner also reports a critical flaw on 3 of them. How should the team handle the results?",
+      "analysis": "Validate first: confirm the critical findings are real, not false positives, for example with a credentialed scan or a check of installed versions. Prioritize the three critical vulnerabilities for urgent remediation, and apply compensating controls, such as firewall restrictions or a virtual patch, if a fix is not immediately possible; isolation is reserved for signs of active compromise. For the benchmark failure, check whether the setting can be changed safely. If it can, apply it through configuration management; if not, record an approved exception with compensating controls. Rescan to validate every fix, update the compliance report and archive the results as evidence."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "4.4-EX01",
+      "type": "classification",
+      "title": "Which monitoring activity?",
+      "instructions": "Choose the activity each description MOST directly represents.",
+      "axes": [
+        {
+          "name": "Activity",
+          "options": [
+            "4.4-C04",
+            "4.4-C05",
+            "4.4-C06",
+            "4.4-C07",
+            "4.4-C08",
+            "4.4-C11"
+          ]
+        }
+      ],
+      "items": [
+        {
+          "prompt": "Cloud audit logs, VPN logs and Windows events are all forwarded to one searchable platform.",
+          "accepted": [
+            [
+              "4.4-C04"
+            ]
+          ],
+          "explanation": "Centralizing logs from many sources is log aggregation."
+        },
+        {
+          "prompt": "A message is posted to the SOC channel the moment a honeytoken account is used.",
+          "accepted": [
+            [
+              "4.4-C05"
+            ]
+          ],
+          "explanation": "A notification triggered by a rule match is alerting."
+        },
+        {
+          "prompt": "Every Sunday a tool probes all subnets for new devices and known flaws.",
+          "accepted": [
+            [
+              "4.4-C06"
+            ]
+          ],
+          "explanation": "Scheduled discovery and vulnerability assessment is scanning."
+        },
+        {
+          "prompt": "System owners receive a monthly summary of their overdue findings.",
+          "accepted": [
+            [
+              "4.4-C07"
+            ]
+          ],
+          "explanation": "Summaries for stakeholders are reporting."
+        },
+        {
+          "prompt": "Year-old firewall logs are moved to cheaper write-once storage.",
+          "accepted": [
+            [
+              "4.4-C08"
+            ]
+          ],
+          "explanation": "Moving older data into protected long-term storage is archiving."
+        },
+        {
+          "prompt": "A failed-login rule is adjusted for one kiosk that legitimately fails often, and only for that device.",
+          "accepted": [
+            [
+              "4.4-C11"
+            ]
+          ],
+          "explanation": "A narrow exclusion of known-benign activity is alert tuning."
+        }
+      ]
+    },
+    {
+      "id": "4.4-EX02",
+      "type": "classification",
+      "title": "Which tool?",
+      "instructions": "Choose the tool that MOST directly fits each need.",
+      "axes": [
+        {
+          "name": "Tool",
+          "options": [
+            "4.4-C12",
+            "4.4-C15",
+            "4.4-C16",
+            "4.4-C17",
+            "4.4-C18",
+            "4.4-C19"
+          ]
+        }
+      ],
+      "items": [
+        {
+          "prompt": "Express a hardening checklist in XCCDF and OVAL so different products can evaluate it.",
+          "accepted": [
+            [
+              "4.4-C12"
+            ]
+          ],
+          "explanation": "Standardized machine-readable security content is SCAP."
+        },
+        {
+          "prompt": "Raise one alert when a new device, an MFA failure streak and an admin action involve the same account.",
+          "accepted": [
+            [
+              "4.4-C15"
+            ]
+          ],
+          "explanation": "Cross-source correlation is a SIEM function."
+        },
+        {
+          "prompt": "Detect and quarantine a known trojan in a downloaded file.",
+          "accepted": [
+            [
+              "4.4-C16"
+            ]
+          ],
+          "explanation": "Signature-based malware detection and quarantine is antivirus."
+        },
+        {
+          "prompt": "Stop a spreadsheet of customer card numbers being uploaded to a personal web drive.",
+          "accepted": [
+            [
+              "4.4-C17"
+            ]
+          ],
+          "explanation": "Content-aware blocking of sensitive data is DLP."
+        },
+        {
+          "prompt": "Have a generator controller report immediately when it starts running.",
+          "accepted": [
+            [
+              "4.4-C18"
+            ]
+          ],
+          "explanation": "A device-initiated event notification is an SNMP trap."
+        },
+        {
+          "prompt": "Keep six months of who-talked-to-whom records for the data center without payloads.",
+          "accepted": [
+            [
+              "4.4-C19"
+            ]
+          ],
+          "explanation": "Compact flow records without payloads are NetFlow."
+        }
+      ]
+    },
+    {
+      "id": "4.4-EX03",
+      "type": "classification",
+      "title": "Respond, isolate or assess?",
+      "instructions": "Choose the concept each action MOST directly represents.",
+      "axes": [
+        {
+          "name": "Concept",
+          "options": [
+            "4.4-C09",
+            "4.4-C10",
+            "4.4-C13",
+            "4.4-C14",
+            "4.4-C20"
+          ]
+        }
+      ],
+      "items": [
+        {
+          "prompt": "After applying a patch, the team rescans and only then closes the ticket.",
+          "accepted": [
+            [
+              "4.4-C09"
+            ]
+          ],
+          "explanation": "Verifying that remediation worked is part of alert response and validation."
+        },
+        {
+          "prompt": "An email gateway holds a message with a suspicious attachment for review.",
+          "accepted": [
+            [
+              "4.4-C10"
+            ]
+          ],
+          "explanation": "Holding a suspicious item where it cannot cause harm is quarantine."
+        },
+        {
+          "prompt": "A team adopts a consensus hardening guide for its Linux servers.",
+          "accepted": [
+            [
+              "4.4-C13"
+            ]
+          ],
+          "explanation": "A published secure configuration baseline is a benchmark."
+        },
+        {
+          "prompt": "Software installed on each server reads local process activity and forwards it.",
+          "accepted": [
+            [
+              "4.4-C14"
+            ]
+          ],
+          "explanation": "Installed collection software is an agent."
+        },
+        {
+          "prompt": "A tool reports which hosts have known CVEs and how severe they are.",
+          "accepted": [
+            [
+              "4.4-C20"
+            ]
+          ],
+          "explanation": "Identifying hosts and known vulnerabilities is a vulnerability scanner's job."
+        }
+      ]
+    }
+  ],
+  "check_questions": [
+    "Q0479",
+    "Q0480",
+    "Q0481",
+    "Q0482",
+    "Q0483",
+    "Q0484",
+    "Q0485",
+    "Q0486",
+    "Q0487",
+    "Q0488",
+    "Q0489",
+    "Q0490",
+    "Q0491",
+    "Q0492",
+    "Q0493",
+    "Q0494",
+    "Q0495",
+    "Q0496",
+    "Q0497",
+    "Q0498",
+    "Q0499",
+    "Q0500",
+    "Q0501",
+    "Q0502",
+    "Q0503",
+    "Q0504",
+    "Q0505",
+    "Q0506",
+    "Q0507",
+    "Q0508",
+    "Q0509",
+    "Q0510",
+    "Q0511",
+    "Q0512",
+    "Q0513",
+    "Q0514",
+    "Q0515",
+    "Q0516",
+    "Q0517",
+    "Q0518",
+    "Q0519",
+    "Q0520"
+  ],
+  "summary": [
+    "Monitor systems (hosts), applications (the service itself) and infrastructure (shared platforms); a problem in one layer can surface in another.",
+    "Aggregate logs centrally with synchronized time; alert on rules and thresholds with severity routing; scan regularly; report to stakeholders; archive for retention with integrity protection.",
+    "Alert response: validate first, respond (quarantine to contain), remediate, validate the fix. Tune narrowly: false positives cause fatigue, over-tuning causes false negatives.",
+    "Benchmarks define secure configurations; SCAP is the standard language for automated checks; vulnerability scanners find known issues; agents give depth, agentless gives reach.",
+    "SIEM aggregates and correlates many sources; antivirus finds malware; DLP stops sensitive data leaving; SNMP traps push device events (use SNMPv3); NetFlow shows traffic patterns without payloads."
+  ],
+  "caveats": [
+    "No primary definitional source was fetched for these 13 terms, so their definitions are written by an AI agent from common industry usage and are marked in the lesson: systems, applications, infrastructure, log aggregation, alerting, scanning, reporting, alert response and validation, quarantine, alert tuning, benchmarks, agents/agentless, snmp traps. On 2026-11-06 the NIST glossary returned 404 for quarantine and log aggregation; the SNMP page had no definition text; the NIST alert entry describes a published security advisory, a different meaning; and the NIST benchmark entry covers only the XCCDF document element. The CIS Benchmarks page is cited as context only.",
+    "Facts from common knowledge, not checked against a fetched source: SNMP ports 161 and 162 and the weaknesses of v1 and v2c community strings versus SNMPv3; IPFIX as the IETF standard derived from NetFlow v9; flow sampling; SCAP component names (XCCDF, OVAL, CVE, CPE, CCE, CVSS) beyond the project page's description; DISA STIGs; EDR network isolation; NAC quarantine VLANs; syslog over TLS; heuristic and behavioral antivirus; and DLP placements.",
+    "Objective 4.4 overlaps with 4.3 (vulnerability management), 4.7 (automation and SOAR) and 4.9 (data sources); this module teaches the monitoring view and points to those objectives.",
+    "Questions and examples are original. NIST and IETF sources define terms; they do not endorse these questions."
+  ],
+  "sources": [
+    {
+      "id": "comptia-sy0-701-v5",
+      "title": "CompTIA Security+ SY0-701 Exam Objectives, version 5.0, objective 4.4",
+      "url": "https://assets.ctfassets.net/82ripq7fjls2/6TYWUym0Nudqa8nGEnegjG/0f9b974d3b1837fe85ab8e6553f4d623/CompTIA-Security-Plus-SY0-701-Exam-Objectives.pdf",
+      "authority": "official_objective",
+      "used_for": "Objective title and all 23 objective 4.4 items: monitoring systems, applications and infrastructure; activities (log aggregation, alerting, scanning, reporting, archiving, alert response and remediation/validation, quarantine, alert tuning); tools (SCAP, benchmarks, agents/agentless, SIEM, antivirus, DLP, SNMP traps, NetFlow, vulnerability scanners) (docs/sources/sy0-701-v5-objectives.tsv).",
+      "retrieved_on": "2026-11-05"
+    },
+    {
+      "id": "nist-archive",
+      "title": "NIST CSRC Glossary: archive (NIST SP 800-57 Part 1 Rev. 5)",
+      "url": "https://csrc.nist.gov/glossary/term/archive",
+      "authority": "primary_technical_reference",
+      "used_for": "To place information into long-term storage; a location or media used for long-term storage.",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-false-positive",
+      "title": "NIST CSRC Glossary: false positive (NIST SP 800-115; SP 800-83 Rev. 1)",
+      "url": "https://csrc.nist.gov/glossary/term/false_positive",
+      "authority": "primary_technical_reference",
+      "used_for": "An alert that incorrectly indicates that a vulnerability is present (SP 800-115); an instance in which a security tool incorrectly classifies benign content as malicious (SP 800-83 Rev. 1).",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-scap",
+      "title": "NIST CSRC Glossary: Security Content Automation Protocol (NIST SP 800-126; CNSSI 4009-2022) and the NIST SCAP project page",
+      "url": "https://csrc.nist.gov/glossary/term/security_content_automation_protocol",
+      "authority": "primary_technical_reference",
+      "used_for": "A suite of specifications that standardize the format and nomenclature by which software flaw and security configuration information is communicated, both to machines and humans. The project page (https://csrc.nist.gov/projects/security-content-automation-protocol) describes SCAP as interoperable specifications for standardized expression, exchange and processing of security configuration and vulnerability information, enabling consistent automation and reporting. The glossary benchmark entry (NISTIR 7275) defines a benchmark only as the root node of an XCCDF document.",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "cis-benchmarks",
+      "title": "Center for Internet Security: CIS Benchmarks overview page",
+      "url": "https://www.cisecurity.org/cis-benchmarks",
+      "authority": "supplemental_reference",
+      "used_for": "Describes the CIS Benchmarks as prescriptive configuration recommendations for more than 25 vendor product families, developed through a consensus-based effort. Used as context for benchmarks, not as a definition.",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-agent",
+      "title": "NIST CSRC Glossary: agent (NIST SP 800-95; SP 800-113)",
+      "url": "https://csrc.nist.gov/glossary/term/agent",
+      "authority": "primary_technical_reference",
+      "used_for": "A program acting on behalf of a person or organization; also a host-based program that monitors and analyzes activity (SP 800-113). Used as context for agent-based monitoring.",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-vulnerability-scanner",
+      "title": "NIST CSRC Glossary: vulnerability scanner (NISTIR 8011 Vol. 4)",
+      "url": "https://csrc.nist.gov/glossary/term/vulnerability_scanner",
+      "authority": "primary_technical_reference",
+      "used_for": "A tool (hardware and/or software) used to identify hosts/host attributes and associated vulnerabilities (CVEs, CWEs and others).",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-siem",
+      "title": "NIST CSRC Glossary: Security Information and Event Management (NIST SP 800-92)",
+      "url": "https://csrc.nist.gov/glossary/term/security_information_and_event_management",
+      "authority": "primary_technical_reference",
+      "used_for": "A program that provides centralized logging capabilities for a variety of log types.",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-antivirus",
+      "title": "NIST CSRC Glossary: antivirus software (NIST SP 800-83 Rev. 1)",
+      "url": "https://csrc.nist.gov/glossary/term/antivirus_software",
+      "authority": "primary_technical_reference",
+      "used_for": "A program that monitors a computer or network to identify all major types of malware and prevent or contain malware incidents.",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-dlp",
+      "title": "NIST CSRC Glossary: data loss prevention (CNSSI 4009-2022, from CNSSI 1011)",
+      "url": "https://csrc.nist.gov/glossary/term/data_loss_prevention",
+      "authority": "primary_technical_reference",
+      "used_for": "A system's ability to identify, monitor and protect data in use (e.g. endpoint actions), data in motion (e.g. network actions) and data at rest (e.g. data storage).",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "ietf-rfc3954",
+      "title": "IETF RFC 3954, Cisco Systems NetFlow Services Export Version 9 (2004, Informational)",
+      "url": "https://www.rfc-editor.org/rfc/rfc3954",
+      "authority": "primary_technical_reference",
+      "used_for": "Specifies the data export format for version 9 of Cisco Systems' NetFlow services; the format uses templates to provide access to observations of IP packet flows. Informational, not an Internet standard.",
+      "retrieved_on": "2026-11-06"
+    }
+  ],
+  "review": {
+    "content_origin": "generated",
+    "author": "Claude Code (AI agent), 2026-11-06",
+    "reviews": [
+      {
+        "type": "agent_self_review",
+        "reviewer": "Claude Code author agent",
+        "date": "2026-11-06",
+        "outcome": "Objective 4.4: checked definitions against the cited sources fetched on 2026-11-06, each answer key against the scenario facts, and item placement against the official outline transcription.",
+        "findings": [
+          {
+            "summary": "Agent-written definitions and common-knowledge facts are recorded as caveats.",
+            "resolution": "retained_as_caveat"
+          }
+        ]
+      },
+      {
+        "type": "independent_agent_review",
+        "reviewer": "Separate read-only Claude Code reviewer agent (no-edit instruction), 4.4 content review",
+        "date": "2026-11-06",
+        "outcome": "Pass 1: all 20 concepts, sections, diagrams, comparisons, worked examples, EX01-EX03, Q0479-Q0520 and checks Q0521-Q0540 reviewed; every option read beside its rationale; all 62 keys correct, no second defensible option. The reviewer fetched 7 NIST glossary pages and RFC 3954. 6 defect groups reported; all fixed. AI agent review, not human SME verification.",
+        "findings": [
+          {
+            "summary": "Lesson text (explanations, examples, cues, decision rules, worked examples) restated about 20 assessment scenarios and answers.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Q0505 option 1 rationale did not match its option.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "NetFlow definition presented IPFIX and no-payload claims as sourced from RFC 3954; moved to the explanation as common knowledge.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Absolute words appeared only in distractors (about 10 items).",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Absurd distractors in about 10 items replaced with plausible near-misses.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Q0497 stem contradicted itself (malicious versus false positive).",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "SNMP ports, NAC quarantine VLANs, SCAP component identification and archive legal holds are taught but not separately assessed.",
+            "resolution": "retained_as_caveat"
+          }
+        ]
+      },
+      {
+        "type": "independent_agent_review",
+        "reviewer": "Separate read-only Claude Code reviewer agent (no-edit instruction), 4.4 verification passes",
+        "date": "2026-11-06",
+        "outcome": "Second pass: all 18 changed questions re-read option by option and confirmed; nine lesson passages still gave away answers and were rewritten. Third pass: all rewrites confirmed; verdict ready for L3. One leftover wording mismatch in C11 and a repeated exercise example were fixed afterward.",
+        "findings": [
+          {
+            "summary": "Nine remaining lesson give-aways (C04, C05, C07, C10, C11, C13, C17, C19, decision rules, worked example 2).",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "C11 contrast wording left over from a replaced example; EX01 item 6 repeated the C11 example.",
+            "resolution": "fixed"
+          }
+        ]
+      }
+    ]
+  },
+  "sections": [
+    {
+      "id": "4.4-S01",
+      "title": "Monitoring computing resources: systems, applications and infrastructure",
+      "concept_ids": [
+        "4.4-C01",
+        "4.4-C02",
+        "4.4-C03"
+      ],
+      "knowledge_checks": [
+        "Q0521",
+        "Q0522",
+        "Q0523"
+      ],
+      "diagram_titles": [
+        "The monitoring pipeline"
+      ]
+    },
+    {
+      "id": "4.4-S02",
+      "title": "Monitoring activities: log aggregation, alerting, scanning, reporting and archiving",
+      "concept_ids": [
+        "4.4-C04",
+        "4.4-C05",
+        "4.4-C06",
+        "4.4-C07",
+        "4.4-C08"
+      ],
+      "knowledge_checks": [
+        "Q0524",
+        "Q0525",
+        "Q0526",
+        "Q0527",
+        "Q0528"
+      ]
+    },
+    {
+      "id": "4.4-S03",
+      "title": "Alert response, quarantine and alert tuning",
+      "concept_ids": [
+        "4.4-C09",
+        "4.4-C10",
+        "4.4-C11"
+      ],
+      "knowledge_checks": [
+        "Q0529",
+        "Q0530",
+        "Q0531"
+      ],
+      "diagram_titles": [
+        "Alert outcomes"
+      ]
+    },
+    {
+      "id": "4.4-S04",
+      "title": "Assessment tools: SCAP, benchmarks, agents and vulnerability scanners",
+      "concept_ids": [
+        "4.4-C12",
+        "4.4-C13",
+        "4.4-C14",
+        "4.4-C20"
+      ],
+      "knowledge_checks": [
+        "Q0532",
+        "Q0533",
+        "Q0534",
+        "Q0535"
+      ]
+    },
+    {
+      "id": "4.4-S05",
+      "title": "Monitoring tools: SIEM, antivirus, DLP, SNMP traps and NetFlow",
+      "concept_ids": [
+        "4.4-C15",
+        "4.4-C16",
+        "4.4-C17",
+        "4.4-C18",
+        "4.4-C19"
+      ],
+      "knowledge_checks": [
+        "Q0536",
+        "Q0537",
+        "Q0538",
+        "Q0539",
+        "Q0540"
+      ]
+    }
+  ]
+}

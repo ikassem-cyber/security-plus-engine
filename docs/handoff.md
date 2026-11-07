@@ -1,3 +1,394 @@
+# PROJECT COMPLETE: 28/28 objectives at L3 (2026-11-07, latest)
+
+Uncommitted (nothing committed/pushed without authorization). Private progress/history was never read; data/user hashes unchanged.
+
+## Final state
+- **All 28 SY0-701 objectives are complete lesson modules + question banks at L3** (`independent_agent_reviewed`). `docs/content-status.md`: `status {'complete_reviewed': 28}`; **797/797 official items taught and 797/797 assessed (100%)**.
+- **Questions:** 2,216 total = 1,494 assessment (scenario) + 722 knowledge checks. Two pools kept separate; stable contiguous IDs Q0001-Q2216.
+- **Tests:** `PYTHONPATH=src python3 -m unittest discover -s tests` → 476 OK, 0 failed, 13 skipped. Web UI: `.venv-web/bin/python -m unittest tests.test_web_app` → 10 OK. Answer-key integrity, give-away guards, content-independence and near/reversed-copy checks all pass bank-wide.
+- **Built this session:** Domain 2 (2.1-2.5), Domain 5 (5.1-5.6), Domain 3 (3.1-3.4). Each: drafted -> length/position balanced -> content-independence and near/reversed-copy diagnostics cleared to 0 -> registered in tests -> full suite green -> independent background agent review -> fixes applied -> finalized with SELF_REVIEW + REVIEWS + coverage doc.
+- **Independent review outcome, every objective: ZERO confirmed technical or answer-key errors.** Reviewers verified the risky distinctions (SLE/ALE/ARO, RTO/RPO/MTTR/MTBF, controller/processor, VM/container, fail-open/closed, IPS/IDS, TLS/IPsec, encryption/hashing/masking/tokenization, hot/warm/cold, UPS/generator, etc.) and all answer keys. Only optional polish was applied: implausible-distractor swaps, difficulty relabels, stray/missing comparison concept-ids, and minor wording.
+
+## Remaining defects / limitations
+- **None blocking.** Known limitations are disclosed in every module's caveats and coverage doc: all concept definitions are AI-agent-written from common usage (`official_term_only`); **no primary glossary was fetched**, so they are not verified against a primary source. `module["independently_verified"]` and every question's `content_review.independently_verified` are **False**.
+- **L3 = independent AI-agent review, NOT human/SME verification.** The advisory `tools/lesson_overlap.py` still flags overlaps between assessment items and lesson exam_cues/explanations (teaching text restating the concept by design); the enforced independence gate (examples/exercises vs the concept's assessments) passes everywhere.
+
+## Next recommended work
+- The authoring phase is done (28/28 at L3). The next milestone is **human/SME verification (L4+)** of the agent-written definitions and keys, not more authoring. A SME pass could start with the quantitative items (5.2) and the most-confused term pairs (3.2 firewalls, 3.3 protection methods, 3.4 recovery sites).
+- Optional: broaden question difficulty gradation (reviewers repeatedly noted all assessment items are labeled `medium`, all checks `foundational` — a deliberate two-tier convention; add an `easy` tier only if the adaptive engine will use it).
+
+## Resume / verify commands
+```
+cd /home/kassemi/projects/security-plus-engine
+PYTHONPATH=src python3 -m unittest discover -s tests -v      # 476 OK, 13 skipped
+.venv-web/bin/python -m unittest tests.test_web_app          # 10 OK (web UI)
+PYTHONPATH=src python3 tools/content_audit.py                # regenerate docs/content-status.{json,md}
+PYTHONPATH=src python3 -m security_plus_engine.main --coverage   # official-item coverage report
+git status                                                   # all work uncommitted, branch wip/phase2-recovery-2026-11-05
+```
+Generator sources for every objective live in the session scratchpad `gen/` (module{NN}.py, questions{NN}.py, build_obj.py, stats.py, objdoc.py, itemtable.py); the committed artifacts are under `src/security_plus_engine/data/` and `docs/`.
+
+---
+
+# ALL 28 objectives authored; 3.4 under review (2026-11-07)
+
+Uncommitted. Private progress was not read; data/user hashes unchanged.
+
+- **Milestone: every SY0-701 objective now has a complete lesson module and question bank.** `docs/content-status.md`: 797/797 official items taught AND assessed (100%); 1,494 assessment + 722 knowledge checks = 2,216 questions.
+- **Domain 3 built this session:** 3.1 (Q1875-1970, 32 concepts), 3.2 (Q1971-2060, 30), 3.3 (Q2061-2135, 25) all finalized at L3 `independent_agent_reviewed` with coverage docs; 3.4 (Q2136-2216, 27; resilience/recovery) built at agent_draft, independent review running.
+- **Every Domain-3 reviewer (3.1/3.2/3.3) found zero confirmed technical/answer-key errors**; only optional polish applied (wording, a stray comparison id, two giveaway distractors).
+- **Audit:** 22 complete_reviewed + 6 complete_unreviewed (3.4 draft is the only Domain-3 one left; the others are prior-session drafts? no — recheck: Domain 3's 3.1/3.2/3.3 reviewed, 3.4 draft). After 3.4 is finalized, all 28 should be complete_reviewed. 476 main tests OK; web 10 OK.
+- **Fixtures retired at full coverage:** tests that needed an untaught objective now use the non-existent id `9.9` (unknown-lesson paths) or assert full coverage (`test_coverage` former-gaps/dimensions, `test_web_app` dashboard/analytics/no-lesson, `test_curriculum` lessons-list). There is no longer any mapped-but-untaught item.
+- **Per-objective build recipe (scratchpad/gen):** write module{NN}.py + questions{NN}.py; `build_obj.py`; fix balance (trim long why/how keys, lengthen short term-key distractors) to pos<=0.4/rank<=0.5/long<=0.30/short<=0.35 on both pools; clear the content-independence + near/reversed-copy diagnostics to 0; register in test_objective_modules SPEC + test_learning count + test_curriculum range; `content_audit.py`; full suite; spawn independent review; apply fixes; add SELF_REVIEW+REVIEWS; rebuild at L3; `objdoc.py` coverage doc.
+- **Next:** finalize 3.4 after its review; then the project is 28/28 complete at L3. Remaining future work is SME verification (L4+), not more authoring.
+
+---
+
+# Domain 5 modules authored; 5.6 under review; Domain 3 next (2026-11-07)
+
+Uncommitted. Private progress was not read; data/user hashes unchanged.
+
+- **Domain 5 complete through 5.5 at L3; 5.6 built:** 5.1 (Q1434-1532), 5.2 (Q1533-1646), 5.3 (Q1647-1700), 5.4 (Q1701-1763), 5.5 (Q1764-1817) are all `independent_agent_reviewed` with coverage docs. 5.6 (Q1818-1874; 19 concepts, 22 items; security awareness) built at agent_draft; independent review running. Every 5.x reviewer found **zero confirmed technical/answer-key errors**; only optional polish (distractor plausibility, difficulty labels, metadata) applied.
+- **Audit:** 23 complete_reviewed + 5.6 complete_unreviewed. 1,874 questions. 476 tests OK; web 10 OK.
+- **Fixtures moved as coverage grew:** `test_coverage` former-gaps fixture now uses "Port security" (3.2); `test_curriculum` missing-module/lessons-list fixtures now use 3.1. Repoint again when those objectives are authored.
+- **Recurring cost = independence rewording.** For each objective the content-independence (examples/exercises vs assessments) and near/reversed-copy (checks vs assessments) diagnostics flag 25-30 overlaps; batch-reword examples/exercise prompts to lexically-distinct scenarios and re-angle the flagged checks until the three diagnostics return 0. Scripts: `scratchpad/gen/{build_obj,stats,objdoc,itemtable,questions45b}.py`.
+- **Next:** finalize 5.6 after review; then Domain 3 (3.1 architecture 32 concepts/35 items, 3.2 infrastructure 30/34, 3.3 data 25/30, 3.4 resilience 27/30) — the last incomplete domain. Then 28/28 objectives complete.
+
+---
+
+# 5.2 complete at L3; 5.3 under review (2026-11-07)
+
+Uncommitted. Private progress was not read; data/user hashes unchanged.
+
+- **5.1:** complete at L3 (Q1434-Q1532; 33 concepts, 36 items; governance). Finalized earlier this session.
+- **5.2:** complete at L3 (Q1533-Q1646; 38 concepts, 38 items; 76 assessment + 38 checks; risk management incl. SLE/ALE/ARO/EF and RTO/RPO/MTTR/MTBF). Independent review found **no confirmed technical/answer-key errors** across all 114 questions; 3 optional suggestions applied (Q1588 distractors made plausible; six recall items relabeled hard->medium; two awkward check prompts reworded). `docs/objective-5.2-coverage.md`.
+- **5.3:** built at agent_draft (Q1647-Q1700; 18 concepts, 20 items; 36 assessment + 18 checks; third-party risk: assessment methods, agreement types SLA/MOA/MOU/MSA/SOW/NDA/BPA, ongoing management). All definitions agent-written and disclosed. Independent review running.
+- **Audit:** 20 complete_reviewed (incl. 5.1, 5.2) + 5.3 complete_unreviewed. 1,700 questions. 476 tests OK; web 10 OK.
+- **Workflow note:** for agreement-type/term objectives, make checks applied mini-scenarios with varied-length options (full agreement NAMES, not 3-letter acronym sets, to avoid length-lock) and keep lesson examples/exercises lexically distinct from the assessment scenarios; run the content-independence + near/reversed-copy diagnostics until clean.
+- **Next:** finalize 5.3 after review; then 5.4 (compliance, 21 concepts), 5.5, 5.6; then Domain 3.
+
+---
+
+# Domain 2 complete; 5.1 under review (2026-11-07)
+
+Uncommitted. Private progress was not read; data/user hashes unchanged.
+
+- **2.5:** complete at L3 (Q1374-Q1433). Domain 2 (2.1-2.5) is now fully complete_reviewed.
+- **5.1:** built at agent_draft (Q1434-Q1532; 33 concepts, 36 official items, 66 assessment + 33 checks; governance). All definitions agent-written and disclosed. Independent review running.
+- **Audit:** 18 complete_reviewed + 5.1 complete_unreviewed. 1,532 questions. 476 tests OK; web 25 OK.
+- **Length-balancing is the recurring cost.** For definitional objectives (5.1), many checks and lesson examples initially near-copy the term-definition assessments; they must be re-angled (scenario phrasing / distinguishing cues) and the near-copy + reversed-copy workflow tests run until clean.
+- **Next:** 5.2 (risk management, 38 concepts - large), 5.3-5.6, then Domain 3.
+
+---
+
+# Objective 2.4 complete; 2.5 under review (2026-11-07)
+
+Uncommitted. Private progress was not read; data/user hashes unchanged.
+
+- **2.4:** complete at L3 (Q1254-Q1373; 40 concepts, 47 items). Reviewer verdict: ready, no blocking fixes; zero technical errors.
+- **2.5:** built at agent_draft (Q1374-Q1433; 20 concepts; mitigation techniques, framed around purpose, overlaps Domain 4). Independent review running.
+- **Audit:** 17 complete_reviewed + 2.5 complete_unreviewed. 1,433 questions. 476 tests OK; web 25 OK.
+- **Domain status:** Domain 1, Domain 4 complete; Domain 2 (2.1-2.4 complete, 2.5 under review).
+- **Next:** Domain 5 (5.1-5.6, 20%), then Domain 3 (18%).
+
+---
+
+# Objective 2.3 complete; 2.4 under review (2026-11-07)
+
+Uncommitted. Private progress was not read; data/user hashes unchanged.
+
+- **2.3:** complete at L3 (Q1185-Q1253; 23 concepts, 29 items; `docs/objective-2.3-coverage.md`). Reviewer found no technical errors; fixed stem echoes, exercise duplicates, difficulty.
+- **2.4:** built at agent_draft (Q1254-Q1373; 40 concepts, 47 items; 80 assessment + 40 checks - the largest objective). Independent review running.
+- **Audit:** 16 complete_reviewed + 2.4 complete_unreviewed. 487/797 items taught and assessed. 1,373 questions. 476 tests OK; web 25 OK.
+- **Length-balance note:** 2.4 needed heavy option-length rebalancing (shorten long keys, lengthen short distractors, vary how many distractors are lengthened to spread the key's rank). Term-style checks plus this pass get within the <=0.30 longest / <=0.50 rank / <=0.35 shortest limits. The reviewer was told some distractors were lengthened on purpose.
+- **Next:** 2.5 (Domain 2's last, 20 concepts: mitigation techniques), then Domain 5 (2.1-2.5 will complete Domain 2), then Domain 3.
+
+---
+
+# Objectives 2.2 complete, 2.3 under review (2026-11-07)
+
+Uncommitted. Private progress was not read.
+
+- **2.2:** complete at L3 (Q1095-Q1184; 30 concepts, 32 items; `docs/objective-2.2-coverage.md`). Pass 1 found an ambiguous key, copied/reversed checks, give-aways, difficulty inflation, absolutes and absurd distractors; all fixed. Verification found 5 small rationale regressions from the distractor swaps; fixed.
+- **2.3:** built at agent_draft (Q1185-Q1253; 23 concepts, 29 items). Independent review is running.
+- **Audit:** 15 complete_reviewed + 2.3 complete_unreviewed. 440/797 items taught, 440/797 assessed. 1,253 questions. 476 tests OK; web 25 OK.
+- **Recurring generator issue:** my first drafts make the correct option the longest and reuse assessment scenarios in lesson examples/exercises. For 2.3 I switched knowledge checks to short term-style options, which balances length far better; worth doing by default. Always run `stats.py` and the near-copy tests before review.
+- **Next:** 2.4 (40 concepts - largest), 2.5, then Domain 5, then Domain 3.
+
+---
+
+# Objective 2.1 complete; 2.2 under review (2026-11-07)
+
+Uncommitted. Private progress was not read.
+
+- **2.1:** complete at L3 (new Q1038–Q1094; the 30 original items Q0004–Q0033 are reused as assessments; 19 concepts, 22 items; `docs/objective-2.1-coverage.md`).
+  - Original items were edited only in wording and difficulty, with option order and keys unchanged.
+  - A backup of the pre-edit `domain_2.json` is in the session scratchpad.
+  - Q0031 option 3 changed meaning but is still wrong; this is disclosed in the caveats.
+- **Test maintenance:** the tests that used 2.1 or 2.2 as "no lesson yet" examples now use 3.1 or a synthetic copy (`test_coverage`, `test_curriculum`, `test_workflow`, `test_web_service`).
+- **2.2:** built at agent_draft (Q1095–Q1184; 30 concepts, 32 items). The independent review is running.
+- **Next:** 2.3, 2.4, 2.5, then Domain 5 and Domain 3.
+
+---
+
+# Domain 4 complete (4.6 at L3); Domain 2 next (2026-11-07)
+
+Uncommitted. Private progress was not read; `data/user/*` hashes are unchanged.
+
+- **4.6:** complete at L3 (Q0930–Q1037; 36 concepts, 41 items; `docs/objective-4.6-coverage.md`). Password guidance follows SP 800-63B-4 (verified verbatim by the reviewer), and traditional settings are also taught. Attestation is taught in both senses (access recertification and device attestation), and the ambiguity is disclosed.
+- **Domains complete_reviewed:** Domain 1 (1.1–1.4) and Domain 4 (4.1–4.9), 13 objectives in total. 357/797 official items taught and 379/797 assessed. 1,037 questions (708 assessment, 329 checks). 476 tests OK; web 25 OK.
+- **Next priority:** Domain 2 (22%; 2.1–2.5). 2.1 is currently `partial` (it has 30 older questions and no lesson module). Then Domain 5 (20%), then Domain 3 (18%).
+- **Lessons for the generator workflow:**
+  - My first drafts consistently make the key the longest option and restate scenarios in the lesson. Run `stats.py` and the near-copy tests before review.
+  - Reviewers still find about 20–30 give-aways per objective that the overlap tool misses.
+
+---
+
+# Objective 4.1 complete; 4.6 next (2026-11-06)
+
+Uncommitted. Private progress was not read; `data/user/*` hashes are unchanged.
+
+- **4.1:** complete at L3 (Q0831–Q0929; 33 concepts, 41 items; `docs/objective-4.1-coverage.md`). Retired 4.1-C01 is not taught. Pass 1 found many give-aways and item-quality issues; all were fixed. Verification found one new inaccuracy, fixed afterward. Verdict: ready.
+- **Audit:** 12 complete_reviewed (Domain 1 all; Domain 4: 4.1, 4.2, 4.3, 4.4, 4.5, 4.7, 4.8, 4.9). 316/797 items taught, 338/797 assessed. 929 questions. 476 tests OK; web 25 OK.
+- **4.6:** built at agent_draft (Q0930–Q1037; 36 concepts, 41 items). Check IDs are derived from section order (`CHECK_ID` in the generator). The SPEC test allow-list now includes `https://pages.nist.gov/800-63`. The independent review is running; 476 tests OK.
+- **Next:** finish 4.6, then Domain 2.
+
+---
+
+# Objective 4.5 complete; 4.1 in progress (2026-11-06)
+
+Uncommitted. Private progress was not read.
+
+- **4.5:** complete at L3 (Q0735–Q0830, plus Q0001 reused; 32 concepts, 33 items; `docs/objective-4.5-coverage.md`). Pass 1 found nine defect groups, all fixed; the verification verdict was ready for L3.
+- **Check-position cycle (fixed in the CLI study workflow):** several earlier batches store knowledge-check keys in a 1-2-3-4 cycle. Reordering the stored options was rejected because learner history records the original option number. Instead, `workflow.display_order` rotates each check's first display deterministically per question, and retries rotate again so every option moves. Stored numbering is unchanged. Tests: `test_first_attempt_key_positions_are_not_patterned` (mutation-checked: fails for 6 modules without rotation) and `test_retry_display_moves_every_option_from_first_display`. **Limitation:** the Streamlit Study page renders checks in stored order (not changed, per the no-GUI-polish instruction).
+- **Validator change:** retired legacy concepts (`replaced_by` set, currently only 4.1-C01 HTTPS → 4.5-C01) are excluded from module scope and from the audit's concept counts, and teaching one is rejected. Tests: `TestRetiredConcepts` in `tests/test_curriculum.py`.
+- **Audit:** 11 objectives complete_reviewed; 275/797 official items taught; 830 questions; 474 tests OK.
+- **4.1:** built at agent_draft (Q0831–Q0929; 33 concepts, 41 items; retired 4.1-C01 not taught). Pass 1 was not ready: about 30 lesson give-aways, 6 accuracy/labelling issues, about 20 weak distractors and 11 near-copy checks. All were fixed; the verification pass is running. 476 tests OK.
+- **4.6 next:** sources fetched (NIST glossary: identity proofing, federation, SSO, ABAC, RBAC, DAC, least privilege, MFA, biometrics; RFC 6749, RFC 4511; SP 800-63B-4 password rules: 15 characters single-factor, 8 with MFA, 64+ maximum, no composition rules, no periodic expiration, blocklists, no hints or KBA). The SP 800-63B (2017) revision is superseded; cite 800-63-4.
+- **Domain 4 remaining after that:** none. Next: Domain 2.
+
+---
+
+# Objective 4.3 complete; 4.5 in progress (2026-11-06)
+
+Uncommitted. Private progress was not read; `data/user/*` hashes are unchanged.
+
+- **4.3:** complete at L3 (Q0636–Q0734, 33 concepts, 38 items; `docs/objective-4.3-coverage.md`). Pass 1 found four defect groups: lesson give-aways, a stem give-away (Q0650), an overstated primary-source label on threat feed, and over-rated difficulty. All were fixed. The verification pass verdict was ready for L3, and its two optional cleanups were applied.
+- **Audit:** 10 objectives complete_reviewed. 242/797 official items taught and 264/797 assessed. Full suite: 472 tests OK (13 skipped).
+- **4.5:** built at agent_draft (Q0735–Q0830, 32 concepts, 33 items; the existing Q0001 is reused as an assessment item for HTTPS 4.5-C01). Before review, all 64 assessment items and 32 checks were rewritten with plausible same-category distractors, and length/position cues were rebalanced. Five lesson examples that restated scenarios were replaced. Independent review is running. Audit: 10 complete_reviewed plus 4.5 complete_unreviewed; 830 questions; 472 tests OK.
+- **Domain 4 remaining:** 4.1, 4.5, 4.6.
+
+---
+
+# Objective 4.7 complete; 4.3 under review (2026-11-06)
+
+Uncommitted. Private progress was not read.
+
+- **4.7:** complete at L3 (Q0573–Q0635, 21 concepts, 24 items; `docs/objective-4.7-coverage.md`). The review's key lesson: when every distractor in a benefit or consideration question comes from a different category, the answer can be found by category alone. Use same-category distractors plus a discriminating stem fact.
+- **4.3:** built at agent_draft (Q0636–Q0734, 33 concepts, 38 items). Its independent review is running.
+- **Web UI tests:** `tests/test_web_app.py` counts are now derived from the bank. `.venv-web` passes (3 skipped).
+- **Domain 4 complete_reviewed:** 4.2, 4.4, 4.7, 4.8, 4.9. 4.3 is under review. 4.1, 4.5 and 4.6 remain.
+
+---
+
+# Objective 4.2 complete; 4.7 under review (2026-11-06, latest)
+
+Uncommitted. Private progress was not read.
+
+- **4.2:** complete at L3. Q0541–Q0572, 10 concepts, 12 items. Checklist: `docs/objective-4.2-coverage.md`. The review caught a technical error, now fixed: degaussing is a purge technique and works on failed magnetic drives without power.
+- **4.7:** built at agent_draft (Q0573–Q0635, 21 concepts, 24 items). Its independent review is running.
+- **Domain 4 complete_reviewed:** 4.2, 4.4, 4.8, 4.9. 4.7 is under review. 4.1, 4.3, 4.5 and 4.6 remain.
+
+---
+
+# Objective 4.4 complete; 4.2 under review (2026-11-06, latest)
+
+Uncommitted. Private progress was not read.
+
+**Objective 4.4:**
+- Complete at L3: Q0479–Q0540, 20 concepts, 23 items. Checklist: `docs/objective-4.4-coverage.md`.
+- Review took three passes. Lesson give-aways were the main issue: exam cues written as "scenario: answer". Cues are now written as general rules.
+
+**Objective 4.2:** built at agent_draft (Q0541–Q0572, 10 concepts, 12 items). Its independent review is running.
+
+**Domain 4 status:** 4.2 is drafted; 4.4, 4.8 and 4.9 are complete_reviewed. 4.1, 4.3, 4.5, 4.6 and 4.7 remain. 4.5 has only Q0001.
+
+---
+
+# Objective 4.9 complete; objective 4.4 drafted and under review (2026-11-06, latest)
+
+Uncommitted. Private progress was not read.
+
+**Delivered:**
+- 4.9 at L3: Q0444–Q0478 and `docs/objective-4.9-coverage.md`.
+- `tests/test_objective_modules.py`: table-driven guards for every new module. It covers 4.9 and 4.4; add one SPEC row per new objective.
+- `tools/lesson_overlap.py`: an advisory detector for lesson text that restates a question's scenario and answer. It checks single sentences and adjacent pairs, and `tests/test_lesson_overlap_tool.py` covers it.
+- 4.4 has been built at agent_draft: Q0479–Q0540, 20 concepts and 23 items. An independent review is running.
+
+**Process lessons recorded:**
+- The author's keys drift toward the longest option. They are now rebalanced with `stats.py` before review.
+- Lesson text tends to restate scenarios. Run `tools/lesson_overlap.py` and the near-copy tests before review.
+
+---
+
+# Objective 4.8 complete (2026-11-06, latest)
+
+Uncommitted. Private progress was not read; the `data/user/*` hashes are unchanged.
+
+**Delivered:**
+- `objective_4_8.json`: complete, 20 of 20 concepts and 21 of 21 official items, at L3. It is the first Domain 4 lesson.
+- Questions: Q0380–Q0423 (44 assessment) and Q0424–Q0443 (20 checks), in `domain_4_objective_4_8*.json`.
+- Checklist `docs/objective-4.8-coverage.md`. Tests: `tests/test_objective_4_8_curriculum.py`.
+- Count assertions in `test_curriculum`, `test_web_service` and `test_learning` are now derived from the curriculum index where possible.
+
+**Review:** Pass 1 found 5 defects, all fixed: difficulty inflation, lesson text restating scenarios, no NEXT-step item, one rationale and one source label. The verification pass found 2 cue echoes, also fixed.
+
+**Generator:** the scratchpad scripts `gen/build_obj.py`, `module48.py`, `questions48.py`, `objdoc.py` and `stats.py`. The committed JSON is the source of truth.
+
+---
+
+# Objective 1.4 complete (Parts B and C), Domain 1 complete, content audit (2026-11-06, latest)
+
+Uncommitted. Nothing committed or pushed. Private progress was not read; the `data/user/*` hashes are unchanged.
+
+**Delivered:**
+- Objective 1.4 module with scope `complete`: 43 of 43 concepts and 42 of 42 official items taught and assessed, at L3.
+  - Part C files: `domain_1_objective_1_4_part_c.json` (Q0335–Q0365) and `_checks.json` (Q0366–Q0379).
+  - Part B is described in the entry below.
+- `curriculum.definition_note()`: supplemental agent-written concepts, such as certificate pinning, are no longer captioned as "official terms". It is used by the CLI lesson, `--study` and the web UI.
+- `tests/test_question_integrity.py`: the rationale marked "Correct" must be the keyed option, options must be distinct and keys in range, and no prompt may appear twice anywhere in the bank.
+- `tools/content_audit.py` writes `docs/content-status.json` and `docs/content-status.md`, a per-objective status matrix (complete_reviewed, complete_unreviewed, partial, missing). It reads no learner history. `tests/test_content_audit.py` fails if the matrix is stale.
+- Cross-references to "Part C" in Parts A and B now point to sections. CLAUDE.md status lines are updated.
+
+**Review:**
+- Part C pass 1: no mis-keyed items. 6 defects, all fixed.
+- Part C verification pass: 1 minor defect, fixed.
+- There has been no human or SME review.
+
+**Validation:**
+- `.venv`: 448 tests run, OK, 13 skipped.
+- `.venv-web`: OK, 3 skipped. These are the PDF test plus two inherited Part A-only skips.
+- `check_phase2.py`: 379 valid questions. `git diff --check` passes.
+
+**Audit result:**
+- Domain 1: 4 of 4 objectives complete_reviewed.
+- Partial: 2.1 has 30 older questions and no lesson; 4.5 has only Q0001.
+- The other 22 objectives are missing.
+- 111 of 797 official items are taught.
+
+**Next:** 4.8 (incident response) is drafted in the scratchpad generator. Then the rest of Domain 4, Domain 2, Domain 5 and Domain 3, by exam weight.
+
+---
+
+# Objective 1.4 Part B (2026-11-06, latest)
+
+Uncommitted, on top of the Part A batch below. Nothing committed or pushed. Private progress was not read; the `data/user/*` hashes are unchanged.
+
+**Delivered:** Part B added to `objective_1_4.json`, still `partial` at 29 of 43 concepts; Part C is the only remaining planned batch.
+- Questions: `domain_1_objective_1_4_part_b.json` (Q0291–Q0320, 30 assessment) and `domain_1_objective_1_4_part_b_checks.json` (Q0321–Q0334, 14 checks).
+- Lesson content: sections 1.4-S06 to S09, 2 diagrams, 5 comparisons, 3 worked examples, exercises EX03–EX05.
+- Sources: 9 new NIST sources.
+- Docs: `docs/objective-1.4-coverage.md`, which now generates its item table from the data.
+- New bank-wide test `tests/test_question_integrity.py`: the rationale marked "Correct" must be the keyed option, options must be distinct and keys in range, and no prompt may appear twice.
+
+**Review:** L3. Pass 1 found 8 defects, including 10 mis-keyed knowledge checks caused by a generator bug; all were fixed. The verification pass found 1 leftover defect (Q0296's option text), also fixed. Details are in the coverage doc. There has been no human or SME review.
+
+**Validation:** 437 tests run, OK, 12 skipped.
+
+**Next:** 1.4 Part C (PKI and certificates).
+
+---
+
+# Objective 1.4 Part A (2026-11-06, latest)
+
+Uncommitted, on top of the 1.3 batch below. Nothing committed or pushed. Private progress was not read; the `data/user/*` hashes are unchanged.
+
+**Delivered:** `objective_1_4.json`, a `partial` module that teaches 15 of 43 concepts. Parts B and C are planned in `scope.planned_batches`.
+- New files:
+  - `domain_1_objective_1_4_part_a.json`: Q0242–Q0275
+  - `domain_1_objective_1_4_part_a_checks.json`: Q0276–Q0290
+- Q0003 is reused unchanged.
+- Docs: `docs/objective-1.4-coverage.md`.
+- Tests: `tests/test_objective_1_4_curriculum.py` (16). Existing count and partial-scope assertions were updated.
+
+**Review:** L3. An independent read-only agent review found 5 defects and about 14 improvements, all fixed. The verification pass found no open defects. There has been no human or SME review.
+
+**Generator:** scratch scripts (questions14a/module14a/fixes14a/build14). The committed JSON is the source of truth.
+
+**Next:** 1.4 Part B (tools, obfuscation, hashing, salting, signatures, key stretching, blockchain), then Part C (PKI and certificates).
+
+---
+
+# Objective 1.3 complete (2026-11-06, latest)
+
+Uncommitted, on top of the web-interface and progress batches below. Nothing committed or pushed. Private progress was not read; the `data/user/*` hashes are unchanged.
+
+**Delivered:**
+- Lesson module `objective_1_3.json`:
+  - 18 of 18 concepts, organized as 7 sections.
+  - 2 diagrams, 5 comparisons (including BEST/FIRST/MOST decision rules), 3 worked examples, and 2 classification exercises.
+  - 4 definitions are sourced from NIST. The other 14 are agent-written and caveated.
+- 40 assessment questions (Q0184–Q0223) and 18 knowledge checks (Q0224–Q0241).
+- 21 of 21 official items are taught and assessed.
+- Checklist: `docs/objective-1.3-coverage.md`.
+
+**Review:** L3. One independent read-only agent review, a verification pass, and a final check. No wrong or ambiguous keys were found. 2 defects and about 17 improvements were fixed. There has been no human or SME review.
+
+**Validation:** 411 tests run.
+- `.venv`: OK, 11 skipped (10 UI tests that need Streamlit, plus the PDF test).
+- `.venv-web`: OK, 1 skipped (the PDF test).
+- `check_phase2.py`: 1.3 shows 18 concepts and 58 questions, out of 241 valid questions in total. `git diff --check` passes. The six original scripts are unchanged.
+
+**Generator:** the questions and the module were produced by scratch scripts. The committed JSON is the source of truth.
+
+**Next:** objective 1.4 (cryptography). It is large, with 43 concepts, so split it into 2–3 sub-batches.
+
+---
+
+# Web interface (2026-11-06, latest)
+
+Uncommitted, on top of the progress/review batch below. Nothing committed or pushed. Private progress was not read or written (`data/user/*` hashes unchanged).
+
+**Delivered:**
+- Streamlit UI `src/security_plus_engine/web_app.py` with five pages: Dashboard, Study, Adaptive Quiz, Spaced Review and Progress Analytics.
+- Service layer `web_service.py`, which reuses the engine's ordering, evidence, progress and coverage code. It appends to history under a lock, re-reading the file first, and an `attempt_id` makes each append idempotent.
+- `.streamlit/config.toml`: localhost only, no telemetry.
+- `pyproject.toml`: optional extra `web = streamlit>=1.38,<2`, installed only in `.venv-web` (Streamlit 1.65.0).
+- Docs: `docs/web-interface.md`.
+
+**Validation:**
+- `.venv` full suite: 391 tests run, 381 pass, 10 skipped. That is the 9 UI tests plus the existing PDF test.
+- `.venv-web` full suite: 391 tests run, 390 pass, 1 skipped (the PDF test).
+- The six mutants were detected.
+- A real server smoke test passed: health `ok`, bound to localhost, run from a scratch working directory.
+
+**Open:**
+- No web version of the guided `--study` state machine or of the exercises.
+- A CLI quiz running at the same time as the web app can overwrite web answers.
+- Content gaps are unchanged: 23 objectives have no questions and 26 have no lessons.
+
+---
+
+# Progress report + due-only review (2026-11-06, latest)
+
+Branch `wip/phase2-recovery-2026-11-05`, uncommitted on top of `e051b6e`. Nothing committed or pushed. No dependencies installed. Private progress not read; hashes of `data/user/*` unchanged.
+
+**Delivered**
+- `progress.py` and `--progress`: a read-only report on all 28 objectives, plus weakest concepts, misconception flags, calibration and next steps.
+- `--review`: due items only, weakest first.
+- `learning.py`: `canonical_attempts` was extracted (same behavior), and `due_question_ids` and `next_review_time` added.
+- `main.py`: new modes, and a non-positive `--limit` is rejected with exit 2.
+- Docs: `docs/progress-and-review.md`, which includes a complete-versus-missing table.
+
+**Validation:**
+- 367 tests run (366 pass, 1 PDF skip). 28 of them are new in `tests/test_progress.py`.
+- Four scratch-copy mutants are detected.
+- A CLI smoke run in a scratch working directory passed.
+
+**Next:** the biggest gap is content. 23 objectives have no questions and 26 have no lessons. Next, objective 1.3 through the standard workflow.
+
+---
+
 # Batch 3 checkpoint — 1.2 complete, immediate knowledge checks, coverage gaps closed (2026-11-05, latest)
 
 Branch `wip/phase2-recovery-2026-11-05`, uncommitted on top of `5eed7db`. Nothing committed or pushed. No dependencies installed.

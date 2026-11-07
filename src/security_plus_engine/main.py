@@ -14,8 +14,8 @@ from security_plus_engine.history import (
 )
 
 from security_plus_engine.question_bank import load_question_bank
-from security_plus_engine.learning import order_for_review, learning_state
-from security_plus_engine import coverage, curriculum, study, workflow
+from security_plus_engine.learning import order_for_review, learning_state, due_question_ids, next_review_time
+from security_plus_engine import coverage, curriculum, progress, study, workflow
 
 @dataclass
 class Question:
@@ -435,17 +435,60 @@ def show_coverage(objective: str) -> int:
     return 0
 
 
+def assessment_pool() -> list[Question]:
+    return [q for q in QUESTIONS if getattr(q, "purpose", "assessment") != "knowledge_check"]
+
+
+def show_progress() -> int:
+    """Learner progress across all 28 objectives. History is read, never written."""
+    try:
+        history = load_history()
+    except (ValueError, OSError) as exc:  # includes json.JSONDecodeError
+        print(f"Could not read study history ({exc}); nothing was changed.")
+        return 1
+    lesson_ids = {entry["objective_id"] for entry in curriculum.load_index()["modules"]}
+    try:
+        report = progress.build_report(QUESTIONS, history, curriculum.load_blueprint(), lesson_ids=lesson_ids)
+    except (AttributeError, KeyError, TypeError) as exc:
+        print(f"Study history contains a malformed record ({exc!r}); nothing was changed.")
+        return 1
+    print(progress.render_report(report))
+    return 0
+
+
+def run_review(limit: int | None = None, objective: str | None = None) -> int:
+    """Spaced review: only items whose review time has arrived, weakest concepts first."""
+    try:
+        history = load_history()
+    except (ValueError, OSError) as exc:
+        print(f"Could not read study history ({exc}); nothing was changed.")
+        return 1
+    pool = [q for q in assessment_pool() if objective is None or q.objective_id == objective]
+    due = due_question_ids(pool, history)
+    if not due:
+        upcoming = next_review_time(pool, history)
+        print("No reviews are due." + (f" Next review: {upcoming.isoformat(timespec='minutes')} (UTC)."
+                                        if upcoming else " Answer some questions first (quiz or --study)."))
+        return 0
+    run_quiz(adaptive=True, limit=limit, objective=objective, question_ids=due)
+    return 0
+
+
 def main(args) -> int:
-    """Dispatch CLI modes. Lessons and exercises never write study history."""
-    modes = [name for name in ("lessons", "lesson", "exercise", "coverage", "study") if getattr(args, name, None)]
+    """Dispatch CLI modes. Lessons, exercises, coverage and progress never write study history."""
+    modes = [name for name in ("lessons", "lesson", "exercise", "coverage", "study", "progress")
+             if getattr(args, name, None)]
+    review = bool(getattr(args, "review", False))
     quiz_flags = [flag for flag, used in (("--adaptive", args.adaptive), ("--limit", args.limit is not None),
-                                          ("--objective", args.objective is not None)) if used]
+                                          ("--objective", args.objective is not None), ("--review", review)) if used]
     if len(modes) > 1 or (modes and quiz_flags):
-        print("Choose one mode: --lessons, --lesson, --exercise, --study, --coverage, or a quiz "
-              "(quiz options --adaptive, --limit and --objective apply only to quizzes).")
+        print("Choose one mode: --lessons, --lesson, --exercise, --study, --coverage, --progress, or a quiz "
+              "(quiz options --adaptive, --review, --limit and --objective apply only to quizzes).")
         return 2
     if getattr(args, "coverage", None):
         return show_coverage(args.coverage)
+    if getattr(args, "progress", False):
+        return show_progress()
     lesson_id = None
     try:
         if args.lessons:
@@ -483,6 +526,11 @@ def main(args) -> int:
     if args.objective is not None and args.objective not in curriculum.load_blueprint():
         print(f"Unknown objective {args.objective}.")
         return 1
+    if args.limit is not None and args.limit < 1:
+        print("--limit must be at least 1.")
+        return 2
+    if review:
+        return run_review(limit=args.limit, objective=args.objective)
     run_quiz(adaptive=args.adaptive, limit=args.limit, objective=args.objective)
     return 0
 
@@ -537,6 +585,20 @@ if __name__ == "__main__":
         metavar="OBJECTIVE",
         help="Guided path: learn each section, answer immediate knowledge checks with feedback, "
              "then take the objective assessment. Progress is saved and resumable",
+    )
+
+    parser.add_argument(
+        "--progress",
+        action="store_true",
+        help="Show weak, learning, supported, not-started and untested objectives with next steps. "
+             "Reads history, never writes it",
+    )
+
+    parser.add_argument(
+        "--review",
+        action="store_true",
+        help="Spaced review: only questions whose review time has arrived, weakest first "
+             "(combine with --limit or --objective)",
     )
 
     parser.add_argument(

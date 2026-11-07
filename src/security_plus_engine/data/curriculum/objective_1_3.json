@@ -1,0 +1,1081 @@
+{
+  "schema_version": 1,
+  "objective_id": "1.3",
+  "title": "Explain the importance of change management processes and the impact to security",
+  "module_status": "independent_agent_reviewed",
+  "scope": {
+    "status": "complete"
+  },
+  "independently_verified": false,
+  "estimated_minutes": 90,
+  "learning_outcomes": [
+    "Explain why change management is a security control, not only an operations process.",
+    "Describe the business processes in a change: approval, ownership, stakeholders, impact analysis, test results, backout plan, maintenance window and SOPs.",
+    "Predict technical implications of a change, including allow and deny lists, restricted activities, downtime, service and application restarts, legacy applications and dependencies.",
+    "Explain why diagrams, policies and procedures must be updated, and how version control supports review and rollback.",
+    "Choose the BEST, FIRST or MOST appropriate action in change-management scenarios, such as emergency patches, failed changes and scope creep."
+  ],
+  "prerequisites": {
+    "objectives": [],
+    "knowledge": [
+      "No earlier objective is required. Objectives 1.1 (security controls) and 1.2 (CIA, especially availability) are helpful background.",
+      "Helpful: knowing what a firewall rule, a patch and a configuration file are."
+    ]
+  },
+  "overview": "Every change to a system, whether a patch, a firewall rule, a new application or a configuration tweak, can improve security or quietly weaken it. Change management is the set of business processes that make changes deliberate: someone owns the change, its impact is analyzed, it is tested, approved, scheduled, implemented within its scope, verified, reversed if it fails, and documented. NIST treats security-focused configuration management as a way to manage and monitor configurations so security is maintained while business functions are supported. For the exam, objective 1.3 groups this into business processes, technical implications, documentation and version control. Many questions are scenarios asking what should happen BEST, FIRST or MOST, so this lesson ends each topic with exam cues and a set of decision rules.",
+  "overview_source_refs": [
+    "comptia-sy0-701-v5",
+    "nist-sp800-128",
+    "nist-cm"
+  ],
+  "diagrams": [
+    {
+      "title": "The change lifecycle",
+      "text": "  1 REQUEST        owner writes the change request (what, why, when)\n        |\n  2 ANALYZE        impact analysis + dependencies + stakeholders\n        |\n  3 TEST           test results from a production-like environment\n        |\n  4 APPROVE        CAB / approver: approve, reject or send back\n        |          (supplemental emergency path: fast approval, review after)\n  5 SCHEDULE       maintenance window; notify stakeholders\n        |\n  6 IMPLEMENT      only the approved scope (no restricted activities);\n        |          restart services/apps as planned\n  7 VERIFY ---- failed / criteria met ----> BACKOUT PLAN (known-good)\n        |\n  8 DOCUMENT       diagrams, policies/procedures, version control\n        |\n  9 CLOSE          owner confirms the result",
+      "text_alternative": "A vertical flow of nine steps: request, analyze (impact, dependencies, stakeholders), test, approve (with a supplemental emergency path that approves quickly and reviews afterward), schedule in a maintenance window and notify stakeholders, implement only the approved scope including planned restarts, verify, document (diagrams, policies and procedures, version control), and close. From the verify step, a branch leads to the backout plan when the change fails or the backout criteria are met."
+    },
+    {
+      "title": "Allow list versus deny list",
+      "text": "               ALLOW LIST (default deny)     DENY LIST (default allow)\n  Listed item  permitted                     blocked\n  Unlisted     blocked                       permitted\n  Unknown new  blocked                       permitted (until listed)\n  threat\n  Change risk  new versions/addresses must   new threats must be added;\n               be added or the change fails  over-broad entries weaken it",
+      "text_alternative": "A two-column comparison. With an allow list, listed items are permitted and everything else, including unknown new threats, is blocked; a change must add new program versions or addresses or it will fail. With a deny list, listed items are blocked and everything else is permitted, so unknown threats pass until someone adds them."
+    }
+  ],
+  "concepts": [
+    {
+      "concept_id": "1.3-C01",
+      "name": "Approval process",
+      "definition": "The formal steps by which a proposed change is reviewed and then authorized or rejected before anyone implements it. Approval is often given by a change advisory board (CAB). NIST describes a configuration (or change) control board as a group of qualified people responsible for regulating and approving changes to hardware, firmware, software and documentation.",
+      "definition_basis": "primary_source",
+      "explanation": "Think of a building permit. You can build an extension yourself, but an inspector checks the plans first, because a mistake affects more than you. In IT, a change request (often called an RFC, request for change) states what will change, why, when, who is affected, the impact analysis, the test results and the backout plan. Reviewers use that package to decide. Approval authorizes exactly what was described, nothing more. Security matters here in two ways. A change can weaken protection (opening a port, disabling a log), and an organization that only allows approved changes can tell an attacker's modification from legitimate work. Urgent fixes use an emergency change path (a supplemental IT service management term): a designated person or small group approves quickly, the change is documented, and the full board reviews it afterward.",
+      "examples": [
+        "A database team asks to add a new reporting index next weekend. The CAB reads the test evidence and the rollback steps, then approves the request for the Saturday night window.",
+        "When a ransomware group starts exploiting a flaw in an email server, the on-call IT director authorizes the vendor fix that night through the emergency change procedure. The board reviews the record at its next weekly meeting.",
+        "A change request to add a new admin account for a contractor is rejected because no end date or owner was given; it is resubmitted with both."
+      ],
+      "misconceptions": [
+        "\"Approval is just paperwork.\" Approval is where someone accepts the risk of the change. Skipping it means risky changes reach production unexamined.",
+        "\"Emergency changes skip approval.\" They use faster approval by a designated authority, plus documentation and review afterward. They do not skip authorization.",
+        "\"Once approved, the implementer can adjust the plan as needed.\" Approval covers the change as described. Significant deviations need new approval."
+      ],
+      "exam_cues": [
+        "Unauthorized or unapproved change, CAB, change request, or authorization before implementation: think approval process.",
+        "An urgent security fix with the next CAB meeting days away: the BEST answer is usually the emergency change process (a supplemental ITSM term), not waiting and not skipping approval."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-ccb"
+      ]
+    },
+    {
+      "concept_id": "1.3-C02",
+      "name": "Ownership",
+      "definition": "Ownership means a named person or team is accountable for a change: they sponsor or request it, make sure it is planned, approved, tested and documented, and answer for the outcome until the change is closed.",
+      "definition_basis": "official_term_only",
+      "explanation": "Every package sent through a courier has a tracking number and a named sender. If it goes missing, someone is responsible for following up. A change owner plays that role. The owner does not have to do the technical work (an implementer may do that), but the owner confirms the change meets its purpose and closes it, including removing temporary access when it is no longer needed. Without ownership, changes drift: temporary firewall rules become permanent, and failed changes turn into finger-pointing between teams.",
+      "examples": [
+        "The finance director owns a change to the expense system. An engineer performs the upgrade, and the director confirms reports are correct before the change is closed.",
+        "A security team lead owns a temporary rule that lets an auditor reach a file share. She schedules its removal for the day the audit ends.",
+        "An access review finds a service account nobody claims. Because no owner was recorded when it was created, nobody can say whether it is still needed."
+      ],
+      "misconceptions": [
+        "\"The owner must do the technical work.\" Ownership is accountability. An implementer can perform the work.",
+        "\"The CAB owns every change.\" The board approves or rejects. The change owner stays accountable for planning, outcome and closure."
+      ],
+      "exam_cues": [
+        "Nobody knows who requested something, or teams blame each other after a failure: think ownership.",
+        "\"Who is accountable for the change?\" points to the owner, not the CAB and not whoever last touched the system."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "1.3-C03",
+      "name": "Stakeholders",
+      "definition": "Stakeholders are the individuals, teams or organizations with an interest in a system (NIST SP 800-160). For a change, they are everyone affected by it or needed to make it succeed: users, business units, support teams, security, vendors, partners and sometimes customers or regulators.",
+      "definition_basis": "primary_source",
+      "explanation": "Before a city closes a road for repairs, it tells residents, bus operators, emergency services and shops, and asks some of them when the closure would hurt least. Change management does the same. Identify who is affected, consult those with relevant knowledge (for example, which hours are safe), and inform everyone else before the change. Stakeholders can reveal impacts that IT cannot see, such as month-end processing or clinical shifts. Changes that are technically correct still cause disruption when the people affected are surprised.",
+      "examples": [
+        "Before moving the company's telephones to a new provider, IT consults the sales manager about call-heavy days and warns reception staff about the cutover morning.",
+        "A bank planning a change to its online banking login informs the fraud team and the customer contact center a week ahead and publishes a customer notice.",
+        "A factory consults the production supervisor before changing the network that connects its assembly-line controllers."
+      ],
+      "misconceptions": [
+        "\"Stakeholders are only managers.\" Anyone affected or needed counts, including help desk staff, end users and external partners.",
+        "\"Telling people after the change is enough.\" Stakeholders need to be identified and told before the change so they can prepare or object."
+      ],
+      "exam_cues": [
+        "A change works technically but people are caught off guard: think stakeholders and communication.",
+        "\"Which group is MOST important to involve?\" Choose those directly affected, or those with the knowledge needed to plan safely."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-stakeholder"
+      ]
+    },
+    {
+      "concept_id": "1.3-C04",
+      "name": "Impact analysis",
+      "definition": "Impact analysis is the evaluation, before approval, of how a proposed change could affect the organization: operations, availability, users and security, including the risk of not making the change. NIST defines security impact analysis as determining the extent to which a change to a system affects, or may affect, its security state.",
+      "definition_basis": "primary_source",
+      "explanation": "A doctor weighs the risks of a treatment against the risks of leaving the illness untreated. Impact analysis works the same way. It asks what the change touches, what could go wrong, how bad that would be, what it does to the attack surface and the security controls, and what happens if the change is delayed. A firewall change may expose an internal system. A patch may break an application, but not patching may leave a known flaw open to attack. The analysis informs the approval decision and often changes the plan, for example by suggesting a safer design, more testing or a different time.",
+      "examples": [
+        "Before allowing a marketing tool to read the customer database, the team finds it would need broad read access, so it designs a limited reporting view instead.",
+        "Analysis of a planned move to a new DNS provider shows that a short outage would stop email delivery, so the change is moved to a quieter time with a pre-tested rollback.",
+        "A review of a request to disable account lockout to reduce help desk calls notes that it would make password guessing far easier, and the request is rejected."
+      ],
+      "misconceptions": [
+        "\"Impact analysis is only about downtime.\" Security effects such as new exposure, weakened controls or lost logging are part of it.",
+        "\"It is done after the change to see what happened.\" It is done before approval. After a change you verify results.",
+        "\"Only the risk of making the change counts.\" The risk of not changing, for example leaving a vulnerability unpatched, must also be weighed."
+      ],
+      "exam_cues": [
+        "\"Before approving, determine the effects\" or \"evaluate the security consequences\": think impact analysis.",
+        "If an option includes the risk of delaying or not making a change, it is often the more complete analysis."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-sia"
+      ]
+    },
+    {
+      "concept_id": "1.3-C05",
+      "name": "Test results",
+      "definition": "Test results are the evidence, gathered before full deployment, normally in a non-production environment that resembles production and, where appropriate, from a limited pilot, that a change works, does not break other functions, and does not weaken security controls.",
+      "definition_basis": "official_term_only",
+      "explanation": "Before a new bridge opens, engineers load it with trucks and measure how it behaves. Approval relies on that evidence, not on the builder's confidence. For IT changes, test results show the change does what it should (functional testing), that existing features still work (regression testing), and that security controls still hold (security regression testing, for example checking that blocked traffic is still blocked). Tests are only as good as their coverage. If the test environment lacks an older client or a dependent system, the results can be misleading.",
+      "examples": [
+        "Before rolling out a browser update, IT installs it on a pilot group of 50 laptops for a week and checks that the internal web apps, single sign-on and the web filter still work.",
+        "An engineer tests a new VPN profile in a lab, then confirms that split tunneling is still disabled, as the security policy requires.",
+        "A staging copy of the e-commerce site is used to confirm that a new payment plug-in works and that card data is still sent only over TLS."
+      ],
+      "misconceptions": [
+        "\"Testing in production is the same as testing.\" Production testing exposes real users and data to failures. A representative test environment should come first.",
+        "\"If the tests pass, no backout plan is needed.\" Tests reduce risk but cannot predict everything. The backout plan is still required."
+      ],
+      "exam_cues": [
+        "\"What evidence supports approval?\" or \"what should testing have included?\": think test results and their coverage.",
+        "For security changes, the BEST additional test often checks that existing protections still work, not just that the new function works."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "1.3-C06",
+      "name": "Backout plan",
+      "definition": "A backout plan (also called a rollback plan) is a documented and preferably tested procedure for reversing a change and returning the system to its last known-good state. It includes the criteria that trigger it, the steps, the time required and who decides.",
+      "definition_basis": "official_term_only",
+      "explanation": "A trapeze artist rehearses with a safety net that has itself been checked. A backout plan is the change's safety net. It answers four questions: how will we know the change failed (for example, mail flow is not normal within 30 minutes), what exactly do we do to undo it, how long will that take, and who makes the call. A backup is often one tool the plan uses, but a backup alone is not a plan. From a security view, a failed or half-finished change can leave systems in an untested, possibly insecure state. Rolling back restores a known configuration.",
+      "examples": [
+        "Before upgrading a hypervisor host, the administrator takes a snapshot, writes down the five steps to revert, and agrees with the owner that a failed health check after 20 minutes means revert.",
+        "A network engineer saves the current switch configuration and prepares a script that re-applies it, tested in the lab, before changing VLAN assignments.",
+        "A cloud team keeps the previous container image tagged so the deployment can be switched back with one command if error rates rise."
+      ],
+      "misconceptions": [
+        "\"We have backups, so we don't need a backout plan.\" A backup is one resource. The plan defines the trigger, steps, time and decision-maker.",
+        "\"Only risky changes need a backout plan.\" Any change can fail. Low-risk changes need simpler, but still real, backout plans.",
+        "\"If we are close to fixing it, keep going.\" When the agreed backout criteria are met, roll back first and troubleshoot later."
+      ],
+      "exam_cues": [
+        "\"The change failed; what should happen FIRST?\" When the stated criteria are met, execute the backout plan.",
+        "\"Restore the previous configuration\" or \"return to known-good state\": think backout plan."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "1.3-C07",
+      "name": "Maintenance window",
+      "definition": "A maintenance window is a pre-agreed period during which changes that may disrupt services are allowed, chosen so that business impact is as small as possible.",
+      "definition_basis": "official_term_only",
+      "explanation": "Road crews resurface highways at night, when traffic is lightest. Maintenance windows do this for IT. The organization agrees in advance on times (for example, Sunday 01:00-05:00) when users can tolerate disruption, and disruptive changes are scheduled inside them. The window is also a boundary. If a change cannot be completed and verified inside it, the team either gets an authorized extension or backs the change out. Emergency changes (a supplemental IT service management term) may happen outside windows, through the emergency approval path.",
+      "examples": [
+        "A university schedules learning-system upgrades for the week between terms, when few students use it.",
+        "A 24-hour call center agrees on a Wednesday 03:00-04:00 window because call volume is lowest then, and keeps a backup phone line available during the window.",
+        "A payroll provider forbids changes in the two days before payday, so its windows are always mid-month."
+      ],
+      "misconceptions": [
+        "\"A change can run past the window if it is nearly done.\" Overrunning disrupts the business without authorization. Get an approved extension or back out.",
+        "\"Emergency security fixes must wait for the window.\" Emergency changes (supplemental ITSM practice) can be approved outside normal windows when the risk justifies it."
+      ],
+      "exam_cues": [
+        "\"When should the change be performed to minimize disruption?\": the agreed maintenance window.",
+        "A change is about to overrun its window with no extension approved: think backout, not \"keep going.\""
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "1.3-C08",
+      "name": "Standard operating procedure",
+      "definition": "A standard operating procedure (SOP) is a documented set of step-by-step instructions for performing a routine task the same way every time.",
+      "definition_basis": "official_term_only",
+      "explanation": "A recipe lets different cooks produce the same dish. SOPs do this for routine IT work, such as patching steps, creating accounts or replacing a hardware token. In change management, SOPs make repeatable, low-risk changes predictable. Many organizations pre-approve such changes, often called standard changes (a supplemental IT service management term), as long as the documented SOP is followed exactly. SOPs also describe the change process itself: how to submit a request, who approves, and how to close it. SOPs must be kept current when systems change.",
+      "examples": [
+        "The service desk follows a written procedure for resetting a locked account, including how to verify the caller's identity.",
+        "Data center staff use a checklist SOP when installing a new server in a rack, from labeling through cable management to recording the asset.",
+        "The change management SOP explains how to raise a request, which fields are required, and how emergency changes are handled."
+      ],
+      "misconceptions": [
+        "\"An SOP replaces approval for every change.\" Only changes that the organization has explicitly pre-approved as routine can rely on an SOP instead of individual review.",
+        "\"Once written, an SOP never changes.\" When the system or risk changes, the SOP must be updated too."
+      ],
+      "exam_cues": [
+        "Inconsistent results from the same routine task, or \"repeatable\" and \"documented steps\": think SOP.",
+        "\"Why can this routine change skip full CAB review?\" (pre-approval is supplemental ITSM practice): low, known risk plus a controlling SOP."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "1.3-C09",
+      "name": "Allow lists and deny lists",
+      "definition": "An allow list is a documented list of specific elements that are allowed, per policy decision (NIST); anything not on it is blocked. A deny list does the opposite: it blocks the listed items and permits everything else. Older terms are whitelist and blacklist.",
+      "definition_basis": "primary_source",
+      "explanation": "An allow list is like a guest list at a private event: if your name isn't on it, you don't get in. A deny list is like a banned list at a public venue: everyone gets in except those named. Allow lists (default-deny) are stricter and can stop unknown threats, while deny lists (default-allow) block only what is already known. NIST SP 800-167 describes application allow listing as controlling which applications may run. In change management, lists have two implications. A change may require updating them (a new program version, a new partner IP range), or the change will fail. And changes to the lists themselves are security changes that must be done exactly as approved, because an overly broad entry weakens the control.",
+      "examples": [
+        "A hospital's medication-dispensing cabinets run only signed, listed software. A vendor update includes adding the new version's signature to the list.",
+        "An email gateway uses a deny list of known phishing domains, so new phishing domains still get through until they are added.",
+        "When a company adopts a new cloud backup service, the change adds the service's documented address ranges to the outbound firewall allow list."
+      ],
+      "misconceptions": [
+        "\"Deny lists are as strict as allow lists.\" A deny list allows anything not listed, so unknown threats pass.",
+        "\"Updating a list is just admin work, not a change.\" List entries change what is allowed. They need approval and exact implementation."
+      ],
+      "exam_cues": [
+        "Default-deny, only approved software, stops unknown threats: think allow list.",
+        "An updated program is refused after a change: the allow list was probably not updated as part of the change."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-allowlist",
+        "nist-sp800-167"
+      ]
+    },
+    {
+      "concept_id": "1.3-C10",
+      "name": "Restricted activities",
+      "definition": "Restricted activities are actions an implementer is not permitted to perform as part of a change, such as work outside the approved scope, on systems not included in the change, or actions the change record explicitly prohibits.",
+      "definition_basis": "official_term_only",
+      "explanation": "A plumber hired to fix a leaking sink doesn't start rewiring the kitchen, even if the wiring looks old. The homeowner didn't agree to it, and nobody checked whether it was safe. In change management, approval covers a defined scope. Anything beyond it is restricted, because it has not had impact analysis, testing or a backout plan. Change records may also list actions that are prohibited during the work, for example \"do not reboot the database server.\" Useful extra work goes through a new change request.",
+      "examples": [
+        "While updating antivirus on file servers, an engineer notices an expired certificate on a web server. She reports it and opens a new request instead of renewing it on the spot.",
+        "A change record for a switch upgrade states that VLAN assignments must not be altered during the work.",
+        "A contractor approved to install a new wireless access point is told not to change the existing controller's security settings."
+      ],
+      "misconceptions": [
+        "\"If you're already working on the system, fixing other issues is helpful.\" Unapproved extra work has no analysis, testing or backout plan.",
+        "\"Writing it into the record afterward makes it approved.\" Documenting an unapproved change does not authorize it."
+      ],
+      "exam_cues": [
+        "Someone wants to do extra, unapproved work during a change: the BEST answer is a separate change request.",
+        "\"Must not\" statements in a change record describe restricted activities."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "1.3-C11",
+      "name": "Downtime",
+      "definition": "Downtime is a period when a system or service is unavailable to its users. Changes may require planned downtime, and failed changes can cause unplanned downtime.",
+      "definition_basis": "official_term_only",
+      "explanation": "When a shop closes for refurbishment, it puts up a sign with the reopening date, so customers can plan. Planned downtime works the same way. It is estimated, approved, scheduled in a maintenance window and communicated. Downtime is an availability impact, the A in the CIA triad, so it matters to security as well as to operations. Designs that use redundancy, such as clusters or load-balanced servers updated one at a time, can reduce or avoid downtime. Unplanned downtime from a failed change is why testing and backout plans matter.",
+      "examples": [
+        "A company announces that its HR portal will be unavailable from 22:00 to 23:30 on Thursday while the database is upgraded.",
+        "An e-commerce team updates its three web servers one at a time behind a load balancer, so customers never see an outage.",
+        "A failed storage change leaves the shared drives unavailable for six hours, and the incident review finds the change had no tested backout plan."
+      ],
+      "misconceptions": [
+        "\"Downtime only matters to IT.\" It affects revenue, safety and customers, and it is an availability concern.",
+        "\"Security changes never cause downtime.\" Patches, certificate changes and new controls often require restarts or outages."
+      ],
+      "exam_cues": [
+        "\"Manage the impact of an outage\": schedule it in a window and communicate it.",
+        "\"MAIN advantage\" of a rolling or redundant design: it avoids or reduces downtime."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "1.3-C12",
+      "name": "Service restart",
+      "definition": "A service restart stops and starts a service (a background program, such as a web server, SSH daemon or DNS service) so that a change, such as a new configuration or updated binary, takes effect. Users and systems that rely on that service are interrupted while it restarts.",
+      "definition_basis": "official_term_only",
+      "explanation": "Changing the settings on a printer's control panel sometimes does nothing until the printer is switched off and on again. Many services read their configuration only when they start or are told to reload. A change plan must include the restart, plan for the brief interruption to everything that relies on the service, and verify afterward that the new settings are really active. Otherwise the system keeps running the old, possibly insecure configuration while records show the change as done. Restarts can also fail, which is another reason for a backout plan.",
+      "examples": [
+        "After adding a stronger cipher list to the web server's configuration, the administrator reloads the web service and runs a scan to confirm only the new ciphers are offered.",
+        "Restarting the print spooler on a busy print server briefly stops all printing for an office floor, so it is scheduled at lunchtime.",
+        "A DNS service restart is coordinated with the help desk because name resolution stops for about a minute."
+      ],
+      "misconceptions": [
+        "\"Saving the configuration file applies the change.\" Many services need a restart or reload, and the result should be verified.",
+        "\"A service restart is invisible to users.\" Anything that depends on the service is interrupted."
+      ],
+      "exam_cues": [
+        "Configuration changed but behavior did not: the service was probably not restarted or reloaded.",
+        "Single server providing a critical service: plan and communicate the restart like downtime."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "1.3-C13",
+      "name": "Application restart",
+      "definition": "An application restart closes and reopens an application, such as a desktop program or the application processes on a server, so that an update or configuration change takes effect. It usually ends user sessions and can lose unsaved work.",
+      "definition_basis": "official_term_only",
+      "explanation": "A phone app update often finishes only when you close and reopen the app. Applications behave the same way. Until they restart, the old code keeps running, so an installed security patch is not yet protecting anyone. Restarting a business application can log users out and discard unsaved work. Change plans therefore schedule application restarts, warn users, and verify afterward that the new version is the one actually running. (Service restart and application restart overlap in practice: the difference is mainly whether users interact with the program directly.)",
+      "examples": [
+        "After a CRM update, the vendor's application processes are restarted at 19:00 with a banner warning users 30 minutes ahead.",
+        "Endpoint management prompts users to restart their browser within 24 hours after a security update, and reports which machines are still running the old version.",
+        "A spreadsheet add-in update tells users it will load only after they close and reopen the program."
+      ],
+      "misconceptions": [
+        "\"Installed means protected.\" Until the application restarts, the old, possibly vulnerable code is still running.",
+        "\"An application restart is the same as rebooting the computer.\" It is narrower, though both interrupt users."
+      ],
+      "exam_cues": [
+        "Users will lose work or sessions: schedule and communicate the application restart.",
+        "Patch installed but still vulnerable: the application has not restarted. Prompt the restart and verify the version."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "1.3-C14",
+      "name": "Legacy applications",
+      "definition": "Legacy applications are older applications still in use that may be unsupported by their vendor, poorly documented, dependent on outdated platforms, or unable to support modern security features. Changes to surrounding systems can break them.",
+      "definition_basis": "official_term_only",
+      "explanation": "An old car may still run well, but parts are hard to find, it can't take modern fuel additives, and only one mechanic in town understands it. Legacy applications are similar. They often matter to the business (which is why they are still running), but changes around them, such as a new operating system, stronger encryption settings or a new authentication method, may break them, and there may be nobody who can fix them. Impact analysis should identify them early. When they cannot meet a new security requirement, organizations manage the risk with documented exceptions and compensating controls such as network isolation, while planning replacement.",
+      "examples": [
+        "A manufacturing plant's quality control software runs only on an old operating system, so it is placed on an isolated network segment instead of being upgraded with the rest of the fleet.",
+        "A government office keeps a 25-year-old records application that only one retired contractor understands, and it is tested first in every infrastructure change.",
+        "A clinic's imaging device software cannot use modern TLS, so the security team documents an exception and restricts which systems may reach it."
+      ],
+      "misconceptions": [
+        "\"Just upgrade it.\" Legacy applications often can't be upgraded without the vendor, source code or budget.",
+        "\"Legacy means unimportant.\" Many legacy systems are business-critical, which is why they are still running.",
+        "\"One legacy system should block a security change for everyone.\" The usual answer is to protect the exception, not to give up the improvement."
+      ],
+      "exam_cues": [
+        "An older system breaks, or can't support a new security setting: think legacy applications.",
+        "BEST approach for a legacy system that can't comply: compensating controls such as isolation, plus a replacement plan."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "1.3-C15",
+      "name": "Dependencies",
+      "definition": "Dependencies are relationships in which a system, service or application relies on another component (an upstream dependency), or other systems rely on it (downstream). A change to one can affect the others.",
+      "definition_basis": "official_term_only",
+      "explanation": "Pull one block from a stack of building blocks and others may fall. Systems rely on databases, certificates, DNS, authentication services and each other's interfaces. A change to one component, such as a new certificate, a renamed server or a changed port, can break systems that rely on it, even though the changed system itself works. Change planning should map dependencies early, for example from architecture documents, configuration management records, monitoring data and the owners of connected systems, so that dependent systems are updated, tested and their owners told. Dependencies also affect order: some services must be started before others.",
+      "examples": [
+        "Before changing the domain name of the intranet, the team lists every script, bookmark, certificate and single sign-on configuration that refers to the old name.",
+        "A database upgrade is scheduled together with the reporting server, because the reporting software must be updated to the matching driver version.",
+        "During a data center restart, the authentication servers are brought up before the application servers that depend on them."
+      ],
+      "misconceptions": [
+        "\"Only the system being changed is affected.\" Downstream systems can fail even when the changed system works perfectly.",
+        "\"You can find dependencies by switching things off.\" Turning systems off to see what breaks causes unplanned outages. Map dependencies first."
+      ],
+      "exam_cues": [
+        "A different system fails after a change that worked: dependencies were not identified.",
+        "\"What should be done FIRST before retiring or changing a system?\": identify what depends on it."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "1.3-C16",
+      "name": "Updating diagrams",
+      "definition": "Updating diagrams means revising network, architecture and data-flow diagrams after a change so they show the environment as it actually is.",
+      "definition_basis": "official_term_only",
+      "explanation": "A city map that doesn't show a new road sends ambulances the long way. Network and data-flow diagrams are maps that security depends on. Incident responders use them to isolate systems, engineers use them to place controls, and auditors use them to assess risk. If a change adds a link, moves data to the cloud or creates a new segment, and the diagram is not updated, people make decisions from a false picture, and attack paths go unnoticed. Updating diagrams is part of completing the change, not an optional extra.",
+      "examples": [
+        "After adding a separate network for building management systems, the network team updates the diagram to show the new VLAN and its firewall.",
+        "When a payroll service moves to a cloud provider, the data-flow diagram is revised to show data leaving the company network.",
+        "A change closure checklist requires a link to the updated diagram before the ticket can be closed."
+      ],
+      "misconceptions": [
+        "\"Diagrams are a nice-to-have.\" Outdated diagrams lead to wrong security decisions, especially during incidents.",
+        "\"We'll update the diagrams at the annual audit.\" Then they are wrong for most of the year."
+      ],
+      "exam_cues": [
+        "Responders or auditors were misled by outdated documentation: diagrams were not updated after a change.",
+        "Documentation must reflect the current state: part of finishing the change."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "1.3-C17",
+      "name": "Updating policies and procedures",
+      "definition": "Updating policies and procedures means revising the written policies, standard operating procedures and runbooks affected by a change, so that what people are told to do matches the new environment and security requirements.",
+      "definition_basis": "official_term_only",
+      "explanation": "If a restaurant changes its oven but not the recipe cards, the cooks keep using the old temperatures. When a technology or process changes, the procedures that describe how to use, support, recover or secure it must change too. Otherwise staff follow outdated instructions, and recovery fails, support makes mistakes, or attackers exploit the old, weaker process. A strong technical control can be undone by an old procedure, such as an MFA reset process that still accepts easily researched security questions.",
+      "examples": [
+        "After moving to a new ticketing system, the incident response procedure is updated with the new escalation steps and contact queues.",
+        "When laptops move to full-disk encryption, the lost-device procedure is updated to record the recovery key process and the reporting deadline.",
+        "A new remote-access policy is published when the company replaces its old VPN with a zero trust access service."
+      ],
+      "misconceptions": [
+        "\"Policies only change at their annual review.\" Changes that affect them should trigger an update.",
+        "\"Technical changes don't affect procedures.\" Support, recovery and access procedures often depend on the technology they describe."
+      ],
+      "exam_cues": [
+        "Staff follow an old procedure after a change, causing failure or a security gap: procedures were not updated.",
+        "The MOST likely prevention is to update the affected procedure as part of the change."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "1.3-C18",
+      "name": "Version control",
+      "definition": "Version control is the practice, usually supported by a tool, of recording each revision of code, configuration files, scripts or documents, including who made the change, when and why, so versions can be compared and earlier ones restored.",
+      "definition_basis": "official_term_only",
+      "explanation": "A shared document's version history lets you see who changed a paragraph and restore yesterday's text. Version control does this for code and configurations. In change management, it provides an exact record of what changed, supports review before changes are applied, and makes rollback to a known-good version reliable. NIST describes a baseline configuration as a formally reviewed and agreed set of specifications that can be changed only through change control. Version control is a common way to keep the history of those approved baselines. It is only useful if every change goes through it. Changes made directly on a device create drift between the recorded and running configurations.",
+      "examples": [
+        "A network team stores every switch configuration in a Git repository, and each change is a commit linked to its change ticket.",
+        "An administrator compares this week's and last week's firewall policy versions to see which rule was added before an outage.",
+        "Infrastructure-as-code templates for cloud servers are kept in version control, and production is built only from approved versions."
+      ],
+      "misconceptions": [
+        "\"Version control is only for developers.\" Configurations, scripts and documentation benefit equally.",
+        "\"Backups and version control are the same.\" Backups preserve copies; version control records each change, its author and its reason, and makes comparison easy.",
+        "\"Approved changes don't need to be committed.\" If a change bypasses version control, the history no longer matches reality."
+      ],
+      "exam_cues": [
+        "Who changed what and when, compare versions, restore the last working configuration: think version control.",
+        "Changes made outside the repository: the risk is drift between the record and the running system."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-baseline"
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "title": "Backout plan versus backup",
+      "concept_ids": [
+        "1.3-C06"
+      ],
+      "points": [
+        "A backup is a copy of data or configuration. A backout plan is a procedure: trigger criteria, steps, time needed and who decides.",
+        "A backout plan may use a backup, a snapshot or a saved configuration, but having a backup is not the same as having a plan.",
+        "Test the backout plan. An untested rollback can fail during the outage it was meant to end."
+      ]
+    },
+    {
+      "title": "Allow list versus deny list",
+      "concept_ids": [
+        "1.3-C09"
+      ],
+      "points": [
+        "Allow list: default-deny. Stricter, and stops unknown threats, but must be updated whenever legitimate software or addresses change.",
+        "Deny list: default-allow. Easier to run, but only blocks what is already known to be bad.",
+        "Questions that mention unknown or zero-day threats, or only approved software, point to an allow list."
+      ]
+    },
+    {
+      "title": "Downtime, service restart and application restart",
+      "concept_ids": [
+        "1.3-C11",
+        "1.3-C12",
+        "1.3-C13"
+      ],
+      "points": [
+        "Downtime is the outcome: the service is unavailable. Restarts are common causes of short, planned downtime.",
+        "A service restart reloads a background service (web server, SSH, DNS) and interrupts everything relying on it.",
+        "An application restart reloads a program users work in, ending sessions and possibly losing unsaved work.",
+        "In both cases, the change is not effective, and a security fix is not protecting anyone, until the restart happens. Verify afterward."
+      ]
+    },
+    {
+      "title": "Normal, emergency and pre-approved (standard) changes (supplemental)",
+      "concept_ids": [
+        "1.3-C01",
+        "1.3-C08"
+      ],
+      "points": [
+        "These change types are common industry practice (for example in IT service management frameworks). They are supplemental: the official 1.3 objective lists the approval process and SOPs, not these labels.",
+        "Normal change: full request, impact analysis, testing, approval, then scheduling.",
+        "Emergency change: urgent risk such as active exploitation; a designated authority approves quickly, and the change is documented and reviewed afterward.",
+        "Pre-approved (standard) change: low-risk, repeatable work done exactly according to an SOP."
+      ]
+    },
+    {
+      "title": "Decision rules for BEST, FIRST and MOST questions",
+      "concept_ids": [
+        "1.3-C01",
+        "1.3-C04",
+        "1.3-C06",
+        "1.3-C07",
+        "1.3-C10",
+        "1.3-C15"
+      ],
+      "points": [
+        "Approval comes before implementation. An unapproved change is a process failure even if it worked.",
+        "Urgent security fix: the BEST answer is usually the emergency change process (a supplemental ITSM term), not waiting and not skipping approval.",
+        "Before approval, the MOST complete analysis weighs security impact and the risk of not changing.",
+        "FIRST step before changing or retiring a system: find out what depends on it and who is affected.",
+        "A change fails and the agreed backout criteria are met: back out FIRST, troubleshoot later.",
+        "Extra work discovered during a change: finish only the approved scope, then submit a new request.",
+        "A change will overrun its window with no approved extension: start the backout while there is still time to finish it inside the window.",
+        "Read the scenario facts. If it says the change was approved and tested, those options are ruled out, so look for what is missing (often documentation, dependencies or communication)."
+      ]
+    }
+  ],
+  "worked_examples": [
+    {
+      "scenario": "A city water utility must update the software on the remote controllers that run its pumping stations. The vendor's update requires each controller to restart, and two pumping stations depend on the same controller network. How should the change be planned?",
+      "analysis": "The owner (the operations manager) submits a request. Impact analysis covers safety and availability: water pressure during restarts, the shared network dependency, and the risk of delaying a security update. Stakeholders include plant operators and the emergency services liaison. The update is tested on a spare controller. A maintenance window is chosen at low demand, and the stations are updated one at a time so they don't both restart together. The backout plan restores the previous firmware if a controller fails its health check within 15 minutes. Afterward, the network diagram and the operator procedures are updated, and the controller configurations are committed to version control."
+    },
+    {
+      "scenario": "During an approved Saturday change to add memory to a virtualization host, an engineer sees that the host's management interface is reachable from the guest Wi-Fi network. Fixing it would take five minutes. What should he do?",
+      "analysis": "Completing the approved memory upgrade is the only authorized work. Changing network access is a restricted activity: it hasn't been analyzed, tested or approved, and it could cut off administrators. Because the exposure is a real security risk, he should report it immediately as a security issue. Depending on its severity, the security team may treat it as an incident or raise an emergency change. Either way, the fix goes through authorization rather than being done on the spot."
+    },
+    {
+      "scenario": "A company enables a new login banner and stricter session timeouts on its customer portal. The change works, but the next day customer complaints rise, the help desk has no script for the new behavior, and the session timeout setting is found in production but not in the configuration repository. What went wrong, and which objective 1.3 items apply?",
+      "analysis": "The technical change succeeded, but the surrounding process was incomplete. Stakeholders (customers and the help desk) were not prepared. The help desk procedure was not updated, so updating policies and procedures was missed. And the configuration was not committed, so version control no longer matches production. Each gap is part of change management, not an afterthought, and each one affects users, support or the reliability of future rollbacks."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "1.3-EX01",
+      "type": "classification",
+      "title": "Which business process?",
+      "instructions": "For each statement from a change record, choose the change-management element it MOST directly represents.",
+      "axes": [
+        {
+          "name": "Business process",
+          "options": [
+            "1.3-C01",
+            "1.3-C02",
+            "1.3-C03",
+            "1.3-C04",
+            "1.3-C05",
+            "1.3-C06",
+            "1.3-C07",
+            "1.3-C08"
+          ]
+        }
+      ],
+      "items": [
+        {
+          "prompt": "\"Rollback trigger: login error rate above 2% for 10 minutes. Steps: re-enable the old identity provider connector.\"",
+          "accepted": [
+            [
+              "1.3-C06"
+            ]
+          ],
+          "explanation": "Trigger criteria and reversal steps describe a backout plan."
+        },
+        {
+          "prompt": "\"Change scheduled for Sunday 00:00-03:00, the agreed slot for the trading platform.\"",
+          "accepted": [
+            [
+              "1.3-C07"
+            ]
+          ],
+          "explanation": "An agreed time slot for disruptive work is the maintenance window."
+        },
+        {
+          "prompt": "\"Accountable: Head of Logistics, who will confirm the tracking reports and close this request.\"",
+          "accepted": [
+            [
+              "1.3-C02"
+            ]
+          ],
+          "explanation": "A named accountable person who closes the change is the owner."
+        },
+        {
+          "prompt": "\"Pilot on 20 devices for five days: no failed logins, EDR still reporting.\"",
+          "accepted": [
+            [
+              "1.3-C05"
+            ]
+          ],
+          "explanation": "Evidence from a pilot is a test result."
+        },
+        {
+          "prompt": "\"Effects: opens port 8443 to the partner; increases attack surface; delaying leaves the partner integration on an unsupported protocol.\"",
+          "accepted": [
+            [
+              "1.3-C04"
+            ]
+          ],
+          "explanation": "Effects on exposure, plus the risk of not changing, are impact analysis."
+        },
+        {
+          "prompt": "\"Notify: warehouse supervisors, carrier integration team, customer service.\"",
+          "accepted": [
+            [
+              "1.3-C03"
+            ]
+          ],
+          "explanation": "The people who must be told or consulted are stakeholders."
+        },
+        {
+          "prompt": "\"Decision: approved by the change advisory board, 14 March.\"",
+          "accepted": [
+            [
+              "1.3-C01"
+            ]
+          ],
+          "explanation": "A recorded authorization decision is the approval process."
+        },
+        {
+          "prompt": "\"Follow checklist CHG-07 step by step; no deviations.\"",
+          "accepted": [
+            [
+              "1.3-C08"
+            ]
+          ],
+          "explanation": "Routine, documented, repeatable steps are an SOP."
+        }
+      ]
+    },
+    {
+      "id": "1.3-EX02",
+      "type": "classification",
+      "title": "Which technical implication?",
+      "instructions": "Each note comes from planning a change. Choose the technical implication it MOST directly describes.",
+      "axes": [
+        {
+          "name": "Technical implication",
+          "options": [
+            "1.3-C09",
+            "1.3-C10",
+            "1.3-C11",
+            "1.3-C12",
+            "1.3-C13",
+            "1.3-C14",
+            "1.3-C15"
+          ]
+        }
+      ],
+      "items": [
+        {
+          "prompt": "\"New agent version must be added to the endpoint execution policy before rollout.\"",
+          "accepted": [
+            [
+              "1.3-C09"
+            ]
+          ],
+          "explanation": "An execution policy that permits only listed software is an allow list."
+        },
+        {
+          "prompt": "\"Engineers may touch only switch SW-14; all other devices are out of scope.\"",
+          "accepted": [
+            [
+              "1.3-C10"
+            ]
+          ],
+          "explanation": "Work is limited to the approved scope; touching any other device is a restricted activity."
+        },
+        {
+          "prompt": "\"The intranet will be unavailable for 45 minutes.\"",
+          "accepted": [
+            [
+              "1.3-C11"
+            ]
+          ],
+          "explanation": "A period of unavailability is downtime."
+        },
+        {
+          "prompt": "\"Reload the mail transfer daemon so the new relay settings take effect.\"",
+          "accepted": [
+            [
+              "1.3-C12"
+            ]
+          ],
+          "explanation": "Reloading a background service to apply configuration is a service restart."
+        },
+        {
+          "prompt": "\"Users must close and reopen the accounting program to load the new tax tables.\"",
+          "accepted": [
+            [
+              "1.3-C13"
+            ]
+          ],
+          "explanation": "Reopening a user-facing program to apply an update is an application restart."
+        },
+        {
+          "prompt": "\"The 2006 lab scheduling tool only runs on the old server OS and has no vendor support.\"",
+          "accepted": [
+            [
+              "1.3-C14"
+            ]
+          ],
+          "explanation": "Old, unsupported software tied to an outdated platform is a legacy application."
+        },
+        {
+          "prompt": "\"The billing export reads from this database every night at 02:00.\"",
+          "accepted": [
+            [
+              "1.3-C15"
+            ]
+          ],
+          "explanation": "Another system relying on the changed one is a dependency."
+        }
+      ]
+    }
+  ],
+  "check_questions": [
+    "Q0184",
+    "Q0185",
+    "Q0186",
+    "Q0187",
+    "Q0188",
+    "Q0189",
+    "Q0190",
+    "Q0191",
+    "Q0192",
+    "Q0193",
+    "Q0194",
+    "Q0195",
+    "Q0196",
+    "Q0197",
+    "Q0198",
+    "Q0199",
+    "Q0200",
+    "Q0201",
+    "Q0202",
+    "Q0203",
+    "Q0204",
+    "Q0205",
+    "Q0206",
+    "Q0207",
+    "Q0208",
+    "Q0209",
+    "Q0210",
+    "Q0211",
+    "Q0212",
+    "Q0213",
+    "Q0214",
+    "Q0215",
+    "Q0216",
+    "Q0217",
+    "Q0218",
+    "Q0219",
+    "Q0220",
+    "Q0221",
+    "Q0222",
+    "Q0223"
+  ],
+  "summary": [
+    "Change management makes every change deliberate: owned, analyzed, tested, approved, scheduled, scoped, verified, reversible and documented.",
+    "Approval comes before implementation. Emergencies use a faster approval path, not no approval.",
+    "Impact analysis weighs security and operational effects, including the risk of not changing.",
+    "A backout plan is a tested procedure with trigger criteria. When the criteria are met, roll back first.",
+    "Technical implications: allow lists may need updating, out-of-scope work is restricted, downtime and restarts must be planned, and legacy systems and dependencies can break.",
+    "A change is not finished until diagrams, procedures and version control match the new reality."
+  ],
+  "caveats": [
+    "No primary definitional source was fetched for these 14 terms, so their definitions are written by an AI agent from common industry usage and are marked in the lesson: ownership, test results, backout plan, maintenance window, standard operating procedure, restricted activities, downtime, service restart, application restart, legacy applications, dependencies, updating diagrams, updating policies and procedures, version control. On 2026-11-06 the NIST glossary returned 404 for change control, configuration change control, denylist, version control, regression testing, legacy system, standard operating procedure, maintenance window, dependency and downtime. The system owner page loaded without its definition text.",
+    "CompTIA uses \"change advisory board\" (CAB). The fetched NIST source uses \"configuration control board\" and notes it may also be called a change control board. The roles are treated as equivalent here; the CAB term itself was not checked against a fetched source.",
+    "The allow list definition comes from NIST (SP 800-63-4 glossary, SP 800-167). The deny list half is written from common usage, because the NIST denylist page returned 404.",
+    "\"Restricted activities\" is not defined by the official objectives. This lesson interprets it as actions outside a change's approved scope, or actions the change record prohibits. Other study materials may also use it for change freezes or blackout periods.",
+    "The service restart and application restart distinction (background service versus user-facing program) is a working interpretation. The two overlap in practice, and the questions avoid depending on a fine distinction between them.",
+    "Normal, emergency and pre-approved (standard) change types are supplemental IT service management practice, not items in the official 1.3 objective. They are labelled supplemental where they are taught.",
+    "Questions and examples are original. NIST sources define terms; they do not endorse these questions."
+  ],
+  "sources": [
+    {
+      "id": "comptia-sy0-701-v5",
+      "title": "CompTIA Security+ SY0-701 Exam Objectives, version 5.0, objective 1.3 (PDF page 5)",
+      "url": "https://assets.ctfassets.net/82ripq7fjls2/6TYWUym0Nudqa8nGEnegjG/0f9b974d3b1837fe85ab8e6553f4d623/CompTIA-Security-Plus-SY0-701-Exam-Objectives.pdf#page=5",
+      "authority": "official_objective",
+      "used_for": "Objective title and all 21 objective 1.3 items: business processes (8), technical implications (7), documentation (2) and version control (docs/sources/sy0-701-v5-objectives.tsv).",
+      "retrieved_on": "2026-11-05"
+    },
+    {
+      "id": "nist-ccb",
+      "title": "NIST CSRC Glossary: configuration control board (CCB) (CNSSI 4009-2022, NIST SP 800-128)",
+      "url": "https://csrc.nist.gov/glossary/term/configuration_control_board",
+      "authority": "primary_technical_reference",
+      "used_for": "A group of qualified people responsible for regulating and approving changes to hardware, firmware, software and documentation; may also be called a change control board.",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-sia",
+      "title": "NIST CSRC Glossary: security impact analysis (NIST SP 800-128, SP 800-53 Rev. 5)",
+      "url": "https://csrc.nist.gov/glossary/term/security_impact_analysis",
+      "authority": "primary_technical_reference",
+      "used_for": "Analysis to determine the extent to which a change to a system affects, or may affect, its security state or posture.",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-stakeholder",
+      "title": "NIST CSRC Glossary: stakeholder (NIST SP 800-160 Vol. 1 Rev. 1)",
+      "url": "https://csrc.nist.gov/glossary/term/stakeholder",
+      "authority": "primary_technical_reference",
+      "used_for": "Individual, team, organization, or classes thereof, having an interest in a system.",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-allowlist",
+      "title": "NIST CSRC Glossary: allowlist (NIST SP 800-63-4)",
+      "url": "https://csrc.nist.gov/glossary/term/allowlist",
+      "authority": "primary_technical_reference",
+      "used_for": "A documented list of specific elements that are allowed, per policy decision; historically called a whitelist.",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-sp800-167",
+      "title": "NIST SP 800-167, Guide to Application Whitelisting (October 2015), abstract",
+      "url": "https://csrc.nist.gov/pubs/sp/800/167/final",
+      "authority": "primary_technical_reference",
+      "used_for": "An application allow list (whitelist) is a list of applications and components authorized for use; the technology controls which applications may execute.",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-baseline",
+      "title": "NIST CSRC Glossary: baseline configuration (NIST SP 800-128)",
+      "url": "https://csrc.nist.gov/glossary/term/baseline_configuration",
+      "authority": "primary_technical_reference",
+      "used_for": "A documented, formally reviewed and agreed set of specifications for a system that can be changed only through change control; used in the version control section as related context, not as the definition of version control.",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-cm",
+      "title": "NIST CSRC Glossary: configuration management (NIST SP 800-128, SP 800-53 Rev. 5)",
+      "url": "https://csrc.nist.gov/glossary/term/configuration_management",
+      "authority": "primary_technical_reference",
+      "used_for": "Activities that establish and maintain the integrity of products and systems by controlling how configurations are initialized, changed and monitored.",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-sp800-128",
+      "title": "NIST SP 800-128, Guide for Security-Focused Configuration Management of Information Systems (2011, updated 2019), abstract",
+      "url": "https://csrc.nist.gov/pubs/sp/800/128/upd1/final",
+      "authority": "primary_technical_reference",
+      "used_for": "Overview framing: managing and monitoring configurations to achieve adequate security and minimize organizational risk while supporting business functions.",
+      "retrieved_on": "2026-11-06"
+    }
+  ],
+  "review": {
+    "content_origin": "generated",
+    "author": "Claude Code (AI agent), 2026-11-06",
+    "reviews": [
+      {
+        "type": "agent_self_review",
+        "reviewer": "Claude Code author agent",
+        "date": "2026-11-06",
+        "outcome": "Checked definitions against the NIST glossary entries and SP 800-128/800-167 abstracts fetched on 2026-11-06, and item placement against the official outline transcription. Checked each answer key against the scenario facts. Unsourced CompTIA terms are recorded as caveats.",
+        "findings": [
+          {
+            "summary": "Ten NIST glossary lookups returned 404 (including denylist, version control and maintenance window), so 14 concept definitions are agent-written.",
+            "resolution": "retained_as_caveat"
+          },
+          {
+            "summary": "'Restricted activities' and the service/application restart boundary have no official definition; interpretations are stated and questions avoid fine distinctions.",
+            "resolution": "retained_as_caveat"
+          }
+        ]
+      },
+      {
+        "type": "independent_agent_review",
+        "reviewer": "Separate read-only Claude Code reviewer agent (no-edit instruction), content review",
+        "date": "2026-11-06",
+        "outcome": "Pass 1: every assessment question and knowledge check reviewed. No wrong answer key, no ambiguous key and no misaligned option rationale found. NIST paraphrases were checked against the reviewer's own fetches (all faithful). 2 defects and about 17 improvements reported; all were addressed. This is AI agent review, not human SME verification.",
+        "findings": [
+          {
+            "summary": "The test results definition said non-production only, contradicting the pilot examples, EX01 and Q0194.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Q0214's key (isolation only) could not keep a TLS 1.0-only system working; a documented exception was needed.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Q0216's stakeholder rationale overstated the case.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Supplemental ITSM change types (emergency/standard) were not labelled everywhere they appear; Q0202 tested pre-approval rather than the SOP.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "The decision rule for overrunning a window was stated too absolutely.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Q0230 rationale used the word 'restriction', which invites confusion with restricted activities.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "EX02 scope-limit item explanation did not match its prompt.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "22 of 40 questions labelled hard; 9 relabelled (7 to medium, 2 to easy), giving 15 hard.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "The answer was in the stem for Q0199 (window named) and Q0218 (diagram named).",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Absolute words appeared only in distractors (Q0209, Q0211, Q0223, Q0237, Q0239).",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Overcorrected length cue: the correct option was almost never the longest. Assessment rebalanced to longest 10/40, shortest 8/40.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Knowledge checks: the correct option is still second-longest in 11 of 18.",
+            "resolution": "retained_as_caveat"
+          },
+          {
+            "summary": "Wording fixes: Q0187, Q0202, Q0209, Q0213, Q0240, Q0241, worked example 3, SP 800-128 used_for.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Knowledge checks Q0229, Q0232, Q0233 and Q0239 can be answered from assessment key text; acceptable because the pools are separate.",
+            "resolution": "retained_as_caveat"
+          }
+        ]
+      },
+      {
+        "type": "independent_agent_review",
+        "reviewer": "Separate read-only Claude Code reviewer agent (no-edit instruction), verification pass",
+        "date": "2026-11-06",
+        "outcome": "Verification pass: all pass-1 fixes confirmed, including the rewritten Q0202 and Q0214 (one defensible key each, aligned rationales). No new defect and no open defect. Remaining small items were fixed. A final read-only check confirmed the rewritten Q0201 (one defensible key, aligned rationales, distinct from Q0202), Q0241 and the C07 labels; its one wording suggestion (Q0201 key phrased as a verb like the other options) was applied.",
+        "findings": [
+          {
+            "summary": "Q0241's replacement distractor nearly duplicated another option.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Q0201 and the rewritten Q0202 were near-duplicates; Q0201 was rewritten with a different angle (undocumented steps).",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "C07 still mentioned emergency changes without a supplemental label.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Coverage doc totals were stale.",
+            "resolution": "fixed"
+          }
+        ]
+      }
+    ]
+  },
+  "sections": [
+    {
+      "id": "1.3-S01",
+      "title": "Approval, ownership and stakeholders",
+      "concept_ids": [
+        "1.3-C01",
+        "1.3-C02",
+        "1.3-C03"
+      ],
+      "knowledge_checks": [
+        "Q0224",
+        "Q0225",
+        "Q0226"
+      ],
+      "diagram_titles": [
+        "The change lifecycle"
+      ]
+    },
+    {
+      "id": "1.3-S02",
+      "title": "Impact analysis and test results",
+      "concept_ids": [
+        "1.3-C04",
+        "1.3-C05"
+      ],
+      "knowledge_checks": [
+        "Q0227",
+        "Q0228"
+      ]
+    },
+    {
+      "id": "1.3-S03",
+      "title": "Backout plans, maintenance windows and SOPs",
+      "concept_ids": [
+        "1.3-C06",
+        "1.3-C07",
+        "1.3-C08"
+      ],
+      "knowledge_checks": [
+        "Q0229",
+        "Q0230",
+        "Q0231"
+      ]
+    },
+    {
+      "id": "1.3-S04",
+      "title": "Allow lists, deny lists and restricted activities",
+      "concept_ids": [
+        "1.3-C09",
+        "1.3-C10"
+      ],
+      "knowledge_checks": [
+        "Q0232",
+        "Q0233"
+      ],
+      "diagram_titles": [
+        "Allow list versus deny list"
+      ]
+    },
+    {
+      "id": "1.3-S05",
+      "title": "Downtime, service restarts and application restarts",
+      "concept_ids": [
+        "1.3-C11",
+        "1.3-C12",
+        "1.3-C13"
+      ],
+      "knowledge_checks": [
+        "Q0234",
+        "Q0235",
+        "Q0236"
+      ]
+    },
+    {
+      "id": "1.3-S06",
+      "title": "Legacy applications and dependencies",
+      "concept_ids": [
+        "1.3-C14",
+        "1.3-C15"
+      ],
+      "knowledge_checks": [
+        "Q0237",
+        "Q0238"
+      ]
+    },
+    {
+      "id": "1.3-S07",
+      "title": "Documentation and version control",
+      "concept_ids": [
+        "1.3-C16",
+        "1.3-C17",
+        "1.3-C18"
+      ],
+      "knowledge_checks": [
+        "Q0239",
+        "Q0240",
+        "Q0241"
+      ]
+    }
+  ]
+}

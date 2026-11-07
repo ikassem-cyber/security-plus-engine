@@ -34,10 +34,15 @@ The project is also intended as a cybersecurity software portfolio project.
 - Full-platform roadmap: `docs/full-platform-roadmap.md` (milestones M1–M9, verification levels L0–L5).
   - M1 done: curriculum architecture.
   - M1b done: official-objective coverage matrix (`data/sy0_701_official_items.json`, 797 items, 797 mapped after batch 3; see `docs/coverage-audit.md`; `--coverage`).
-  - Objectives 1.1 and 1.2 are complete lesson modules at L3.
+  - Objectives 1.1, 1.2 and 1.3 are complete lesson modules at L3 (1.3 added 2026-11-06; checklist `docs/objective-1.3-coverage.md`).
   - Guided study workflow with immediate knowledge checks: `--study`, `workflow.py`, `docs/study-workflow.md`.
-  - 183 questions: 131 assessment and 52 knowledge checks; the two pools are kept separate.
+  - Objective 1.4 complete at L3 (Parts A–C, 43/43 concepts, 2026-11-06; `docs/objective-1.4-coverage.md`). Domain 1 (1.1–1.4) is complete.
+  - Domain 4 complete at L3 (2026-11-07): 4.1–4.9 (checklists `docs/objective-4.*-coverage.md`). New modules use `tests/test_objective_modules.py` (one SPEC row each) and the advisory `tools/lesson_overlap.py`.
+  - Machine-readable content-status matrix for all 28 objectives: `tools/content_audit.py` → `docs/content-status.json` / `.md` (kept current by `tests/test_content_audit.py`).
+  - Question count is reported by `docs/content-status.md` (1,253 after Domain 4 and Domain 2 objectives 2.1-2.3); the two pools are kept separate. `tests/test_question_integrity.py` checks answer keys bank-wide.
   - L3 = independent AI-agent review, not SME verification.
+  - Optional Streamlit web UI (2026-11-06): `web_app.py` (pages only) + `web_service.py` (no Streamlit import; idempotent locked history appends). Separate `.venv-web`, `pip install -e ".[web]"`. Docs: `docs/web-interface.md`. UI tests: `.venv-web/bin/python -m unittest tests.test_web_app`.
+  - Learner progress report `--progress` and due-only `--review` (2026-11-06): `progress.py`, `docs/progress-and-review.md`. Read-only report; no schema change.
 
 ## Phase 2 Requirements
 For every official SY0-701 objective:

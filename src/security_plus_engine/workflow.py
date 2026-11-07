@@ -11,6 +11,7 @@ position: the next check is the first one in the section without a first-try ans
 the retry queue is the checks answered wrong on the first try without a retry yet. Editing
 a section's checks therefore cannot skip, repeat or misattribute a question on resume.
 """
+import hashlib
 from datetime import datetime, timezone
 import json
 import os
@@ -77,6 +78,21 @@ def rotated(options, shift):
 def retry_shift(question_id, count=4):
     """A per-question rotation of 1..count-1, so every option (and the key) moves on retry."""
     return 1 + sum(map(ord, question_id)) % (count - 1)
+
+
+def first_shift(question_id, count=4):
+    """A deterministic per-question rotation for the first attempt.
+
+    Knowledge checks are shown in stored order, and some batches store their keys in a regular pattern, so the
+    first display is rotated too. History still records the original option number, so stored data is unaffected.
+    """
+    return int(hashlib.sha256(question_id.encode("utf-8")).hexdigest(), 16) % count
+
+
+def display_order(question_id, count, retry=False):
+    """Original option indexes in display order; a retry moves every option relative to the first attempt."""
+    shift = first_shift(question_id, count) + (retry_shift(question_id, count) if retry else 0)
+    return rotated(range(count), shift)
 
 
 def _fingerprint(sections):
@@ -253,7 +269,7 @@ class StudySession:
         elif phase in ("check", "retry"):
             qid = self._pending_first(section) if phase == "check" else self._pending_retry(section)
             q = self.questions[qid]
-            order = rotated(q.options, retry_shift(qid, len(q.options))) if phase == "retry" else list(range(len(q.options)))
+            order = display_order(qid, len(q.options), retry=(phase == "retry"))
             records = self._records(section)
             if phase == "check":
                 number = sum("first" in records.get(c, {}) for c in section["knowledge_checks"]) + 1

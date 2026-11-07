@@ -80,7 +80,7 @@ class TestSequencingAndScoring(unittest.TestCase):
             s.acknowledge()
         view = s.current()
         self.assertEqual((view["phase"], view["question_id"]), ("retry", first_qid))
-        self.assertNotEqual(view["display_order"], [0, 1, 2, 3])  # options reordered
+        self.assertNotEqual(view["display_order"], workflow.display_order(first_qid, 4))  # reordered vs first try
         retry = s.answer(right(s), "sure")
         self.assertTrue(retry["correct"] and retry["retry"])
         s.acknowledge()
@@ -142,6 +142,26 @@ class TestQuestionSelection(unittest.TestCase):
                         if min(len(a), len(b)) >= 4:  # a one-word prompt ("What is a honeypot?") overlaps anything on the topic
                             self.assertLess(len(a & b) / min(len(a), len(b)), 0.75, (qid, other.question_id))
                         self.assertNotEqual(check.prompt, other.prompt)
+
+    def test_first_attempt_key_positions_are_not_patterned(self):
+        # Some batches store check keys in a 1-2-3-4 cycle; the first display rotation must break it.
+        for entry in curriculum.load_index()["modules"]:
+            module = curriculum.load_module(entry["objective_id"])
+            shown = []
+            for section in module["sections"]:
+                for qid in section["knowledge_checks"]:
+                    q = BANK[qid]
+                    shown.append(workflow.display_order(qid, len(q.options)).index(q.correct_answer - 1) + 1)
+            with self.subTest(module=entry["objective_id"]):
+                if len(shown) >= 8:
+                    cyc = sum(shown[i] % 4 + 1 == shown[i + 1] for i in range(len(shown) - 1)) / (len(shown) - 1)
+                    self.assertLess(cyc, 0.6, shown)
+
+    def test_retry_display_moves_every_option_from_first_display(self):
+        for qid, q in BANK.items():
+            if q.purpose == "knowledge_check":
+                first, retry = workflow.display_order(qid, len(q.options)), workflow.display_order(qid, len(q.options), retry=True)
+                self.assertTrue(all(a != b for a, b in zip(first, retry)), qid)
 
     def test_retry_moves_every_option(self):
         for qid, q in BANK.items():
@@ -476,7 +496,8 @@ class TestStudyCli(unittest.TestCase):
     def correct_replies(self, section):
         replies = [""]  # finish reading
         for qid in section["knowledge_checks"]:
-            replies += [str(BANK[qid].correct_answer), "1", ""]
+            shown = workflow.display_order(qid, len(BANK[qid].options)).index(BANK[qid].correct_answer - 1) + 1
+            replies += [str(shown), "1", ""]
         return replies + [""]  # section summary
 
     def test_interrupt_then_resume_without_losing_progress(self):
@@ -497,7 +518,8 @@ class TestStudyCli(unittest.TestCase):
     def test_wrong_answer_shows_remediation_before_advancing(self):
         section = self.module["sections"][0]
         qid = section["knowledge_checks"][0]
-        bad = "1" if BANK[qid].correct_answer != 1 else "2"
+        shown = workflow.display_order(qid, len(BANK[qid].options)).index(BANK[qid].correct_answer - 1) + 1
+        bad = "1" if shown != 1 else "2"
         with patch("builtins.input", side_effect=["", bad, "sure", EOFError()]), \
                 patch("sys.stdout", new_callable=StringIO) as out:
             cli_main(args(study="1.1"))
@@ -575,7 +597,7 @@ class TestStudyCli(unittest.TestCase):
 
     def test_unknown_study_objective(self):
         with patch("sys.stdout", new_callable=StringIO) as out:
-            self.assertEqual(cli_main(args(study="2.2")), 1)
+            self.assertEqual(cli_main(args(study="9.9")), 1)
         self.assertIn("No lesson module exists yet", out.getvalue())
 
 

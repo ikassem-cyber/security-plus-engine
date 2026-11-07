@@ -17,19 +17,29 @@ def utc_time(value):
     return None
 
 
-def learning_state(history, valid_concept_ids, now=None, compatibility=None):
-    """Rebuild schedules and conservative concept evidence without mutating history."""
-    now = now or datetime.now(timezone.utc)
-    if now.tzinfo is None:
-        raise ValueError("Review time must be timezone-aware.")
+def canonical_attempts(history, valid_concept_ids, compatibility=None):
+    """Yield (index, current concept ID, attempt) in stored order, skipping other meanings.
+
+    Equivalent IDs are folded in memory; attempts recorded under a different semantic
+    revision are skipped, so legacy evidence never counts for a corrected concept.
+    """
     rules = load_history_compatibility() if compatibility is None else compatibility
-    rows = []
     for index, attempt in enumerate(history):
         cid = rules.get("equivalent_concept_ids", {}).get(attempt.get("concept_id"), attempt.get("concept_id"))
         revision = rules.get("semantic_revisions", {}).get(cid)
         if cid not in valid_concept_ids or (revision is not None and
                 (type(attempt.get("concept_revision")) is not int or attempt["concept_revision"] != revision)):
             continue
+        yield index, cid, attempt
+
+
+def learning_state(history, valid_concept_ids, now=None, compatibility=None):
+    """Rebuild schedules and conservative concept evidence without mutating history."""
+    now = now or datetime.now(timezone.utc)
+    if now.tzinfo is None:
+        raise ValueError("Review time must be timezone-aware.")
+    rows = []
+    for index, cid, attempt in canonical_attempts(history, valid_concept_ids, compatibility):
         stamp = utc_time(attempt.get("timestamp"))
         if stamp is not None and stamp <= now and isinstance(attempt.get("question_id"), str):
             rows.append((stamp, index, cid, attempt))
@@ -74,6 +84,28 @@ def learning_state(history, valid_concept_ids, now=None, compatibility=None):
         concept["distinct_sure_correct"] = len(strong_times)
         concept["due"] = min(q["due"] for q in concept["questions"].values())
     return concepts
+
+
+def due_question_ids(questions, history, now=None, compatibility=None):
+    """IDs of answered questions whose policy-v1 review time has arrived (in bank order)."""
+    now = now or datetime.now(timezone.utc)
+    state = learning_state(history, {q.concept_id for q in questions}, now, compatibility)
+    due = []
+    for question in questions:
+        evidence = state.get(question.concept_id, {}).get("questions", {}).get(question.question_id)
+        if evidence is not None and evidence["due"] <= now:
+            due.append(question.question_id)
+    return due
+
+
+def next_review_time(questions, history, now=None, compatibility=None):
+    """Earliest future review time among answered questions, or None."""
+    now = now or datetime.now(timezone.utc)
+    state = learning_state(history, {q.concept_id for q in questions}, now, compatibility)
+    times = [state[q.concept_id]["questions"][q.question_id]["due"] for q in questions
+             if q.question_id in state.get(q.concept_id, {}).get("questions", {})]
+    future = [t for t in times if t > now]
+    return min(future) if future else None
 
 
 def order_for_review(questions, history, performance, now=None):

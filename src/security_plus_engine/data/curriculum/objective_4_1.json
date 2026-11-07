@@ -1,0 +1,1446 @@
+{
+  "schema_version": 1,
+  "objective_id": "4.1",
+  "title": "Given a scenario, apply common security techniques to computing resources.",
+  "module_status": "independent_agent_reviewed",
+  "scope": {
+    "status": "complete"
+  },
+  "independently_verified": false,
+  "estimated_minutes": 160,
+  "learning_outcomes": [
+    "Describe how secure baselines are established, deployed and maintained, including drift and exceptions.",
+    "Choose hardening measures for mobile devices, workstations, switches, routers, cloud infrastructure and servers.",
+    "Explain why ICS/SCADA, embedded, RTOS and IoT systems need different hardening approaches.",
+    "Plan wireless installations with site surveys and heat maps, and configure WPA3, AAA/RADIUS, encryption and EAP methods.",
+    "Compare BYOD, COPE and CYOD with MDM, assess mobile connection risks, and apply input validation, secure cookies, static analysis, code signing, sandboxing and monitoring."
+  ],
+  "prerequisites": {
+    "objectives": [
+      "1.4",
+      "3.1"
+    ],
+    "knowledge": [
+      "Basic familiarity with operating systems, networking devices and wireless networks is helpful."
+    ]
+  },
+  "overview": "This objective is about applying common security techniques to computing resources: building, deploying and maintaining secure baselines; hardening mobile devices, workstations, network devices, cloud infrastructure, servers and specialized systems such as ICS/SCADA, embedded, RTOS and IoT; installing wireless networks with site surveys and heat maps; managing mobile devices and choosing deployment models and connection methods; configuring wireless security; and securing applications with input validation, secure cookies, static analysis, code signing, sandboxing and monitoring. NIST describes hardening as a process intended to eliminate a means of attack.",
+  "overview_source_refs": [
+    "comptia-sy0-701-v5",
+    "nist-hardening"
+  ],
+  "diagrams": [
+    {
+      "title": "Secure baseline life cycle",
+      "text": "  ESTABLISH ---------------> DEPLOY ------------------> MAINTAIN\n  benchmark (CIS/STIG)       GPO, config management     scan for drift\n  tailor, test, approve      MDM, golden images         revert or approve changes\n        ^                                                review on new versions\n        |                                                      |\n        +-------------- update through change control ---------+",
+      "text_alternative": "Establish a baseline from a benchmark such as CIS or a STIG, then tailor, test and approve it. Deploy it with Group Policy, configuration management, MDM or golden images. Maintain it by scanning for drift, reverting or approving changes, and reviewing it when new versions appear. Updates go back through change control to the establish stage."
+    },
+    {
+      "title": "Mobile deployment models compared",
+      "text": "  Model  Owner     Choice of device        Typical control\n  BYOD   employee  any (meeting minimums)  container / managed apps\n  CYOD   company   from an approved list   full MDM\n  COPE   company   issued by company       full MDM, personal use allowed",
+      "text_alternative": "BYOD: the employee owns the device and chooses any model meeting minimum requirements; the company typically manages only a container or managed apps. CYOD: the company owns the device and the employee chooses from an approved list; full MDM. COPE: the company owns and issues the device and allows personal use; full MDM."
+    }
+  ],
+  "concepts": [
+    {
+      "concept_id": "4.1-C34",
+      "name": "Secure baselines",
+      "definition": "A documented, approved set of security configuration settings for a type of system; NIST defines a baseline configuration as a set of specifications for a system that has been formally reviewed and agreed on at a given point in time and can be changed only through change control (SP 800-128).",
+      "definition_basis": "primary_source",
+      "explanation": "A secure baseline turns hardening guidance into a concrete standard: which services are on, which settings are required, which accounts exist. Every system of that type is built to the baseline and later measured against it. Baselines have a life cycle with three stages, establish, deploy and maintain, and any deviation from them should be an approved, documented exception that records the reason and any compensating control.",
+      "examples": [
+        "A company keeps one baseline for Windows laptops and another for Linux web servers.",
+        "An auditor compares a sample of firewalls with the network device baseline.",
+        "A baseline document records the reason for each setting."
+      ],
+      "misconceptions": [
+        "\"A baseline is a one-time project.\" It is maintained for the system's whole life.",
+        "\"Deviations are fine if they are small.\" Every deviation should be approved and recorded."
+      ],
+      "exam_cues": [
+        "Baseline = approved, documented configuration; lifecycle: establish, deploy, maintain."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-baseline-configuration"
+      ]
+    },
+    {
+      "concept_id": "4.1-C02",
+      "name": "Establish baseline",
+      "definition": "Creating a secure baseline: selecting a starting point such as a vendor guide or industry benchmark, tailoring it to the organization's needs, testing it and having it formally approved.",
+      "definition_basis": "official_term_only",
+      "explanation": "Most organizations do not invent baselines from scratch. They start from vetted guidance, such as CIS Benchmarks, DISA STIGs or vendor security guides, then tailor it: some settings may not fit the environment, and others may be added. The draft is tested against the applications that must run, and approved by the system or risk owner so it becomes the reference for change control.",
+      "examples": [
+        "A team adapts a vendor security guide for its email gateways.",
+        "A lab test shows one setting breaks backups, so it is adjusted before approval.",
+        "The approved baseline is stored in version control."
+      ],
+      "misconceptions": [
+        "\"Default settings are a good baseline.\" Defaults favor convenience.",
+        "\"Benchmarks must be applied unchanged.\" They are tailored to the environment."
+      ],
+      "exam_cues": [
+        "Establish: start from benchmarks, tailor, test, approve."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.1-C03",
+      "name": "Deploy baseline",
+      "definition": "Applying an approved baseline to systems consistently, typically through automation such as Group Policy, configuration management tools, mobile device management or hardened images and templates.",
+      "definition_basis": "official_term_only",
+      "explanation": "Manual configuration does not scale and drifts quickly. Deployment uses tools that apply the same settings to every system and can reapply them automatically: Group Policy for Windows domains, configuration management (for example Ansible, Puppet or Chef), MDM profiles for mobile devices, and golden images or infrastructure-as-code templates for virtual machines and cloud resources.",
+      "examples": [
+        "Configuration management applies the Linux baseline to 300 servers in an hour.",
+        "An MDM profile enforces the mobile baseline at enrollment.",
+        "Infrastructure-as-code templates create cloud networks with the required settings."
+      ],
+      "misconceptions": [
+        "\"Deployment means emailing instructions.\" Users and administrators apply instructions inconsistently.",
+        "\"Images never need updating.\" Images must be rebuilt when the baseline changes."
+      ],
+      "exam_cues": [
+        "Deploy with automation: GPO, config management, MDM, golden images, templates."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.1-C04",
+      "name": "Maintain baseline",
+      "definition": "Keeping systems and the baseline itself current: monitoring for configuration drift, correcting or approving changes, and reviewing and updating the baseline as platforms, threats and guidance change.",
+      "definition_basis": "official_term_only",
+      "explanation": "Over time, real systems stop matching their baseline, and the world the baseline was written for changes. Maintenance therefore has two halves: noticing and deciding on differences between systems and the baseline, and keeping the baseline document itself current.",
+      "examples": [
+        "A weekly compliance report lists systems that differ from the baseline.",
+        "An emergency change is reviewed and added to the baseline afterward.",
+        "A post-incident review leads to a new setting being added to the baseline."
+      ],
+      "misconceptions": [
+        "\"Once deployed, systems stay compliant.\" They drift.",
+        "\"An approved baseline never changes.\" It is updated through change control."
+      ],
+      "exam_cues": [
+        "Maintain: detect drift, correct or approve, review and update the baseline."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.1-C05",
+      "name": "Mobile devices",
+      "definition": "Hardening smartphones and tablets: screen locks, full-device encryption, current operating systems, restricted app sources, and management so policies can be enforced and devices locked or wiped.",
+      "definition_basis": "official_term_only",
+      "explanation": "Mobile devices are easily lost and often mix personal and work use. Hardening focuses on protecting data at rest (lock and encryption), keeping the OS and apps updated, limiting apps to trusted sources, disabling unneeded radios and features, and detecting rooted or jailbroken devices, which have lost built-in OS protections. These settings are usually enforced through MDM.",
+      "examples": [
+        "Tablets in a clinic lock after one minute of inactivity.",
+        "Devices below a minimum OS version cannot reach corporate apps.",
+        "Installing apps from unknown sources is blocked by policy."
+      ],
+      "misconceptions": [
+        "\"Phones are secure by default.\" Settings and updates matter.",
+        "\"An enrolled phone cannot be rooted.\" MDM cannot prevent it, but can detect it and respond, for example by blocking corporate access."
+      ],
+      "exam_cues": [
+        "Mobile: lock, encrypt, update, control app sources, detect root/jailbreak."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.1-C06",
+      "name": "Workstations",
+      "definition": "Hardening desktop and laptop computers: least-privilege user accounts, removing unneeded software and services, timely patching, endpoint protection, host firewalls, disk encryption and application control.",
+      "definition_basis": "official_term_only",
+      "explanation": "Workstations are where users browse, open email and run software, so they are prime targets. Least privilege matters most: standard user accounts limit what users and malware can change. Unneeded services and software are removed to shrink the attack surface; patches, endpoint protection, host firewalls and full-disk encryption are standard; application control can limit what runs at all.",
+      "examples": [
+        "Laptops use full-disk encryption with a pre-boot PIN.",
+        "Only signed, approved applications can run on kiosk PCs.",
+        "Monthly patches are pushed automatically to every desktop."
+      ],
+      "misconceptions": [
+        "\"Users need admin rights to work.\" Most do not.",
+        "\"Antivirus alone hardens a PC.\" Configuration and privilege matter more."
+      ],
+      "exam_cues": [
+        "Workstations: least privilege, minimal software, patching, encryption, application control."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.1-C07",
+      "name": "Switches",
+      "definition": "Hardening network switches: securing management access, disabling unused ports, controlling which devices may connect (802.1X or port security), using VLANs correctly and turning off unneeded features.",
+      "definition_basis": "official_term_only",
+      "explanation": "Switches connect users and servers, so physical and logical access to them matters. Management access should be encrypted, separated from user traffic and individually accountable; ports should admit only authorized devices; and default settings and optional features should be reviewed rather than accepted. Protections such as DHCP snooping address switch-specific attacks.",
+      "examples": [
+        "Unused ports in a training room are shut down and assigned to an unused VLAN.",
+        "DHCP snooping blocks a rogue DHCP server plugged into a desk port.",
+        "Switch configuration changes are logged to a central server."
+      ],
+      "misconceptions": [
+        "\"Switches are just plumbing.\" They are attack surface.",
+        "\"VLANs alone make a switch secure.\" VLANs need correct configuration and port controls."
+      ],
+      "exam_cues": [
+        "Switches: secure management and port-level access control."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.1-C08",
+      "name": "Routers",
+      "definition": "Hardening routers: changing default credentials, restricting and encrypting management access, disabling unneeded services, authenticating routing protocols, applying access lists and keeping firmware current.",
+      "definition_basis": "official_term_only",
+      "explanation": "Routers direct traffic between networks, and edge routers face the internet. Defaults (credentials, open management interfaces, unneeded services) are common weaknesses. Routing protocol settings and access lists are security configuration too, and deserve the same review as passwords. Firmware updates fix vulnerabilities, and configurations should be backed up and monitored for unauthorized changes.",
+      "examples": [
+        "A branch router accepts SSH only from the network operations subnet.",
+        "An access list drops inbound packets claiming internal source addresses.",
+        "Router configurations are backed up nightly and compared for changes."
+      ],
+      "misconceptions": [
+        "\"Edge routers only route; they need no hardening.\" They are prime targets.",
+        "\"Router firmware rarely needs updating.\" Router vulnerabilities are patched like any others."
+      ],
+      "exam_cues": [
+        "Routers: no defaults, restricted management, authenticated routing, ACLs, firmware."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.1-C09",
+      "name": "Cloud infrastructure",
+      "definition": "Hardening cloud resources under the shared responsibility model: secure defaults and policy guardrails, least-privilege identity and access management with MFA, protected root or owner accounts, network controls, encryption and logging.",
+      "definition_basis": "official_term_only",
+      "explanation": "Cloud providers secure the underlying infrastructure, but customers configure most of what matters: identities and permissions, storage access, network exposure and, in IaaS, the guest operating systems. Many cloud breaches come from misconfiguration rather than provider failures. Hardening uses organization-wide policies that block risky settings, least-privilege roles, MFA, protected root accounts, logging, and infrastructure-as-code so settings are reviewed and repeatable.",
+      "examples": [
+        "An organization policy requires encryption on every new database.",
+        "Cloud audit logs are sent to a separate security account.",
+        "Developers get temporary, scoped roles instead of permanent administrator access."
+      ],
+      "misconceptions": [
+        "\"The provider secures everything in the cloud.\" Customers own their configuration.",
+        "\"MFA is optional for cloud consoles.\" Console accounts are high-value targets."
+      ],
+      "exam_cues": [
+        "Cloud: shared responsibility; secure defaults, least-privilege IAM, MFA, logging."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.1-C10",
+      "name": "Servers",
+      "definition": "Hardening servers: installing only the roles and services required, running services with least privilege, patching, secure configuration of each service, host firewalls, logging and protecting administrative access.",
+      "definition_basis": "official_term_only",
+      "explanation": "A server should do its job and nothing else. Anything installed but not needed is attack surface. Privilege should be limited for each service, administrative access restricted and strongly authenticated, and logs collected centrally.",
+      "examples": [
+        "A DNS server is built from a minimal installation profile.",
+        "Service accounts are reviewed each quarter for unused rights.",
+        "Administrative logins require a jump host and MFA."
+      ],
+      "misconceptions": [
+        "\"Extra services are harmless if unused.\" Unused does not mean unexploitable.",
+        "\"Services need full administrative rights.\" Most need far less."
+      ],
+      "exam_cues": [
+        "Servers: minimal roles, least-privilege services, patching, restricted admin access."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.1-C11",
+      "name": "ICS/SCADA",
+      "definition": "Industrial control systems and supervisory control and data acquisition systems. NIST describes an ICS as an information system used to control industrial processes such as manufacturing (SP 800-30 Rev. 1), and SCADA as a generic name for a computerized system that is capable of gathering and processing data and applying operational controls over long distances (SP 800-82r3).",
+      "definition_basis": "primary_source",
+      "explanation": "ICS and SCADA run physical processes in utilities, factories and pipelines. Their priorities differ from office IT: safety and availability come first, systems may run for decades, and changes are made cautiously. Protection usually emphasizes separating control networks from business networks, controlling who and what can reach them, and monitoring.",
+      "examples": [
+        "A refinery's control network sits behind an industrial firewall with a DMZ for data historians.",
+        "Vendor remote access is enabled only for scheduled maintenance windows.",
+        "Passive monitoring watches industrial protocols without touching controllers."
+      ],
+      "misconceptions": [
+        "\"Patch ICS like desktops.\" Untested changes can halt processes or endanger safety.",
+        "\"Air gaps are always complete.\" Many ICS networks have hidden connections."
+      ],
+      "exam_cues": [
+        "ICS/SCADA: safety and availability first; segment, restrict, monitor, patch carefully."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-ics",
+        "nist-scada"
+      ]
+    },
+    {
+      "concept_id": "4.1-C12",
+      "name": "Embedded systems",
+      "definition": "Computing components built into a larger device to perform a dedicated function, such as controllers in medical equipment, vehicles or appliances, typically with limited resources and vendor-supplied firmware.",
+      "definition_basis": "official_term_only",
+      "explanation": "Embedded systems are everywhere and often invisible. They are resource-constrained, their software is controlled by the vendor and they may stay in service for many years, so owners have fewer levers: much of their security depends on design choices made before purchase and on where they sit in the network.",
+      "examples": [
+        "A smart building's lighting controllers sit on their own network segment.",
+        "A car maker delivers signed firmware updates over the air.",
+        "A building's elevator controllers are inventoried by firmware version."
+      ],
+      "misconceptions": [
+        "\"Embedded devices are too simple to attack.\" Many have been exploited.",
+        "\"Embedded systems are never networked.\" Many are."
+      ],
+      "exam_cues": [
+        "Embedded: constrained, vendor firmware; isolate and keep firmware current."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.1-C13",
+      "name": "RTOS",
+      "definition": "Real-time operating system: an operating system designed to respond to events within strict, predictable time limits, used in embedded and industrial devices where timing is critical.",
+      "definition_basis": "official_term_only",
+      "explanation": "In an RTOS, correctness includes timing: a late response can be a failure. Adding software, scanning or unplanned updates can disturb that determinism, so any change to the device itself needs the vendor's testing.",
+      "examples": [
+        "An engine controller uses an RTOS so fuel injection happens at exact moments.",
+        "A medical device maker certifies each RTOS update before customers install it.",
+        "RTOS firmware is compiled with memory protections enabled."
+      ],
+      "misconceptions": [
+        "\"An RTOS is just a fast desktop OS.\" Its defining trait is predictable timing.",
+        "\"An RTOS has no attack surface.\" Networked RTOS devices can be attacked."
+      ],
+      "exam_cues": [
+        "RTOS: deterministic timing; protect around it."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.1-C14",
+      "name": "IoT devices",
+      "definition": "Internet of Things devices: user or industrial devices that are connected to the internet (as used in NIST SP 1800-16B). Examples include cameras, sensors and smart building controls, often with limited security features.",
+      "definition_basis": "primary_source",
+      "explanation": "IoT devices are numerous, inexpensive and frequently insecure: default or hard-coded credentials, irregular firmware updates, unneeded services and reliance on vendor cloud services. Hardening includes changing defaults, updating firmware, disabling unneeded features, placing devices on separate networks with restricted access, and tracking each device's support status.",
+      "examples": [
+        "Smart TVs in meeting rooms sit on an isolated VLAN with internet-only access.",
+        "A camera's unused remote-access service is disabled.",
+        "Device inventories record each IoT device's firmware version."
+      ],
+      "misconceptions": [
+        "\"IoT devices hold no data, so they do not matter.\" They can be footholds into the network.",
+        "\"Default passwords are fine behind a firewall.\" Internal attackers and malware use them."
+      ],
+      "exam_cues": [
+        "IoT: change defaults, update firmware, segment, buy supported devices."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-iot"
+      ]
+    },
+    {
+      "concept_id": "4.1-C15",
+      "name": "Site surveys",
+      "definition": "Assessments of a physical location before and during wireless deployment that measure radio conditions, interference, building materials and coverage needs to plan access point placement, channels and power, and that can reveal unauthorized access points.",
+      "definition_basis": "official_term_only",
+      "explanation": "A site survey answers where access points should go and how they should be configured. Predictive surveys use floor plans and software models; on-site surveys measure real signal and interference. Surveys are repeated when the building, usage or network changes. Because survey tools see every transmitter nearby, surveys can also reveal devices that should not be there.",
+      "examples": [
+        "A survey of a hotel finds fire doors weaken signal in corridors.",
+        "A predictive survey is run before a new office opens.",
+        "Survey results show a break-room microwave interfering with one channel."
+      ],
+      "misconceptions": [
+        "\"A survey is only about performance.\" It also supports security, such as rogue detection.",
+        "\"One survey lasts forever.\" Changes to the site require new surveys."
+      ],
+      "exam_cues": [
+        "Site survey: plan placement, channels and power; find interference and rogues."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.1-C16",
+      "name": "Heat maps",
+      "definition": "Visual maps of wireless signal strength across a floor plan or area, produced from site survey data, showing coverage, weak spots and where signal extends beyond intended boundaries.",
+      "definition_basis": "official_term_only",
+      "explanation": "Heat maps make survey results easy to read, typically using colors for signal strength. They show where coverage is weak and also where it is too strong outside the premises, which matters for security because leaked signal lets attackers work from outside.",
+      "examples": [
+        "A heat map confirms full coverage in a hospital ward after new APs are added.",
+        "Post-installation heat maps confirm coverage in every classroom.",
+        "A heat map shows a dead zone behind an elevator shaft."
+      ],
+      "misconceptions": [
+        "\"Stronger signal everywhere is always better.\" Leakage outside helps attackers.",
+        "\"Heat maps show which users are connected.\" They show signal, not sessions."
+      ],
+      "exam_cues": [
+        "Heat map: visual signal strength; spot gaps and leakage."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.1-C17",
+      "name": "MDM",
+      "definition": "Mobile device management: the administration of mobile devices such as smartphones, tablets, computers, laptops, and desktop computers (NIST SP 1800-21B). In practice, MDM includes enrolling devices, enforcing security policy, distributing configuration and apps, checking compliance and remotely locking or wiping devices.",
+      "definition_basis": "primary_source",
+      "explanation": "MDM is how organizations apply mobile baselines at scale. It can require passcodes and encryption, push Wi-Fi, VPN and email profiles, manage apps, separate work and personal data with containers, detect devices that fall out of compliance, and lock or wipe lost devices.",
+      "examples": [
+        "New tablets enroll in MDM automatically when first switched on.",
+        "MDM distributes the company VPN profile and certificates.",
+        "MDM sets an OS update deadline for all enrolled tablets."
+      ],
+      "misconceptions": [
+        "\"MDM can only wipe devices.\" It manages policy, configuration and apps.",
+        "\"MDM works the same on personal and company devices.\" Privacy and ownership limit what is appropriate."
+      ],
+      "exam_cues": [
+        "MDM: enroll, enforce, configure, check compliance, lock/wipe."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-mdm"
+      ]
+    },
+    {
+      "concept_id": "4.1-C18",
+      "name": "BYOD",
+      "definition": "Bring your own device: a deployment model in which employees use their personally owned devices for work, usually with MDM or app-level management and separation of corporate data.",
+      "definition_basis": "official_term_only",
+      "explanation": "BYOD reduces hardware costs and suits user preferences, but the company does not own the device. It must protect corporate data without overreaching into personal data, so containers or managed apps are common, and policies spell out what the company can see and wipe. Device variety and varying security levels make enforcement harder, and acceptable use and offboarding need clear agreements.",
+      "examples": [
+        "A BYOD policy says only the work container may be wiped.",
+        "Personal phones must meet a minimum OS version to access email.",
+        "Employees sign a BYOD agreement before enrolling."
+      ],
+      "misconceptions": [
+        "\"BYOD means no management.\" Corporate data still needs controls.",
+        "\"The company can wipe a BYOD phone whenever it wants.\" Ownership and privacy limit this."
+      ],
+      "exam_cues": [
+        "BYOD: employee-owned; separate and protect corporate data, respect privacy."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.1-C19",
+      "name": "COPE",
+      "definition": "Corporate-owned, personally enabled: NIST describes COPE as a device owned by an enterprise and issued to an employee (SP 1800-21B). In practice, the organization manages the device and the employee may also use it personally.",
+      "definition_basis": "primary_source",
+      "explanation": "Because the organization owns COPE devices, it can apply full management and stronger controls, including full wipes, while still allowing reasonable personal use. The costs are higher than BYOD, and personal use still raises privacy expectations that policy should address.",
+      "examples": [
+        "A COPE policy lists which personal apps are permitted.",
+        "COPE devices are fully wiped when an employee leaves.",
+        "Policy explains which personal data the company can see on COPE devices."
+      ],
+      "misconceptions": [
+        "\"COPE devices are personally owned.\" The company owns them.",
+        "\"Personal use means no management.\" COPE devices are fully managed."
+      ],
+      "exam_cues": [
+        "COPE: company-owned, personal use allowed, full control."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-cope"
+      ]
+    },
+    {
+      "concept_id": "4.1-C20",
+      "name": "CYOD",
+      "definition": "Choose your own device: a deployment model in which employees select a device from a list of organization-approved models, which the organization usually buys and manages.",
+      "definition_basis": "official_term_only",
+      "explanation": "CYOD sits between BYOD and a single standard device. Users get some choice, while the organization keeps control of which models are used. Ownership and management are usually corporate, so controls can be strong; personal-use rules vary by policy.",
+      "examples": [
+        "Staff choose between three approved laptop models.",
+        "Only approved phone models can enroll in the corporate MDM.",
+        "The approved list is reviewed when a model stops receiving updates."
+      ],
+      "misconceptions": [
+        "\"CYOD is the same as BYOD.\" Devices come from an approved list, usually company-owned.",
+        "\"CYOD means any device is allowed.\" Only approved models are."
+      ],
+      "exam_cues": [
+        "CYOD: choose from an approved list."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.1-C21",
+      "name": "Cellular",
+      "definition": "Mobile connections over carrier networks (for example 4G LTE and 5G), which encrypt the radio link between device and carrier but can be targeted by rogue base stations and do not protect traffic beyond the carrier.",
+      "definition_basis": "official_term_only",
+      "explanation": "A cellular connection runs between the device and the carrier rather than over a shared local network. Its protection covers the radio link to the carrier, not the whole path to a website, so application encryption and VPNs still matter. Rogue base stations (IMSI catchers) can try to attract devices and push them to weaker network modes; older modes such as 2G offer weak or no encryption, and newer standards and device settings reduce this risk.",
+      "examples": [
+        "A field tablet uses a 5G connection plus an always-on VPN.",
+        "Phones are configured to prefer newer network generations.",
+        "Company phones receive carrier settings through MDM."
+      ],
+      "misconceptions": [
+        "\"Cellular encrypts traffic all the way to the website.\" Only the radio link is protected by the carrier.",
+        "\"Cellular networks cannot be attacked.\" Rogue base stations exist."
+      ],
+      "exam_cues": [
+        "Cellular: carrier link, not a shared LAN; still use end-to-end encryption; beware rogue towers and downgrades."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.1-C22",
+      "name": "Wi-Fi",
+      "definition": "Wireless LAN connections (IEEE 802.11), which for mobile devices raise risks such as untrusted public hotspots, evil twin access points and automatic joining of known network names.",
+      "definition_basis": "official_term_only",
+      "explanation": "Devices remember network names, and a name alone proves nothing about who runs a network. Public networks are shared with strangers. Safe use combines turning off auto-join for open networks, using a VPN on untrusted networks, preferring WPA3 networks and managed profiles for corporate Wi-Fi, and verifying networks before connecting.",
+      "examples": [
+        "An MDM profile installs the corporate Wi-Fi network with certificate validation.",
+        "Phones forget open networks after use.",
+        "An always-on VPN starts whenever the device leaves the corporate network."
+      ],
+      "misconceptions": [
+        "\"WPA3 networks cannot be impersonated.\" Users must still verify the network.",
+        "\"Network names prove identity.\" Anyone can broadcast any name."
+      ],
+      "exam_cues": [
+        "Wi-Fi: beware evil twins and open networks; use VPN and managed profiles."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.1-C23",
+      "name": "Bluetooth",
+      "definition": "A wireless protocol that allows two similarly equipped devices to communicate with each other within a short distance (NIST SP 800-101 Rev. 1). It is used for headsets, keyboards, file transfer and device pairing.",
+      "definition_basis": "primary_source",
+      "explanation": "Bluetooth exposure grows when devices are discoverable or accept pairing freely. Known attacks include bluejacking (unsolicited messages) and bluesnarfing (unauthorized data access), and implementation flaws appear regularly. Hardening means keeping Bluetooth off or non-discoverable when not needed, pairing only with known devices using secure pairing, applying updates and restricting Bluetooth file transfer by policy.",
+      "examples": [
+        "A policy blocks Bluetooth file transfer on managed laptops.",
+        "Headsets are paired in a private office, not on a crowded train.",
+        "A firmware update fixes a Bluetooth pairing vulnerability."
+      ],
+      "misconceptions": [
+        "\"Bluetooth's short range makes it safe.\" Attackers can use stronger antennas and be nearby.",
+        "\"Bluejacking steals data.\" That is bluesnarfing."
+      ],
+      "exam_cues": [
+        "Bluetooth: limit discoverability, pair securely, patch; bluejacking vs bluesnarfing."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-bluetooth"
+      ]
+    },
+    {
+      "concept_id": "4.1-C24",
+      "name": "WPA3",
+      "definition": "Wi-Fi Protected Access 3: the current Wi-Fi security certification, which in Personal mode replaces WPA2's pre-shared key authentication with Simultaneous Authentication of Equals (SAE; the 4-way handshake still follows), and in Enterprise mode uses 802.1X with optional stronger 192-bit security.",
+      "definition_basis": "official_term_only",
+      "explanation": "WPA3-Personal's SAE resists offline dictionary attacks: capturing a handshake no longer lets an attacker test passwords offline at high speed, and it provides forward secrecy. Protected management frames are required. WPA3-Enterprise uses 802.1X authentication through a RADIUS server. Transition modes allow WPA2 and WPA3 clients together but keep some WPA2 weaknesses. Wi-Fi Enhanced Open (OWE) adds encryption to open networks.",
+      "examples": [
+        "A home office router is set to WPA3-Personal only.",
+        "A university uses WPA3-Enterprise with individual student accounts.",
+        "A café offers an Enhanced Open network with encryption but no password."
+      ],
+      "misconceptions": [
+        "\"WPA3 makes any password safe.\" Weak passwords can still be guessed online.",
+        "\"Transition mode is as strong as WPA3-only.\" It keeps WPA2 weaknesses for WPA2 clients."
+      ],
+      "exam_cues": [
+        "WPA3-Personal = SAE; WPA3-Enterprise = 802.1X/RADIUS."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.1-C25",
+      "name": "AAA/RADIUS",
+      "definition": "Authentication, authorization and accounting, often provided by a Remote Authentication Dial-In User Service (RADIUS) server, which centrally authenticates users or devices for network access, applies authorization policy and records accounting data.",
+      "definition_basis": "official_term_only",
+      "explanation": "In enterprise wireless (and wired 802.1X and VPNs), the access point or switch is the authenticator: it relays the client's credentials to a RADIUS server, which checks them against a directory, decides access and can assign policy such as a VLAN. Accounting records who connected, when and for how long. Central AAA means individual credentials, easy revocation and audit trails instead of shared passwords.",
+      "examples": [
+        "A VPN concentrator sends logins to the same RADIUS server as the Wi-Fi.",
+        "RADIUS assigns contractors to a restricted VLAN after authentication.",
+        "Accounting logs show which account was connected during an incident."
+      ],
+      "misconceptions": [
+        "\"The access point checks passwords itself.\" It relays them to the AAA server.",
+        "\"AAA is only authentication.\" Authorization and accounting are equally important."
+      ],
+      "exam_cues": [
+        "AAA: authenticate, authorize, account; RADIUS centralizes it."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.1-C26",
+      "name": "Cryptographic protocols",
+      "definition": "The encryption and integrity protocols that protect wireless traffic: AES-based CCMP (WPA2 and WPA3) and GCMP (WPA3, including 192-bit mode), replacing the broken RC4-based WEP and the deprecated TKIP.",
+      "definition_basis": "official_term_only",
+      "explanation": "Wireless security settings choose both how clients authenticate and how frames are encrypted. WEP's RC4-based design can be broken quickly from captured traffic, and TKIP was an interim fix that is now deprecated. Modern networks should require AES-based CCMP or GCMP only, which also means retiring devices that support nothing better.",
+      "examples": [
+        "A network audit flags an old access point that still offers WEP.",
+        "Clients negotiate GCMP-256 on a WPA3-Enterprise 192-bit network.",
+        "A high-security site uses WPA3-Enterprise 192-bit mode with GCMP-256."
+      ],
+      "misconceptions": [
+        "\"Any encryption is fine.\" WEP and TKIP are broken or deprecated.",
+        "\"Encryption and authentication are the same setting.\" They are separate choices."
+      ],
+      "exam_cues": [
+        "Wireless crypto: AES-CCMP/GCMP; never WEP; retire TKIP."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.1-C27",
+      "name": "Authentication protocols",
+      "definition": "The protocols used to authenticate wireless clients, especially Extensible Authentication Protocol (EAP) methods carried over 802.1X, such as EAP-TLS, PEAP and EAP-TTLS; NIST describes EAP as a framework for adding arbitrary authentication methods in a standardized way to any protocol (SP 800-77 Rev. 1).",
+      "definition_basis": "official_term_only",
+      "explanation": "EAP itself is a framework; the method decides the strength. EAP-TLS uses certificates on both client and server for mutual authentication and is considered the strongest common choice. PEAP and EAP-TTLS build a TLS tunnel using the server's certificate and then authenticate the user inside it, often with a password. Tunneled methods depend on clients checking the server's certificate.",
+      "examples": [
+        "Corporate laptops receive client certificates for EAP-TLS through MDM.",
+        "A Wi-Fi profile pins the expected RADIUS server name and CA.",
+        "A guest network uses a different method from the staff network."
+      ],
+      "misconceptions": [
+        "\"EAP is a single method.\" It is a framework for many methods.",
+        "\"PEAP uses client certificates.\" Typically only the server has one."
+      ],
+      "exam_cues": [
+        "EAP-TLS = mutual certificates; PEAP/TTLS = server certificate + inner method; validate the server."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-eap"
+      ]
+    },
+    {
+      "concept_id": "4.1-C28",
+      "name": "Input validation",
+      "definition": "Checking that data entering an application matches what is expected, such as type, length, format and range, before it is used, enforced on the server side and preferably with allow lists.",
+      "definition_basis": "official_term_only",
+      "explanation": "Most injection and many other application attacks rely on input the application did not expect. Validation should happen on the server, because anything in the browser can be bypassed. Allow lists (accept only known-good formats) are stronger than deny lists (reject known-bad strings). Validation works alongside safe APIs such as parameterized queries and output encoding, which keep data from being treated as code.",
+      "examples": [
+        "A postal code field accepts only the expected pattern of letters and digits.",
+        "An API rejects quantities outside 1 to 100.",
+        "Uploaded file types are checked on the server, not just by file extension in the browser."
+      ],
+      "misconceptions": [
+        "\"Browser checks are enough.\" Attackers send requests directly.",
+        "\"Block a list of bad characters.\" Deny lists miss variations."
+      ],
+      "exam_cues": [
+        "Validate server-side with allow lists; pair with parameterized queries and encoding."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.1-C29",
+      "name": "Secure cookies",
+      "definition": "Cookies configured with protective attributes: Secure (sent only over HTTPS), HttpOnly (not readable by scripts), SameSite (limits sending on cross-site requests), with appropriate scope and lifetime.",
+      "definition_basis": "official_term_only",
+      "explanation": "Session cookies are effectively keys to a logged-in account. The Secure attribute keeps them off unencrypted connections; HttpOnly keeps client-side scripts, such as injected XSS code, from reading them; SameSite reduces cross-site request forgery by not sending the cookie with requests from other sites. Short lifetimes, narrow Domain and Path scope and not storing sensitive data in cookies also help.",
+      "examples": [
+        "A banking site marks its session cookie Secure, HttpOnly and SameSite=Strict.",
+        "A cookie's Path is limited to the application's own directory.",
+        "Session cookies expire when the browser closes."
+      ],
+      "misconceptions": [
+        "\"HttpOnly stops CSRF.\" It stops script access; SameSite helps against CSRF.",
+        "\"Secure means encrypted contents.\" It controls transport, not the cookie's contents."
+      ],
+      "exam_cues": [
+        "Secure = HTTPS only; HttpOnly = no script access; SameSite = CSRF defense."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.1-C30",
+      "name": "Static code analysis",
+      "definition": "Examining source code, bytecode or binaries without executing them, usually with automated tools (SAST), to find vulnerabilities and insecure coding patterns early in development.",
+      "definition_basis": "official_term_only",
+      "explanation": "Static analysis finds problems such as injection flaws, hard-coded secrets and unsafe functions before code runs, often in the developer's editor or the build pipeline. It can analyze code paths that tests never exercise, but it cannot observe runtime behavior or configuration, and some of what it reports is not a real issue. Dynamic testing (DAST, fuzzing) complements it by testing the running application.",
+      "examples": [
+        "A pipeline fails a build when a hard-coded API key is found.",
+        "Developers see SAST warnings directly in their editor.",
+        "Findings are tracked in the same system as other bugs."
+      ],
+      "misconceptions": [
+        "\"Static analysis runs the application.\" It examines code without running it.",
+        "\"Every finding is a real vulnerability.\" Triage is required."
+      ],
+      "exam_cues": [
+        "Static = code not running (SAST); dynamic = running application (DAST)."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.1-C31",
+      "name": "Code signing",
+      "definition": "Digitally signing software with a private key whose certificate identifies the publisher, so users and systems can verify who signed the code and that it has not been altered since signing.",
+      "definition_basis": "official_term_only",
+      "explanation": "Operating systems, app stores and update mechanisms check code signatures before installing or running software. A valid signature proves origin and integrity, not that the code is safe: signing keys can be stolen, and a signature says nothing about what the code does. Signing keys therefore need strong protection, such as hardware security modules and controlled build pipelines.",
+      "examples": [
+        "An operating system refuses to load an unsigned kernel driver.",
+        "A software update client verifies the vendor's signature before installing.",
+        "A company keeps its signing key in an HSM used only by the release pipeline."
+      ],
+      "misconceptions": [
+        "\"Signed code is safe code.\" Signing proves who signed it and that it is unchanged.",
+        "\"Code signing encrypts the program.\" It signs; it does not encrypt."
+      ],
+      "exam_cues": [
+        "Code signing: origin + integrity; protect the signing keys."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "4.1-C32",
+      "name": "Sandboxing",
+      "definition": "Running code in a restricted, isolated environment; CNSSI 4009-2022 describes a sandbox as a restricted, controlled execution environment that prevents potentially malicious software from accessing system resources beyond what it is permitted.",
+      "definition_basis": "primary_source",
+      "explanation": "Sandboxes appear at several levels: browsers isolate each site's code, mobile operating systems confine each app, and security teams detonate suspicious files in isolated analysis environments to observe behavior. The idea is containment: even if the code is malicious, it cannot reach the rest of the system. Sandboxes can be escaped through vulnerabilities, and some malware detects analysis sandboxes and hides its behavior.",
+      "examples": [
+        "A mobile OS stops one app from reading another app's files.",
+        "An email security service opens attachments in a virtual machine before delivery.",
+        "A PDF reader renders documents in a restricted process."
+      ],
+      "misconceptions": [
+        "\"Sandboxes cannot be escaped.\" Escape vulnerabilities exist.",
+        "\"Sandboxing is only for malware analysis.\" Browsers and mobile OSs use it constantly."
+      ],
+      "exam_cues": [
+        "Sandbox: isolate untrusted code; contain its effects."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "nist-sandbox"
+      ]
+    },
+    {
+      "concept_id": "4.1-C33",
+      "name": "Monitoring",
+      "definition": "Continuously collecting and reviewing logs, configuration state and security events from systems and applications after deployment, to detect attacks, misuse and drift from the secure baseline.",
+      "definition_basis": "official_term_only",
+      "explanation": "Hardening reduces risk but cannot guarantee safety, and configurations change. Monitoring closes the loop: system and application logs, configuration compliance checks and alerts for security-relevant events are sent to central tools such as a SIEM, reviewed and acted on. Applications should log security-relevant events without recording sensitive data such as passwords.",
+      "examples": [
+        "A web application logs every change to user roles.",
+        "Configuration monitoring reports when a server's firewall is disabled.",
+        "Logs are forwarded to a central system the administrators cannot alter."
+      ],
+      "misconceptions": [
+        "\"Hardened systems do not need monitoring.\" Drift and new attacks still occur.",
+        "\"Log everything, including passwords.\" Logs must not expose secrets."
+      ],
+      "exam_cues": [
+        "Monitoring: detect attacks and drift after hardening."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "title": "Establish versus deploy versus maintain",
+      "concept_ids": [
+        "4.1-C02",
+        "4.1-C03",
+        "4.1-C04"
+      ],
+      "points": [
+        "Establish: choose a benchmark, tailor, test and approve.",
+        "Deploy: apply consistently with automation.",
+        "Maintain: find drift, correct or approve, and update the baseline over time."
+      ]
+    },
+    {
+      "title": "BYOD versus COPE versus CYOD",
+      "concept_ids": [
+        "4.1-C18",
+        "4.1-C19",
+        "4.1-C20"
+      ],
+      "points": [
+        "BYOD: employee-owned; protect corporate data while respecting personal data.",
+        "COPE: company-owned and issued; personal use allowed; full control.",
+        "CYOD: company-owned, chosen from an approved list."
+      ]
+    },
+    {
+      "title": "ICS/SCADA versus embedded versus RTOS versus IoT",
+      "concept_ids": [
+        "4.1-C11",
+        "4.1-C12",
+        "4.1-C13",
+        "4.1-C14"
+      ],
+      "points": [
+        "ICS/SCADA: controls physical processes; safety and availability first.",
+        "Embedded: dedicated computing inside a device; vendor firmware.",
+        "RTOS: operating system with predictable timing.",
+        "IoT: internet-connected devices, often with weak defaults."
+      ]
+    },
+    {
+      "title": "WPA3 versus AAA/RADIUS versus cryptographic and authentication protocols",
+      "concept_ids": [
+        "4.1-C24",
+        "4.1-C25",
+        "4.1-C26",
+        "4.1-C27"
+      ],
+      "points": [
+        "WPA3: the security certification and mode (Personal SAE or Enterprise 802.1X).",
+        "AAA/RADIUS: the server that authenticates, authorizes and accounts.",
+        "Cryptographic protocols: how frames are encrypted (AES-CCMP/GCMP).",
+        "Authentication protocols: how clients prove identity (EAP methods)."
+      ]
+    },
+    {
+      "title": "Input validation versus secure cookies versus static analysis versus code signing",
+      "concept_ids": [
+        "4.1-C28",
+        "4.1-C29",
+        "4.1-C30",
+        "4.1-C31"
+      ],
+      "points": [
+        "Input validation: check data entering the application.",
+        "Secure cookies: protect session tokens in the browser.",
+        "Static analysis: find flaws in code before it runs.",
+        "Code signing: prove who published code and that it is unchanged."
+      ]
+    },
+    {
+      "title": "Decision rules for 4.1 BEST and MOST questions",
+      "concept_ids": [
+        "4.1-C34",
+        "4.1-C06",
+        "4.1-C09",
+        "4.1-C11",
+        "4.1-C17",
+        "4.1-C27"
+      ],
+      "points": [
+        "Prefer consistent, automated, approved configurations over individual effort.",
+        "Remove what is not needed and apply least privilege before adding tools.",
+        "For systems that cannot be changed easily, protect around them: segment, restrict and monitor.",
+        "Match the response to ownership and proportionality, especially on personal devices.",
+        "Prefer mutual, certificate-based and individually accountable authentication."
+      ]
+    }
+  ],
+  "worked_examples": [
+    {
+      "scenario": "A mid-sized manufacturer has office PCs, a few Linux servers, a cloud account, a production line run by controllers, and staff who want to use their own phones. Leadership asks for a practical hardening plan.",
+      "analysis": "Start with baselines: adopt benchmarks for each platform, tailor and approve them, deploy with Group Policy, configuration management and cloud policies, and schedule drift reports. Harden end-user systems with least privilege and application control, servers with minimal roles and low-privilege services, and the cloud with least-privilege identities, MFA and guardrails. Isolate the production controllers on their own segment with tightly controlled vendor access. Offer BYOD with managed work apps and a clear privacy policy. Finally, monitor logs and configuration centrally."
+    },
+    {
+      "scenario": "A school is replacing its wireless network and wants it secure for staff and usable for visitors.",
+      "analysis": "Begin with a site survey and heat maps to place access points, set power so signal stays largely on campus, and detect rogue devices. Configure staff Wi-Fi as WPA3-Enterprise with RADIUS, using EAP-TLS with device certificates where possible, or a correctly configured tunneled method. Require AES-based encryption only. Give visitors a separate network, such as Enhanced Open or a captive portal network isolated from internal systems."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "4.1-EX01",
+      "type": "classification",
+      "title": "Which hardening target or deployment model?",
+      "instructions": "Choose the concept that MOST directly fits each statement.",
+      "axes": [
+        {
+          "name": "Concept",
+          "options": [
+            "4.1-C11",
+            "4.1-C13",
+            "4.1-C14",
+            "4.1-C18",
+            "4.1-C19",
+            "4.1-C20",
+            "4.1-C09"
+          ]
+        }
+      ],
+      "items": [
+        {
+          "prompt": "A pipeline pumping station's controllers must keep running safely for decades.",
+          "accepted": [
+            [
+              "4.1-C11"
+            ]
+          ],
+          "explanation": "Industrial process control is ICS/SCADA."
+        },
+        {
+          "prompt": "A braking controller must react within a guaranteed number of milliseconds.",
+          "accepted": [
+            [
+              "4.1-C13"
+            ]
+          ],
+          "explanation": "Guaranteed timing is the defining trait of an RTOS."
+        },
+        {
+          "prompt": "A cheap internet-connected doorbell camera ships with a shared default password.",
+          "accepted": [
+            [
+              "4.1-C14"
+            ]
+          ],
+          "explanation": "Internet-connected consumer devices with weak defaults are IoT."
+        },
+        {
+          "prompt": "Interns join using laptops they bought themselves.",
+          "accepted": [
+            [
+              "4.1-C18"
+            ]
+          ],
+          "explanation": "Employee-owned devices are BYOD."
+        },
+        {
+          "prompt": "The company issues every engineer the same managed phone and allows personal apps.",
+          "accepted": [
+            [
+              "4.1-C19"
+            ]
+          ],
+          "explanation": "Company-issued devices with personal use are COPE."
+        },
+        {
+          "prompt": "New hires pick one of four approved, company-purchased laptops.",
+          "accepted": [
+            [
+              "4.1-C20"
+            ]
+          ],
+          "explanation": "Choosing from an approved list is CYOD."
+        },
+        {
+          "prompt": "Identity roles and storage policies in a provider account need tightening.",
+          "accepted": [
+            [
+              "4.1-C09"
+            ]
+          ],
+          "explanation": "Customer-side configuration in a provider account is cloud infrastructure hardening."
+        }
+      ]
+    },
+    {
+      "id": "4.1-EX02",
+      "type": "classification",
+      "title": "Wireless and application security settings",
+      "instructions": "Choose the concept that MOST directly fits each statement.",
+      "axes": [
+        {
+          "name": "Concept",
+          "options": [
+            "4.1-C24",
+            "4.1-C25",
+            "4.1-C26",
+            "4.1-C27",
+            "4.1-C28",
+            "4.1-C29",
+            "4.1-C31"
+          ]
+        }
+      ],
+      "items": [
+        {
+          "prompt": "A small office wants the current Wi-Fi standard with one shared passphrase.",
+          "accepted": [
+            [
+              "4.1-C24"
+            ]
+          ],
+          "explanation": "WPA3-Personal uses a shared passphrase with SAE."
+        },
+        {
+          "prompt": "Every Wi-Fi connection should be logged with the account that made it.",
+          "accepted": [
+            [
+              "4.1-C25"
+            ]
+          ],
+          "explanation": "Accounting is the third A of AAA, typically via RADIUS."
+        },
+        {
+          "prompt": "Frames must be encrypted with AES rather than RC4.",
+          "accepted": [
+            [
+              "4.1-C26"
+            ]
+          ],
+          "explanation": "The encryption protocol choice is a cryptographic protocol setting."
+        },
+        {
+          "prompt": "Laptops should present a device certificate when joining Wi-Fi.",
+          "accepted": [
+            [
+              "4.1-C27"
+            ]
+          ],
+          "explanation": "The EAP method determines how clients authenticate."
+        },
+        {
+          "prompt": "An order form should reject quantities that are not whole numbers from 1 to 50.",
+          "accepted": [
+            [
+              "4.1-C28"
+            ]
+          ],
+          "explanation": "Checking type and range of input is input validation."
+        },
+        {
+          "prompt": "A shop's cookie should be sent only to the /shop part of the site.",
+          "accepted": [
+            [
+              "4.1-C29"
+            ]
+          ],
+          "explanation": "Narrow scope attributes such as Path are part of secure cookie configuration."
+        },
+        {
+          "prompt": "An installer should show which publisher produced it and that it is unmodified.",
+          "accepted": [
+            [
+              "4.1-C31"
+            ]
+          ],
+          "explanation": "Code signing proves origin and integrity."
+        }
+      ]
+    }
+  ],
+  "check_questions": [
+    "Q0831",
+    "Q0832",
+    "Q0833",
+    "Q0834",
+    "Q0835",
+    "Q0836",
+    "Q0837",
+    "Q0838",
+    "Q0839",
+    "Q0840",
+    "Q0841",
+    "Q0842",
+    "Q0843",
+    "Q0844",
+    "Q0845",
+    "Q0846",
+    "Q0847",
+    "Q0848",
+    "Q0849",
+    "Q0850",
+    "Q0851",
+    "Q0852",
+    "Q0853",
+    "Q0854",
+    "Q0855",
+    "Q0856",
+    "Q0857",
+    "Q0858",
+    "Q0859",
+    "Q0860",
+    "Q0861",
+    "Q0862",
+    "Q0863",
+    "Q0864",
+    "Q0865",
+    "Q0866",
+    "Q0867",
+    "Q0868",
+    "Q0869",
+    "Q0870",
+    "Q0871",
+    "Q0872",
+    "Q0873",
+    "Q0874",
+    "Q0875",
+    "Q0876",
+    "Q0877",
+    "Q0878",
+    "Q0879",
+    "Q0880",
+    "Q0881",
+    "Q0882",
+    "Q0883",
+    "Q0884",
+    "Q0885",
+    "Q0886",
+    "Q0887",
+    "Q0888",
+    "Q0889",
+    "Q0890",
+    "Q0891",
+    "Q0892",
+    "Q0893",
+    "Q0894",
+    "Q0895",
+    "Q0896"
+  ],
+  "summary": [
+    "Baselines: establish from benchmarks, test and approve; deploy with automation; maintain by fixing drift and updating through change control.",
+    "Harden every target: least privilege, minimal services, no defaults, secure management, patching; in the cloud, secure defaults, least-privilege IAM and MFA.",
+    "Specialized systems (ICS/SCADA, embedded, RTOS, IoT) are hard to change, so segment, restrict, monitor and use vendor-approved updates.",
+    "Wireless: survey and map before and after installation; WPA3 (SAE or 802.1X/RADIUS), AES-CCMP/GCMP, EAP-TLS or validated PEAP.",
+    "Mobile: MDM with BYOD, COPE or CYOD; mind cellular, Wi-Fi and Bluetooth risks. Applications: validate input, secure cookies, analyze and sign code, sandbox and monitor."
+  ],
+  "caveats": [
+    "No primary definitional source was fetched for these 26 terms, so their definitions are written by an AI agent from common industry usage and are marked in the lesson: establish baseline, deploy baseline, maintain baseline, mobile devices, workstations, switches, routers, cloud infrastructure, servers, embedded systems, rtos, site surveys, heat maps, byod, cyod, cellular, wi-fi, wpa3, aaa/radius, cryptographic protocols, authentication protocols (EAP context only from SP 800-77 Rev. 1), input validation, secure cookies, static code analysis, code signing, monitoring. On 2026-11-06 the NIST glossary returned 404 for code signing, embedded system, input validation, static analysis and site survey, and the BYOD, RADIUS, RTOS and AAA pages had no definition text.",
+    "Several NIST definitions were captured only as opening phrases (ICS, SCADA, MDM, COPE, sandbox, hardening); the lesson quotes only those phrases and paraphrases the rest.",
+    "Facts from common knowledge, not checked against a fetched source: CIS Benchmarks and DISA STIGs, configuration management tools, 802.1X and port security, DHCP snooping, VLAN 1 guidance, routing protocol authentication, shared responsibility, IMSI catchers, evil twins, bluejacking and bluesnarfing, WPA3 SAE, protected management frames, transition mode, Enhanced Open (OWE), 192-bit mode, CCMP/GCMP, TKIP and WEP weaknesses, EAP-TLS/PEAP/EAP-TTLS behavior, cookie attributes, SAST/DAST and code signing practice.",
+    "4.1-C01 (HTTPS) is a retired legacy concept replaced by 4.5-C01; it keeps its ID and historical progress but is intentionally not taught in this module.",
+    "Questions and examples are original. NIST sources define terms; they do not endorse these questions."
+  ],
+  "sources": [
+    {
+      "id": "comptia-sy0-701-v5",
+      "title": "CompTIA Security+ SY0-701 Exam Objectives, version 5.0, objective 4.1",
+      "url": "https://assets.ctfassets.net/82ripq7fjls2/6TYWUym0Nudqa8nGEnegjG/0f9b974d3b1837fe85ab8e6553f4d623/CompTIA-Security-Plus-SY0-701-Exam-Objectives.pdf",
+      "authority": "official_objective",
+      "used_for": "Objective title and all 41 objective 4.1 items: secure baselines, hardening targets, wireless devices, mobile solutions, wireless security settings, application security, sandboxing and monitoring (docs/sources/sy0-701-v5-objectives.tsv).",
+      "retrieved_on": "2026-11-05"
+    },
+    {
+      "id": "nist-baseline-configuration",
+      "title": "NIST CSRC Glossary: baseline configuration (NIST SP 800-128; SP 800-53 Rev. 5)",
+      "url": "https://csrc.nist.gov/glossary/term/baseline_configuration",
+      "authority": "primary_technical_reference",
+      "used_for": "A set of specifications for a system, or configuration item within a system, that has been formally reviewed and agreed on at a given point in time, and which can be changed only through change control procedures; used as a basis for future builds, releases and changes.",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-hardening",
+      "title": "NIST CSRC Glossary: hardening (NIST SP 800-152)",
+      "url": "https://csrc.nist.gov/glossary/term/hardening",
+      "authority": "primary_technical_reference",
+      "used_for": "Hardening: a process intended to eliminate a means of attack by patching vulnerabilities (and, per the full definition, turning off nonessential services). Used for the overview of hardening targets; only the opening phrase was captured verbatim.",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-ics",
+      "title": "NIST CSRC Glossary: industrial control system (NIST SP 800-30 Rev. 1, from SP 800-39)",
+      "url": "https://csrc.nist.gov/glossary/term/industrial_control_system",
+      "authority": "primary_technical_reference",
+      "used_for": "An information system used to control industrial processes such as manufacturing (opening phrase of the first definition).",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-scada",
+      "title": "NIST CSRC Glossary: supervisory control and data acquisition (NIST SP 800-82r3)",
+      "url": "https://csrc.nist.gov/glossary/term/supervisory_control_and_data_acquisition",
+      "authority": "primary_technical_reference",
+      "used_for": "A generic name for a computerized system that is capable of gathering and processing data and applying operational controls over long distances (completion confirmed by the independent reviewer's fetch).",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-iot",
+      "title": "NIST CSRC Glossary: Internet of Things (NIST SP 1800-16B; SP 800-172r3)",
+      "url": "https://csrc.nist.gov/glossary/term/internet_of_things",
+      "authority": "primary_technical_reference",
+      "used_for": "As used in SP 1800-16B, user or industrial devices that are connected to the internet.",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-mdm",
+      "title": "NIST CSRC Glossary: mobile device management (NIST SP 1800-21B, from SP 800-163 Rev. 1)",
+      "url": "https://csrc.nist.gov/glossary/term/mobile_device_management",
+      "authority": "primary_technical_reference",
+      "used_for": "The administration of mobile devices such as smartphones, tablets, computers, laptops, and desktop computers (list completed by the independent reviewer's fetch).",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-cope",
+      "title": "NIST CSRC Glossary: corporate-owned personally-enabled (NIST SP 1800-21B)",
+      "url": "https://csrc.nist.gov/glossary/term/corporate_owned_personally_enabled",
+      "authority": "primary_technical_reference",
+      "used_for": "A device owned by an enterprise and issued to an employee (opening part of the definition).",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-bluetooth",
+      "title": "NIST CSRC Glossary: Bluetooth (NIST SP 800-101 Rev. 1; SP 800-72)",
+      "url": "https://csrc.nist.gov/glossary/term/bluetooth",
+      "authority": "primary_technical_reference",
+      "used_for": "A wireless protocol that allows two similarly equipped devices to communicate with each other within a short distance (e.g., 30 ft.).",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-eap",
+      "title": "NIST CSRC Glossary: Extensible Authentication Protocol (NIST SP 800-77 Rev. 1)",
+      "url": "https://csrc.nist.gov/glossary/term/extensible_authentication_protocol",
+      "authority": "primary_technical_reference",
+      "used_for": "A framework for adding arbitrary authentication methods in a standardized way to any protocol. Used as context for authentication protocols; the concept definition is broader and agent-written.",
+      "retrieved_on": "2026-11-06"
+    },
+    {
+      "id": "nist-sandbox",
+      "title": "NIST CSRC Glossary: sandbox (CNSSI 4009-2022)",
+      "url": "https://csrc.nist.gov/glossary/term/sandbox",
+      "authority": "primary_technical_reference",
+      "used_for": "A restricted, controlled execution environment that prevents potentially malicious software (from accessing system resources beyond what it is permitted; continuation paraphrased, only the opening phrase captured verbatim).",
+      "retrieved_on": "2026-11-06"
+    }
+  ],
+  "review": {
+    "content_origin": "generated",
+    "author": "Claude Code (AI agent), 2026-11-06",
+    "reviews": [
+      {
+        "type": "agent_self_review",
+        "reviewer": "Claude Code author agent",
+        "date": "2026-11-06",
+        "outcome": "Objective 4.1: checked definitions against the cited sources fetched on 2026-11-06, each answer key against the scenario facts, and item placement against the official outline transcription.",
+        "findings": [
+          {
+            "summary": "Agent-written definitions and common-knowledge facts are recorded as caveats.",
+            "resolution": "retained_as_caveat"
+          }
+        ]
+      },
+      {
+        "type": "independent_agent_review",
+        "reviewer": "Separate read-only Claude Code reviewer agent (no-edit instruction), 4.1 content review",
+        "date": "2026-11-06",
+        "outcome": "Pass 1: all 33 concepts, sections, diagrams, comparisons, worked examples, EX01-EX02, Q0831-Q0896 and checks Q0897-Q0929 reviewed; the reviewer fetched NIST SCADA, MDM, COPE and sandbox glossary pages. Technical accuracy and coverage good; not ready because of give-aways and item quality. All must-fix defects fixed. AI agent review, not human SME verification.",
+        "findings": [
+          {
+            "summary": "About 30 lesson passages restated assessment scenarios with their answers; generalized.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "SCADA quote truncated so it lost the control function; MDM quote list altered; NIST quotes blended with agent paraphrase in four concepts; caveat count wrong.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Q0920 had two defensible answers (WPA3-Enterprise transition mode); WPA3 'handshake' wording loose; Q0832 key not taught.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "About 20 items had absurd distractors, category-answerable consideration options or absolutes only in distractors.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "11 knowledge checks near-copied assessment items; rewritten from new angles.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Some keys still bundle two or three controls (combined-answer pattern) in a few items.",
+            "resolution": "retained_as_caveat"
+          }
+        ]
+      },
+      {
+        "type": "independent_agent_review",
+        "reviewer": "Separate read-only Claude Code reviewer agent (no-edit instruction), 4.1 verification pass",
+        "date": "2026-11-06",
+        "outcome": "All pass-1 fixes confirmed; one new inaccuracy (C05 misconception said MDM can only detect rooting, contradicting Q0864) and one residual give-away in worked example 1 were reported and fixed afterward. Verdict: ready for L3 once fixed.",
+        "findings": [
+          {
+            "summary": "C05 misconception corrected; worked example 1 clause removed; C21 cue reworded.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Minor: duplicate-style examples in C16 and C26, weak distractors in check Q0906, the WPA3 specification not fetched.",
+            "resolution": "retained_as_caveat"
+          }
+        ]
+      }
+    ]
+  },
+  "sections": [
+    {
+      "id": "4.1-S01",
+      "title": "Secure baselines: establish, deploy and maintain",
+      "concept_ids": [
+        "4.1-C34",
+        "4.1-C02",
+        "4.1-C03",
+        "4.1-C04"
+      ],
+      "knowledge_checks": [
+        "Q0897",
+        "Q0898",
+        "Q0899",
+        "Q0900"
+      ],
+      "diagram_titles": [
+        "Secure baseline life cycle"
+      ]
+    },
+    {
+      "id": "4.1-S02",
+      "title": "Hardening mobile devices, workstations, switches and routers",
+      "concept_ids": [
+        "4.1-C05",
+        "4.1-C06",
+        "4.1-C07",
+        "4.1-C08"
+      ],
+      "knowledge_checks": [
+        "Q0901",
+        "Q0902",
+        "Q0903",
+        "Q0904"
+      ]
+    },
+    {
+      "id": "4.1-S03",
+      "title": "Hardening cloud infrastructure and servers",
+      "concept_ids": [
+        "4.1-C09",
+        "4.1-C10"
+      ],
+      "knowledge_checks": [
+        "Q0905",
+        "Q0906"
+      ]
+    },
+    {
+      "id": "4.1-S04",
+      "title": "Hardening specialized systems: ICS/SCADA, embedded, RTOS and IoT",
+      "concept_ids": [
+        "4.1-C11",
+        "4.1-C12",
+        "4.1-C13",
+        "4.1-C14"
+      ],
+      "knowledge_checks": [
+        "Q0907",
+        "Q0908",
+        "Q0909",
+        "Q0910"
+      ]
+    },
+    {
+      "id": "4.1-S05",
+      "title": "Wireless installation: site surveys and heat maps",
+      "concept_ids": [
+        "4.1-C15",
+        "4.1-C16"
+      ],
+      "knowledge_checks": [
+        "Q0911",
+        "Q0912"
+      ]
+    },
+    {
+      "id": "4.1-S06",
+      "title": "Mobile solutions: MDM and deployment models",
+      "concept_ids": [
+        "4.1-C17",
+        "4.1-C18",
+        "4.1-C19",
+        "4.1-C20"
+      ],
+      "knowledge_checks": [
+        "Q0913",
+        "Q0914",
+        "Q0915",
+        "Q0916"
+      ],
+      "diagram_titles": [
+        "Mobile deployment models compared"
+      ]
+    },
+    {
+      "id": "4.1-S07",
+      "title": "Mobile connection methods: cellular, Wi-Fi and Bluetooth",
+      "concept_ids": [
+        "4.1-C21",
+        "4.1-C22",
+        "4.1-C23"
+      ],
+      "knowledge_checks": [
+        "Q0917",
+        "Q0918",
+        "Q0919"
+      ]
+    },
+    {
+      "id": "4.1-S08",
+      "title": "Wireless security settings: WPA3, AAA/RADIUS, cryptographic and authentication protocols",
+      "concept_ids": [
+        "4.1-C24",
+        "4.1-C25",
+        "4.1-C26",
+        "4.1-C27"
+      ],
+      "knowledge_checks": [
+        "Q0920",
+        "Q0921",
+        "Q0922",
+        "Q0923"
+      ]
+    },
+    {
+      "id": "4.1-S09",
+      "title": "Application security: input validation, secure cookies, static analysis and code signing",
+      "concept_ids": [
+        "4.1-C28",
+        "4.1-C29",
+        "4.1-C30",
+        "4.1-C31"
+      ],
+      "knowledge_checks": [
+        "Q0924",
+        "Q0925",
+        "Q0926",
+        "Q0927"
+      ]
+    },
+    {
+      "id": "4.1-S10",
+      "title": "Sandboxing and monitoring",
+      "concept_ids": [
+        "4.1-C32",
+        "4.1-C33"
+      ],
+      "knowledge_checks": [
+        "Q0928",
+        "Q0929"
+      ]
+    }
+  ]
+}

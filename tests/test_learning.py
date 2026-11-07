@@ -203,8 +203,8 @@ class TestLearning(unittest.TestCase):
 
     def test_all_production_options_and_selection_cues_explained(self):
         # 33 original + 1.1 (Q0034-Q0053) + 1.2 Part A (Q0054-Q0095) + 1.2 Part B (Q0096-Q0131)
-        # + knowledge checks for 1.1 (Q0132-Q0142) and 1.2 (Q0143-Q0183).
-        self.assertEqual(len(QUESTIONS), 183)
+        # + knowledge checks for 1.1 (Q0132-Q0142) and 1.2 (Q0143-Q0183), then 1.3 (Q0184-Q0241) and 1.4 Part A (Q0242-Q0290) Part B (Q0291-Q0334), Part C (Q0335-Q0379), then 4.8 (Q0380-Q0443) 4.9 (Q0444-Q0478) 4.4 (Q0479-Q0540) 4.2 (Q0541-Q0572) 4.7 (Q0573-Q0635) 4.3 (Q0636-Q0734) 4.5 (Q0735-Q0830) 4.1 (Q0831-Q0929) 4.6 (Q0930-Q1037) 2.1 (Q1038-Q1094) 2.2 (Q1095-Q1184) 2.3 (Q1185-Q1253) 2.4 (Q1254-Q1373), 2.5 (Q1374-Q1433) and 5.1 (Q1434-Q1532).
+        self.assertEqual(len(QUESTIONS), 2216)
         self.assertTrue({f'Q{n:04d}' for n in range(1, 34)} <= {q.question_id for q in QUESTIONS})
         for q in QUESTIONS:
             self.assertEqual(len(q.option_explanations), len(q.options), q.question_id)

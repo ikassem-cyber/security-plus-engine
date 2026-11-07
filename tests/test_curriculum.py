@@ -44,7 +44,9 @@ class TestProductionCurriculum(unittest.TestCase):
         self.assertEqual(len(rows), 28)
         statuses = {oid: status for oid, _, status in rows}
         self.assertNotEqual(statuses["1.1"], "not_started")
-        self.assertEqual(sorted(oid for oid, s in statuses.items() if s != "not_started"), ["1.1", "1.2"])
+        authored = sorted(e["objective_id"] for e in curriculum.load_index()["modules"])
+        self.assertEqual(sorted(oid for oid, s in statuses.items() if s != "not_started"), authored)
+        self.assertTrue({"1.1", "1.2", "1.3", "1.4"} <= set(authored))
         self.assertNotIn("partial", statuses["1.2"])
 
     def test_pilot_covers_each_concept_once_with_blueprint_names(self):
@@ -263,7 +265,7 @@ class TestCurriculumIndex(unittest.TestCase):
 
     def test_missing_module_is_lesson_not_found(self):
         with self.assertRaises(curriculum.LessonNotFound):
-            curriculum.load_module("5.6")
+            curriculum.load_module("9.9")
 
 
 class TestQuestionContentReview(unittest.TestCase):
@@ -296,7 +298,7 @@ class TestPilotQuestions(unittest.TestCase):
         self.bank = {q.question_id: q for q in QUESTIONS}
 
     def test_original_questions_preserved_and_pilot_added(self):
-        later = [f"Q{n:04d}" for n in range(54, 184)]  # 1.2 batches and knowledge checks  # objective 1.2 Part A (tests/test_objective_1_2_curriculum.py)
+        later = [f"Q{n:04d}" for n in range(54, 2217)]  # all 28 objectives complete (contiguous)
         self.assertEqual(sorted(self.bank), sorted(ORIGINAL_IDS + PILOT_IDS + later))
         self.assertEqual([r["question_id"] for r in self.records], PILOT_IDS)
 
@@ -417,17 +419,19 @@ class TestLessonCli(unittest.TestCase):
     def test_lessons_list(self):
         with patch("sys.stdout", new_callable=StringIO) as out:
             self.assertEqual(cli_main(args(lessons=True)), 0)
-        self.assertIn("2 of 28 objectives authored", out.getvalue())
-        self.assertNotIn("[partial", out.getvalue())
-        self.assertIn("5.6  not started", out.getvalue())
+        self.assertIn(f"{len(curriculum.load_index()['modules'])} of 28 objectives authored", out.getvalue())
+        # Every authored module is complete (1.4 Parts A-C finished 2026-11-06).
+        self.assertEqual(out.getvalue().count("[partial"), 0)
+        self.assertEqual(len(curriculum.load_index()["modules"]), 28)  # all objectives authored
+        self.assertNotIn("not started", out.getvalue())
 
     def test_lesson_print_and_unknown_lesson(self):
         with patch("sys.stdout", new_callable=StringIO) as out:
             self.assertEqual(cli_main(args(lesson="1.1")), 0)
         self.assertIn("Objective 1.1", out.getvalue())
         with patch("sys.stdout", new_callable=StringIO) as out:
-            self.assertEqual(cli_main(args(lesson="2.2")), 1)
-        self.assertIn("No lesson module exists yet for objective 2.2", out.getvalue())
+            self.assertEqual(cli_main(args(lesson="9.9")), 1)
+        self.assertIn("No lesson module exists yet for objective 9.9", out.getvalue())
 
     def test_exercise_interrupt_exits_cleanly(self):
         with patch("builtins.input", side_effect=EOFError), patch("sys.stdout", new_callable=StringIO) as out, \
@@ -499,3 +503,21 @@ class TestLessonCli(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestRetiredConcepts(unittest.TestCase):
+    """Retired legacy concepts (replaced_by) are out of scope for lessons and cannot be taught."""
+
+    def test_https_legacy_concept_is_retired_not_in_scope(self):
+        blueprint = curriculum.load_blueprint()
+        self.assertEqual(blueprint["4.1"]["retired"], {"4.1-C01": "4.5-C01"})
+        self.assertNotIn("4.1-C01", [c for c in blueprint["4.1"]["concepts"] if c not in blueprint["4.1"]["retired"]])
+
+    def test_teaching_a_retired_concept_is_rejected(self):
+        import copy
+        blueprint = curriculum.load_blueprint()
+        module = copy.deepcopy(curriculum.load_module("4.5"))
+        fake = copy.deepcopy(blueprint)
+        fake["4.5"]["retired"] = {"4.5-C02": "4.5-C29"}
+        errors = curriculum.validate_module(module, fake, QUESTIONS)
+        self.assertTrue(any("retired concepts cannot be taught" in e for e in errors), errors)

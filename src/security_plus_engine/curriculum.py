@@ -3,6 +3,7 @@
 Validation is structural and traceability-based. It cannot prove that lesson
 prose is technically correct; review status records what review happened.
 """
+from functools import lru_cache
 import json
 from pathlib import Path
 import textwrap
@@ -26,6 +27,28 @@ MINIMUM_QUESTIONS_PER_CONCEPT = 2
 # How a concept definition is supported. "official_term_only" means the official
 # objectives name the term but no fetched primary source defines it.
 DEFINITION_BASES = ("primary_source", "official_term_only")
+OFFICIAL_TERM_NOTE = ("this definition is written from common usage; the official objectives "
+                      "name the term but do not define it.")
+SUPPLEMENTAL_NOTE = ("this definition is written from common usage; this is a supplemental topic "
+                     "that the official objectives do not name.")
+
+
+@lru_cache(maxsize=1)
+def _official_concept_ids():
+    """Concept IDs mapped to at least one official objective item (data/sy0_701_official_items.json)."""
+    matrix = json.loads((DATA_DIRECTORY / "sy0_701_official_items.json").read_text(encoding="utf-8"))
+    return frozenset(cid for item in matrix["items"] for cid in item.get("concept_ids", []))
+
+
+def definition_note(concept):
+    """The learner-facing caveat for an agent-written definition, or None for a sourced one.
+
+    Supplemental concepts (not mapped to any official item) must not be described as official terms.
+    """
+    if concept.get("definition_basis") != "official_term_only":
+        return None
+    official = concept.get("concept_id") in _official_concept_ids()
+    return OFFICIAL_TERM_NOTE if official else SUPPLEMENTAL_NOTE
 MODULE_FIELDS = {
     "schema_version", "objective_id", "title", "module_status", "independently_verified",
     "estimated_minutes", "learning_outcomes", "prerequisites", "overview", "overview_source_refs",
@@ -60,6 +83,8 @@ def load_blueprint(path=OBJECTIVES_PATH):
                 "domain": domain["id"],
                 "title": objective["title"],
                 "concepts": {c["concept_id"]: c["name"] for c in objective["concepts"]},
+                # Retired legacy concepts (replaced_by set) keep their IDs and history but are not taught.
+                "retired": {c["concept_id"]: c["replaced_by"] for c in objective["concepts"] if c.get("replaced_by")},
             }
     return objectives
 
@@ -186,7 +211,10 @@ def validate_module(module, blueprint, questions):
                 errors.append(f"{where}: {cid} {field} needs at least {minimum} nonempty item(s)")
         check_refs(section.get("source_refs"), cid)
     scope = module.get("scope")
-    in_scope = set(objective["concepts"])
+    retired = set(objective.get("retired", {}))
+    in_scope = set(objective["concepts"]) - retired
+    if retired & set(covered):
+        errors.append(f"{where}: retired concepts cannot be taught (use their replacement): {sorted(retired & set(covered))}")
     if not isinstance(scope, dict) or scope.get("status") not in SCOPE_STATUSES:
         errors.append(f"{where}: scope.status must be one of {SCOPE_STATUSES}")
     elif scope["status"] == "partial":
@@ -198,7 +226,7 @@ def validate_module(module, blueprint, questions):
         if not deferred:
             errors.append(f"{where}: a partial scope needs planned_batches with names and concept_ids")
         else:
-            in_scope = set(objective["concepts"]) - set(deferred)
+            in_scope = set(objective["concepts"]) - retired - set(deferred)
             if not set(deferred) <= set(objective["concepts"]) or len(deferred) != len(set(deferred)):
                 errors.append(f"{where}: planned concepts must be distinct concepts of objective {oid}")
             if set(deferred) & set(covered):
@@ -536,9 +564,9 @@ def render_lesson(module):
         lines += ["Common mistakes:"] + [f"  - {m}" for m in section["misconceptions"]]
         lines += ["Exam cues:"] + [f"  - {c}" for c in section["exam_cues"]]
         lines.append("Sources: " + "; ".join(sources[r]["title"] for r in section["source_refs"]))
-        if section["definition_basis"] == "official_term_only":
-            lines.append("Note: this definition is written from common usage; the official objectives "
-                         "name the term but do not define it.")
+        note = definition_note(section)
+        if note:
+            lines.append("Note: " + note)
     for comparison in module["comparisons"]:
         related = ", ".join(names.get(c, c) for c in comparison.get("concept_ids", []))
         lines += ["", f"--- Compare: {comparison['title']} ---"]
