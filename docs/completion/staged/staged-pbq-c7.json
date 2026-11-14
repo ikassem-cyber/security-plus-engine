@@ -1,0 +1,2309 @@
+{
+ "batch": "pbq-c7",
+ "target": "pbq_completion_c7.json",
+ "pbqs": [
+  {
+   "pbq_id": "PBQ-0046",
+   "title": "TLS server configuration review against a TLS policy",
+   "competency": "secure_protocols",
+   "objective_ids": [
+    "1.4",
+    "4.5",
+    "2.4"
+   ],
+   "concept_ids": [
+    "1.4-C10",
+    "1.4-C13",
+    "1.4-C14",
+    "1.4-C15",
+    "1.4-C37",
+    "1.4-C31",
+    "1.4-C35",
+    "4.5-C01",
+    "4.5-C16",
+    "2.4-C27",
+    "2.4-C18"
+   ],
+   "acronym_ids": [
+    "ACR-285",
+    "ACR-176",
+    "ACR-003",
+    "ACR-090",
+    "ACR-076",
+    "ACR-061",
+    "ACR-230",
+    "ACR-200",
+    "ACR-030",
+    "ACR-254",
+    "ACR-106",
+    "ACR-047"
+   ],
+   "difficulty": "hard",
+   "estimated_minutes": 12,
+   "source": "Original Security+ SY0-701 practice PBQ (Claude Code, 2026-11-08); not a CompTIA item",
+   "scenario": "An online garden-supplies retailer terminates TLS on one nginx reverse proxy for two virtual hosts: shop, the public storefront, and api-int, an internal API used by the warehouse. Before a payment-card assessment, you compare an external TLS scan and the proxy's configuration with the company TLS policy.",
+   "constraints": [
+    "Company TLS policy (policy): (1) only TLS 1.2 and TLS 1.3 may be offered; (2) every TLS 1.2 cipher suite must use ephemeral key exchange (ECDHE, or DHE with a group of at least 2048 bits) AND an AEAD cipher (AES-GCM or ChaCha20-Poly1305); (3) certificate keys must be RSA of at least 2048 bits or ECDSA P-256 or stronger, signed with SHA-256 or stronger; (4) the server must send the full chain except the root; (5) HTTPS responses must carry Strict-Transport-Security with max-age of at least 31536000 seconds (one year); (6) OCSP stapling must be enabled; (7) plain HTTP may only redirect to HTTPS.",
+    "Lines without a 'server' prefix are in nginx's http block and apply to both virtual hosts. The api-int scan returned the same protocol and cipher results as shop; only its certificate row is shown.",
+    "TLS 1.3 cipher suites are not set by ssl_ciphers; the TLS 1.3 suites the proxy offers all use ephemeral key exchange and AEAD ciphers."
+   ],
+   "exhibits": [
+    {
+     "title": "External TLS scan results, 2026-11-08",
+     "type": "table",
+     "columns": [
+      "Row",
+      "Host",
+      "Check",
+      "Observed"
+     ],
+     "rows": [
+      [
+       "S01",
+       "shop",
+       "Protocol TLS 1.3",
+       "Offered"
+      ],
+      [
+       "S02",
+       "shop",
+       "Protocol TLS 1.0",
+       "Offered"
+      ],
+      [
+       "S03",
+       "shop",
+       "Suite TLS_AES_256_GCM_SHA384 (TLS 1.3)",
+       "Accepted; key exchange X25519"
+      ],
+      [
+       "S04",
+       "shop",
+       "Suite ECDHE-RSA-AES128-GCM-SHA256 (TLS 1.2)",
+       "Accepted; key exchange X25519"
+      ],
+      [
+       "S05",
+       "shop",
+       "Suite ECDHE-RSA-AES128-SHA (TLS 1.2 and 1.0)",
+       "Accepted; key exchange X25519; AES-128 in CBC mode with HMAC-SHA1"
+      ],
+      [
+       "S06",
+       "shop",
+       "Suite AES256-SHA256 (TLS 1.2)",
+       "Accepted; RSA key transport; AES-256 in CBC mode"
+      ],
+      [
+       "S07",
+       "shop",
+       "Suite DHE-RSA-AES128-GCM-SHA256 (TLS 1.2)",
+       "Accepted; key exchange DH group of 1024 bits"
+      ],
+      [
+       "S08",
+       "shop",
+       "Leaf certificate",
+       "RSA 3072-bit key; signature sha256WithRSAEncryption; valid to 2027-08-14"
+      ],
+      [
+       "S09",
+       "shop",
+       "Certificate chain",
+       "Server sends the leaf certificate only; the issuing intermediate 'Example TLS RSA CA G2' is not sent"
+      ],
+      [
+       "S10",
+       "shop",
+       "Strict-Transport-Security header",
+       "max-age=86400"
+      ],
+      [
+       "S11",
+       "shop",
+       "OCSP stapling",
+       "No stapled OCSP response"
+      ],
+      [
+       "S12",
+       "shop",
+       "Plain HTTP (TCP 80)",
+       "Every request answered with 301 to the same URL over HTTPS"
+      ],
+      [
+       "S13",
+       "api-int",
+       "Leaf certificate",
+       "RSA 1024-bit key; signature sha1WithRSAEncryption; issued by Corp Issuing CA in 2019"
+      ]
+     ]
+    },
+    {
+     "title": "nginx TLS configuration excerpt",
+     "type": "log",
+     "lines": [
+      {
+       "id": "N01",
+       "text": "ssl_protocols TLSv1 TLSv1.2 TLSv1.3;"
+      },
+      {
+       "id": "N02",
+       "text": "ssl_ciphers ECDHE-RSA-AES128-GCM-SHA256:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-RSA-AES128-SHA:AES256-SHA256:DHE-RSA-AES128-GCM-SHA256;"
+      },
+      {
+       "id": "N03",
+       "text": "ssl_dhparam /etc/nginx/tls/dhparam-1024.pem;"
+      },
+      {
+       "id": "N04",
+       "text": "server shop: ssl_certificate /etc/nginx/tls/shop.crt;   # contains the leaf certificate only"
+      },
+      {
+       "id": "N05",
+       "text": "server shop: ssl_certificate_key /etc/nginx/tls/shop.key;   # RSA 3072-bit"
+      },
+      {
+       "id": "N06",
+       "text": "ssl_stapling off;"
+      },
+      {
+       "id": "N07",
+       "text": "server shop: add_header Strict-Transport-Security \"max-age=86400\" always;"
+      },
+      {
+       "id": "N08",
+       "text": "server shop (port 80): return 301 https://$host$request_uri;"
+      },
+      {
+       "id": "N09",
+       "text": "server api-int: ssl_certificate /etc/nginx/tls/api-int.crt;   # RSA 1024-bit, SHA-1 signed"
+      }
+     ]
+    }
+   ],
+   "tasks": [
+    {
+     "task_id": "T1",
+     "kind": "multi_select",
+     "points": 4,
+     "prompt": "Select EVERY scan row that does not comply with the company TLS policy.",
+     "choices": [
+      {
+       "id": "S01",
+       "label": "S01: shop, Protocol TLS 1.3"
+      },
+      {
+       "id": "S02",
+       "label": "S02: shop, Protocol TLS 1.0"
+      },
+      {
+       "id": "S03",
+       "label": "S03: shop, Suite TLS_AES_256_GCM_SHA384 (TLS 1.3)"
+      },
+      {
+       "id": "S04",
+       "label": "S04: shop, Suite ECDHE-RSA-AES128-GCM-SHA256 (TLS 1.2)"
+      },
+      {
+       "id": "S05",
+       "label": "S05: shop, Suite ECDHE-RSA-AES128-SHA (TLS 1.2 and 1.0)"
+      },
+      {
+       "id": "S06",
+       "label": "S06: shop, Suite AES256-SHA256 (TLS 1.2)"
+      },
+      {
+       "id": "S07",
+       "label": "S07: shop, Suite DHE-RSA-AES128-GCM-SHA256 (TLS 1.2)"
+      },
+      {
+       "id": "S08",
+       "label": "S08: shop, Leaf certificate"
+      },
+      {
+       "id": "S09",
+       "label": "S09: shop, Certificate chain"
+      },
+      {
+       "id": "S10",
+       "label": "S10: shop, Strict-Transport-Security header"
+      },
+      {
+       "id": "S11",
+       "label": "S11: shop, OCSP stapling"
+      },
+      {
+       "id": "S12",
+       "label": "S12: shop, Plain HTTP (TCP 80)"
+      },
+      {
+       "id": "S13",
+       "label": "S13: api-int, Leaf certificate"
+      }
+     ],
+     "solution": [
+      "S02",
+      "S05",
+      "S06",
+      "S07",
+      "S09",
+      "S10",
+      "S11",
+      "S13"
+     ],
+     "explanations": {
+      "S01": "Compliant: TLS 1.3 is allowed by rule 1.",
+      "S02": "Non-compliant: rule 1 allows only TLS 1.2 and 1.3. TLS 1.0 lacks modern cipher suites and gives an attacker an older version to downgrade clients to.",
+      "S03": "Compliant: TLS 1.3 suites always use ephemeral key exchange and AEAD ciphers.",
+      "S04": "Compliant: ECDHE gives forward secrecy and AES-GCM is an AEAD cipher.",
+      "S05": "Non-compliant: ECDHE gives forward secrecy, but AES-CBC with HMAC-SHA1 is not an AEAD cipher. Rule 2 needs both properties.",
+      "S06": "Non-compliant twice over: RSA key transport has no forward secrecy (the client encrypts the session secret with the server's long-term key), and AES-CBC is not AEAD.",
+      "S07": "Non-compliant: DHE is ephemeral and AES-GCM is AEAD, but the 1024-bit group is below the 2048-bit minimum in rule 2.",
+      "S08": "Compliant: RSA 3072 is above the 2048-bit minimum, SHA-256 is an allowed signature hash, and the certificate is valid. A bigger key is not required.",
+      "S09": "Non-compliant: rule 4 requires the intermediate to be sent. Clients that do not already hold 'Example TLS RSA CA G2' cannot build a path to a trusted root.",
+      "S10": "Non-compliant: 86,400 seconds is one day; rule 5 requires at least 31,536,000 seconds (one year).",
+      "S11": "Non-compliant: rule 6 requires OCSP stapling.",
+      "S12": "Compliant: rule 7 allows plain HTTP that only redirects to HTTPS. Keeping the redirect lets visitors who type the bare name reach HTTPS, after which HSTS takes over.",
+      "S13": "Non-compliant: a 1024-bit RSA key and a SHA-1 signature both break rule 3. Being internal does not exempt api-int: the policy applies to every host on the proxy."
+     }
+    },
+    {
+     "task_id": "T2",
+     "kind": "match",
+     "points": 5,
+     "prompt": "Choose the change, if any, that each configuration line needs so that both hosts comply with the policy. A choice may be used more than once or not at all.",
+     "items": [
+      {
+       "id": "N01",
+       "label": "N01"
+      },
+      {
+       "id": "N02",
+       "label": "N02"
+      },
+      {
+       "id": "N03",
+       "label": "N03"
+      },
+      {
+       "id": "N04",
+       "label": "N04"
+      },
+      {
+       "id": "N05",
+       "label": "N05"
+      },
+      {
+       "id": "N06",
+       "label": "N06"
+      },
+      {
+       "id": "N07",
+       "label": "N07"
+      },
+      {
+       "id": "N08",
+       "label": "N08"
+      },
+      {
+       "id": "N09",
+       "label": "N09"
+      }
+     ],
+     "choices": [
+      {
+       "id": "proto",
+       "label": "Remove every protocol version the policy does not allow"
+      },
+      {
+       "id": "proto13",
+       "label": "Offer TLS 1.3 only"
+      },
+      {
+       "id": "ciph",
+       "label": "Remove only the suites that lack ephemeral key exchange or an AEAD cipher"
+      },
+      {
+       "id": "ciphrsa",
+       "label": "Remove every suite whose name contains RSA"
+      },
+      {
+       "id": "dh",
+       "label": "Point it to a newly generated DH parameter file of at least 2048 bits"
+      },
+      {
+       "id": "chain",
+       "label": "Point it to a file that holds the leaf certificate followed by the issuing intermediate"
+      },
+      {
+       "id": "staple",
+       "label": "Set it to on, with ssl_stapling_verify on and a DNS resolver configured"
+      },
+      {
+       "id": "hsts",
+       "label": "Raise max-age to at least 31536000"
+      },
+      {
+       "id": "rsa4096",
+       "label": "Generate a 4096-bit RSA key pair and obtain a new certificate for it"
+      },
+      {
+       "id": "reissue",
+       "label": "Generate a new RSA 2048-bit or larger (or ECDSA P-256) key pair, submit a new CSR and install the new certificate, signed with SHA-256"
+      },
+      {
+       "id": "samekey",
+       "label": "Submit a CSR from the existing key and ask the internal CA to sign it with SHA-256"
+      },
+      {
+       "id": "drop80",
+       "label": "Remove the port 80 listener so that browsers can never use plain HTTP"
+      },
+      {
+       "id": "none",
+       "label": "No change needed"
+      }
+     ],
+     "solution": {
+      "N01": "proto",
+      "N02": "ciph",
+      "N03": "dh",
+      "N04": "chain",
+      "N05": "none",
+      "N06": "staple",
+      "N07": "hsts",
+      "N08": "none",
+      "N09": "reissue"
+     },
+     "explanations": {
+      "N01": "Removing TLSv1 leaves exactly TLSv1.2 and TLSv1.3, the two versions rule 1 allows (S02). Offering TLS 1.3 only goes beyond the policy and would cut off clients that support only TLS 1.2.",
+      "N02": "Remove ECDHE-RSA-AES128-SHA (S05: CBC with SHA-1 MAC) and AES256-SHA256 (S06: RSA key transport, CBC). The two ECDHE-GCM suites comply, and the DHE-GCM suite complies once its group is large enough. 'RSA' in ECDHE-RSA names the certificate's signature (authentication), not the key exchange, so removing every RSA suite would leave this RSA-certificate server with no TLS 1.2 suites at all.",
+      "N03": "S07 failed only because of the 1024-bit DH group. A parameter file of 2048 bits or more makes the DHE suite compliant.",
+      "N04": "S09: nginx sends whatever the ssl_certificate file contains, so the file must hold the leaf followed by the intermediate (the root is not sent).",
+      "N05": "No change: the shop key is RSA 3072, which complies (S08). A 4096-bit key is not required, and fixing the chain does not need a new key.",
+      "N06": "S11: stapling must be turned on. nginx also needs to verify the response and to resolve the CA's OCSP responder name, hence ssl_stapling_verify and a resolver.",
+      "N07": "S10: 31536000 seconds is the one-year minimum in rule 5.",
+      "N08": "No change: S12 shows plain HTTP only redirects, which rule 7 allows. Removing port 80 would break visitors who type the bare name and does not add protection that HSTS does not already give.",
+      "N09": "S13: both the 1024-bit key and the SHA-1 signature fail rule 3. A key cannot be enlarged, so a new key pair and a new CSR are needed; reusing the 1024-bit key with a SHA-256 signature still leaves the key too short."
+     }
+    },
+    {
+     "task_id": "T3",
+     "kind": "match",
+     "points": 3,
+     "prompt": "Match each policy rule to the problem it prevents.",
+     "items": [
+      {
+       "id": "R1",
+       "label": "Rule 1: TLS 1.2 and 1.3 only"
+      },
+      {
+       "id": "R2fs",
+       "label": "Rule 2: ephemeral key exchange"
+      },
+      {
+       "id": "R2ae",
+       "label": "Rule 2: AEAD ciphers only"
+      },
+      {
+       "id": "R3",
+       "label": "Rule 3: RSA keys of at least 2048 bits"
+      },
+      {
+       "id": "R5",
+       "label": "Rule 5: Strict-Transport-Security with a long max-age"
+      }
+     ],
+     "choices": [
+      {
+       "id": "down",
+       "label": "An on-path attacker pushes clients to negotiate an older protocol version with known weaknesses"
+      },
+      {
+       "id": "record",
+       "label": "An attacker who recorded encrypted sessions and later steals the server's private key decrypts the recordings"
+      },
+      {
+       "id": "oracle",
+       "label": "Padding-oracle and timing attacks against CBC-mode records, such as Lucky Thirteen"
+      },
+      {
+       "id": "factor",
+       "label": "Recovery of the private key by factoring a short RSA modulus"
+      },
+      {
+       "id": "strip",
+       "label": "SSL stripping: an on-path attacker keeps a returning visitor on plain HTTP by intercepting the first request before the redirect"
+      },
+      {
+       "id": "xss",
+       "label": "Cross-site scripting through the storefront's search box"
+      },
+      {
+       "id": "cookie",
+       "label": "Replay of a stolen session cookie after the user logs out"
+      },
+      {
+       "id": "ddos",
+       "label": "A volumetric DDoS attack against the proxy's public address"
+      }
+     ],
+     "solution": {
+      "R1": "down",
+      "R2fs": "record",
+      "R2ae": "oracle",
+      "R3": "factor",
+      "R5": "strip"
+     },
+     "explanations": {
+      "R1": "Offering only current versions removes the older protocol a downgrade attack would force.",
+      "R2fs": "With ECDHE or DHE each session key comes from a one-time key exchange, so stealing the long-term certificate key later does not unlock recorded traffic (forward secrecy).",
+      "R2ae": "AEAD ciphers such as AES-GCM encrypt and authenticate in one step, removing the MAC-then-encrypt CBC padding that oracle and timing attacks exploit.",
+      "R3": "Short RSA moduli are within reach of well-resourced attackers; 2048 bits is the current minimum.",
+      "R5": "Once a browser has seen the header, it uses HTTPS for that host for max-age seconds without trying plain HTTP first, so there is no cleartext request to intercept."
+     }
+    }
+   ],
+   "debrief": "Review a TLS endpoint layer by layer against a written policy: protocol versions (TLS 1.2 and 1.3 only), each TLS 1.2 suite's key exchange (ephemeral ECDHE/DHE for forward secrecy, with an adequate DH group) and bulk cipher (AEAD such as AES-GCM, not CBC), the certificate (key type and size, signature hash, full chain), and the HTTP layer (HSTS with a long max-age, a redirect from port 80, OCSP stapling). A suite can fail one property while passing another, so check each. Fix the directive that causes each finding: you cannot enlarge an existing key, so a weak key needs a new key pair and CSR. Internal hosts are not exempt from the policy.",
+   "content_review": {
+    "batch": "pbq-c7",
+    "status": "agent_draft",
+    "independently_verified": false
+   }
+  },
+  {
+   "pbq_id": "PBQ-0047",
+   "title": "SBOM-driven dependency triage",
+   "competency": "vulnerability_management",
+   "objective_ids": [
+    "4.3",
+    "2.3"
+   ],
+   "concept_ids": [
+    "4.3-C04",
+    "4.3-C33",
+    "4.3-C16",
+    "4.3-C17",
+    "4.3-C21",
+    "4.3-C24",
+    "4.3-C27",
+    "4.3-C28",
+    "4.3-C29",
+    "2.3-C18"
+   ],
+   "acronym_ids": [
+    "ACR-052",
+    "ACR-053",
+    "ACR-010"
+   ],
+   "difficulty": "medium",
+   "estimated_minutes": 11,
+   "source": "Original Security+ SY0-701 practice PBQ (Claude Code, 2026-11-08); not a CompTIA item",
+   "scenario": "A travel-booking company's build pipeline produces a software bill of materials (SBOM) for every application release, listing each open-source component, its exact version and whether it is a direct dependency or pulled in by another component. This morning four advisories arrived from the threat feed. You must work out which applications are affected, set priorities under the remediation policy and choose the response. Component names are fictional.",
+   "constraints": [
+    "Version ranges: '>= X' includes X; '< Y' excludes Y, so Y is the first fixed release. A range with no lower bound covers every earlier release.",
+    "An application is affected when any component in its SBOM, direct or transitive, has a version inside an advisory's affected range. Code paths are not analysed in this triage.",
+    "Company remediation policy (policy): P1 (fix within 72 hours) if the advisory is listed in the known-exploited vulnerabilities catalogue, or has CVSS 9.0 or higher on an internet-facing application; P2 (14 days) for any other CVSS 7.0 or higher; P3 (30 days) for the rest. An application takes the highest priority among its affected components. The policy applies to internal and internet-facing applications alike."
+   ],
+   "exhibits": [
+    {
+     "title": "Advisories received from the threat feed",
+     "type": "table",
+     "columns": [
+      "Advisory",
+      "Component",
+      "Affected versions",
+      "CVSS base",
+      "Known exploited",
+      "Issue"
+     ],
+     "rows": [
+      [
+       "ADV-1",
+       "logrelay",
+       ">= 2.0.0, < 2.17.1",
+       "9.8",
+       "Yes",
+       "Remote code execution through a crafted string written to the log"
+      ],
+      [
+       "ADV-2",
+       "fastxml-parse",
+       "< 1.4.3",
+       "7.5",
+       "No",
+       "XML external entity processing lets a crafted document read local files"
+      ],
+      [
+       "ADV-3",
+       "jwt-verify",
+       ">= 3.0.0, < 3.2.5",
+       "8.1",
+       "No",
+       "Tokens signed with alg 'none' are accepted as valid"
+      ],
+      [
+       "ADV-4",
+       "imgthumb",
+       "< 0.9.0",
+       "5.3",
+       "No",
+       "A crafted image causes excessive memory use (denial of service)"
+      ]
+     ]
+    },
+    {
+     "title": "SBOM excerpt (rows for the advised components, plus one other)",
+     "type": "table",
+     "columns": [
+      "Row",
+      "Application",
+      "Internet-facing",
+      "Component",
+      "Version",
+      "Dependency"
+     ],
+     "rows": [
+      [
+       "S01",
+       "PAY-API",
+       "Yes",
+       "logrelay",
+       "2.17.0",
+       "Transitive (via httpkit 4.1.2)"
+      ],
+      [
+       "S02",
+       "PAY-API",
+       "Yes",
+       "jwt-verify",
+       "3.2.5",
+       "Direct"
+      ],
+      [
+       "S03",
+       "HR-PORTAL",
+       "No",
+       "logrelay",
+       "1.9.8",
+       "Direct"
+      ],
+      [
+       "S04",
+       "HR-PORTAL",
+       "No",
+       "fastxml-parse",
+       "1.4.2",
+       "Transitive (via docgen 2.3.0)"
+      ],
+      [
+       "S05",
+       "SHOP-WEB",
+       "Yes",
+       "jwt-verify",
+       "3.1.0",
+       "Direct"
+      ],
+      [
+       "S06",
+       "SHOP-WEB",
+       "Yes",
+       "imgthumb",
+       "0.9.1",
+       "Direct"
+      ],
+      [
+       "S07",
+       "BATCH-ETL",
+       "No",
+       "logrelay",
+       "2.10.3",
+       "Transitive (via queuekit 1.8.0)"
+      ],
+      [
+       "S08",
+       "BATCH-ETL",
+       "No",
+       "fastxml-parse",
+       "1.5.0",
+       "Direct"
+      ],
+      [
+       "S09",
+       "MOBILE-BFF",
+       "Yes",
+       "imgthumb",
+       "0.8.7",
+       "Direct"
+      ],
+      [
+       "S10",
+       "MOBILE-BFF",
+       "Yes",
+       "jwt-verify",
+       "2.9.0",
+       "Direct"
+      ],
+      [
+       "S11",
+       "DOCS-SITE",
+       "Yes",
+       "mdrender",
+       "5.2.0",
+       "Direct"
+      ],
+      [
+       "S12",
+       "DOCS-SITE",
+       "Yes",
+       "logrelay",
+       "2.17.2",
+       "Transitive (via sitegen 1.1.0)"
+      ]
+     ]
+    }
+   ],
+   "tasks": [
+    {
+     "task_id": "T1",
+     "kind": "match",
+     "points": 6,
+     "prompt": "Classify each SBOM row against the advisories. A choice may be used more than once or not at all.",
+     "items": [
+      {
+       "id": "S01",
+       "label": "S01: PAY-API logrelay 2.17.0"
+      },
+      {
+       "id": "S02",
+       "label": "S02: PAY-API jwt-verify 3.2.5"
+      },
+      {
+       "id": "S03",
+       "label": "S03: HR-PORTAL logrelay 1.9.8"
+      },
+      {
+       "id": "S04",
+       "label": "S04: HR-PORTAL fastxml-parse 1.4.2"
+      },
+      {
+       "id": "S05",
+       "label": "S05: SHOP-WEB jwt-verify 3.1.0"
+      },
+      {
+       "id": "S06",
+       "label": "S06: SHOP-WEB imgthumb 0.9.1"
+      },
+      {
+       "id": "S07",
+       "label": "S07: BATCH-ETL logrelay 2.10.3"
+      },
+      {
+       "id": "S08",
+       "label": "S08: BATCH-ETL fastxml-parse 1.5.0"
+      },
+      {
+       "id": "S09",
+       "label": "S09: MOBILE-BFF imgthumb 0.8.7"
+      },
+      {
+       "id": "S10",
+       "label": "S10: MOBILE-BFF jwt-verify 2.9.0"
+      },
+      {
+       "id": "S11",
+       "label": "S11: DOCS-SITE mdrender 5.2.0"
+      },
+      {
+       "id": "S12",
+       "label": "S12: DOCS-SITE logrelay 2.17.2"
+      }
+     ],
+     "choices": [
+      {
+       "id": "a_direct",
+       "label": "Affected: direct dependency inside the affected range"
+      },
+      {
+       "id": "a_trans",
+       "label": "Affected: transitive dependency inside the affected range"
+      },
+      {
+       "id": "n_fixed",
+       "label": "Not affected: at or above the fixed version"
+      },
+      {
+       "id": "n_below",
+       "label": "Not affected: older than the first affected version"
+      },
+      {
+       "id": "n_none",
+       "label": "Not affected: no advisory covers this component"
+      },
+      {
+       "id": "d_internal",
+       "label": "Not affected: the application is not internet-facing"
+      },
+      {
+       "id": "d_upstream",
+       "label": "Not affected: a transitive dependency is the upstream project's responsibility, not ours"
+      },
+      {
+       "id": "d_close",
+       "label": "Not affected: one patch release from the fix is close enough"
+      }
+     ],
+     "solution": {
+      "S01": "a_trans",
+      "S02": "n_fixed",
+      "S03": "n_below",
+      "S04": "a_trans",
+      "S05": "a_direct",
+      "S06": "n_fixed",
+      "S07": "a_trans",
+      "S08": "n_fixed",
+      "S09": "a_direct",
+      "S10": "n_below",
+      "S11": "n_none",
+      "S12": "n_fixed"
+     },
+     "explanations": {
+      "S01": "logrelay 2.17.0 is inside ADV-1's range (>= 2.0.0, < 2.17.1). It arrives through httpkit, so it is transitive; PAY-API is still affected, because the vulnerable code ships in it.",
+      "S02": "jwt-verify 3.2.5 is the fixed release for ADV-3 ('< 3.2.5' excludes it).",
+      "S03": "logrelay 1.9.8 is below ADV-1's lower bound of 2.0.0. An old version is not automatically vulnerable to every new advisory, but it may have other problems (see T3).",
+      "S04": "fastxml-parse 1.4.2 is below the fix 1.4.3, and ADV-2 has no lower bound. It is transitive through docgen. Being internal does not remove it from scope.",
+      "S05": "jwt-verify 3.1.0 is inside ADV-3's range (>= 3.0.0, < 3.2.5) and is a direct dependency.",
+      "S06": "imgthumb 0.9.1 is above ADV-4's fixed release 0.9.0.",
+      "S07": "logrelay 2.10.3 is inside ADV-1's range and arrives through queuekit. BATCH-ETL being internal changes its exposure, not whether it is affected.",
+      "S08": "fastxml-parse 1.5.0 is above ADV-2's fixed release 1.4.3.",
+      "S09": "imgthumb 0.8.7 is below the fix 0.9.0, and ADV-4 has no lower bound.",
+      "S10": "jwt-verify 2.9.0 is below ADV-3's lower bound of 3.0.0.",
+      "S11": "None of the four advisories covers mdrender.",
+      "S12": "logrelay 2.17.2 is above ADV-1's fixed release 2.17.1, even though it is transitive."
+     }
+    },
+    {
+     "task_id": "T2",
+     "kind": "match",
+     "points": 4,
+     "prompt": "Apply the remediation policy: choose the priority for each application.",
+     "items": [
+      {
+       "id": "PAY-API",
+       "label": "PAY-API"
+      },
+      {
+       "id": "HR-PORTAL",
+       "label": "HR-PORTAL"
+      },
+      {
+       "id": "SHOP-WEB",
+       "label": "SHOP-WEB"
+      },
+      {
+       "id": "BATCH-ETL",
+       "label": "BATCH-ETL"
+      },
+      {
+       "id": "MOBILE-BFF",
+       "label": "MOBILE-BFF"
+      },
+      {
+       "id": "DOCS-SITE",
+       "label": "DOCS-SITE"
+      }
+     ],
+     "choices": [
+      {
+       "id": "p1",
+       "label": "P1: fix within 72 hours"
+      },
+      {
+       "id": "p2",
+       "label": "P2: fix within 14 days"
+      },
+      {
+       "id": "p3",
+       "label": "P3: fix within 30 days"
+      },
+      {
+       "id": "none",
+       "label": "No remediation needed for these advisories"
+      },
+      {
+       "id": "defer",
+       "label": "Defer to the next quarterly release because the application is internal"
+      },
+      {
+       "id": "offline",
+       "label": "Take the application offline until it is patched"
+      }
+     ],
+     "solution": {
+      "PAY-API": "p1",
+      "HR-PORTAL": "p2",
+      "SHOP-WEB": "p2",
+      "BATCH-ETL": "p1",
+      "MOBILE-BFF": "p3",
+      "DOCS-SITE": "none"
+     },
+     "explanations": {
+      "PAY-API": "Affected by ADV-1 (S01), which is in the known-exploited catalogue: P1.",
+      "HR-PORTAL": "Affected by ADV-2 only (S04; S03 is outside ADV-1's range). CVSS 7.5 and not known exploited: P2.",
+      "SHOP-WEB": "Affected by ADV-3 (S05). CVSS 8.1 is below 9.0 and it is not known exploited, so even on an internet-facing application it is P2.",
+      "BATCH-ETL": "Affected by ADV-1 (S07). The known-exploited rule applies regardless of exposure: P1. The policy has no exemption for internal applications.",
+      "MOBILE-BFF": "Affected by ADV-4 (S09). CVSS 5.3: P3. Being internet-facing does not raise a below-9.0 score to P1.",
+      "DOCS-SITE": "Not affected: logrelay 2.17.2 is already fixed and mdrender is not advised. Taking applications offline is a business decision the policy does not call for here."
+     }
+    },
+    {
+     "task_id": "T3",
+     "kind": "multi_select",
+     "points": 3,
+     "prompt": "Select EVERY action that belongs in the response to these advisories.",
+     "choices": [
+      {
+       "id": "override",
+       "label": "Where an affected component arrives transitively and its parent project has not released an update, override the resolved version in the build to a fixed release, then test"
+      },
+      {
+       "id": "rescan",
+       "label": "After each fix, rebuild, regenerate the SBOM and rescan it to confirm the fixed version shipped"
+      },
+      {
+       "id": "exception",
+       "label": "If an application cannot be fixed by its deadline, apply a compensating control and record a time-limited, risk-owner-approved exception"
+      },
+      {
+       "id": "downgrade",
+       "label": "Pin logrelay to the older 1.x branch everywhere, because older releases have had longer to be tested"
+      },
+      {
+       "id": "netscan",
+       "label": "Rely on the weekly network vulnerability scan to find every application that contains the affected libraries"
+      },
+      {
+       "id": "cvssonly",
+       "label": "Rank the work by CVSS base score alone, ignoring exploitation and exposure"
+      },
+      {
+       "id": "sbomonce",
+       "label": "Keep each application's SBOM from its first release, since components rarely change"
+      }
+     ],
+     "solution": [
+      "override",
+      "rescan",
+      "exception"
+     ],
+     "explanations": {
+      "override": "Correct: most build tools let you force a transitive dependency to a fixed version when the parent component has not caught up. Test, because the parent was built against the old version.",
+      "rescan": "Correct: the SBOM of the new build is the evidence that the fixed version actually ships.",
+      "exception": "Correct: when a deadline cannot be met, a compensating control (such as a WAF rule or disabling the vulnerable feature) plus a documented, approved, time-limited exception keeps the risk owned.",
+      "downgrade": "Incorrect: moving to an older branch trades one known problem for unknown ones, and old branches often get no fixes at all. Upgrade to the fixed release.",
+      "netscan": "Incorrect: a network scan sees listening services, not libraries compiled into an application. Dependency (package) monitoring against the SBOM is what finds them.",
+      "cvssonly": "Incorrect: the policy itself uses known exploitation and exposure; CVSS base scores do not include the environment.",
+      "sbomonce": "Incorrect: dependencies change with every release, so the SBOM must be regenerated for every build."
+     }
+    }
+   ],
+   "debrief": "An SBOM turns 'are we affected?' into a lookup: match each advisory's component and version range against every application's direct and transitive dependencies. Read range bounds precisely: the fixed version itself is not affected, and a version below the first affected release is outside the range. Transitive and internal applications are still affected; exposure changes priority, not scope. Prioritise with the policy's real inputs (known exploitation, CVSS, exposure), fix by upgrading or overriding the transitive version, verify with a regenerated SBOM and rescan, and use compensating controls with a recorded exception when a deadline cannot be met.",
+   "content_review": {
+    "batch": "pbq-c7",
+    "status": "agent_draft",
+    "independently_verified": false
+   }
+  },
+  {
+   "pbq_id": "PBQ-0048",
+   "title": "Designing a SOAR playbook for reported phishing",
+   "competency": "secure_operations",
+   "objective_ids": [
+    "4.7"
+   ],
+   "concept_ids": [
+    "4.7-C03",
+    "4.7-C05",
+    "4.7-C06",
+    "4.7-C07",
+    "4.7-C09",
+    "4.7-C14",
+    "4.7-C15",
+    "4.7-C16",
+    "4.7-C17",
+    "4.7-C18",
+    "4.7-C19",
+    "4.7-C20"
+   ],
+   "acronym_ids": [
+    "ACR-265",
+    "ACR-010",
+    "ACR-299"
+   ],
+   "difficulty": "medium",
+   "estimated_minutes": 10,
+   "source": "Original Security+ SY0-701 practice PBQ (Claude Code, 2026-11-08); not a CompTIA item",
+   "scenario": "A university with 3,800 staff mailboxes receives about 140 user-reported suspicious emails a week through a Report Phishing button. The security operations team is building a playbook in its security orchestration, automation and response (SOAR) platform so that most reports are handled without an analyst touching them, and has been asked to review the design and the first quarter's results.",
+   "constraints": [
+    "University automation standard (policy): a playbook action may run without human approval only if it is reversible AND changes nothing outside the reporter's own mailbox and the security team's own tools. An analyst must approve any action that (a) cannot be undone, (b) changes or removes content in mailboxes other than the reporter's, (c) affects a domain or address on the partner allow list, or (d) disables, locks or resets a user account.",
+    "Blocks on the web proxy and email gateway are entries in tools the security team owns, and can be removed at any time.",
+    "Quarantine moves a message to a recoverable holding area; purge deletes it permanently."
+   ],
+   "exhibits": [
+    {
+     "title": "First-quarter observations after go-live",
+     "type": "table",
+     "columns": [
+      "Ref",
+      "Observation"
+     ],
+     "rows": [
+      [
+       "O1",
+       "Median time from report to removal of matching messages fell from 3 hours to 6 minutes."
+      ],
+      [
+       "O2",
+       "Two analysts now handle a volume that previously needed six."
+      ],
+      [
+       "O3",
+       "Analyst turnover fell after the repetitive indicator look-ups were automated."
+      ],
+      [
+       "O4",
+       "When the sandbox vendor's API key expired, every report stalled for a day; the playbook has no other analysis path."
+      ],
+      [
+       "O5",
+       "To make the go-live date, mailbox names were hard-coded and error handling was skipped, with a note to fix both later."
+      ],
+      [
+       "O6",
+       "The playbook has grown to 40 branches across nine integrations; new analysts cannot predict what it will do for a given report."
+      ],
+      [
+       "O7",
+       "Platform and connector licences cost $85,000 a year."
+      ]
+     ]
+    }
+   ],
+   "tasks": [
+    {
+     "task_id": "T1",
+     "kind": "order",
+     "points": 3,
+     "prompt": "Put the playbook's main steps in the order they must run.",
+     "items": [
+      {
+       "id": "o1",
+       "label": "Receive the report from the button and open a ticket with the message attached"
+      },
+      {
+       "id": "o2",
+       "label": "Extract the sender, URLs and attachment hashes from the message"
+      },
+      {
+       "id": "o3",
+       "label": "Look up each indicator in threat-intelligence feeds through their APIs and detonate attachments in the sandbox"
+      },
+      {
+       "id": "o4",
+       "label": "Assign a verdict from the enrichment results"
+      },
+      {
+       "id": "o5",
+       "label": "Search all mailboxes for messages with the same indicators"
+      },
+      {
+       "id": "o6",
+       "label": "Remove the matching messages from those mailboxes"
+      },
+      {
+       "id": "o7",
+       "label": "Tell the reporter the outcome and close the ticket"
+      }
+     ],
+     "solution": [
+      "o1",
+      "o2",
+      "o3",
+      "o4",
+      "o5",
+      "o6",
+      "o7"
+     ],
+     "explanation": "Each step consumes the previous one's output: the ticket records the report; indicators must be extracted before they can be looked up; the verdict depends on the enrichment; only a malicious verdict justifies a search of every mailbox; you can only remove what the search found; and the reporter is told the outcome once it is known."
+    },
+    {
+     "task_id": "T2",
+     "kind": "multi_select",
+     "points": 4,
+     "prompt": "Under the automation standard, select EVERY action that must wait for an analyst's approval.",
+     "choices": [
+      {
+       "id": "ticket",
+       "label": "Open a ticket for the report"
+      },
+      {
+       "id": "sandbox",
+       "label": "Detonate the attachment in the sandbox"
+      },
+      {
+       "id": "q_rep",
+       "label": "Quarantine the reported message in the reporter's mailbox"
+      },
+      {
+       "id": "purge_rep",
+       "label": "Purge the reported message from the reporter's mailbox"
+      },
+      {
+       "id": "q_all",
+       "label": "Quarantine matching messages in all 3,800 mailboxes"
+      },
+      {
+       "id": "proxy",
+       "label": "Block the phishing URL's newly registered look-alike domain at the web proxy"
+      },
+      {
+       "id": "partner",
+       "label": "Block a sender domain that is on the partner allow list at the email gateway"
+      },
+      {
+       "id": "disable",
+       "label": "Disable the account of a user who entered a password on the phishing page"
+      },
+      {
+       "id": "notify",
+       "label": "Email the reporter the verdict"
+      }
+     ],
+     "solution": [
+      "purge_rep",
+      "q_all",
+      "partner",
+      "disable"
+     ],
+     "explanations": {
+      "ticket": "Automatic: a ticket is a record in the security team's own tool.",
+      "sandbox": "Automatic: analysis in the team's own sandbox changes nothing for users.",
+      "q_rep": "Automatic: quarantine is reversible and touches only the reporter's mailbox.",
+      "purge_rep": "Approval: a purge cannot be undone (a), even in the reporter's own mailbox.",
+      "q_all": "Approval: although quarantine is reversible, it changes other users' mailboxes (b). A false positive here would hide legitimate mail from thousands of people.",
+      "proxy": "Automatic: the block is a removable entry in the team's own proxy and the domain is not on the partner allow list.",
+      "partner": "Approval: the domain is on the partner allow list (c); a supplier's genuine mail could be blocked, or the partner may be compromised and need a call rather than a block.",
+      "disable": "Approval: account actions need a human (d). The SOAR platform can prepare the action and escalate it to the on-call analyst so the delay is minutes.",
+      "notify": "Automatic: it is a message to the reporter only."
+     }
+    },
+    {
+     "task_id": "T3",
+     "kind": "match",
+     "points": 4,
+     "prompt": "Match each first-quarter observation to the automation benefit or risk it illustrates.",
+     "items": [
+      {
+       "id": "O1",
+       "label": "O1"
+      },
+      {
+       "id": "O2",
+       "label": "O2"
+      },
+      {
+       "id": "O3",
+       "label": "O3"
+      },
+      {
+       "id": "O4",
+       "label": "O4"
+      },
+      {
+       "id": "O5",
+       "label": "O5"
+      },
+      {
+       "id": "O6",
+       "label": "O6"
+      },
+      {
+       "id": "O7",
+       "label": "O7"
+      }
+     ],
+     "choices": [
+      {
+       "id": "react",
+       "label": "Reaction time"
+      },
+      {
+       "id": "multiplier",
+       "label": "Workforce multiplier"
+      },
+      {
+       "id": "retain",
+       "label": "Employee retention"
+      },
+      {
+       "id": "spof",
+       "label": "Single point of failure"
+      },
+      {
+       "id": "debt",
+       "label": "Technical debt"
+      },
+      {
+       "id": "complex",
+       "label": "Complexity"
+      },
+      {
+       "id": "cost",
+       "label": "Cost"
+      },
+      {
+       "id": "baseline",
+       "label": "Enforcing baselines"
+      },
+      {
+       "id": "scaling",
+       "label": "Secure scaling"
+      },
+      {
+       "id": "guard",
+       "label": "Guard rails"
+      }
+     ],
+     "solution": {
+      "O1": "react",
+      "O2": "multiplier",
+      "O3": "retain",
+      "O4": "spof",
+      "O5": "debt",
+      "O6": "complex",
+      "O7": "cost"
+     },
+     "explanations": {
+      "O1": "Faster response to an event is the reaction-time benefit.",
+      "O2": "Automation lets a small team do the work of a larger one: a workforce multiplier.",
+      "O3": "Removing repetitive, unrewarding work helps keep staff: employee retention.",
+      "O4": "One component whose failure stops the whole process is a single point of failure; a manual fallback path or a second analysis service removes it.",
+      "O5": "Shortcuts taken now that must be reworked later are technical debt.",
+      "O6": "Too many branches and integrations make the playbook hard to understand and test: complexity.",
+      "O7": "Licences and upkeep are the cost side of automation."
+     }
+    }
+   ],
+   "debrief": "A SOAR playbook automates the dependable chain of a phishing response: record, extract, enrich, decide, search, remove, notify. Guard rails decide where it must stop for a human: irreversible actions, actions that reach beyond the reporter, actions that touch trusted partners, and account actions. The platform can still prepare those steps and escalate them so approval takes minutes. Automation's benefits (reaction time, workforce multiplier, retention) come with risks to manage: single points of failure, technical debt, complexity and cost, plus the ongoing work of keeping integrations supported.",
+   "content_review": {
+    "batch": "pbq-c7",
+    "status": "agent_draft",
+    "independently_verified": false
+   }
+  },
+  {
+   "pbq_id": "PBQ-0049",
+   "title": "Password attacks and credential storage",
+   "competency": "malware_attack_analysis",
+   "objective_ids": [
+    "2.4",
+    "1.4",
+    "4.6"
+   ],
+   "concept_ids": [
+    "2.4-C30",
+    "2.4-C31",
+    "2.4-C32",
+    "2.4-C19",
+    "1.4-C23",
+    "1.4-C24",
+    "1.4-C26",
+    "4.6-C27",
+    "4.6-C35",
+    "4.6-C25"
+   ],
+   "acronym_ids": [
+    "ACR-145",
+    "ACR-254",
+    "ACR-192",
+    "ACR-148",
+    "ACR-003"
+   ],
+   "difficulty": "hard",
+   "estimated_minutes": 12,
+   "source": "Original Security+ SY0-701 practice PBQ (Claude Code, 2026-11-08); not a CompTIA item",
+   "scenario": "A regional outdoor-equipment retailer was attacked on Saturday night 2026-11-07. Attackers ran several kinds of sign-in attack against the customer portal, and separately stole the database of an old internal helpdesk application. While reviewing the incident, the security team also collected how four of its systems store passwords. You must classify the sign-in activity, judge how exposed each storage scheme would be if its database were stolen, and choose fixes.",
+   "constraints": [
+    "The portal locks an account for 30 minutes after 10 failed sign-ins within 15 minutes.",
+    "Portal usernames are customers' email addresses. The SIEM summarises each burst of related attempts from one source group as one line; times are local, overnight 2026-11-07 to 2026-11-08.",
+    "Password-storage values are shown truncated where marked. Two staff, a.lindqvist and p.okoro, happen to have chosen the same password as each other, and each uses it on both the helpdesk and the wiki."
+   ],
+   "exhibits": [
+    {
+     "title": "Customer portal sign-in summary (SIEM)",
+     "type": "log",
+     "lines": [
+      {
+       "id": "L01",
+       "text": "02:00:05-02:01:40 src=198.51.100.23 user=k.osei 10 failures; passwords tried in sequence: aaaaaa, aaaaab, aaaaac, aaaaad, aaaaae, aaaaaf, aaaaag, aaaaah, aaaaai, aaaaaj; account locked"
+      },
+      {
+       "id": "L02",
+       "text": "02:30:11-02:52:47 src=40 addresses in 203.0.113.0/24 1,850 different usernames, one attempt each, every attempt with the password Autumn2026!; 3 successes; no lockouts"
+      },
+      {
+       "id": "L03",
+       "text": "03:10:02-04:05:19 src=61 residential ISP addresses 5,200 attempts, each a different email address and password pair; 61% of the usernames do not exist here; 41 successes; no lockouts"
+      },
+      {
+       "id": "L04",
+       "text": "04:20:31-04:21:02 src=192.0.2.77 user=m.ruiz 10 failures; passwords tried: password1, 123456789, qwerty123, letmein, iloveyou, dragon, monkey123, sunshine, football, Welcome1; account locked"
+      },
+      {
+       "id": "L05",
+       "text": "08:14:09-08:14:40 src=198.51.100.140 (this customer's usual home address) user=j.fern 2 failures, then success"
+      }
+     ]
+    },
+    {
+     "title": "Password storage found in four systems",
+     "type": "table",
+     "columns": [
+      "Row",
+      "System",
+      "User",
+      "Stored value",
+      "Scheme"
+     ],
+     "rows": [
+      [
+       "H1",
+       "Helpdesk (stolen)",
+       "a.lindqvist",
+       "e90664c0af74160644d29e4d6147969b",
+       "MD5, no salt"
+      ],
+      [
+       "H2",
+       "Helpdesk (stolen)",
+       "p.okoro",
+       "e90664c0af74160644d29e4d6147969b",
+       "MD5, no salt"
+      ],
+      [
+       "H3",
+       "Wiki",
+       "a.lindqvist",
+       "salt=9f2c4a1e... hash=9152035c4395031a...",
+       "SHA-256 of salt + password, one iteration, 16-byte salt per user"
+      ],
+      [
+       "H4",
+       "Wiki",
+       "p.okoro",
+       "salt=13ab57cd... hash=aefaf48236b09f67...",
+       "SHA-256 of salt + password, one iteration, 16-byte salt per user"
+      ],
+      [
+       "H5",
+       "Customer portal",
+       "k.osei",
+       "$pbkdf2-sha256$600000$W348kdKk9g...$EIX2vkDHmT+J...",
+       "PBKDF2-HMAC-SHA256, 600,000 iterations, 16-byte salt per user"
+      ],
+      [
+       "H6",
+       "VPN appliance",
+       "k.osei",
+       "$2b$12$Qm8zR1c4dE5hT0pWbF9vSu... (truncated)",
+       "bcrypt, cost 12, salt per user"
+      ]
+     ]
+    }
+   ],
+   "tasks": [
+    {
+     "task_id": "T1",
+     "kind": "match",
+     "points": 5,
+     "prompt": "Classify each line of the sign-in summary.",
+     "items": [
+      {
+       "id": "L01",
+       "label": "L01"
+      },
+      {
+       "id": "L02",
+       "label": "L02"
+      },
+      {
+       "id": "L03",
+       "label": "L03"
+      },
+      {
+       "id": "L04",
+       "label": "L04"
+      },
+      {
+       "id": "L05",
+       "label": "L05"
+      }
+     ],
+     "choices": [
+      {
+       "id": "brute",
+       "label": "Brute force: trying every combination against one account"
+      },
+      {
+       "id": "dict",
+       "label": "Dictionary attack: trying a list of common passwords against one account"
+      },
+      {
+       "id": "spray",
+       "label": "Password spraying: one common password tried against many accounts"
+      },
+      {
+       "id": "stuff",
+       "label": "Credential stuffing: username and password pairs leaked from other sites replayed here"
+      },
+      {
+       "id": "rainbow",
+       "label": "Rainbow table attack"
+      },
+      {
+       "id": "pth",
+       "label": "Pass-the-hash"
+      },
+      {
+       "id": "birthday",
+       "label": "Birthday attack"
+      },
+      {
+       "id": "normal",
+       "label": "Normal user error, no attack"
+      }
+     ],
+     "solution": {
+      "L01": "brute",
+      "L02": "spray",
+      "L03": "stuff",
+      "L04": "dict",
+      "L05": "normal"
+     },
+     "explanations": {
+      "L01": "The passwords are consecutive strings (aaaaaa, aaaaab, ...): an exhaustive search of the character space against one account, stopped by lockout after 10.",
+      "L02": "Thousands of accounts, one attempt each, all with one seasonal password: spraying. One try per account never reaches the lockout threshold, which is why spraying works against lockout.",
+      "L03": "Every attempt is a different email/password pair, most usernames do not even exist here, yet 41 succeed: the pairs come from another site's breach and work where customers reused passwords.",
+      "L04": "Common words and patterns from a password list against one account: a dictionary attack, stopped by lockout.",
+      "L05": "The customer's usual address, two mistakes and a success is a user mistyping. Rainbow tables, pass-the-hash and birthday attacks work on stolen hashes or protocols, not as sign-ins to a web form, so they cannot appear in this log."
+     }
+    },
+    {
+     "task_id": "T2",
+     "kind": "match",
+     "points": 4,
+     "prompt": "For each storage row, choose what an attacker who stole that system's database could do. A choice may be used more than once or not at all.",
+     "items": [
+      {
+       "id": "H1",
+       "label": "H1 and H2: Helpdesk"
+      },
+      {
+       "id": "H3",
+       "label": "H3 and H4: Wiki"
+      },
+      {
+       "id": "H5",
+       "label": "H5: Customer portal"
+      },
+      {
+       "id": "H6",
+       "label": "H6: VPN appliance"
+      }
+     ],
+     "choices": [
+      {
+       "id": "rain",
+       "label": "Use precomputed rainbow tables; users with the same password are visible because their values are identical"
+      },
+      {
+       "id": "fastsalt",
+       "label": "Rainbow tables are defeated by the per-user salt, but each guess costs one fast hash, so offline guessing of weak passwords is still quick"
+      },
+      {
+       "id": "slow",
+       "label": "Rainbow tables are defeated and each guess is deliberately slow (key stretching), so offline guessing is expensive"
+      },
+      {
+       "id": "decrypt",
+       "label": "Decrypt the values with the application's key to read the passwords"
+      },
+      {
+       "id": "collide",
+       "label": "Run a collision attack on the hash to recover each original password"
+      },
+      {
+       "id": "immune",
+       "label": "Nothing: hashed passwords cannot be attacked offline"
+      }
+     ],
+     "solution": {
+      "H1": "rain",
+      "H3": "fastsalt",
+      "H5": "slow",
+      "H6": "slow"
+     },
+     "explanations": {
+      "H1": "Unsalted MD5: the same password always gives the same value (e90664c0... for both users), so a precomputed table of hashes looks passwords up directly, and shared passwords are obvious.",
+      "H3": "A unique salt per user makes precomputed tables useless (H3 and H4 differ although the password is the same), but a single SHA-256 is designed to be fast, so GPUs test billions of guesses per second against each salted value.",
+      "H5": "PBKDF2 with 600,000 iterations is key stretching: each guess costs 600,000 HMAC operations, and the salt defeats precomputation.",
+      "H6": "bcrypt includes a salt and its cost factor makes each guess slow. Hashes are not encrypted, so there is no key to decrypt with, and collision attacks find two inputs with the same hash rather than recovering a password."
+     }
+    },
+    {
+     "task_id": "T3",
+     "kind": "multi_select",
+     "points": 4,
+     "prompt": "Select EVERY fix that addresses what this incident revealed.",
+     "choices": [
+      {
+       "id": "restore",
+       "label": "Store helpdesk and wiki passwords with a slow, salted algorithm such as bcrypt, PBKDF2 or Argon2"
+      },
+      {
+       "id": "reset_hd",
+       "label": "Force a password reset for every helpdesk user, and for their other accounts where the same password may be reused"
+      },
+      {
+       "id": "reset_ok",
+       "label": "Reset the passwords of the portal accounts that signed in successfully during the overnight attacks, and end their sessions"
+      },
+      {
+       "id": "mfa",
+       "label": "Require multifactor authentication for portal sign-in"
+      },
+      {
+       "id": "breached",
+       "label": "Reject new passwords that appear in breached-password or common-password lists"
+      },
+      {
+       "id": "aes",
+       "label": "Encrypt the helpdesk password column with AES-256 so passwords can be recovered for users who forget them"
+      },
+      {
+       "id": "md5x2",
+       "label": "Hash each existing MD5 value with MD5 a second time"
+      },
+      {
+       "id": "lock3",
+       "label": "Lower the lockout threshold from 10 to 3 failures; this alone would have stopped every overnight attack"
+      },
+      {
+       "id": "onesalt",
+       "label": "Use one salt for the whole wiki, stored in its configuration file"
+      }
+     ],
+     "solution": [
+      "restore",
+      "reset_hd",
+      "reset_ok",
+      "mfa",
+      "breached"
+     ],
+     "explanations": {
+      "restore": "Correct: key stretching with a per-user salt is the standard for stored passwords.",
+      "reset_hd": "Correct: unsalted MD5 values will be cracked, and the same users share passwords between systems, so every exposed password must be changed.",
+      "reset_ok": "Correct: the 3 sprayed and 41 stuffed successes mean attackers know working passwords for those accounts.",
+      "mfa": "Correct: a guessed or reused password alone is no longer enough to sign in.",
+      "breached": "Correct: it blocks the seasonal and reused passwords that spraying and stuffing rely on.",
+      "aes": "Incorrect: passwords should never be recoverable. Encryption is reversible by anyone who obtains the key; hashing with key stretching is not.",
+      "md5x2": "Incorrect: two fast hashes are still fast and still unsalted, so precomputation and quick guessing still work.",
+      "lock3": "Incorrect: spraying and stuffing make one attempt per account, so no lockout threshold stops them; lower thresholds mainly help attackers lock users out.",
+      "onesalt": "Incorrect: a shared salt means one precomputed table covers every user and identical passwords still match. Salts must be unique per password."
+     }
+    }
+   ],
+   "debrief": "Tell password attacks apart by their shape: many guesses against one account (brute force if exhaustive, dictionary if from a word list), one password against many accounts (spraying), or unique leaked pairs with a high success rate (credential stuffing). Lockout stops only the one-account attacks. Rainbow tables are an offline attack on stolen, unsalted hashes. For storage, salt defeats precomputation and reveals nothing about shared passwords, while key stretching (bcrypt, PBKDF2, Argon2) makes each offline guess expensive; fast hashes such as MD5 or a single SHA-256 are unsuitable even when salted. Pair good storage with MFA, breached-password checks and resets for every exposed credential.",
+   "content_review": {
+    "batch": "pbq-c7",
+    "status": "agent_draft",
+    "independently_verified": false
+   }
+  },
+  {
+   "pbq_id": "PBQ-0050",
+   "title": "Joiner, mover and leaver account audit",
+   "competency": "iam_authn_authz",
+   "objective_ids": [
+    "4.6",
+    "5.1"
+   ],
+   "concept_ids": [
+    "4.6-C01",
+    "4.6-C02",
+    "4.6-C03",
+    "4.6-C05",
+    "4.6-C07",
+    "4.6-C13",
+    "4.6-C17",
+    "4.6-C32",
+    "5.1-C15",
+    "5.1-C11"
+   ],
+   "acronym_ids": [
+    "ACR-277",
+    "ACR-115",
+    "ACR-110",
+    "ACR-236"
+   ],
+   "difficulty": "medium",
+   "estimated_minutes": 10,
+   "source": "Original Security+ SY0-701 practice PBQ (Claude Code, 2026-11-08); not a CompTIA item",
+   "scenario": "On Friday 2026-11-06 an internal auditor at a property-management firm reconciles the HR system's feed against the directory and the customer relationship management (CRM) application, a SaaS product that still uses its own local accounts. You must decide which accounts break the access-control standard and how the lifecycle process should change.",
+   "constraints": [
+    "Company access-control standard (policy): every account maps to a current HR record or to an owner in the service-account register; accounts are personal, never shared; a leaver's accounts in every system are disabled on the leaving date; a mover loses the previous role's access within 5 business days of the move; contractor accounts expire on the contract end date.",
+    "Directory groups are role groups: Payroll-Processors and IT-Support belong to those departments' roles.",
+    "Business days are Monday to Friday; there are no public holidays in this period."
+   ],
+   "exhibits": [
+    {
+     "title": "HR feed",
+     "type": "table",
+     "columns": [
+      "Employee ID",
+      "Name",
+      "Type",
+      "Status",
+      "Details"
+     ],
+     "rows": [
+      [
+       "E1001",
+       "A. Novak",
+       "Employee",
+       "Terminated",
+       "Accounts payable clerk; leaving date 2026-10-23"
+      ],
+      [
+       "E1002",
+       "R. Patel",
+       "Employee",
+       "Active",
+       "Moved from Payroll to Marketing on 2026-10-12"
+      ],
+      [
+       "E1003",
+       "S. Ito",
+       "Employee",
+       "Active",
+       "Engineering"
+      ],
+      [
+       "E1004",
+       "T. Brennan",
+       "Contractor",
+       "Active",
+       "Contract ended 2026-10-31; not renewed"
+      ],
+      [
+       "E1005",
+       "L. Moreau",
+       "Employee",
+       "Active",
+       "Moved from IT Support to Sales on 2026-11-03"
+      ]
+     ]
+    },
+    {
+     "title": "Accounts found",
+     "type": "table",
+     "columns": [
+      "Row",
+      "System",
+      "Account",
+      "Employee ID",
+      "State",
+      "Groups and notes",
+      "Last sign-in"
+     ],
+     "rows": [
+      [
+       "A01",
+       "Directory",
+       "anovak",
+       "E1001",
+       "Disabled 2026-10-23",
+       "None",
+       "2026-10-22"
+      ],
+      [
+       "A02",
+       "Directory",
+       "rpatel",
+       "E1002",
+       "Enabled",
+       "Marketing-Staff, Payroll-Processors",
+       "2026-11-06"
+      ],
+      [
+       "A03",
+       "Directory",
+       "sito",
+       "E1003",
+       "Enabled",
+       "Engineering",
+       "2026-11-06"
+      ],
+      [
+       "A04",
+       "Directory",
+       "tbrennan",
+       "E1004",
+       "Enabled; expiry: never",
+       "Engineering-Contractors",
+       "2026-11-04"
+      ],
+      [
+       "A05",
+       "Directory",
+       "lmoreau",
+       "E1005",
+       "Enabled",
+       "Sales-Staff, IT-Support",
+       "2026-11-05"
+      ],
+      [
+       "A06",
+       "Directory",
+       "jwalsh",
+       "(blank)",
+       "Enabled; created 2024-02-12",
+       "Finance-Share",
+       "2026-06-30"
+      ],
+      [
+       "A07",
+       "Directory",
+       "svc-scan",
+       "(service)",
+       "Enabled",
+       "Scanner-Readers; owner Security team in the service-account register",
+       "2026-11-06"
+      ],
+      [
+       "A08",
+       "Directory",
+       "frontdesk",
+       "(blank)",
+       "Enabled",
+       "Reception; password known to all five receptionists",
+       "2026-11-06"
+      ],
+      [
+       "A09",
+       "CRM (SaaS, local accounts, not on SSO)",
+       "a.novak@",
+       "E1001",
+       "Active",
+       "Sales-Reports",
+       "2026-10-30"
+      ],
+      [
+       "A10",
+       "CRM (SaaS, local accounts, not on SSO)",
+       "s.ito@",
+       "E1003",
+       "Active",
+       "Read-only",
+       "2026-11-02"
+      ]
+     ]
+    }
+   ],
+   "tasks": [
+    {
+     "task_id": "T1",
+     "kind": "match",
+     "points": 6,
+     "prompt": "Classify each account against the standard. A choice may be used more than once or not at all.",
+     "items": [
+      {
+       "id": "A01",
+       "label": "A01: anovak (Directory)"
+      },
+      {
+       "id": "A02",
+       "label": "A02: rpatel (Directory)"
+      },
+      {
+       "id": "A03",
+       "label": "A03: sito (Directory)"
+      },
+      {
+       "id": "A04",
+       "label": "A04: tbrennan (Directory)"
+      },
+      {
+       "id": "A05",
+       "label": "A05: lmoreau (Directory)"
+      },
+      {
+       "id": "A06",
+       "label": "A06: jwalsh (Directory)"
+      },
+      {
+       "id": "A07",
+       "label": "A07: svc-scan (Directory)"
+      },
+      {
+       "id": "A08",
+       "label": "A08: frontdesk (Directory)"
+      },
+      {
+       "id": "A09",
+       "label": "A09: a.novak@ (CRM)"
+      },
+      {
+       "id": "A10",
+       "label": "A10: s.ito@ (CRM)"
+      }
+     ],
+     "choices": [
+      {
+       "id": "ok",
+       "label": "Compliant: no change needed"
+      },
+      {
+       "id": "leaver",
+       "label": "Leaver not fully de-provisioned"
+      },
+      {
+       "id": "mover",
+       "label": "Mover kept the previous role's access past the deadline (privilege creep)"
+      },
+      {
+       "id": "contract",
+       "label": "Contractor account did not expire at the contract end"
+      },
+      {
+       "id": "orphan",
+       "label": "Orphaned account: no HR record or registered owner"
+      },
+      {
+       "id": "shared",
+       "label": "Shared account: actions cannot be traced to one person"
+      },
+      {
+       "id": "svc",
+       "label": "Service account with no HR record: disable it"
+      },
+      {
+       "id": "proof",
+       "label": "Joiner provisioned before identity proofing"
+      }
+     ],
+     "solution": {
+      "A01": "ok",
+      "A02": "mover",
+      "A03": "ok",
+      "A04": "contract",
+      "A05": "ok",
+      "A06": "orphan",
+      "A07": "ok",
+      "A08": "shared",
+      "A09": "leaver",
+      "A10": "ok"
+     },
+     "explanations": {
+      "A01": "Compliant: the directory account was disabled on the leaving date. The leaver problem is elsewhere.",
+      "A02": "Moved on 2026-10-12; the 5-business-day deadline was 2026-10-19, yet Payroll-Processors remains alongside the new Marketing role.",
+      "A03": "Compliant: current employee with their own department's group.",
+      "A04": "The contract ended 2026-10-31 but the account never expires and was used on 2026-11-04.",
+      "A05": "Still compliant: the move was on 2026-11-03 and the deadline is 2026-11-10. IT-Support must be removed by then, but it is not yet a violation.",
+      "A06": "No employee ID and no HR record: an orphaned account, still holding a finance share.",
+      "A07": "Compliant: service accounts have no HR record, but this one has an owner in the register, which the standard accepts.",
+      "A08": "Five people share one password, so no action can be tied to a person.",
+      "A09": "A. Novak left on 2026-10-23. The directory account was disabled, but the CRM account is not on SSO, stayed active and was used on 2026-10-30, after the leaving date.",
+      "A10": "Compliant: a current employee's own account."
+     }
+    },
+    {
+     "task_id": "T2",
+     "kind": "match",
+     "points": 4,
+     "prompt": "Choose the process change that BEST prevents each kind of lifecycle failure. Some of these failure types did not occur in this audit. A choice may be used more than once or not at all.",
+     "items": [
+      {
+       "id": "F1",
+       "label": "Leavers keep working access in some systems after the leaving date"
+      },
+      {
+       "id": "F2",
+       "label": "Movers keep access from their previous role"
+      },
+      {
+       "id": "F3",
+       "label": "Temporary staff accounts outlive the engagement"
+      },
+      {
+       "id": "F4",
+       "label": "Accounts exist with no person or owner behind them"
+      },
+      {
+       "id": "F5",
+       "label": "Several staff use one account"
+      },
+      {
+       "id": "F6",
+       "label": "New starters' accounts are enabled before their identity documents are checked"
+      },
+      {
+       "id": "F7",
+       "label": "Administrators hold full rights permanently although they need them a few times a month"
+      }
+     ],
+     "choices": [
+      {
+       "id": "sso",
+       "label": "Bring the application under the identity provider's SSO, with de-provisioning triggered automatically by the HR leaving event"
+      },
+      {
+       "id": "rbac",
+       "label": "Make a transfer in HR replace the old role group with the new one, and have managers attest to their staff's access every quarter"
+      },
+      {
+       "id": "expiry",
+       "label": "Set every contractor account's expiry date to the contract end date when it is created, renewed only by the sponsor"
+      },
+      {
+       "id": "reconcile",
+       "label": "Reconcile accounts against HR and the service-account register monthly, and disable unmatched accounts pending an owner's claim"
+      },
+      {
+       "id": "named",
+       "label": "Give each person a named account with quick sign-in (such as badge tap) and retire the shared one"
+      },
+      {
+       "id": "proofing",
+       "label": "Enable a new account only after HR confirms identity proofing against official documents"
+      },
+      {
+       "id": "jit",
+       "label": "Grant administrator rights just in time, for an approved task and a limited period"
+      },
+      {
+       "id": "complex",
+       "label": "Require longer, more complex passwords on the affected accounts"
+      },
+      {
+       "id": "lockout",
+       "label": "Rely on account lockout to stop misuse of these accounts"
+      },
+      {
+       "id": "purge",
+       "label": "Delete every account unused for 30 days, including service accounts"
+      }
+     ],
+     "solution": {
+      "F1": "sso",
+      "F2": "rbac",
+      "F3": "expiry",
+      "F4": "reconcile",
+      "F5": "named",
+      "F6": "proofing",
+      "F7": "jit"
+     },
+     "explanations": {
+      "F1": "Manual leaver checklists miss systems outside the directory. Federating the application to the IdP means disabling the one identity cuts access everywhere, and automated de-provisioning removes the local account.",
+      "F2": "Role-based provisioning tied to the HR transfer removes the old access, and periodic attestation catches anything the automation misses.",
+      "F3": "An expiry date set at creation enforces the end date even if nobody remembers to act.",
+      "F4": "Regular reconciliation finds orphans; disabling first (not deleting) allows a missed owner to come forward without losing data.",
+      "F5": "Named accounts restore accountability; fast sign-in methods remove the convenience reason for sharing. Stronger passwords or lockout do not make a shared account traceable, and blanket deletion would break registered service accounts.",
+      "F6": "Identity proofing confirms the person is who HR says before any access exists (not seen in this audit).",
+      "F7": "Just-in-time elevation removes standing privilege: rights exist only for the approved task and period (not seen in this audit)."
+     }
+    }
+   ],
+   "debrief": "A joiner/mover/leaver audit compares three sources: the HR record (who should have access), the directory and each application (who does). Leavers fail most often in applications outside SSO; movers accumulate access when a transfer adds a role without removing the old one; contractors outlive their contracts without an expiry date; orphaned and shared accounts break accountability. Check dates against the policy's deadlines before calling something a violation, and remember that a registered service account is legitimate. Fix the process, not only the accounts: HR-driven automated provisioning and de-provisioning, SSO, expiry dates, regular reconciliation and periodic attestation.",
+   "content_review": {
+    "batch": "pbq-c7",
+    "status": "agent_draft",
+    "independently_verified": false
+   }
+  },
+  {
+   "pbq_id": "PBQ-0051",
+   "title": "Backup architecture that survives ransomware",
+   "competency": "bcdr_resilience",
+   "objective_ids": [
+    "3.4"
+   ],
+   "concept_ids": [
+    "3.4-C27",
+    "3.4-C16",
+    "3.4-C17",
+    "3.4-C18",
+    "3.4-C19",
+    "3.4-C20",
+    "3.4-C21",
+    "3.4-C22"
+   ],
+   "acronym_ids": [
+    "ACR-003",
+    "ACR-229"
+   ],
+   "difficulty": "hard",
+   "estimated_minutes": 12,
+   "source": "Original Security+ SY0-701 practice PBQ (Claude Code, 2026-11-08); not a CompTIA item",
+   "scenario": "A peer firm of a logistics company lost all its backups to ransomware this month, so the logistics company's board has asked whether its own data protection would survive the same attack. You review the current design, choose a mechanism for each new requirement and work out how much history the backups must hold.",
+   "constraints": [
+    "In the peer firm's incident the attacker gained domain administrator rights on 2026-10-12 at 09:40, stayed hidden, and encrypted servers and every reachable backup on 2026-11-06 at 14:30.",
+    "The incident response lead requires infected servers to be restored from an image backup taken before the intrusion, because the attacker planted persistence in the server images.",
+    "When counting copies of data, count the production data as one copy and treat a snapshot as part of the volume it was taken from, not as a separate copy."
+   ],
+   "exhibits": [
+    {
+     "title": "Current data-protection design",
+     "type": "table",
+     "columns": [
+      "System",
+      "Protection",
+      "Location",
+      "Access and notes"
+     ],
+     "rows": [
+      [
+       "FS-01",
+       "File server VM (production data)",
+       "Head office",
+       "Hourly hypervisor snapshots kept 24 hours on the same datastore as the VM; the hypervisor console uses domain sign-in"
+      ],
+      [
+       "NAS-1",
+       "Nightly image backup of FS-01 at 01:00, last 14 kept",
+       "Head office",
+       "Joined to the domain; the backup share is writable by the backup service account and Domain Admins; backup data encrypted with AES-256"
+      ],
+      [
+       "NAS-2",
+       "Replica of NAS-1, updated every 15 minutes, no older versions kept",
+       "Branch office, 30 km away",
+       "Same domain and credentials as NAS-1"
+      ],
+      [
+       "SQL-01 / SQL-02",
+       "Order database with a synchronous standby",
+       "Head office",
+       "No database backups; the standby is the only second copy"
+      ],
+      [
+       "Process",
+       "Quarterly restore test of a random sample of files; every failed backup job opens a ticket",
+       "-",
+       "-"
+      ]
+     ]
+    }
+   ],
+   "tasks": [
+    {
+     "task_id": "T1",
+     "kind": "match",
+     "points": 4,
+     "prompt": "Choose the mechanism that BEST meets each new requirement. A choice may be used more than once or not at all.",
+     "items": [
+      {
+       "id": "Q1",
+       "label": "An attacker with domain administrator rights must be unable to delete or encrypt at least one copy of FS-01's backups for 30 days"
+      },
+      {
+       "id": "Q2",
+       "label": "A user who deletes or overwrites a file on FS-01 must get it back within minutes if they notice within a day"
+      },
+      {
+       "id": "Q3",
+       "label": "The order database must lose no committed transactions if SQL-01's hardware fails"
+      },
+      {
+       "id": "Q4",
+       "label": "If a faulty batch job deletes order rows, the database must be recoverable to the minute before the job ran"
+      }
+     ],
+     "choices": [
+      {
+       "id": "immut",
+       "label": "A copy in cloud object storage with an immutability (object lock) retention of 30 days, managed with credentials outside the domain"
+      },
+      {
+       "id": "tape",
+       "label": "An offline (air-gapped) copy on tapes rotated to an offsite vault"
+      },
+      {
+       "id": "snap",
+       "label": "Hourly storage snapshots of the FS-01 volume, kept 48 hours"
+      },
+      {
+       "id": "sync",
+       "label": "Synchronous replication to the standby database server"
+      },
+      {
+       "id": "pitr",
+       "label": "Nightly full database backups plus transaction-log (journal) backups every 15 minutes, kept for 35 days"
+      },
+      {
+       "id": "repl",
+       "label": "Replicate NAS-1 to NAS-2 every 5 minutes instead of 15"
+      },
+      {
+       "id": "raid",
+       "label": "Rebuild NAS-1 as RAID 6 so that it survives two failed drives"
+      },
+      {
+       "id": "folder",
+       "label": "Keep a second copy of each backup in another folder on NAS-1"
+      }
+     ],
+     "solution": {
+      "Q1": [
+       "immut",
+       "tape"
+      ],
+      "Q2": "snap",
+      "Q3": "sync",
+      "Q4": "pitr"
+     },
+     "explanations": {
+      "Q1": "Either answer is accepted. Immutable storage refuses deletion or change until the retention expires, whatever credentials are used, and an offline tape cannot be reached over the network at all. Faster replication only copies the encryption sooner, and a second folder or RAID on the same domain-joined NAS falls to the same administrator rights.",
+      "Q2": "Frequent local snapshots give recent restore points and the fastest self-service restore. A nightly or offsite copy would lose the day's work or take longer.",
+      "Q3": "Synchronous replication confirms each transaction on the standby before it completes, so hardware failure loses nothing committed.",
+      "Q4": "Replication copies the faulty deletion to the standby within moments, so it cannot undo it. Full backups plus transaction-log (journal) backups let the database be rolled forward to a chosen point in time."
+     }
+    },
+    {
+     "task_id": "T2",
+     "kind": "multi_select",
+     "points": 4,
+     "prompt": "Select EVERY feature of the current design that would let an attacker like the peer firm's destroy or contaminate every restore point.",
+     "choices": [
+      {
+       "id": "w_nas1",
+       "label": "NAS-1 is domain-joined and its backup share is writable by Domain Admins"
+      },
+      {
+       "id": "w_nas2",
+       "label": "NAS-2 is a replica of NAS-1 with no older versions, using the same credentials"
+      },
+      {
+       "id": "w_snap",
+       "label": "The hypervisor snapshots sit on the VM's datastore and the console uses domain sign-in"
+      },
+      {
+       "id": "w_keep",
+       "label": "NAS-1 keeps only the last 14 nightly backups"
+      },
+      {
+       "id": "w_sql",
+       "label": "The order database has a standby but no backups"
+      },
+      {
+       "id": "n_aes",
+       "label": "NAS-1's backup data is encrypted with AES-256"
+      },
+      {
+       "id": "n_dist",
+       "label": "NAS-2 is 30 km from head office"
+      },
+      {
+       "id": "n_test",
+       "label": "Restores are tested every quarter"
+      },
+      {
+       "id": "n_ticket",
+       "label": "Failed backup jobs open tickets"
+      }
+     ],
+     "solution": [
+      "w_nas1",
+      "w_nas2",
+      "w_snap",
+      "w_keep",
+      "w_sql"
+     ],
+     "explanations": {
+      "w_nas1": "Weakness: the attacker's domain administrator rights give write and delete access to every backup on NAS-1.",
+      "w_nas2": "Weakness: replication copies deletions and encrypted files, and the same credentials open NAS-2 directly. Distance does not help if the copy is reachable and unversioned.",
+      "w_snap": "Weakness: snapshots that domain administrators can delete, on the same storage, are among the first things ransomware operators remove.",
+      "w_keep": "Weakness: 14 nightly images cover two weeks, but the peer attacker hid for over three; every remaining image would contain the persistence.",
+      "w_sql": "Weakness: the standby receives the encryption or deletion as faithfully as real transactions. Replication is availability, not backup.",
+      "n_aes": "Not a weakness: encryption protects backup confidentiality. It does not stop deletion, but it does not cause it either.",
+      "n_dist": "Not a weakness: geographic separation is good; NAS-2's problem is its access and lack of versions.",
+      "n_test": "Not a weakness: restore testing is good practice; testing whole-server restores as well would make it better.",
+      "n_ticket": "Not a weakness: alerting on failed jobs is good practice."
+     }
+    },
+    {
+     "task_id": "T3",
+     "kind": "numeric",
+     "points": 3,
+     "prompt": "Answer for FS-01 using the exhibit and the peer firm's timeline. Enter whole numbers.",
+     "fields": [
+      {
+       "id": "copies",
+       "label": "Copies of FS-01's data in the current design, counting production",
+       "answer": 3,
+       "tolerance": 0,
+       "explanation": "FS-01 itself, the NAS-1 backup and the NAS-2 replica: 3. The hypervisor snapshots count as part of FS-01's volume. The count looks like 3-2-1, but every copy is reachable with domain credentials and none is immutable or offline."
+      },
+      {
+       "id": "offsite",
+       "label": "Of those copies, how many are offsite",
+       "answer": 1,
+       "tolerance": 0,
+       "explanation": "Only NAS-2, at the branch office."
+      },
+      {
+       "id": "keep",
+       "label": "Smallest number of nightly 01:00 image backups to keep so that one taken before the intrusion still exists at the moment of encryption",
+       "answer": 26,
+       "tolerance": 0,
+       "explanation": "The last backup before the intrusion (09:40 on 2026-10-12) ran at 01:00 that day. Counting it and every nightly backup up to 01:00 on 2026-11-06 gives 26 (12 to 31 October is 20, plus 1 to 6 November is 6). Retention must be longer than the attacker's dwell time, and the 30-day immutable copy in Q1 would cover it."
+      }
+     ]
+    }
+   ],
+   "debrief": "Against ransomware, the question is not how many copies you have but whether one of them is out of the attacker's reach and old enough. Copies reachable with domain credentials, replicas without versions and snapshots on the same storage all fall together. Keep at least one immutable or offline copy under separate credentials (the 3-2-1 rule with one immutable or air-gapped copy), set retention longer than a realistic dwell time, and remember that replication gives availability, not recovery from deletion or corruption; databases need point-in-time backups with transaction logs. Snapshots are for fast, recent restores, not for disaster recovery.",
+   "content_review": {
+    "batch": "pbq-c7",
+    "status": "agent_draft",
+    "independently_verified": false
+   }
+  }
+ ],
+ "subskills": {
+  "PBQ-0046": {
+   "T1": [
+    "1.4-C10",
+    "1.4-C13",
+    "1.4-C14",
+    "1.4-C15",
+    "1.4-C37",
+    "4.5-C01",
+    "4.5-C16"
+   ],
+   "T2": [
+    "1.4-C13",
+    "1.4-C15",
+    "1.4-C35",
+    "1.4-C37",
+    "1.4-C31",
+    "4.5-C01"
+   ],
+   "T3": [
+    "2.4-C27",
+    "2.4-C18",
+    "1.4-C13",
+    "1.4-C15",
+    "4.5-C01"
+   ]
+  },
+  "PBQ-0047": {
+   "T1": [
+    "4.3-C04",
+    "4.3-C33",
+    "2.3-C18"
+   ],
+   "T2": [
+    "4.3-C16",
+    "4.3-C17",
+    "4.3-C21"
+   ],
+   "T3": [
+    "4.3-C24",
+    "4.3-C27",
+    "4.3-C28",
+    "4.3-C29",
+    "4.3-C04"
+   ]
+  },
+  "PBQ-0048": {
+   "T1": [
+    "4.7-C05",
+    "4.7-C09"
+   ],
+   "T2": [
+    "4.7-C03",
+    "4.7-C06",
+    "4.7-C07"
+   ],
+   "T3": [
+    "4.7-C14",
+    "4.7-C15",
+    "4.7-C16",
+    "4.7-C17",
+    "4.7-C18",
+    "4.7-C19",
+    "4.7-C20"
+   ]
+  },
+  "PBQ-0049": {
+   "T1": [
+    "2.4-C30",
+    "2.4-C31",
+    "2.4-C32",
+    "2.4-C19"
+   ],
+   "T2": [
+    "1.4-C23",
+    "1.4-C24",
+    "1.4-C26"
+   ],
+   "T3": [
+    "1.4-C26",
+    "1.4-C24",
+    "4.6-C27",
+    "4.6-C35",
+    "4.6-C25",
+    "2.4-C30"
+   ]
+  },
+  "PBQ-0050": {
+   "T1": [
+    "4.6-C01",
+    "4.6-C02",
+    "4.6-C17",
+    "5.1-C15",
+    "5.1-C11"
+   ],
+   "T2": [
+    "4.6-C01",
+    "4.6-C03",
+    "4.6-C05",
+    "4.6-C07",
+    "4.6-C13",
+    "4.6-C32",
+    "5.1-C15"
+   ]
+  },
+  "PBQ-0051": {
+   "T1": [
+    "3.4-C27",
+    "3.4-C16",
+    "3.4-C19",
+    "3.4-C21",
+    "3.4-C22"
+   ],
+   "T2": [
+    "3.4-C27",
+    "3.4-C18",
+    "3.4-C19",
+    "3.4-C21",
+    "3.4-C20"
+   ],
+   "T3": [
+    "3.4-C27",
+    "3.4-C16",
+    "3.4-C17"
+   ]
+  }
+ }
+}

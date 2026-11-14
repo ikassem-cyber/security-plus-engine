@@ -1,0 +1,278 @@
+{
+ "reviewer": "independent AI agent (not human/SME)",
+ "batch": "adv-d2 (staged-adv-d2.json, Q3318-Q3337)",
+ "items": [
+  {
+   "question_id": "Q3318",
+   "verdict": "approve",
+   "issues": [
+    "Genuinely advanced: redirect/hostname behaviour removes the WAF string match, storage need removes detaching the role, any-public-site removes a host allow list. Egress filtering on the resolved destination (deny private and link-local ranges, checked after redirects and DNS resolution) matches the OWASP SSRF Prevention Cheat Sheet guidance for apps that must reach arbitrary external hosts. Drafter flag Q2418: that item identifies SSRF from the same preview/metadata setting; this one chooses an interim mitigation, a different decision. No other SSRF mitigation item in the bank. Recognition-level only; no payloads."
+   ],
+   "edits": [],
+   "genuinely_advanced": true
+  },
+  {
+   "question_id": "Q3319",
+   "verdict": "approve",
+   "issues": [
+    "Correct per OWASP XML External Entity Prevention Cheat Sheet ('the safest way to prevent XXE is always to disable DTDs completely'). Deadline removes migration, demonstrated bypass removes signature expansion, error suppression leaves the file read (blind/out-of-band XXE). No XXE item exists in the bank (searched DTD/external entity/XML). Mapping 2.4-C21 (includes XML injection) fits."
+   ],
+   "edits": [],
+   "genuinely_advanced": true
+  },
+  {
+   "question_id": "Q3320",
+   "verdict": "approve_with_minor_edits",
+   "issues": [
+    "Correct: a shared PSK (WPA2- or WPA3-Personal) lets anyone holding it run an evil twin clients will join; EAP-TLS with server-certificate validation authenticates the network to the client (IEEE 802.1X / RFC 5216; AI judgement for the SAE point). Cue: the stem sentence 'the company already runs a RADIUS server and an internal certificate authority' names the key's two components, the same kind of enabling-capability cue removed from Q3264 in the D3 review; removed by edit (company-managed laptops keep EAP-TLS feasible), with the matching explanation edit. Dry run: after the edit the classifier measures application (allowed by the gate); judged still genuinely advanced because the shared-secret reasoning must eliminate WPA3-Personal and rotation, both strong-looking to a partly prepared learner, so hard is kept. Related but different decisions: Q0884 (validate server cert in an existing PEAP deployment), Q2397 (identify rogue AP), Q2926 (revocation), Q3292 in staged D1 (attribution via 802.1X)."
+   ],
+   "edits": [
+    {
+     "field": "prompt",
+     "from": "All staff laptops are company-managed, and the company already runs a RADIUS server and an internal certificate authority.",
+     "to": "All staff laptops are company-managed."
+    },
+    {
+     "field": "explanation",
+     "from": "Certificate-based 802.1X lets each client verify the authentication server, which the managed laptops, existing RADIUS server and internal CA make practical.",
+     "to": "Certificate-based 802.1X lets each client verify the authentication server, and company-managed laptops make deploying the certificates practical."
+    }
+   ],
+   "genuinely_advanced": true
+  },
+  {
+   "question_id": "Q3321",
+   "verdict": "approve",
+   "issues": [
+    "Technically sound and mapping 2.4-C36 (bandwidth as an indicator) fits. Drafter flag Q2445: same frame (one analyst, Monday morning, one in-depth item before noon, FIRST) but a different decision (out-of-pattern service-account logon vs resource indicators); acceptable. Option 1 reuses Q2416's stem as a distractor, which is fine. Not genuinely advanced: two alerts are explained away by facts in the stem and the remaining choice (unexplained 40 GB from the payment-records server to an unknown provider vs an isolated build server) is obvious; measured demand is application. Install as medium."
+   ],
+   "edits": [],
+   "genuinely_advanced": false,
+   "difficulty_recommendation": {
+    "from": "hard",
+    "to": "medium",
+    "reason": "Measured application; two options are explicitly explained in the stem and the key is the self-evidently highest-impact remaining alert."
+   }
+  },
+  {
+   "question_id": "Q3322",
+   "verdict": "approve",
+   "issues": [
+    "Correct: disabling PasswordAuthentication and requiring keys removes the guessable secret (OpenSSH sshd_config documentation; NIST SP 800-63B on online guessing; AI judgement for the comparison). Three constraints each remove one option. Overlap note: Q2504 uses the same setting (internet-facing bastion, thousands of guesses, admins on changing home IPs) with the same two distractors (home-IP allow list, port move) but a different key (restrict to VPN pool, 4.5-C02). Judged a different decision (authentication hardening vs network exposure), but the eliminations are shared; worth separating in sessions. Q0210/Q3174 are different."
+   ],
+   "edits": [],
+   "genuinely_advanced": true
+  },
+  {
+   "question_id": "Q3323",
+   "verdict": "approve",
+   "issues": [
+    "Correct: registrar account takeover is domain hijacking; MFA on the registrar account plus registry lock (out-of-band verification for NS/DS changes) is the standard defence (ICANN SSAC SAC040 / SAC044 on registrar account protection and registry lock). DS removal correctly defeats validation; zone freeze targets the wrong system. No registrar/registry-lock item in the bank (Q1285 DNSSEC recall, Q2304 TSIG, Q2413 amplification are different)."
+   ],
+   "edits": [],
+   "genuinely_advanced": true
+  },
+  {
+   "question_id": "Q3324",
+   "verdict": "approve_with_minor_edits",
+   "issues": [
+    "Correct: NIST SP 800-63B (5.1.1.2; retained in 800-63B-4) requires checking passwords against blocklists of common/compromised values and advises against composition rules. Constraints remove lockout tuning, IP blocking and composition rules. Accuracy edit: option 2's rationale says three failures are 'never reached'; with one attempt a night that holds only within a normal counting/reset window, so the claim is softened. Q2411/Q1312/Q1313 identify spraying; Q2683 is policy; none chooses this control."
+   ],
+   "edits": [
+    {
+     "field": "option_explanations[1]",
+     "from": "so even three failures are never reached,",
+     "to": "so even a threshold of three would not be reached within a normal counting window,"
+    }
+   ],
+   "genuinely_advanced": true
+  },
+  {
+   "question_id": "Q3325",
+   "verdict": "revise",
+   "issues": [
+    "Technically correct (top-down, first match, implicit deny; Cisco IOS ACL documentation) and drafter labels it medium (measured application). But it repeats an existing decision: Q2528 (4.5-C03, hard) already tests placing a more specific rule above a broader permit under first-match processing, and its distractor 'move the deny above the allow' is this item's key pattern; Q3107 covers the implicit deny on 2.5-C11. Per the brief a new setting for the same decision is a repeat. Revise toward a different ACL decision (e.g., which interface/direction to apply the ACL, wildcard-mask scope, or stateless return traffic)."
+   ],
+   "edits": [],
+   "genuinely_advanced": false
+  },
+  {
+   "question_id": "Q3326",
+   "verdict": "approve",
+   "issues": [
+    "Genuinely advanced: working-order requirement removes destruction, the earlier repair-depot exposure removes erase-only, configs containing addressing plan/hash remove ship-as-is. Factory reset is the NIST SP 800-88 Rev.1 Appendix A 'Clear' action for routers/switches; rotating fleet-shared secrets after exposure is AI judgement consistent with standard practice. Different decisions from Q2427 (legal hold), Q3106 (leftover SSO registration), Q2726 (printer drives), Q0551/Q0552."
+   ],
+   "edits": [],
+   "genuinely_advanced": true
+  },
+  {
+   "question_id": "Q3327",
+   "verdict": "approve",
+   "issues": [
+    "Correct and policy-consistent (Microsoft guidance to disable SMBv1). Drafter labelled medium; agree it is a dependency-migration decision with a clean key rather than genuine multi-constraint weighing, though it measures advanced. No SMBv1 item in the bank (Q2492/Q2253/Q3113 are different SMB decisions). Minor: the item assumes an SFTP endpoint that writes into the departmental folders; acceptable."
+   ],
+   "edits": [],
+   "genuinely_advanced": false
+  },
+  {
+   "question_id": "Q3328",
+   "verdict": "approve",
+   "issues": [
+    "Correct: executable-only allow lists are bypassed through trusted interpreters; AppLocker/WDAC script rules plus blocking wscript/cscript for users close the path (Microsoft AppLocker documentation on script rules; Microsoft recommended block rules guidance). Publisher-rule distractor correctly fails because WSH is Microsoft-signed. Three constraints each remove one option. No same-decision item (Q2289/Q2855 are macro blocking, Q2618 identification)."
+   ],
+   "edits": [],
+   "genuinely_advanced": true
+  },
+  {
+   "question_id": "Q3329",
+   "verdict": "approve",
+   "issues": [
+    "Correct: a key backup must survive loss of the primary site and stay out of the provider's reach; sealed offline copy under dual control (NIST SP 800-57 Part 1 on key backup and split knowledge; AI judgement for the scenario). Drafter flags Q2367/Q2783: those choose client-side encryption with customer keys; this chooses where to keep the key backup, a different decision. Related staged items Q3302 (TDE key backup) and Q3252 (sealed break-glass) in other batches are different decisions but similar in shape. Not genuinely advanced: each distractor carries an obvious disqualifier (same server, provider-managed, same bucket) and the key is the only clean option, the Q3267 pattern. Install as medium."
+   ],
+   "edits": [],
+   "genuinely_advanced": false,
+   "difficulty_recommendation": {
+    "from": "hard",
+    "to": "medium",
+    "reason": "Each distractor carries an obvious disqualifier; the key is the only clean option."
+   }
+  },
+  {
+   "question_id": "Q3330",
+   "verdict": "approve",
+   "issues": [
+    "Correct and well sized: privileged-group change alerts are high-signal (NIST SP 800-92 log management; MITRE ATT&CK T1098 account manipulation; AI judgement for the capacity reasoning). Drafter flag Q3102: that item centralises logs into a SIEM; this tunes detection to analyst capacity, a different decision. Q2352 (1.1-C07, daily comparison of privileged-group members to tickets) is related; judged distinct because the deciding element here is alert volume against capacity. Mild echo of 'privileged group' between stem and key, but option 4 shares it."
+   ],
+   "edits": [],
+   "genuinely_advanced": true
+  },
+  {
+   "question_id": "Q3331",
+   "verdict": "approve",
+   "issues": [
+    "Correct: mixed public/confidential objects under one anonymous-read policy; separating confidential data into a private bucket preserves the site (AWS S3 Block Public Access and bucket policy documentation). Website constraint removes bucket-wide blocking (the Q0847 key, here correctly a distractor because of the stated constraint), guessable names remove obscurity and unlisting. Different decisions from Q0847, Q1199, Q2805, Q0577."
+   ],
+   "edits": [],
+   "genuinely_advanced": true
+  },
+  {
+   "question_id": "Q3332",
+   "verdict": "approve",
+   "issues": [
+    "Correct: disabled validation is a cryptographic implementation flaw; restoring platform chain and hostname validation is the fix (OWASP MASVS-NETWORK / Android Network Security Configuration documentation). Leaf-pinning distractor correctly fails on 90-day renewal. No same-decision item (Q0364/Q0365 pinning, Q1289 recall). Not genuinely advanced: measured application and the key is the direct reversal of the stated defect; constraints only remove options a learner would rarely prefer over the root-cause fix. Install as medium."
+   ],
+   "edits": [],
+   "genuinely_advanced": false,
+   "difficulty_recommendation": {
+    "from": "hard",
+    "to": "medium",
+    "reason": "Measured application; the key directly reverses the stated defect."
+   }
+  },
+  {
+   "question_id": "Q3333",
+   "verdict": "approve",
+   "issues": [
+    "Correct: rich-text stored XSS needs allow-list HTML sanitization rather than full encoding or denylists (OWASP Cross Site Scripting Prevention Cheat Sheet, HTML sanitization section). Display-time sanitization is decided by the stated constraint (80,000 existing posts), not by a general rule; that is legitimate. Different from Q2439 (DOM XSS), Q2928 (WAF exclusion), Q1203/Q1204/Q3079. Payload mention (img onerror) is recognition-level."
+   ],
+   "edits": [],
+   "genuinely_advanced": true
+  },
+  {
+   "question_id": "Q3334",
+   "verdict": "approve",
+   "issues": [
+    "Drafter flag Q3184 (4.1-C10): that item's whole decision is binding MySQL to loopback; here that is one element of a per-port exposure decision (public, single party, local-only, unneeded), so judged a different decision, though the shared element should be noted. Correct per CIS benchmark practice (disable unneeded services, bind local-only services to loopback). Drafter labelled medium; agree (attribute-matching across four ports) although it measures advanced. Mapping 2.2-C14 fits."
+   ],
+   "edits": [],
+   "genuinely_advanced": false
+  },
+  {
+   "question_id": "Q3335",
+   "verdict": "revise",
+   "issues": [
+    "Accurate on hacktivist attributes (2.1-C03), but the only non-trivial elimination repeats Q3269 (installed today in domain_3_advanced_c1: 1 Gbps link, on-premises appliance vs upstream cloud DDoS filtering, same key); the two internal-network distractors are removed by facts stated outright. Also the stem names defacement as a known method, which the key does not address and no option weighs, so 'one measure' rests on an unstated priority; option 1 says 'public sites' while the stem describes one billing site. Revise: make the decision turn on the actor profile (e.g., weigh DDoS vs defacement controls under the one-measure constraint) without reusing the link-capacity elimination."
+   ],
+   "edits": [],
+   "genuinely_advanced": false
+  },
+  {
+   "question_id": "Q3336",
+   "verdict": "approve_with_minor_edits",
+   "issues": [
+    "Correct: restrict sharing and treat exposed secrets as compromised (AWS EBS snapshot sharing documentation; NIST SP 800-61 on containment). Edit: selection_explanation says the vendor's need eliminates 'simply deleting it', but option 2 is delete-plus-public-link, eliminated because a public link recreates the exposure. Not genuinely advanced: the key is option 1 plus rotation (superset), and options 2 and 4 are weak, so a test-wise learner picks the superset. Install as medium. Exposed customer database files may also need breach assessment; out of scope for the stem, acceptable."
+   ],
+   "edits": [
+    {
+     "field": "selection_explanation",
+     "from": "The vendor's continued need eliminates simply deleting it,",
+     "to": "A fresh public link recreates the exposure,"
+    }
+   ],
+   "genuinely_advanced": false,
+   "difficulty_recommendation": {
+    "from": "hard",
+    "to": "medium",
+    "reason": "Key is a superset of a distractor (restrict + rotate vs restrict) and the other two options are weak."
+   }
+  },
+  {
+   "question_id": "Q3337",
+   "verdict": "approve_with_minor_edits",
+   "issues": [
+    "Correct: Wi-Fi CERTIFIED Enhanced Open (OWE, RFC 8110) gives per-client encryption without a password; client isolation blocks guest-to-guest traffic; transition mode keeps legacy clients connecting. Accuracy edit: in transition mode legacy clients use the open BSS unencrypted; option 4's rationale now says so. Genuinely advanced: no-password removes WPA2-PSK, two findings remove isolation-only and SSID hiding. No OWE item in the bank. Minor: OWE is not part of WPA3 certification strictly, but legacy devices lacking WPA3 typically lack OWE too; acceptable."
+   ],
+   "edits": [
+    {
+     "field": "option_explanations[3]",
+     "from": "transition mode lets older devices still connect,",
+     "to": "transition mode lets older devices still connect (though without encryption),"
+    }
+   ],
+   "genuinely_advanced": true
+  }
+ ],
+ "summary": {
+  "verdict_counts": {
+   "approve": 14,
+   "approve_with_minor_edits": 4,
+   "revise": 2
+  },
+  "installable_after_review": 18,
+  "genuinely_advanced_total": 12,
+  "genuinely_advanced_among_installable": 12,
+  "relabel_to_medium_among_installable": [
+   "Q3321",
+   "Q3329",
+   "Q3332",
+   "Q3336"
+  ],
+  "already_medium_by_drafter": [
+   "Q3325",
+   "Q3327",
+   "Q3334"
+  ],
+  "demand_overrides": {},
+  "checks": {
+   "Q3318": "egress filtering on resolved destination per OWASP SSRF cheat sheet: correct",
+   "Q3319": "disable DTDs per OWASP XXE cheat sheet: correct",
+   "Q3320": "PSK evil twin vs EAP-TLS server validation: correct",
+   "Q3323": "registrar MFA + registry lock; DS removal defeats validation: correct",
+   "Q3324": "NIST 800-63B blocklist, no composition rules: correct",
+   "Q3325": "first-match ordering correct, but repeat of Q2528",
+   "Q3326": "factory reset = 800-88 Clear for network devices; fleet secret rotation: correct",
+   "Q3328": "AppLocker script rules; WSH Microsoft-signed: correct",
+   "Q3330": "40 changes/day vs 20 capacity: correct",
+   "Q3337": "OWE transition mode legacy clients unencrypted: clarified by edit"
+  },
+  "gate_dry_run": "Applied the 5 edits in memory to the 18 approve/approve_with_minor_edits items and ran new_items.check with allow_demand ['application','advanced']: passed (no item problems, no batch problems; keys 1:4, 2:4, 3:5, 4:5). No demand overrides needed. Q3320 measures application after its edit (was advanced); kept hard by reviewer judgement. similar_items left: Q3318~Q2418, Q3329~Q2367/Q2783, Q3330~Q3102, Q3334~Q3184, all judged different decisions. No same_concept_key_warnings.",
+  "most_serious": [
+   "Q3325 repeats Q2528's first-match rule-placement decision: revise.",
+   "Q3335's only non-trivial elimination repeats Q3269 (upstream DDoS vs on-prem appliance behind 1 Gbps), and defacement is named but not weighed: revise.",
+   "Q3320 stem named the key's components (RADIUS server, internal CA); removed by edit.",
+   "Q3321, Q3329, Q3332, Q3336 do not earn hard: install as medium.",
+   "Q3322 shares setting and two distractors with Q2504 (different key); Q3334 shares the bind-to-loopback element with Q3184; worth separating in sessions."
+  ],
+  "notes": "Whole bank (3,282 items, knowledge checks included) searched by concept and decision keywords for every item, plus staged adv-d1/d4/d5 for cross-batch overlap. Technical claims checked against cited sources from reviewer knowledge (no web fetch); review is by an independent AI agent, not a human SME; nothing here is human-verified."
+ }
+}

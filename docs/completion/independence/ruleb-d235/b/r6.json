@@ -1,0 +1,1404 @@
+{
+ "judge": "RB235-B6 (screener, AI)",
+ "chunk": 6,
+ "full_text_read": true,
+ "concepts": {
+  "3.2-C21": {
+   "fingerprints": {
+    "Q2011": "Port-443 rule plus HTTP-content inspection rule; identify their layers.",
+    "Q2012": "Definition: what distinguishes Layer 7 filtering from Layer 4.",
+    "Q2387": "Path routing for /api with end-to-end TLS; separate hostname keeps L4 passthrough.",
+    "Q3541": "Which filtering decision needs Layer 7: blocking SQL injection in query string.",
+    "Q5354": "9 Gbps replication through firewall; L7 only 2 Gbps; choose L4 port rule.",
+    "Q5832": "DNS tunneling exfiltration over allowed port 53; use content-filtering resolvers.",
+    "Q6125": "Low-rate valid HTTP flood on /search; add L7 rate/challenge rules on proxy."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q2011",
+      "Q2012"
+     ],
+     "verdict": "SAME_FAMILY",
+     "reason": "Q2011 stem pairs port rule with L4 and content inspection with L7; Q2012 asks the same port-vs-content distinction in other words."
+    },
+    {
+     "pair": [
+      "Q2011",
+      "Q3541"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q2011 stem shows port-443 allow is L4 and request content is L7; Q3541 offers the port-443 rule and asks which needs L7 - same classification."
+    },
+    {
+     "pair": [
+      "Q2012",
+      "Q3541"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q2012 key 'Layer 7 inspects app content' directly answers Q3541's classification of query-string inspection; little distinct reasoning."
+    }
+   ],
+   "independent_note": "Remaining items are distinct scenarios (TLS-passthrough routing, throughput trade-off, DNS tunneling, HTTP flood) each needing its own constraint reasoning."
+  },
+  "3.2-C22": {
+   "fingerprints": {
+    "Q2013": "Remote worker's encrypted tunnel across internet to office; name it (VPN).",
+    "Q2014": "Definition: what a VPN primarily provides (encrypted tunnel).",
+    "Q2464": "Full-tunnel VPN saturated by conferencing SaaS; exclude published ranges only.",
+    "Q2932": "Branch devices cannot run VPN clients, no leased line; site-to-site IPsec.",
+    "Q4330": "Why VPN does not protect against malware already on laptop.",
+    "Q5833": "Staff forget to start VPN in cafes; set auto-connect off-network.",
+    "Q5913": "Traffic past VPN concentrator to internal server: outside tunnel protection.",
+    "Q6441": "IPsec phase 2 'no proposal chosen'; match DH group 14 PFS."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q2013",
+      "Q2014"
+     ],
+     "verdict": "SAME_FAMILY",
+     "reason": "Q2013 stem describes the encrypted tunnel across an untrusted network and keys VPN; Q2014 asks what a VPN provides - the tunnel. Paraphrase."
+    }
+   ],
+   "independent_note": "Other pairs test different VPN points (split-tunnel exception, site-to-site, endpoint health, auto-connect, tunnel endpoint scope, IKE phase 2) in unrelated scenarios."
+  },
+  "3.2-C23": {
+   "fingerprints": {
+    "Q2015": "Home workers reach internal apps via authenticated gateway; name capability (remote access).",
+    "Q2016": "Why remote access is a common attack entry point (exposes resources outward).",
+    "Q2313": "RAS local account list lets leavers connect; authenticate via RADIUS to directory.",
+    "Q2933": "Unmanaged contractor laptops need one web tracker; TLS web portal.",
+    "Q3542": "Strengthening VPN remote access against stolen passwords: MFA at gateway.",
+    "Q4332": "Why exposing remote desktop directly to internet is riskier than via VPN.",
+    "Q6443": "Remote admins SSH to 200 servers; recording bastion with short-lived certificates.",
+    "Q6624": "SSL VPN token-leak flaw patched; terminate all sessions, review 14 users."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q2016",
+      "Q3542"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q3542 explanation restates Q2016's setup and key ('remote access exposes internal resources to outside users, so it is a common entry point') while testing MFA."
+    },
+    {
+     "pair": [
+      "Q2016",
+      "Q4332"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Both hinge on internet exposure of remote access inviting attack; Q2016 explanations call it an internet-facing door, which is Q4332's key reasoning."
+    }
+   ],
+   "independent_note": "Remaining pairs use unrelated scenarios (RADIUS centralisation, app portal, SSH bastion, session invalidation) or a definition vs genuinely different application."
+  },
+  "3.2-C24": {
+   "fingerprints": {
+    "Q2017": "Encapsulating one protocol inside another; name technique (tunneling).",
+    "Q2018": "How attackers abuse tunneling: sneak data out unseen.",
+    "Q2310": "Legacy PPTP with offline-crackable auth; replace with IKEv2/IPsec or TLS VPN.",
+    "Q2311": "L2TP on UDP 1701 shows plaintext; deployed without IPsec.",
+    "Q2312": "GRE tunnel for OSPF/multicast needs confidentiality; add IPsec around GRE.",
+    "Q3273": "Guest networks allow only TCP 80/443; thick client; TLS-based VPN client.",
+    "Q4333": "Why tunnel encapsulation makes large packets fail: MTU overhead."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q2310",
+      "Q2312"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Mutual explanation leakage: Q2310 rationale says GRE adds encapsulation not encryption (Q2312's key); Q2312 rationale says PPTP has broken crypto (Q2310's key)."
+    }
+   ],
+   "independent_note": "Other pairs test distinct facts (definition, abuse, L2TP needing IPsec, TCP 443 traversal, MTU); shared 'encapsulation is not encryption' idea is conceptual, not recall."
+  },
+  "3.2-C25": {
+   "fingerprints": {
+    "Q2019": "Protocol HTTPS uses to encrypt/authenticate browser-server data: TLS.",
+    "Q2020": "Definition: what TLS protects (data in transit client-server).",
+    "Q2314": "'SSL VPN' portal accepts SSL 3.0/TLS 1.0; allow only TLS 1.2/1.3.",
+    "Q2463": "External auditors, unmanaged laptops, no clients, one app; clientless TLS portal.",
+    "Q4334": "How TLS detects record tampering: keyed integrity tag per record.",
+    "Q4335": "How mutual TLS differs from ordinary HTTPS: client certificate.",
+    "Q5400": "Developer disabled cert verification after partner CA change; re-enable, trust new chain."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q2019",
+      "Q2020"
+     ],
+     "verdict": "SAME_FAMILY",
+     "reason": "Q2019 stem states TLS secures data moving between browser and server; Q2020 asks what TLS protects - data in transit client-server. Paraphrase."
+    }
+   ],
+   "independent_note": "Remaining pairs test different TLS aspects (version deprecation, clientless portal, record integrity, mTLS, certificate validation) in distinct scenarios."
+  },
+  "3.2-C26": {
+   "fingerprints": {
+    "Q2021": "Site-to-site VPN suite encrypting IP packets at network layer: IPsec.",
+    "Q2022": "Definition: how IPsec differs from TLS (network layer).",
+    "Q2221": "Branch gateways must hide data and internal addresses; ESP tunnel mode.",
+    "Q2222": "No-NAT servers need header-inclusive integrity, readable payload; AH transport mode.",
+    "Q2315": "IKEv2 stalls after NAT detection, only UDP 500 open; allow UDP 4500.",
+    "Q3543": "Role of IKE in IPsec: negotiate SAs and keys.",
+    "Q4336": "Why AH fails through NAT: integrity covers rewritten addresses.",
+    "Q5401": "New branch subnet has no SA; add to traffic selectors.",
+    "Q5402": "60 branch routers, revoke stolen one alone; per-router certificates."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q2021",
+      "Q2022"
+     ],
+     "verdict": "SAME_FAMILY",
+     "reason": "Q2021 stem names the network-layer suite as IPsec; Q2022 asks how IPsec differs from TLS - network layer. Same fact reworded."
+    },
+    {
+     "pair": [
+      "Q2222",
+      "Q4336"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q2222 stem/rationale: AH covers address fields and absent NAT removes its main drawback - restates Q4336's setup and key while testing mode choice."
+    },
+    {
+     "pair": [
+      "Q2315",
+      "Q4336"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q2315 rationale states AH breaks when NAT rewrites addresses (Q4336 key); Q4336 explanation names ESP NAT traversal (Q2315's point). Mutual leakage."
+    }
+   ],
+   "independent_note": "Other pairs test distinct IPsec decisions (ESP tunnel, IKE role, selectors, certificate auth); explanation mentions of AH/IKE roles are teaching, not recall dependence."
+  },
+  "3.2-C27": {
+   "fingerprints": {
+    "Q2023": "Software centrally manages WAN links with policy/encryption: SD-WAN.",
+    "Q2024": "Definition: what SD-WAN adds beyond plain link (software-managed routing).",
+    "Q2934": "Vet clinics fiber+capped LTE; steer voice by loss/jitter, keep updates off LTE.",
+    "Q2935": "MPLS-to-SD-WAN bank kept unprotected tunnels over broadband; enable IPsec.",
+    "Q4338": "Why SD-WAN local breakout needs new branch security.",
+    "Q5914": "Why SD-WAN controller is high-value asset: controls all site policy."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q2023",
+      "Q2024"
+     ],
+     "verdict": "SAME_FAMILY",
+     "reason": "Q2023 stem defines software-managed policy WAN routing as SD-WAN; Q2024 asks what SD-WAN provides - software-managed routing. Paraphrase."
+    }
+   ],
+   "independent_note": "Remaining items are different scenarios/points (application-aware steering, overlay encryption, breakout inspection gap, controller risk)."
+  },
+  "3.2-C28": {
+   "fingerprints": {
+    "Q2025": "Networking and security from cloud edge near users: SASE.",
+    "Q2026": "Definition: SASE vs data-center model (converges networking and security).",
+    "Q2232": "Home laptops bypass VPN reach phishing sites; cloud SWG with agent.",
+    "Q2465": "200 stores backhaul MPLS; want broadband, one policy, no appliances; SD-WAN plus cloud security.",
+    "Q3544": "Services typically bundled in SASE: SD-WAN, SWG, CASB, ZTNA.",
+    "Q3815": "SASE provider choice with EU log-residency need; ask log storage regions.",
+    "Q3816": "SaaS app escapes SASE via local breakout; steer to nearest PoP.",
+    "Q4339": "Why SASE applies same policy at home or branch: identity-based PoP enforcement."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q2025",
+      "Q2026"
+     ],
+     "verdict": "SAME_FAMILY",
+     "reason": "Q2025 stem states networking plus security delivered together from cloud edge; Q2026 key 'converges networking and security'. Same definition."
+    },
+    {
+     "pair": [
+      "Q2025",
+      "Q2465"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q2465 key 'SD-WAN connectivity with cloud-delivered security' restates Q2025's SASE definition; answerable largely by recognising that definition."
+    },
+    {
+     "pair": [
+      "Q2026",
+      "Q2465"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q2465 key is the convergence Q2026 keys; Q2026 rationale also names SD-WAN as SASE networking. Definition-to-application with doubtful distinct reasoning."
+    },
+    {
+     "pair": [
+      "Q2025",
+      "Q3544"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q3544 asks which services make up SASE; Q2025's definition (networking plus security from cloud edge) essentially supplies the key."
+    },
+    {
+     "pair": [
+      "Q2026",
+      "Q3544"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q2026 key/rationale (networking such as SD-WAN converged with security; backhaul is the old model) answers Q3544 and eliminates its backhaul distractor."
+    },
+    {
+     "pair": [
+      "Q2465",
+      "Q3544"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q2465 explanation restates Q3544's key (SD-WAN plus cloud security services); Q3544's backhaul distractor is Q2465's starting setup."
+    }
+   ],
+   "independent_note": "Other pairs differ: cloud SWG for home users, log-residency vendor question, breakout-to-PoP fix, identity-based enforcement; PoP mentions are shared terminology only."
+  },
+  "3.2-C29": {
+   "fingerprints": {
+    "Q2027": "Team rejects popular tool not addressing actual threat: effective control selection.",
+    "Q2028": "Definition: what makes control selection effective (addresses assessed risk).",
+    "Q2936": "40-person accounting firm, phishing ransomware top risk, WAF proposed; fund email/endpoint.",
+    "Q2937": "DBA bulk-copy insider risk; prior controls irrelevant; keep rating, add query monitoring.",
+    "Q3274": "USB exfiltration with needed serial adapters and firmware media; device-ID allow list.",
+    "Q4340": "Why combine preventive and detective controls.",
+    "Q5403": "30-person SaaS-only consultancy, phishing takeover risk, NIDS proposed; IdP phishing-resistant MFA."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q2027",
+      "Q2028"
+     ],
+     "verdict": "SAME_FAMILY",
+     "reason": "Q2027 stem (reject tool that does not address the actual threat) states Q2028's key (effective control addresses the assessed risk)."
+    },
+    {
+     "pair": [
+      "Q2936",
+      "Q5403"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Same template: small firm, phishing top risk, mismatched product proposed, pick control at the risk; recalling 'reject proposed product' cue helps."
+    }
+   ],
+   "independent_note": "Other pairs use distinct threats/architectures (insider DBA, USB device control) or a different principle (preventive plus detective)."
+  },
+  "3.2-C30": {
+   "fingerprints": {
+    "Q2029": "Switch port allows one known MAC, shuts on others: port security.",
+    "Q2030": "Definition: what port security prevents (unauthorized devices on port).",
+    "Q2938": "Conference-room jacks, many laptops, MAC cloning shown; 802.1X.",
+    "Q2939": "Thousands of random source MACs flood switch; per-port MAC limit with shutdown.",
+    "Q4341": "How sticky MAC learning simplifies port security.",
+    "Q4342": "Port-security restrict vs shutdown violation actions.",
+    "Q6129": "IP phones with daisy-chained PCs err-disable one-MAC ports; raise max, keep sticky.",
+    "Q6626": "Bridged developer VMs trigger one-MAC shutdown; switch VMs to NAT mode."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q2029",
+      "Q2030"
+     ],
+     "verdict": "SAME_FAMILY",
+     "reason": "Q2029 stem describes restricting a switch port to known devices; Q2030 asks what port security prevents - unauthorized devices. Same definition."
+    },
+    {
+     "pair": [
+      "Q6129",
+      "Q6626"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Shared setup: one-MAC shutdown ports tripped by a second legitimate MAC; keys diverge (raise max vs NAT) on stated constraint. Doubt for adjudicator."
+    }
+   ],
+   "independent_note": "Other pairs test distinct mechanisms (802.1X, MAC flooding, sticky learning, violation modes); explanation mentions of restrict/sticky teach facts only."
+  },
+  "3.3-C01": {
+   "fingerprints": {
+    "Q2061": "Hospital records under laws with mandated controls: regulated data.",
+    "Q2062": "Definition: regulated vs ordinary sensitive data (law-required handling).",
+    "Q2244": "Dataset with DOB, postal code, gender still PII: re-identification.",
+    "Q2245": "Hospital vs fitness app heart-rate data; HIPAA PHI depends on covered entity.",
+    "Q3545": "Which dataset is regulated: customers' government-issued ID numbers.",
+    "Q5404": "Card numbers in tickets/spreadsheets before PCI assessment; run data discovery.",
+    "Q5405": "Gym form collects unused national ID (regulated); remove field and purge."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q2061",
+      "Q2062"
+     ],
+     "verdict": "SAME_FAMILY",
+     "reason": "Q2061 stem says handling is set by specific laws; Q2062 asks what distinguishes regulated data - handling required by law. Paraphrase."
+    },
+    {
+     "pair": [
+      "Q3545",
+      "Q5405"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Pattern P: Q5405 stem states national ID numbers are regulated data, which is Q3545's keyed answer, while testing data minimisation."
+    }
+   ],
+   "independent_note": "Remaining pairs differ: quasi-identifiers, HIPAA holder status, card-data discovery, and a definition vs classification of different examples."
+  },
+  "3.3-C02": {
+   "fingerprints": {
+    "Q2063": "Secret soft-drink formula valuable because unknown: trade secret.",
+    "Q2064": "Definition: how a trade secret is protected (keeping it secret).",
+    "Q2800": "Heat-treatment process; patent publishes and expires; protection while undisclosed: trade secret.",
+    "Q2801": "DLP flags departing employee attachments; escalate catalyst ratios.",
+    "Q3546": "Trade secret vs patent protection: lasts as long as secret.",
+    "Q5915": "Competitor independently develops same process; trade secret covers misappropriation only."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q2063",
+      "Q2064"
+     ],
+     "verdict": "SAME_FAMILY",
+     "reason": "Q2063 stem: value comes from competitors not knowing it; Q2064 asks how it is protected - keeping it secret. Same idea."
+    },
+    {
+     "pair": [
+      "Q2800",
+      "Q3546"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Pattern P: Q2800 stem gives patent publication/20-year expiry vs protection while undisclosed - exactly Q3546's key and distractor."
+    },
+    {
+     "pair": [
+      "Q2064",
+      "Q3546"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q2064 key 'keeping it secret' plus publication distractors nearly answer Q3546 ('lasts as long as it stays secret'). Near paraphrase."
+    }
+   ],
+   "independent_note": "Q2801 (classify public vs secret attachments) and Q5915 (independent discovery) need distinct reasoning; explanation mentions of no fixed term are teaching."
+  },
+  "3.3-C03": {
+   "fingerprints": {
+    "Q2065": "Patented invention and copyrighted software: intellectual property.",
+    "Q2066": "Patents/trademarks vs trade secret: rely on legal registration.",
+    "Q2802": "Tag unfiled NDA algorithm repo vs granted patent/logo repo: TS vs IP.",
+    "Q3547": "Brand name and logo protected by trademark.",
+    "Q5406": "Share two patented-gearbox part drawings with manufacturer under NDA via logged portal.",
+    "Q5407": "Departing engineer to competitor; remove repo access now, check bulk clones."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q2065",
+      "Q2066"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q2065 rationale 'trade secret relies on secrecy, not registration' states Q2066's key; both are the same registered-IP vs secrecy distinction."
+    },
+    {
+     "pair": [
+      "Q2066",
+      "Q2802"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q2802 explanation repeats Q2066 stem verbatim (TS is IP but listed separately) and keys on the same registration-vs-secrecy distinction."
+    },
+    {
+     "pair": [
+      "Q2065",
+      "Q2802"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q2802 repository B (granted patent, registered mark) labelled IP mirrors Q2065's setup and key (patented/copyrighted creations = IP)."
+    }
+   ],
+   "independent_note": "Q3547 (trademark mechanism) and the sharing/departure scenarios Q5406/Q5407 test distinct points; shared IP terminology only."
+  },
+  "3.3-C04": {
+   "fingerprints": {
+    "Q2067": "Contracts, litigation files, privileged communications: legal information.",
+    "Q2068": "Why legal information needs special care: harms legal position.",
+    "Q2803": "Counsel lawsuit memo; marketing wants to forward to PR; privileged, legal team only.",
+    "Q2804": "Counsel lawsuit threads in HR-wide folder; move to legal-only store.",
+    "Q3548": "Which document is legal information: signed settlement agreement.",
+    "Q4344": "Why legal information has different retention: preservation obligations."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q2803",
+      "Q2804"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Both: counsel communications about a pending lawsuit exposed beyond legal; key restricts to legal team. Recalling one answer largely gives the other."
+    },
+    {
+     "pair": [
+      "Q2067",
+      "Q3548"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Pattern P: Q3548 explanation restates Q2067 stem (contracts, litigation material, privileged communications) and Q3548 just classifies a litigation document."
+    }
+   ],
+   "independent_note": "Q2068 (harm rationale) and Q4344 (retention/preservation) test distinct points; deletion-as-evidence rationale in Q2804 is teaching, not recall dependence."
+  },
+  "3.3-C05": {
+   "fingerprints": {
+    "Q2069": "Account numbers, transactions, statements: financial information.",
+    "Q2070": "Why financial information needs strong protection: fraud and theft.",
+    "Q2805": "Loan statements bucket readable by 4,000 staff; record over-broad financial access.",
+    "Q2806": "Copy production transaction tables to contractor test env; use masked/synthetic.",
+    "Q4345": "Why integrity matters for financial records: fraud, false reports."
+   },
+   "linked": [],
+   "independent_note": "Definition, motive, access scope, test-data handling and integrity are different questions with different reasoning; no shared scenario."
+  },
+  "3.3-C06": {
+   "fingerprints": {
+    "Q2071": "Plain-text report vs binary file: human vs non-human-readable.",
+    "Q2072": "Why non-human-readable data still needs protection: holds secrets.",
+    "Q2807": "Base64 compressed dump evaded text DLP: non-human-readable.",
+    "Q3549": "Which format people cannot read directly: QR code.",
+    "Q5408": "Visible footer invisible to DLP; add metadata label."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q2072",
+      "Q2807"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q2807 explanation restates Q2072's setup and key (non-human-readable data still holds sensitive content, needs protection) while testing DLP miss."
+    },
+    {
+     "pair": [
+      "Q2071",
+      "Q3549"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q3549 explanation restates Q2071's definition; both just classify an example as readable by people vs machines. Same reasoning."
+    }
+   ],
+   "independent_note": "Q5408 (metadata labels for tools) and other pairings require distinct reasoning; shared readability terminology only."
+  },
+  "3.3-C07": {
+   "fingerprints": {
+    "Q2073": "Network diagrams and firewall rules, harmful if disclosed: sensitive.",
+    "Q2074": "Sensitive vs public data: needs stronger protection.",
+    "Q2808": "Case study screenshot with hostnames/IPs/gateway version; sensitive, redact.",
+    "Q2809": "Vulnerability scan reports labelled public; relabel sensitive, limit to roles.",
+    "Q3550": "Why label documents sensitive: staff and DLP apply protections."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q2073",
+      "Q2074"
+     ],
+     "verdict": "SAME_FAMILY",
+     "reason": "Q2073 stem says the data needs stronger controls than public data; Q2074 key 'needs stronger protection'. Same statement."
+    },
+    {
+     "pair": [
+      "Q2808",
+      "Q2809"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Same assessment: infrastructure-weakness data mislabelled/public; same label set (public/critical/restricted/sensitive) and same reasoning to choose sensitive."
+    },
+    {
+     "pair": [
+      "Q2073",
+      "Q2808"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q2073 keys infrastructure details (diagrams, rules) as sensitive; Q2808 classifies infrastructure details as sensitive. Recall of that mapping answers it."
+    },
+    {
+     "pair": [
+      "Q2073",
+      "Q2809"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q2809 asks the label for infrastructure weakness data harmful if leaked; Q2073's setup and key (infrastructure docs = sensitive) largely supply it."
+    }
+   ],
+   "independent_note": "Q3550 tests the purpose of labelling (people and DLP), a distinct point; explanation mentions of 'stronger than public' are teaching."
+  },
+  "3.3-C08": {
+   "fingerprints": {
+    "Q2075": "Strategy memo limited to authorized group: confidential.",
+    "Q2076": "What confidential requires: limit sharing to the group.",
+    "Q2810": "NDA partner wants to forward roadmap to non-NDA subcontractor; decline.",
+    "Q2811": "Leaked discount thresholds; reissue as confidential to sales managers.",
+    "Q4347": "Why employment alone does not entitle reading confidential data.",
+    "Q5916": "Earnings report relabelled public after publication; why appropriate."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q2075",
+      "Q2076"
+     ],
+     "verdict": "SAME_FAMILY",
+     "reason": "Q2075 stem: seen only within an authorized group; Q2076 key: limit sharing to the group. Same definition."
+    },
+    {
+     "pair": [
+      "Q2076",
+      "Q4347"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q4347 key 'access limited to the authorized group that needs it' is essentially Q2076's key restated; little distinct reasoning."
+    },
+    {
+     "pair": [
+      "Q2075",
+      "Q4347"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q2075's setup (only an authorized group may see it) directly supplies Q4347's key about employment not sufficing."
+    }
+   ],
+   "independent_note": "Q2810/Q2811/Q5916 use distinct scenarios (subcontractor NDA, label choice, reclassification after release) with their own reasoning."
+  },
+  "3.3-C09": {
+   "fingerprints": {
+    "Q2077": "Published brochure and press release shareable freely: public.",
+    "Q2078": "What still matters for public data: integrity and availability.",
+    "Q2812": "DLP blocked sending published sustainability report; public, false positive.",
+    "Q2813": "Which data fits unauthenticated CDN: approved published product manuals.",
+    "Q3280": "City open-data 311 release; keep neighborhood, remove personal fields.",
+    "Q4348": "Why a draft press release is not yet public."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q2812",
+      "Q2813"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Same cue and reasoning: material 'approved and published' is public; both answerable by recalling that clue."
+    },
+    {
+     "pair": [
+      "Q2077",
+      "Q4348"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q2077 setup names a published press release as public; Q4348 asks the status of a press release before publication - hinges on the same clue."
+    },
+    {
+     "pair": [
+      "Q2812",
+      "Q4348"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Mirror reasoning: Q4348 explanation says data becomes public once approved and released; Q2812 key rests on approval and publication."
+    },
+    {
+     "pair": [
+      "Q2813",
+      "Q4348"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Same mirror: Q2813 key is approved-and-published material; Q4348 says public only after approval and release."
+    }
+   ],
+   "independent_note": "Q2078 (integrity/availability) and Q3280 (de-identifying open data) test distinct points; Q2077 vs Q2812/Q2813 differ in example only by shared label terminology."
+  },
+  "3.3-C10": {
+   "fingerprints": {
+    "Q2079": "Merger plans accessible to few named executives: restricted.",
+    "Q2080": "Restricted vs sensitive: more tightly controlled.",
+    "Q2814": "Trial unblinding key for two named statisticians; deny PM read-only.",
+    "Q2815": "Root CA key escrow restricted; keep, add named emergency alternate.",
+    "Q3551": "Top level covering merger plans and root CA key: named individuals, approval.",
+    "Q5409": "Restricted merger agreement, counsel needs it; add by name, view-only, expiry."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q2079",
+      "Q2080"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q2079 stem (only a few named executives) implies Q2080's key (more tightly controlled); Q2080 rationale says limited to named individuals."
+    },
+    {
+     "pair": [
+      "Q2079",
+      "Q3551"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Pattern P: Q3551 stem reuses merger plans as top-level data; key 'named individuals' is Q2079's setup."
+    },
+    {
+     "pair": [
+      "Q2815",
+      "Q3551"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q3551 stem reuses Q2815's root CA key example; key (named individuals with approval) matches Q2815's keep-restricted/named reasoning."
+    },
+    {
+     "pair": [
+      "Q2079",
+      "Q5409"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Pattern P: Q5409 stem restates merger material restricted to named executives (Q2079 setup and key) while testing how to extend access."
+    },
+    {
+     "pair": [
+      "Q3551",
+      "Q5409"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Same merger example and near-identical key: add a named individual with owner/documented approval."
+    },
+    {
+     "pair": [
+      "Q2815",
+      "Q5409"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Same specific answer pattern: extend restricted access by adding a named person rather than widening/relabelling."
+    }
+   ],
+   "independent_note": "Q2814 (deny an unnamed requester) and Q2080 pairings use different scenarios or points; concept-level 'named individuals' knowledge is not recall of a specific item."
+  },
+  "3.3-C11": {
+   "fingerprints": {
+    "Q2081": "Employee home addresses and personal phones kept within audience: private.",
+    "Q2082": "What labelling data private achieves: stays within audience.",
+    "Q2816": "Wellness tracker data requested for performance ranking; give aggregates only.",
+    "Q2817": "Loyalty birthdates/addresses; partner wants to buy list; decline.",
+    "Q4349": "Private vs confidential: personal vs business data.",
+    "Q4350": "Who is harmed first when employees' home addresses exposed."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q2081",
+      "Q2082"
+     ],
+     "verdict": "SAME_FAMILY",
+     "reason": "Q2081 stem says the data should not be shared outside its intended audience; Q2082 key 'it stays within its audience'. Paraphrase."
+    },
+    {
+     "pair": [
+      "Q2816",
+      "Q2817"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Same template: personal data collected for one purpose requested for another; parallel distractors (ownership/employment, encryption/hashing); same scope reasoning."
+    },
+    {
+     "pair": [
+      "Q2082",
+      "Q2817"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q2817 key 'limited to the coupon program's purpose' and explanation restate Q2082's key; recall suffices."
+    },
+    {
+     "pair": [
+      "Q2081",
+      "Q4350"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Pattern P: Q4350 stem restates Q2081's setup and key (employees' home addresses as private data) while testing who is harmed."
+    },
+    {
+     "pair": [
+      "Q2081",
+      "Q4349"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q4349 explanation uses Q2081's home-address example; Q2081 explanation 'private: personal data' largely gives Q4349's key."
+    }
+   ],
+   "independent_note": "Q2816 needs aggregation reasoning beyond the label; Q4349 vs Q4350 test different points."
+  },
+  "3.3-C12": {
+   "fingerprints": {
+    "Q2083": "Master customer DB whose loss severely disrupts operations: critical.",
+    "Q2084": "What critical emphasizes: severe impact if lost.",
+    "Q2818": "Four-hour outage stops shipments; label recipe database critical.",
+    "Q2819": "Dispatch DB with no secrets; four-hour outage halted trucks; critical.",
+    "Q4351": "Why criticality is reviewed periodically: business processes change.",
+    "Q5917": "Small config file critical vs large archive: impact not volume."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q2083",
+      "Q2084"
+     ],
+     "verdict": "SAME_FAMILY",
+     "reason": "Q2083 stem: loss would severely disrupt operations; Q2084 key: severe impact if lost. Same definition."
+    },
+    {
+     "pair": [
+      "Q2818",
+      "Q2819"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Closely parallel: four-hour outage halts operations so data is critical despite low disclosure sensitivity; same clue and reasoning."
+    },
+    {
+     "pair": [
+      "Q2084",
+      "Q5917"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q5917 key (criticality reflects how badly loss disrupts operations) is Q2084's key restated; size point adds little distinct reasoning."
+    }
+   ],
+   "independent_note": "Q4351 (periodic review) tests a distinct point; other pairs differ by example only at concept level."
+  },
+  "3.3-C13": {
+   "fingerprints": {
+    "Q2085": "Encrypted disk files and backup tape: data at rest.",
+    "Q2086": "How data at rest is protected: storage encryption plus access control.",
+    "Q2473": "FDE file server; contractor with share access copied files; restrict permissions.",
+    "Q2820": "Backup tapes stored seven years in vault; at rest, encrypt and control access.",
+    "Q3278": "SSNs hidden from DBAs but payroll reads; application field encryption.",
+    "Q3552": "FDE on running file server mainly protects against removed drive."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q2085",
+      "Q2086"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q2085 stem's encrypted disk/tape examples hint Q2086's key (encrypt storage); adjacent definition pair."
+    },
+    {
+     "pair": [
+      "Q2085",
+      "Q2820"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Pattern P: Q2820 setup (backup tapes in storage) and key (data at rest) restate Q2085's backup-tape example and answer."
+    },
+    {
+     "pair": [
+      "Q2086",
+      "Q2820"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q2820 key 'encrypt the tapes and control access' is Q2086's key restated for tapes."
+    },
+    {
+     "pair": [
+      "Q2473",
+      "Q3552"
+     ],
+     "verdict": "SAME_FAMILY",
+     "reason": "Same setup (FDE on running file server, share user copies files) and key: FDE protects offline media, access controls stop authorized copying."
+    }
+   ],
+   "independent_note": "Q3278 (field encryption vs privileged DBAs) needs distinct reasoning; other pairings share only data-at-rest terminology."
+  },
+  "3.3-C14": {
+   "fingerprints": {
+    "Q2087": "TLS session and VPN tunnel protecting moving data: in transit.",
+    "Q2088": "How data in transit is protected: transport-layer encryption.",
+    "Q2821": "App-to-DB queries readable on mirror port despite TDE; enable TLS.",
+    "Q3281": "Statements to 3,000 clients without certs; secure portal notice.",
+    "Q3553": "Shared Wi-Fi capture risk to web app traffic: in transit, TLS.",
+    "Q5410": "Unencrypted replication over 'private' leased circuit; encrypt with IPsec."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q2087",
+      "Q2088"
+     ],
+     "verdict": "SAME_FAMILY",
+     "reason": "Q2087 stem names TLS/VPN as what protects moving data; Q2088 asks how in-transit data is protected - transport encryption."
+    },
+    {
+     "pair": [
+      "Q2087",
+      "Q3553"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q3553 key 'data in transit, protected by TLS' combines Q2087's setup and key."
+    },
+    {
+     "pair": [
+      "Q2088",
+      "Q3553"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q3553 key restates Q2088's key (transport encryption such as TLS) with the same at-rest/in-use distractors."
+    },
+    {
+     "pair": [
+      "Q2821",
+      "Q3553"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Same assessment: captured readable network traffic is in transit, fix is TLS; parallel at-rest distractors."
+    }
+   ],
+   "independent_note": "Q3281 (end-to-end until opened) and Q5410 (trusting private circuit) need distinct reasoning."
+  },
+  "3.3-C15": {
+   "fingerprints": {
+    "Q2089": "Data decrypted in memory being processed: data in use.",
+    "Q2090": "Why data in use is hardest to protect: decrypted in memory.",
+    "Q2470": "Cloud genomic analysis vs privileged operator/hypervisor; secure enclaves.",
+    "Q2822": "POS memory scraping despite disk and TLS encryption; encrypt at reader (P2PE).",
+    "Q3554": "Which control protects data while processed: secure enclave encrypted memory.",
+    "Q4353": "How in-use data reaches disk: swap or crash dumps.",
+    "Q5411": "Researchers copy decrypted data locally; VDI with clipboard/file transfer off."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q2089",
+      "Q2090"
+     ],
+     "verdict": "SAME_FAMILY",
+     "reason": "Q2089 stem states data decrypted in memory; Q2090 key 'it is decrypted in memory'. Same fact."
+    },
+    {
+     "pair": [
+      "Q2470",
+      "Q3554"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q2470 key and explanation (enclave keeps memory encrypted from host) restate Q3554's key; Q3554 answerable by recalling Q2470."
+    },
+    {
+     "pair": [
+      "Q2090",
+      "Q2822"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q2822 explanation restates Q2090's setup and key (data in use is hardest state, decrypted in memory) while testing P2PE."
+    },
+    {
+     "pair": [
+      "Q2090",
+      "Q2470"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q2470 explanation restates Q2090's key (data sits decrypted in memory while processed) as the gap it tests."
+    }
+   ],
+   "independent_note": "Q4353 (swap/dumps) and Q5411 (controlling processing location) test distinct points; Q2470 vs Q2822 differ in scenario and key."
+  },
+  "3.3-C16": {
+   "fingerprints": {
+    "Q2091": "Data stored abroad subject to that country's law: data sovereignty.",
+    "Q2092": "Why sovereignty affects hosting: location decides applicable laws.",
+    "Q2472": "Insurer DR replicates abroad; retarget to second in-country region.",
+    "Q2823": "Brazilian HR records hosted in Country X; Country X law governs order.",
+    "Q3555": "Data sovereignty vs geolocation.",
+    "Q5412": "Agency selecting SaaS; require contractual in-country storage and processing.",
+    "Q6131": "In-country storage but foreign support access and log export; contract all, audit."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q2091",
+      "Q2092"
+     ],
+     "verdict": "SAME_FAMILY",
+     "reason": "Q2091 stem: storage country's laws apply; Q2092 key: location decides which laws apply. Same definition."
+    },
+    {
+     "pair": [
+      "Q2091",
+      "Q2823"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Pattern P: Q2823 key 'Country X's law, because stored there' is Q2091's definition applied with almost no extra reasoning."
+    },
+    {
+     "pair": [
+      "Q2092",
+      "Q2823"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q2823 answerable by recalling Q2092's key (location decides which laws apply); distractors mirror nationality/HQ."
+    },
+    {
+     "pair": [
+      "Q5412",
+      "Q6131"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Closely related: SaaS vendor contract for in-country storage and processing; Q5412's key nearly answers Q6131, which adds support/log scope."
+    }
+   ],
+   "independent_note": "Q2472 (DR in-country) and Q3555 (contrast with geolocation) need distinct reasoning; encryption distractors are shared terminology."
+  },
+  "3.3-C17": {
+   "fingerprints": {
+    "Q2093": "Physical location of data/device affecting rules: geolocation.",
+    "Q2094": "Why geolocation matters: decides applicable laws.",
+    "Q2824": "Block sign-ins outside three countries; evaluate device/IP location.",
+    "Q2825": "EU-only backup contract, 'automatic' storage region; get regions of each copy.",
+    "Q3556": "Sign-ins New York then Singapore in 20 minutes; geolocation shows impossible travel.",
+    "Q5413": "Ohio clerk geolocated to Netherlands via cloud proxy egress; check proxy logs."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q2093",
+      "Q2094"
+     ],
+     "verdict": "SAME_FAMILY",
+     "reason": "Q2093 stem says location affects which rules apply; Q2094 key 'it decides applicable laws'. Same statement."
+    },
+    {
+     "pair": [
+      "Q2824",
+      "Q3556"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Both key the geolocation of the sign-in source IP as the decision input; same answer from parallel sign-in scenarios."
+    }
+   ],
+   "independent_note": "Q2825 (storage region evidence) and Q5413 (proxy distorting IP location) require distinct reasoning."
+  },
+  "3.3-C18": {
+   "fingerprints": {
+    "Q2095": "Keep data in region, block disallowed countries: geographic restrictions.",
+    "Q2096": "What geographic restrictions enforce: location-law compliance.",
+    "Q2389": "Export rule; traveller via domestic VPN egress; check client's origin geolocation.",
+    "Q2826": "Global LB routes agency to any region; pin tenant to in-country region.",
+    "Q4354": "Why block sign-ins from countries with no business: reduce exposure.",
+    "Q4355": "How cloud backup settings break location restriction: replicas elsewhere.",
+    "Q5414": "Test DBs created in unapproved regions; org policy denying other regions."
+   },
+   "linked": [],
+   "independent_note": "Each item tests a different mechanism or failure (VPN masking, region pinning, country blocking rationale, replica leakage, preventive guardrail); definition pair is not restated."
+  },
+  "3.3-C19": {
+   "fingerprints": {
+    "Q2097": "Stolen encrypted disk unreadable without key: encryption.",
+    "Q2098": "Encryption vs hashing: keyed and reversible.",
+    "Q2388": "Payroll extracts wait on partner transfer server; encrypt to end app's public key.",
+    "Q2827": "Auditor's USB drive lost risk, must edit files; encrypt drive.",
+    "Q4356": "Why encryption fails if key stored with data.",
+    "Q5834": "AES archive password in same email; send via separate channel.",
+    "Q6132": "Law firm email encrypted at rest, DLP scan, no user certs; gateway encryption."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q2097",
+      "Q2098"
+     ],
+     "verdict": "SAME_FAMILY",
+     "reason": "Q2097 stem/explanation state reversible-with-key transformation (hashing one-way); Q2098 key 'keyed and reversible'. Same distinction."
+    },
+    {
+     "pair": [
+      "Q2097",
+      "Q2827"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Pattern P: Q2827 restates Q2097's setup (lost/stolen drive unreadable to finder) with the same key (encryption)."
+    },
+    {
+     "pair": [
+      "Q4356",
+      "Q5834"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Same principle and reasoning: key/password stored or sent with the ciphertext gives no protection; Q5834 recallable from Q4356."
+    }
+   ],
+   "independent_note": "Q2388 and Q6132 test distinct multi-stage and DLP-ordering constraints; other pairs share only encryption terminology."
+  },
+  "3.3-C20": {
+   "fingerprints": {
+    "Q2099": "Download page fixed-length irreversible digest: hashing.",
+    "Q2100": "Why passwords are hashed: login check needs no reversal.",
+    "Q2828": "Passwords AES-encrypted with key in config; use salted slow hashes.",
+    "Q2829": "Detect altered archived salary records without readable copy; record digests.",
+    "Q3557": "Hash property for change detection: small change, very different digest.",
+    "Q4357": "Hash on same compromised server as download proves nothing."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q2100",
+      "Q2828"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q2828 stem (app only checks password correctness) and explanation restate Q2100's key (verification needs no reversal); same reasoning."
+    },
+    {
+     "pair": [
+      "Q2099",
+      "Q2829"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q2099 setup (digest compared to detect alteration) is Q2829's keyed method; recall of Q2099 largely answers Q2829."
+    },
+    {
+     "pair": [
+      "Q2099",
+      "Q4357"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Pattern P: Q4357 stem restates Q2099's setup (download page listing a hash) while testing trusted-source limitation."
+    }
+   ],
+   "independent_note": "Q3557 tests the avalanche property, a distinct point; other pairs share hashing terminology only."
+  },
+  "3.3-C21": {
+   "fingerprints": {
+    "Q2101": "Support screen shows ****1234: masking.",
+    "Q2102": "Masking vs encryption: hides part of a value.",
+    "Q2830": "UI test copy needs realistic fake values, no reversal; static masking.",
+    "Q2831": "Analysts need email domain only, CRM full; dynamic masking.",
+    "Q3558": "Photo of masked card screen exposes only visible four digits.",
+    "Q6134": "Dynamic-masked IDs inferred by filter queries; reporting copy without real IDs.",
+    "Q6500": "Card numbers read aloud in recorded calls; DTMF keypad masking."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q2101",
+      "Q2102"
+     ],
+     "verdict": "SAME_FAMILY",
+     "reason": "Q2101 stem shows partial display of a value; Q2102 key 'hides part of a value'. Same definition."
+    },
+    {
+     "pair": [
+      "Q2101",
+      "Q3558"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Pattern P: Q3558 stem restates Q2101's masked last-four card display while testing what remains exposed."
+    },
+    {
+     "pair": [
+      "Q2102",
+      "Q3558"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q2102 key (masking hides part of the value) directly answers Q3558 (only visible digits exposed)."
+    },
+    {
+     "pair": [
+      "Q2831",
+      "Q6134"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Pattern P: Q6134 stem restates Q2831's setup and key (analysts querying through dynamic masking) while testing inference weakness."
+    },
+    {
+     "pair": [
+      "Q2830",
+      "Q6134"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Doubt: Q6134 key (copy holding no real values) resembles Q2830's static-masked copy answer; reasoning differs (inference). Adjudicate."
+    }
+   ],
+   "independent_note": "Q6500 (DTMF masking) uses a distinct scenario; Q2830 vs Q2831 differ (static vs role-based dynamic)."
+  },
+  "3.3-C22": {
+   "fingerprints": {
+    "Q2103": "Card number replaced by surrogate, real value in vault: tokenization.",
+    "Q2104": "Why tokenization reduces risk: systems hold tokens not values.",
+    "Q2471": "Reduce PCI scope across billing/support/analytics; vault tokens plus last four.",
+    "Q2832": "Research MRN linking with honest-broker re-identification; vault tokens.",
+    "Q3559": "Why stolen tokens do not reveal card numbers: no mathematical link.",
+    "Q5417": "SaaS CRM must not store national IDs; tokenization gateway.",
+    "Q5835": "Disable lost phone wallet only; per-device payment tokens."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q2103",
+      "Q2104"
+     ],
+     "verdict": "SAME_FAMILY",
+     "reason": "Q2103 stem: real number kept only in vault; Q2104 key: systems hold tokens, not sensitive values. Same fact."
+    },
+    {
+     "pair": [
+      "Q2103",
+      "Q3559"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Pattern P: Q2103 setup (meaningless surrogate, real value only in vault) supplies Q3559's key (no mathematical link)."
+    },
+    {
+     "pair": [
+      "Q2104",
+      "Q3559"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q2104 key/rationale (only the vault can map tokens back) essentially answers Q3559."
+    }
+   ],
+   "independent_note": "Q2471, Q2832, Q5417 and Q5835 are distinct scenarios each with their own requirement reasoning."
+  },
+  "3.3-C23": {
+   "fingerprints": {
+    "Q2105": "Code deliberately confusing to raise reverse-engineering effort: obfuscation.",
+    "Q2106": "Why obfuscation is weak alone: slows but does not prevent.",
+    "Q2833": "Base64 API key in mobile app decoded; move call to backend.",
+    "Q2834": "Offline tablets must run proprietary scoring; accept delay; obfuscate code.",
+    "Q4358": "Why signature scanners miss obfuscated scripts: patterns no longer match.",
+    "Q5418": "Scrambled PowerShell evades file scanning; enable script block logging."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q2105",
+      "Q2106"
+     ],
+     "verdict": "SAME_FAMILY",
+     "reason": "Q2105 stem 'raise the effort of reverse-engineering' is Q2106's key (slows analysis but does not prevent it)."
+    },
+    {
+     "pair": [
+      "Q2105",
+      "Q2834"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q2834 key (obfuscate shipped code to raise reverse-engineering effort) restates Q2105's setup and key."
+    },
+    {
+     "pair": [
+      "Q2106",
+      "Q2834"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Pattern P: Q2834 stem states the vendor accepts eventual reverse engineering but wants delay - Q2106's key - while testing choice."
+    },
+    {
+     "pair": [
+      "Q2106",
+      "Q2833"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q2833 explanation restates Q2106's setup and key (obfuscation is not a strong protection on its own)."
+    },
+    {
+     "pair": [
+      "Q4358",
+      "Q5418"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Pattern P: Q5418 stem states obfuscated scripts evade file-scanning rules (Q4358's key) while testing script block logging."
+    }
+   ],
+   "independent_note": "Q2833 vs Q2834 have contrasting constraints and keys (backend vs offline obfuscation), so recall would mislead; other pairs differ in point."
+  },
+  "3.3-C24": {
+   "fingerprints": {
+    "Q2107": "Cardholder systems isolated so breaches cannot reach them: segmentation.",
+    "Q2108": "How segmentation limits breach impact: confines it.",
+    "Q2390": "Malware with researcher's rights uploads trial files; isolated enclave no egress.",
+    "Q2835": "Shared multi-tenant table leaked rows; separate database per customer.",
+    "Q3560": "Example of segmentation: HR records in separate isolated database.",
+    "Q5419": "HR folder on general server read by 12 IT admins; dedicated server."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q2107",
+      "Q2108"
+     ],
+     "verdict": "SAME_FAMILY",
+     "reason": "Q2107 stem: isolated so a breach elsewhere cannot reach them; Q2108 key: confines a breach. Same idea."
+    },
+    {
+     "pair": [
+      "Q3560",
+      "Q5419"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q3560 key (HR records in a separate isolated store) is essentially Q5419's key (move HR records to dedicated server)."
+    }
+   ],
+   "independent_note": "Q2390 and Q2835 are distinct scenarios with their own reasoning; per-customer DB vs HR store shares only the segmentation concept."
+  },
+  "3.3-C25": {
+   "fingerprints": {
+    "Q2109": "Only HR opens personnel files, minimal access per user: permission restrictions.",
+    "Q2110": "Principle under permission restrictions: least privilege.",
+    "Q2836": "Finance folder Modify to Everyone; AP Modify, auditors Read.",
+    "Q2837": "Former DBA in reporting role keeps write rights; revoke excess.",
+    "Q3279": "Regional managers ad hoc SQL; read-only role with row-level security.",
+    "Q4359": "Why inherited folder permissions over-grant: subfolders take parent rights."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q2109",
+      "Q2110"
+     ],
+     "verdict": "SAME_FAMILY",
+     "reason": "Q2109 stem 'each user granted just the access they need' is Q2110's key (least privilege)."
+    }
+   ],
+   "independent_note": "Remaining items apply least privilege to distinct situations (group rights, permission creep, row-level security, inheritance) requiring their own reasoning."
+  },
+  "3.4-C01": {
+   "fingerprints": {
+    "Q2136": "Request sharing plus standby takeover: load balancing and clustering.",
+    "Q2137": "How clustering differs from load balancing: fails over as one.",
+    "Q2391": "Single-instance legacy app, minutes recovery; active-passive failover cluster.",
+    "Q2758": "Stateless news site needs spike capacity and failover; load balancer pool.",
+    "Q3561": "Feature typical of failover cluster: shared storage and heartbeat.",
+    "Q5420": "TCP-only health check misses hung app; application-level health check.",
+    "Q6135": "Local-memory sessions lost on LB moves; shared replicated session store."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q2136",
+      "Q2137"
+     ],
+     "verdict": "SAME_FAMILY",
+     "reason": "Q2136 stem defines clustering as standby taking over a failed server; Q2137 key 'fails servers over as one'. Same definition."
+    }
+   ],
+   "independent_note": "Q2391 and Q2758 present contrasting constraints with opposite keys; health-check and session-state items test distinct points."
+  },
+  "3.4-C02": {
+   "fingerprints": {
+    "Q2138": "Two distant data centers survive one disaster: geographic dispersion.",
+    "Q2139": "Why dispersed sites must be far apart: nearby share one disaster.",
+    "Q2480": "Two AZs 30 km apart flooded; distant region same provider.",
+    "Q2759": "Backups 12 km away in hurricane city; copy in another region.",
+    "Q3562": "Drawback of distant data centers: latency hampers synchronous replication.",
+    "Q5421": "DR site: 25 km same grid vs 600 km; distant site asynchronous."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q2138",
+      "Q2139"
+     ],
+     "verdict": "SAME_FAMILY",
+     "reason": "Q2138 stem 'so one disaster cannot destroy both' is Q2139's key (nearby sites share one disaster)."
+    },
+    {
+     "pair": [
+      "Q2480",
+      "Q2759"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Parallel setup and reasoning: nearby copies (30 km / 12 km) hit by one regional disaster; key moves a copy to another region."
+    },
+    {
+     "pair": [
+      "Q2139",
+      "Q2759"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q2759 is answered almost entirely by Q2139's key (nearby sites share a disaster); little distinct reasoning."
+    },
+    {
+     "pair": [
+      "Q3562",
+      "Q5421"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q5421 rationale (synchronous over 600 km adds latency) restates Q3562's key; Q5421 reasoning depends on that same trade-off."
+    }
+   ],
+   "independent_note": "Q2480 adds the same-provider skills constraint; Q5421 adds RPO reasoning; other pairs share only dispersion terminology."
+  },
+  "3.4-C03": {
+   "fingerprints": {
+    "Q2140": "Critical services on two different OSes: platform diversity.",
+    "Q2141": "Trade-off of platform diversity: management complexity.",
+    "Q2475": "Two firewall tiers same OS bypassed by one zero-day; different-vendor inner tier.",
+    "Q2760": "Eight DNS servers same software crashed by one flaw; different implementation.",
+    "Q4400": "Different brands on same open-source library give little diversity.",
+    "Q4401": "Platform diversity vs identical redundant servers."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q2475",
+      "Q2760"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Same template: redundant layers/servers on one codebase all fall to one flaw; key diversifies; matching 'add more of same' distractor."
+    },
+    {
+     "pair": [
+      "Q2760",
+      "Q4401"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q2760 rationale (more servers with same software share the flaw; dispersion does not help) is Q4401's key; same reasoning."
+    },
+    {
+     "pair": [
+      "Q2475",
+      "Q4401"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q2475 rationale (same-codebase third tier falls to same exploit) restates Q4401's key distinction."
+    }
+   ],
+   "independent_note": "Q4400 (shared library) and Q2141 (complexity trade-off) test distinct points; Q2140 definition is not restated elsewhere."
+  },
+  "3.4-C04": {
+   "fingerprints": {
+    "Q2142": "Workloads split across two cloud providers against one's outage: multi-cloud.",
+    "Q2143": "Drawback of multi-cloud: management complexity.",
+    "Q2761": "Provider-wide identity outage hit all regions; second provider for playback.",
+    "Q2762": "Two providers, differing models and teams; one baseline checked by common tool.",
+    "Q4402": "On-premises plus one public cloud is hybrid, not multi-cloud.",
+    "Q4403": "Provider-unique services undermine multi-cloud resilience: no portability."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q2142",
+      "Q2761"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Pattern P: Q2142 setup (second provider so one provider's outage does not stop everything) is Q2761's key applied."
+    },
+    {
+     "pair": [
+      "Q2143",
+      "Q2762"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q2762 explanation restates Q2143's setup and key (multi-cloud increases complexity) while testing the baseline control."
+    }
+   ],
+   "independent_note": "Q4402 (hybrid definition) and Q4403 (portability) test distinct points; other pairs share only multi-cloud terminology."
+  }
+ }
+}

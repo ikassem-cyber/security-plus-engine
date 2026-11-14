@@ -1,0 +1,402 @@
+[
+ {
+  "draft_id": "d1-1",
+  "verdict": "revise_hard",
+  "hard_criteria_confirmed": [
+   "H1",
+   "H2"
+  ],
+  "key_correct": true,
+  "key_problem": null,
+  "issues": [
+   "Disagree with reviewer A (pass_hard). Answer leakage: the stem's requirement is MFA and the key is the only option containing MFA or any second factor, so a learner can match the word without reasoning about compensating controls. SIEM alerting and longer passwords are not real competitors once that is noticed.",
+   "Fix: replace option 3 with a partly-right MFA option (workstation MFA while the console still takes a password alone from the admin VLAN). Then the learner must reason that the requirement's intent applies to every path to the console (H2) and choose between two MFA options (H1).",
+   "Note: the stored hard_criteria text still refers to SIEM alerting; update it to match the new option 3. H3 is weak because the legacy limit and budget are fixed facts, not weighed."
+  ],
+  "recommended_difficulty": "hard",
+  "changes": {
+   "options": [
+    "Record a formal risk acceptance signed by the CIO and revisit it at each annual assessment",
+    "Restrict console access to a jump server that enforces MFA, with firewall rules blocking other paths",
+    "Require MFA for administrators' workstation sign-ins and keep direct console access from the admin VLAN",
+    "Require administrators to rotate the console password at 30-day intervals and use 16-character passwords"
+   ],
+   "option_explanations": [
+    "Risk acceptance is a managerial decision, not a control. It leaves a stolen password fully usable and does not meet the requirement's intent.",
+    "Correct. An MFA-enforcing jump server plus firewall rules that block direct paths means a stolen console password alone cannot be used, which matches the intent of the MFA requirement.",
+    "Workstation MFA protects the workstations, but the console still accepts a password alone from any host on the admin VLAN, so a stolen console password remains usable.",
+    "Longer, rotated passwords are still a single factor. A phished or reused password still grants access, so the MFA intent is not met."
+   ],
+   "selection_explanation": "Workstation MFA and the jump server both add MFA, so both look like they satisfy the requirement. The deciding constraint is the intent that a stolen password alone must not give administrative access: only the jump server, with every other path blocked, puts the second factor in front of the console itself. Risk acceptance adds no control, and longer passwords remain one factor."
+  }
+ },
+ {
+  "draft_id": "d1-2",
+  "verdict": "relabel",
+  "hard_criteria_confirmed": [],
+  "key_correct": true,
+  "key_problem": null,
+  "issues": [
+   "Agree with reviewer A. Once prevention is ruled out by leadership, only the detective option can 'identify' accounts; one elimination step. Key correct."
+  ],
+  "recommended_difficulty": "medium",
+  "changes": {}
+ },
+ {
+  "draft_id": "d1-3",
+  "verdict": "relabel",
+  "hard_criteria_confirmed": [],
+  "key_correct": true,
+  "key_problem": null,
+  "issues": [
+   "Agree with reviewer A. The stem names the failing device signals, so nothing is inferred; only step-up MFA is tempting. Key correct (continuous re-evaluation, PEP enforces)."
+  ],
+  "recommended_difficulty": "medium",
+  "changes": {}
+ },
+ {
+  "draft_id": "d1-4",
+  "verdict": "revise_hard",
+  "hard_criteria_confirmed": [
+   "H4",
+   "H2"
+  ],
+  "key_correct": true,
+  "key_problem": null,
+  "issues": [
+   "Disagree with reviewer A (pass_hard). The sentence 'The gateway and the policy engine are working as designed' eliminates options 1 and 3 by assertion (both are policy engine/administrator failures), leaving only a token-replay vs bypass choice. That is a giveaway, not diagnosis.",
+   "Fix: replace it with log evidence ('the gateway shows no allowed sessions for that laptop'), so each distractor must be ruled out from the logs: permissive rules, replayed tokens and unended sessions would all appear as allowed gateway sessions. Key unchanged and correct; existing option explanations already argue from the logs."
+  ],
+  "recommended_difficulty": "hard",
+  "changes": {
+   "prompt": "A company placed a zero trust gateway in front of its finance application. Gateway logs show requests from an unmanaged contractor laptop being denied, and no allowed sessions for that laptop at any time. However, the application server's own logs show that laptop's IP address connecting successfully to the application port from the internal user VLAN. What is the MOST likely root cause?",
+   "option_explanations": [
+    "The gateway denies the laptop and shows no allowed sessions, so the policy decision for it is correct. Permissive rules would produce allowed sessions, not denials.",
+    "A replayed token would be used through the gateway and appear there as an allowed session. The gateway shows none, while the server logs direct connections.",
+    "Unended sessions would be allowed sessions through the gateway, and the gateway shows none for this laptop. The connections bypass the gateway, so the policy administrator is not involved.",
+    "Correct. Direct connections from the user VLAN reach the server without passing the enforcement point, so the internal network is still implicitly trusted."
+   ],
+   "selection_explanation": "Each distractor describes a real zero trust failure, but each would leave allowed sessions in the gateway logs. The deciding evidence is that the gateway never allowed the laptop while the server logs its direct connections, which points to a path around the enforcement point."
+  }
+ },
+ {
+  "draft_id": "d1-5",
+  "verdict": "revise_hard",
+  "hard_criteria_confirmed": [
+   "H2",
+   "H1"
+  ],
+  "key_correct": true,
+  "key_problem": null,
+  "issues": [
+   "Disagree with reviewer A (pass_hard) on one defect: the key 'administrators could have used her key' echoes the stem's 'a portal administrator approved' and is the only option that does, which signals the answer without the key-custody reasoning.",
+   "Fix: reword the key to state the custody weakness without echoing 'administrator'. Key and reasoning otherwise correct; not a duplicate."
+  ],
+  "recommended_difficulty": "hard",
+  "changes": {
+   "options": [
+    "Its public verification key is published openly, so anyone could check or reuse the signature",
+    "Its signing keys are held on the portal server, not under each signer's sole control",
+    "Its approval logs record the account and time but not the source IP address of each approval",
+    "Its documents are hashed before signing instead of being encrypted with a shared symmetric key"
+   ],
+   "option_explanations": [
+    "Publishing the public key is normal and necessary for verification. A public key cannot create a signature.",
+    "Correct. Because the portal, not the signer, holds the private key, a valid signature does not prove the customer acted; people who run the service could have used the key.",
+    "Missing source IP addresses make the supporting evidence weaker, but this is a minor logging gap compared with the signer not having sole control of the key.",
+    "Hashing before signing is how digital signatures normally work. A shared symmetric key would remove non-repudiation, because both parties would hold it."
+   ]
+  }
+ },
+ {
+  "draft_id": "d1-6",
+  "verdict": "pass_hard",
+  "hard_criteria_confirmed": [
+   "H1",
+   "H3"
+  ],
+  "key_correct": true,
+  "key_problem": null,
+  "issues": [
+   "Revision confirmed: the high-interaction honeypot is now on the server subnet and honeytokens replace the location-based distractors, so location no longer gives the answer. Low-interaction decoys are correct for high-confidence scan detection with little effort. Minor: 'internet background noise' is a leftover detail with no bearing now; harmless."
+  ],
+  "recommended_difficulty": "hard",
+  "changes": {}
+ },
+ {
+  "draft_id": "d1-7",
+  "verdict": "pass_hard",
+  "hard_criteria_confirmed": [
+   "H1",
+   "H3"
+  ],
+  "key_correct": true,
+  "key_problem": null,
+  "issues": [
+   "Revision confirmed: the 12-hour session cap now rules out option 2 on a stated constraint, and frequent travel makes the office-IP exemption lose to risk-based step-up. Key unique and correct; key is not the longest option."
+  ],
+  "recommended_difficulty": "hard",
+  "changes": {}
+ },
+ {
+  "draft_id": "d1-8",
+  "verdict": "pass_hard",
+  "hard_criteria_confirmed": [
+   "H2",
+   "H1"
+  ],
+  "key_correct": true,
+  "key_problem": null,
+  "issues": [
+   "Agree. Anti-rollback is defined in the stem; the learner must see that the written backout is impossible and find a working fallback. Config backups are a genuine partial answer. Borderline-hard but acceptable."
+  ],
+  "recommended_difficulty": "hard",
+  "changes": {}
+ },
+ {
+  "draft_id": "d1-9",
+  "verdict": "pass_hard",
+  "hard_criteria_confirmed": [
+   "H1",
+   "H3"
+  ],
+  "key_correct": true,
+  "key_problem": null,
+  "issues": [
+   "Agree. Path, hash and publisher rules compete, decided by the user-writable folder and signed releases. Both deciding details are echoed by competing options, so no single-option echo."
+  ],
+  "recommended_difficulty": "hard",
+  "changes": {}
+ },
+ {
+  "draft_id": "d1-10",
+  "verdict": "relabel",
+  "hard_criteria_confirmed": [],
+  "key_correct": true,
+  "key_problem": null,
+  "issues": [
+   "Agree with reviewer A. The stem states the header-rewriting components that staging lacks; the answer is restated rather than inferred."
+  ],
+  "recommended_difficulty": "medium",
+  "changes": {}
+ },
+ {
+  "draft_id": "d1-11",
+  "verdict": "relabel",
+  "hard_criteria_confirmed": [],
+  "key_correct": true,
+  "key_problem": null,
+  "issues": [
+   "Disagree with reviewer A (revise_hard). As written only the yearly batch is plausible: option 1 is the very proposal the stem frames as the problem, and option 2 is an obvious misuse of emergency changes. Choosing a pre-approved routine change with an SOP is one recognition step. Key correct and in scope after the rewording (no ITIL term)."
+  ],
+  "recommended_difficulty": "medium",
+  "changes": {}
+ },
+ {
+  "draft_id": "d1-12",
+  "verdict": "pass_hard",
+  "hard_criteria_confirmed": [
+   "H5",
+   "H1"
+  ],
+  "key_correct": true,
+  "key_problem": null,
+  "issues": [
+   "Revision confirmed: the key now asks the change authority for approval, which removes the conflict with emergency-change teaching. Order (seek approval, back out if refused) follows from the scope restriction, the one-hour window and the intact old servers."
+  ],
+  "recommended_difficulty": "hard",
+  "changes": {}
+ },
+ {
+  "draft_id": "d1-13",
+  "verdict": "pass_hard",
+  "hard_criteria_confirmed": [
+   "H2",
+   "H1"
+  ],
+  "key_correct": true,
+  "key_problem": null,
+  "issues": [
+   "Confirmed. HMAC with a shared secret is deterministic for matching and resists brute force of the 10^9 ID space by key-less researchers; the explanation notes that values must not go to the other key holder. Parallelism fixed."
+  ],
+  "recommended_difficulty": "hard",
+  "changes": {}
+ },
+ {
+  "draft_id": "d1-14",
+  "verdict": "pass_hard",
+  "hard_criteria_confirmed": [
+   "H3",
+   "H1"
+  ],
+  "key_correct": true,
+  "key_problem": null,
+  "issues": [
+   "Key confirmed: redundant OCSP responders plus a cached, current CRL fallback keeps hard-fail revocation without the single point of failure. oe4 is now accurate (agent knowledge): TLS 1.3 permits status for client certificates but client support is rare, and stapled responses still originate from the single responder. Soft-fail loses on the stated revocation requirement."
+  ],
+  "recommended_difficulty": "hard",
+  "changes": {}
+ },
+ {
+  "draft_id": "d1-15",
+  "verdict": "revise_hard",
+  "hard_criteria_confirmed": [
+   "H4",
+   "H2"
+  ],
+  "key_correct": true,
+  "key_problem": null,
+  "issues": [
+   "Agree with revise_hard, but the stem still states 'The partner confirms its app uses certificate pinning', which hands over the diagnosis and weakens H4/H2 to recall (pinned app + inspection = bypass).",
+   "Fix: remove that sentence so the learner must infer from 'browsers work with the same root, the app fails' that the app rejects substituted certificates by design (pinning or its own trust store). The key remains correct under either cause; option 3 still introduces pinning as a tempting alternative."
+  ],
+  "recommended_difficulty": "hard",
+  "changes": {
+   "prompt": "A company deploys a TLS inspection proxy and installs its root certificate on all managed phones. Afterwards, browsers on those phones load a banking partner's website normally, but the partner's mobile app fails each connection with a certificate error. Which action BEST restores the app while keeping inspection for other traffic?",
+   "explanation": "Browsers accept the proxy's certificates because the proxy root is in the phones' trust store, so an app that still rejects them is most likely pinning the partner's certificate or key, or using its own trust store. The proxy substitutes its own certificate, so that check fails. Excluding the partner's API domains from inspection lets the app see the real certificate, while other traffic is still inspected.",
+   "option_explanations": [
+    "Correct. Bypassing inspection for the partner's domains lets the app receive the certificate it expects, and inspection continues elsewhere.",
+    "The root is already installed, which is why browsers work. An app that pins its certificate or uses its own trust store ignores the device store, so reinstalling the root changes nothing.",
+    "Removing pinning would weaken the partner's protection against rogue certificates, and the company cannot require it of a third party.",
+    "A different root still produces substituted certificates that the app rejects, and public CAs do not issue roots for interception."
+   ],
+   "selection_explanation": "Asking the partner to drop pinning would also make the app work, which makes it tempting. The deciding facts are that browsers succeed with the same root, which shows the app rejects substituted certificates by design, and that the company controls only its own proxy, so a targeted inspection bypass is the right fix."
+  }
+ },
+ {
+  "draft_id": "d1-16",
+  "verdict": "pass_hard",
+  "hard_criteria_confirmed": [
+   "H2",
+   "H3"
+  ],
+  "key_correct": true,
+  "key_problem": null,
+  "issues": [
+   "Confirmed crypto-shredding item; the explanation correctly requires destroying key backups too. The per-customer KMS detail is a strong hint, but recognising key destruction as deletion under an immutable lock remains the inference. Borderline-hard but acceptable."
+  ],
+  "recommended_difficulty": "hard",
+  "changes": {}
+ },
+ {
+  "draft_id": "d1-17",
+  "verdict": "pass_hard",
+  "hard_criteria_confirmed": [
+   "H1",
+   "H3"
+  ],
+  "key_correct": true,
+  "key_problem": null,
+  "issues": [
+   "Key confirmed (agent knowledge): keeping bcrypt cost and stopping automated attempts before the expensive hash with front-end rate limiting and bot detection addresses CPU exhaustion without weakening offline resistance; per-IP limits alone are weak against distributed stuffing, which the bot-detection wording covers. Client-side hashing is a real misconception and oe4 is accurate. H4 not confirmed (cause is stated in the stem); stored hard_criteria lists H4 and should be updated to H1/H3."
+  ],
+  "recommended_difficulty": "hard",
+  "changes": {}
+ },
+ {
+  "draft_id": "d1-18",
+  "verdict": "relabel",
+  "hard_criteria_confirmed": [],
+  "key_correct": true,
+  "key_problem": null,
+  "issues": [
+   "Agree with reviewer A. The stem names the threat and rules out disk encryption and TLS; one elimination step."
+  ],
+  "recommended_difficulty": "medium",
+  "changes": {}
+ },
+ {
+  "draft_id": "d1-19",
+  "verdict": "pass_hard",
+  "hard_criteria_confirmed": [
+   "H5",
+   "H1"
+  ],
+  "key_correct": true,
+  "key_problem": null,
+  "issues": [
+   "Revision confirmed: 'accepts an outage of internal services' removes the 'short outage' ambiguity, and revoking the issuing CA from the offline root FIRST is defensible given a stolen key and an attacker certificate already in use. The rebuild-first option is the genuine partly-right competitor. H3 not confirmed: the trade-off is settled by the leadership statement (same reasoning reviewer A applied to d1-2). Option 1 repeats a distractor from the existing 1.4-C29 intermediate-CA item, but the ordering focus is distinct."
+  ],
+  "recommended_difficulty": "hard",
+  "changes": {}
+ },
+ {
+  "draft_id": "d1-20",
+  "verdict": "relabel",
+  "hard_criteria_confirmed": [],
+  "key_correct": true,
+  "key_problem": null,
+  "issues": [
+   "Agree with reviewer A. Full values in JSON with masked page leads directly to server-side masking."
+  ],
+  "recommended_difficulty": "medium",
+  "changes": {}
+ },
+ {
+  "draft_id": "d1-21",
+  "verdict": "revise_hard",
+  "hard_criteria_confirmed": [
+   "H1",
+   "H3"
+  ],
+  "key_correct": true,
+  "key_problem": null,
+  "issues": [
+   "Disagree with reviewer A (pass_hard) on one defect: 'inspection' from the stem's requirement appears only in the key ('Keep TLS termination for inspection'), which signals the answer.",
+   "Fix: reword the key to describe the design (decrypt at the load balancer, new TLS to back ends) without echoing 'inspection'. Key otherwise correct (TLS bridging)."
+  ],
+  "recommended_difficulty": "hard",
+  "changes": {
+   "options": [
+    "Switch the load balancer to TLS passthrough so traffic stays encrypted from the browser to back-end servers",
+    "Keep decryption at the load balancer, then open new TLS sessions from it to the back-end servers",
+    "Encrypt the cardholder database at rest on the back-end servers using transparent database encryption",
+    "Place the back-end servers on a separate VLAN so other tenants cannot see the plaintext traffic"
+   ],
+   "option_explanations": [
+    "Passthrough keeps traffic encrypted end to end, but the load balancer never sees plaintext, so the WAF can no longer inspect requests.",
+    "Correct. Decrypting at the load balancer keeps WAF inspection, and new TLS sessions to the servers keep data encrypted on the shared segment.",
+    "Database encryption protects stored data, not data travelling across the shared network segment.",
+    "Separating traffic onto a VLAN reduces exposure, but the traffic is still unencrypted, which the requirement forbids."
+   ]
+  }
+ },
+ {
+  "draft_id": "d1-22",
+  "verdict": "relabel",
+  "hard_criteria_confirmed": [],
+  "key_correct": true,
+  "key_problem": null,
+  "issues": [
+   "Agree with reviewer A. 'Without weakening key protection' plainly removes the export and software-keystore options. HSM wrapped replication is implementation-dependent; hedge if promoted."
+  ],
+  "recommended_difficulty": "medium",
+  "changes": {}
+ },
+ {
+  "draft_id": "d1-23",
+  "verdict": "relabel",
+  "hard_criteria_confirmed": [],
+  "key_correct": true,
+  "key_problem": null,
+  "issues": [
+   "Disagree with reviewer A (revise_hard). The client log states the cause outright (the root CRL has passed its next-update time), and 'without weakening validation' removes option 2; reissuing server certs and replacing the root are clearly off-target. Diagnosis and fix are one step, so H4 and H2 are not met. Key correct.",
+   "Wording defect: 'Bring the offline root online' suggests connecting the offline root to the network. Best practice is to power it on in isolation to sign the CRL; reworded."
+  ],
+  "recommended_difficulty": "medium",
+  "changes": {
+   "options": [
+    "Reissue each server certificate from the issuing CA with a new validity period and redeploy them",
+    "Disable revocation checking on managed laptops through policy until the root CA can be reviewed",
+    "Replace the internal root certificate on each laptop with a newly generated root CA certificate",
+    "Power on the offline root in isolation to sign a fresh CRL, then schedule CRL publication"
+   ],
+   "option_explanations": [
+    "The server certificates are not the problem; new ones would chain through the same issuing CA and fail the same check.",
+    "Disabling revocation checking restores access but removes protection against revoked certificates across the organization.",
+    "A new root would require re-signing the issuing CA and redistributing trust, a large change that does not address the missed CRL publication.",
+    "Correct. A fresh CRL signed by the root, without connecting it to the network, lets clients complete the revocation check, and scheduled publication before each next-update time stops the CRL expiring again."
+   ]
+  }
+ }
+]

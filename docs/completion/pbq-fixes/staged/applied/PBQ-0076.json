@@ -1,0 +1,333 @@
+{
+ "pbq": {
+  "pbq_id": "PBQ-0076",
+  "title": "High availability, power runtime and capacity planning for a booking platform",
+  "competency": "bcdr_resilience",
+  "objective_ids": [
+   "3.4"
+  ],
+  "concept_ids": [
+   "3.4-C01",
+   "3.4-C02",
+   "3.4-C03",
+   "3.4-C04",
+   "3.4-C09",
+   "3.4-C10",
+   "3.4-C11",
+   "3.4-C23",
+   "3.4-C24",
+   "3.4-C25",
+   "3.4-C26"
+  ],
+  "acronym_ids": [
+   "ACR-297"
+  ],
+  "difficulty": "medium",
+  "estimated_minutes": 13,
+  "source": "Original Security+ SY0-701 practice PBQ (Claude Code, 2026-11-08); not a CompTIA item",
+  "scenario": "Tamsin Ferries runs its ticket booking platform from a server room at its harbour office and a second server room 2 km away, with customer-facing services at a single cloud provider. Before the summer timetable the board asked for a resilience review. You choose the availability technique for each requirement, check that the server room's power design still holds after new racks are added, and sort the capacity-planning actions.",
+  "constraints": [
+   "UPS vendor sheet (simplified model for this review): runtime = usable battery energy / load, and this formula applies at any load up to the UPS rating.",
+   "Power standard (policy): the UPS must carry the full IT load for at least 15 minutes, to cover a generator that fails to start automatically; the generator must run the site for 72 hours without refuelling.",
+   "Choose the technique that most directly meets each stated requirement."
+  ],
+  "exhibits": [
+   {
+    "title": "Availability requirements",
+    "type": "table",
+    "columns": [
+     "Req",
+     "Requirement"
+    ],
+    "rows": [
+     [
+      "H1",
+      "The web front end is stateless; at lunchtime traffic doubles, and the team wants to add or remove identical servers without users noticing"
+     ],
+     [
+      "H2",
+      "The bookings database must keep running if its server fails. The application connects to one database name and cannot be changed to spread its writes across servers"
+     ],
+     [
+      "H3",
+      "Online booking must survive an outage affecting the whole of the company's only cloud provider"
+     ],
+     [
+      "H4",
+      "A single vulnerability in one firewall vendor's operating system must not open both the outer and the inner firewall"
+     ],
+     [
+      "H5",
+      "A storm surge or regional grid failure must not take out both server rooms at once"
+     ]
+    ]
+   },
+   {
+    "title": "Harbour server room power",
+    "type": "table",
+    "columns": [
+     "Item",
+     "Value"
+    ],
+    "rows": [
+     [
+      "IT load today",
+      "18 kW"
+     ],
+     [
+      "New racks planned for June",
+      "+9 kW of IT load"
+     ],
+     [
+      "UPS rating",
+      "40 kW"
+     ],
+     [
+      "UPS usable battery energy",
+      "9 kWh"
+     ],
+     [
+      "Generator start and transfer time",
+      "45 seconds (automatic)"
+     ],
+     [
+      "Generator fuel tank",
+      "1,200 litres"
+     ],
+     [
+      "Generator fuel use with the June load, including cooling",
+      "25 litres per hour"
+     ]
+    ]
+   }
+  ],
+  "tasks": [
+   {
+    "task_id": "T1",
+    "kind": "match",
+    "points": 5,
+    "prompt": "Choose the technique that most directly meets each availability requirement. A choice may be used more than once or not at all.",
+    "items": [
+     {
+      "id": "H1",
+      "label": "H1"
+     },
+     {
+      "id": "H2",
+      "label": "H2"
+     },
+     {
+      "id": "H3",
+      "label": "H3"
+     },
+     {
+      "id": "H4",
+      "label": "H4"
+     },
+     {
+      "id": "H5",
+      "label": "H5"
+     }
+    ],
+    "choices": [
+     {
+      "id": "lb",
+      "label": "Load balancing"
+     },
+     {
+      "id": "cluster",
+      "label": "Failover clustering"
+     },
+     {
+      "id": "multicloud",
+      "label": "Multi-cloud"
+     },
+     {
+      "id": "diversity",
+      "label": "Platform diversity"
+     },
+     {
+      "id": "geo",
+      "label": "Geographic dispersion"
+     },
+     {
+      "id": "vertical",
+      "label": "Vertical scaling (one larger server)"
+     },
+     {
+      "id": "snapshots",
+      "label": "Snapshots"
+     }
+    ],
+    "solution": {
+     "H1": "lb",
+     "H2": "cluster",
+     "H3": "multicloud",
+     "H4": "diversity",
+     "H5": "geo"
+    },
+    "explanations": {
+     "H1": "Load balancing spreads requests across identical servers, and servers can be added or removed behind it. Because the tier is stateless, any server can answer any request. One larger server would still be a single point of failure.",
+     "H2": "A failover cluster makes several servers act as one system under a single name, with another node taking over when the active one fails. Load balancing spreads requests across several active servers, which needs an application that can share its writes between them; this one cannot. Snapshots help restore data but do not keep the service running.",
+     "H3": "Multi-cloud is the listed choice that addresses a provider-wide failure, provided the alternate deployment has independent dependencies. Geographic dispersion inside the same provider would not survive a provider-wide outage.",
+     "H4": "Platform diversity uses different vendors or technologies so that one flaw is less likely to defeat both layers. It reduces common vulnerabilities rather than guaranteeing them away: check the actual products, versions and shared components, because neither brand sameness nor difference proves a shared vulnerability.",
+     "H5": "Geographic dispersion places systems far enough apart that one regional event cannot affect both. Two rooms 2 km apart share the same storm and grid risk."
+    }
+   },
+   {
+    "task_id": "T2",
+    "kind": "numeric",
+    "points": 5,
+    "prompt": "Use the power exhibit and the vendor sheet's simplified model. Enter whole numbers.",
+    "fields": [
+     {
+      "id": "now",
+      "label": "UPS runtime at today's IT load (minutes)",
+      "answer": 30,
+      "tolerance": 0,
+      "explanation": "9 kWh / 18 kW = 0.5 hours = 30 minutes."
+     },
+     {
+      "id": "june",
+      "label": "UPS runtime after the June racks are added (minutes)",
+      "answer": 20,
+      "tolerance": 0,
+      "explanation": "18 + 9 = 27 kW. 9 kWh / 27 kW = 1/3 hour = 20 minutes, which still meets the 15-minute minimum. The UPS only has to bridge the 45 seconds before the generator takes the load; the 15 minutes is margin in case the generator fails to start."
+     },
+     {
+      "id": "maxload",
+      "label": "Largest total IT load the UPS battery can carry for the 15-minute minimum (kW)",
+      "answer": 36,
+      "tolerance": 0,
+      "explanation": "9 kWh / 0.25 hours = 36 kW. That is below the 40 kW rating, so battery energy, not the rating, is the limit."
+     },
+     {
+      "id": "hours",
+      "label": "Hours the generator can run on a full tank with the June load",
+      "answer": 48,
+      "tolerance": 0,
+      "explanation": "1,200 litres / 25 litres per hour = 48 hours."
+     },
+     {
+      "id": "fuel",
+      "label": "Extra fuel storage needed to meet the 72-hour requirement (litres)",
+      "answer": 600,
+      "tolerance": 0,
+      "explanation": "72 hours x 25 litres per hour = 1,800 litres; 1,800 - 1,200 = 600 litres. The UPS covers the short gap; the generator covers the long outage, so its fuel sets how long the site can run."
+     }
+    ]
+   },
+   {
+    "task_id": "T3",
+    "kind": "match",
+    "points": 3,
+    "prompt": "Sort each capacity-planning action into the area it plans for. A choice may be used more than once.",
+    "items": [
+     {
+      "id": "K1",
+      "label": "Only one engineer knows how to fail the database cluster over, and she is on leave in August"
+     },
+     {
+      "id": "K2",
+      "label": "Peak booking traffic is forecast to triple during the summer timetable launch"
+     },
+     {
+      "id": "K3",
+      "label": "The June racks need two more electrical circuits and extra cooling in the server room"
+     },
+     {
+      "id": "K4",
+      "label": "The fuel supplier must guarantee a delivery within 24 hours during a regional outage"
+     },
+     {
+      "id": "K5",
+      "label": "Database storage grows 40% a year and the array is already 70% full"
+     },
+     {
+      "id": "K6",
+      "label": "The night shift has one operator, but the recovery runbook needs two people working at the same time"
+     }
+    ],
+    "choices": [
+     {
+      "id": "people",
+      "label": "People"
+     },
+     {
+      "id": "technology",
+      "label": "Technology"
+     },
+     {
+      "id": "infrastructure",
+      "label": "Infrastructure"
+     }
+    ],
+    "solution": {
+     "K1": "people",
+     "K2": "technology",
+     "K3": "infrastructure",
+     "K4": "infrastructure",
+     "K5": "technology",
+     "K6": "people"
+    },
+    "explanations": {
+     "K1": "People: one person holding a critical skill is a single point of failure. Cross-train a second engineer.",
+     "K2": "Technology: more traffic needs more servers and bandwidth.",
+     "K3": "Infrastructure: power circuits and cooling are the facilities that support the systems.",
+     "K4": "Infrastructure: fuel keeps the facility's power running; it is part of the physical support for the systems, not a computing resource.",
+     "K5": "Technology: storage capacity is a computing resource that must grow ahead of demand.",
+     "K6": "People: the plan needs enough staff available, at the right time, to carry out recovery."
+    }
+   }
+  ],
+  "debrief": "Match the availability technique to the failure you need to survive: load balancing for stateless tiers that scale out, clustering for a system that must act as one server, multi-cloud for provider failure, platform diversity for a single vendor flaw, and geographic dispersion for regional events. For power, the UPS supplies immediate battery power for the seconds or minutes until the generator starts, and the generator's fuel determines how long a long outage can be ridden out. Recheck both whenever the load grows. Capacity planning covers people, technology and infrastructure.",
+  "content_review": {
+   "batch": "pbq-f3",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ "subskills": {
+  "T1": [
+   "3.4-C01",
+   "3.4-C02",
+   "3.4-C03",
+   "3.4-C04",
+   "3.4-C25"
+  ],
+  "T2": [
+   "3.4-C23",
+   "3.4-C24",
+   "3.4-C26"
+  ],
+  "T3": [
+   "3.4-C09",
+   "3.4-C10",
+   "3.4-C11",
+   "3.4-C26"
+  ]
+ },
+ "reason": "Diversity and multi-cloud reduce, not guarantee away, correlated failure (ADVP2-16).",
+ "invalidates_prior_evidence": true,
+ "findings": [
+  "ADVP2-16"
+ ],
+ "changes": [
+  {
+   "path": "tasks[T1].explanations.H3",
+   "before": "Only a second cloud provider (multi-cloud) removes dependence on one provider. Geographic dispersion inside the same provider would not survive a provider-wide outage.",
+   "after": "Multi-cloud is the listed choice that addresses a provider-wide failure, provided the alternate deployment has independent dependencies. Geographic dispersion inside the same provider would not survive a provider-wide outage.",
+   "finding": "ADVP2-16",
+   "source": "NIST SP 800-34r1 recovery strategies (alternate sites need not be another public cloud)"
+  },
+  {
+   "path": "tasks[T1].explanations.H4",
+   "before": "Platform diversity means using different vendors or technologies, so one flaw cannot defeat both layers. Two firewalls from the same vendor share the same vulnerability.",
+   "after": "Platform diversity uses different vendors or technologies so that one flaw is less likely to defeat both layers. It reduces common vulnerabilities rather than guaranteeing them away: check the actual products, versions and shared components, because neither brand sameness nor difference proves a shared vulnerability.",
+   "finding": "ADVP2-16",
+   "source": "NIST SP 800-53r5 SC-29 (https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-53r5.pdf)"
+  }
+ ],
+ "probes": [],
+ "probes_note": "No grading probe: the fix changes learner-visible wording/premises only (key unchanged), so no response is graded differently; reference full marks and the gate are still checked."
+}

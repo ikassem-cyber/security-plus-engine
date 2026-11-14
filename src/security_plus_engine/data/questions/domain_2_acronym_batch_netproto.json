@@ -1,0 +1,94 @@
+[
+ {
+  "question_id": "Q2295",
+  "domain": "2.0",
+  "objective_id": "2.4",
+  "concept_id": "2.4-C18",
+  "difficulty": "medium",
+  "prompt": "After a contractor's laptop joins a user VLAN, several workstations show the default gateway 10.20.0.1 mapped to the laptop's hardware address, and their unencrypted intranet traffic now passes through the laptop. Which switch control would MOST directly stop this technique?",
+  "options": [
+   "Dynamic ARP inspection using DHCP snooping bindings",
+   "Port security limiting each port to two MAC addresses",
+   "A gateway ACL denying the laptop's IP address",
+   "BPDU guard on each user access port"
+  ],
+  "correct_answer": 1,
+  "explanation": "Forged ARP replies mapping the gateway to the laptop are ARP poisoning, which ARP inspection blocks by checking replies against trusted IP-to-MAC bindings.",
+  "option_explanations": [
+   "Correct. ARP inspection drops ARP replies whose IP-to-MAC pairing does not match the DHCP snooping table, so the forged gateway mapping is rejected.",
+   "The laptop uses one legitimate MAC address, so a two-address limit does not stop it sending forged replies.",
+   "The laptop forwards victims' packets with their own source IP addresses, so an ACL matching the laptop's IP misses the redirected traffic.",
+   "BPDU guard stops spanning-tree manipulation, not forged address-resolution replies."
+  ],
+  "selection_explanation": "MOST directly: the symptom is a forged IP-to-MAC mapping, so the control that validates ARP replies addresses the technique itself; the others target different attacks or the wrong layer.",
+  "question_type": "scenario",
+  "source": "Original Security+ SY0-701 practice question",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "acronym-batch-netproto",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2299",
+  "domain": "2.0",
+  "objective_id": "2.4",
+  "concept_id": "2.4-C15",
+  "difficulty": "medium",
+  "prompt": "Monitoring shows a public NTP server sending large volumes of responses to a victim that never sent requests. The attacker's requests carried the victim's address as their source. Which protocol property makes this possible?",
+  "options": [
+   "UDP needs no handshake, and IP does not verify source addresses",
+   "TCP sequence numbers are predictable, so sessions can be taken over",
+   "ICMP redirects tell routers to forward the replies to the victim",
+   "NTP replies are encrypted, so edge filters cannot inspect them"
+  ],
+  "correct_answer": 1,
+  "explanation": "Because UDP has no handshake and IP accepts any source address, a spoofed request makes the server send its reply to the victim.",
+  "option_explanations": [
+   "Correct. With no handshake to confirm the sender, a UDP service answers whatever source address the IP header claims.",
+   "NTP here runs over UDP, and no session is being hijacked; replies are simply sent to a forged source.",
+   "Routers deliver replies by destination address; redirects are not needed for reflection.",
+   "Standard NTP is not encrypted, and encryption would not explain replies reaching a non-requester."
+  ],
+  "question_type": "scenario",
+  "source": "Original Security+ SY0-701 practice question",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "acronym-batch-netproto",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2304",
+  "domain": "2.0",
+  "objective_id": "2.4",
+  "concept_id": "2.4-C16",
+  "difficulty": "medium",
+  "prompt": "A secondary DNS server pulls zone transfers from the primary. An audit finds that any host spoofing the secondary's IP address could request a full transfer, and that dynamic updates are accepted on source address alone. The team wants each message between the two servers authenticated and integrity-checked. Which control fits BEST?",
+  "options": [
+   "DNS over HTTPS between the two servers",
+   "TSIG keys shared by the primary and secondary",
+   "DNSSEC signing of the zone's resource records",
+   "An ACL on the primary listing the secondary's IP"
+  ],
+  "correct_answer": 2,
+  "explanation": "TSIG adds an HMAC computed with a shared secret to each DNS transaction, so transfer requests and updates from a spoofed address fail verification.",
+  "option_explanations": [
+   "DNS over HTTPS protects client queries to a resolver; it is not the mechanism for authenticating transfers and updates between servers.",
+   "Correct. A shared TSIG key lets each server verify that transfer and update messages came from the other and were not altered.",
+   "DNSSEC lets resolvers verify record data, but it does not authenticate who requests a transfer or submits an update.",
+   "An address-based ACL is the weakness the audit found, because addresses can be spoofed."
+  ],
+  "selection_explanation": "BEST: the requirement is per-message authentication between two specific servers, which is exactly TSIG's purpose; DNSSEC and DoH solve different problems, and the ACL is the current weakness.",
+  "question_type": "scenario",
+  "source": "Original Security+ SY0-701 practice question",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "acronym-batch-netproto",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ }
+]

@@ -1,0 +1,614 @@
+{
+ "pbq": {
+  "pbq_id": "PBQ-0037",
+  "title": "Patch rollout rings and remediation deadlines",
+  "competency": "vulnerability_management",
+  "objective_ids": [
+   "4.3",
+   "1.3"
+  ],
+  "concept_ids": [
+   "4.3-C13",
+   "4.3-C14",
+   "4.3-C16",
+   "4.3-C17",
+   "4.3-C21",
+   "4.3-C23",
+   "4.3-C24",
+   "4.3-C25",
+   "4.3-C27",
+   "4.3-C28",
+   "4.3-C29",
+   "4.3-C31",
+   "4.3-C32",
+   "1.3-C05"
+  ],
+  "acronym_ids": [
+   "ACR-053",
+   "ACR-052",
+   "ACR-314",
+   "ACR-275"
+  ],
+  "difficulty": "medium",
+  "estimated_minutes": 11,
+  "source": "Original Security+ SY0-701 practice PBQ (Claude Code, 2026-11-08); not a CompTIA item",
+  "scenario": "An online grocery delivery company runs a weekly vulnerability review. Patches are rolled out in rings so that a faulty update is caught before it reaches every system. On the report date, Monday 2026-11-09, the vulnerability manager must plan the next rollout, check remediation deadlines against policy and decide how each open finding will be handled.",
+  "constraints": [
+   "Deadlines are counted in calendar days from the detection date (day 0). A finding is overdue once the report date is past its due date.",
+   "Company policy (stricter than the due dates CISA itself sets): a finding on the CISA Known Exploited Vulnerabilities (KEV) catalog is due in 3 days, whatever its score or exposure.",
+   "An exception extends a deadline only once the risk owner approves it; a pending request does not stop the clock.",
+   "Ring 0: lab clones of production systems. Ring 1 (pilot): about 5% of production, mostly IT-owned systems, monitored for 48 hours. Ring 2: all remaining affected systems."
+  ],
+  "exhibits": [
+   {
+    "title": "Remediation policy: allowed days by severity (CVSS v3.1 base score) and exposure",
+    "type": "table",
+    "columns": [
+     "Severity",
+     "CVSS base score",
+     "Internet-facing",
+     "Internal"
+    ],
+    "rows": [
+     [
+      "Critical",
+      "9.0-10.0",
+      "3",
+      "14"
+     ],
+     [
+      "High",
+      "7.0-8.9",
+      "7",
+      "30"
+     ],
+     [
+      "Medium",
+      "4.0-6.9",
+      "30",
+      "90"
+     ],
+     [
+      "Low",
+      "0.1-3.9",
+      "90",
+      "180"
+     ]
+    ]
+   },
+   {
+    "title": "Response options in the policy",
+    "type": "table",
+    "columns": [
+     "Option",
+     "When it applies"
+    ],
+    "rows": [
+     [
+      "Patch",
+      "A tested fix exists and can be deployed within the deadline"
+     ],
+     [
+      "Compensating control",
+      "No fix exists yet; a control that blocks or limits exploitation is applied and tracked until a fix is released"
+     ],
+     [
+      "Exception",
+      "A fix exists but cannot be deployed by the deadline for a business reason; approved by the risk owner, time-limited, with compensating controls"
+     ],
+     [
+      "Risk acceptance",
+      "Low or Medium findings where remediation costs more than the expected loss; signed by the risk owner and reviewed annually"
+     ]
+    ]
+   },
+   {
+    "title": "Open findings (report date 2026-11-09)",
+    "type": "table",
+    "columns": [
+     "ID",
+     "Asset",
+     "Exposure",
+     "CVSS",
+     "KEV",
+     "Detected",
+     "Status"
+    ],
+    "rows": [
+     [
+      "F-201",
+      "vpn-gw-01 (remote-access VPN appliance)",
+      "Internet-facing",
+      "9.8",
+      "No",
+      "2026-11-06",
+      "Vendor fixed version available; passed Ring 0 and Ring 1"
+     ],
+     [
+      "F-202",
+      "fs-02 (file server)",
+      "Internal",
+      "7.5",
+      "Yes",
+      "2026-11-08",
+      "Patch in Ring 0 testing"
+     ],
+     [
+      "F-203",
+      "build-07 (build server)",
+      "Internal",
+      "7.8",
+      "No",
+      "2026-11-05",
+      "Patch available; passed Ring 0 and Ring 1"
+     ],
+     [
+      "F-204",
+      "wiki-01 (intranet wiki)",
+      "Internal",
+      "6.1",
+      "No",
+      "2026-11-01",
+      "Patch scheduled for Ring 0"
+     ],
+     [
+      "F-205",
+      "hr-db-01 (payroll database)",
+      "Internal",
+      "9.1",
+      "No",
+      "2026-10-20",
+      "Patch available, but the payroll vendor supports the patched version only after it certifies it on 2026-12-15; exception request submitted 2026-11-02, not yet approved"
+     ],
+     [
+      "F-206",
+      "api-gw-01 (order API gateway)",
+      "Internet-facing",
+      "8.1",
+      "No",
+      "2026-11-08",
+      "No vendor fix yet; the vendor has published a WAF signature that blocks the known exploit"
+     ],
+     [
+      "F-207",
+      "kiosk-02 (lobby information kiosk)",
+      "Internal",
+      "3.1",
+      "No",
+      "2026-11-03",
+      "Only fix is replacing the kiosk hardware; quoted cost far exceeds the estimated loss, and the risk owner agrees"
+     ],
+     [
+      "F-208",
+      "app-11 (Linux application server)",
+      "Internal",
+      "7.5",
+      "No",
+      "2026-11-07",
+      "Scanner matched the OpenSSH version banner; a credentialed check shows the installed distribution package includes the fix for that CVE (backported)"
+     ]
+    ]
+   }
+  ],
+  "tasks": [
+   {
+    "task_id": "T1",
+    "kind": "order",
+    "points": 3,
+    "prompt": "Put the standard steps for rolling out a newly released fix in the correct order.",
+    "items": [
+     {
+      "id": "o1",
+      "label": "Match the vendor advisory against the asset inventory to list every affected system"
+     },
+     {
+      "id": "o2",
+      "label": "Install the update on the Ring 0 lab clones and run regression tests"
+     },
+     {
+      "id": "o3",
+      "label": "Deploy to the Ring 1 pilot group and monitor it for 48 hours"
+     },
+     {
+      "id": "o4",
+      "label": "Deploy to Ring 2, all remaining affected systems"
+     },
+     {
+      "id": "o5",
+      "label": "Rescan the affected systems to confirm the vulnerability is gone"
+     },
+     {
+      "id": "o6",
+      "label": "Report remediation status and close the findings"
+     }
+    ],
+    "solution": [
+     "o1",
+     "o2",
+     "o3",
+     "o4",
+     "o5",
+     "o6"
+    ],
+    "explanation": "Identify scope first, then widen exposure to the change step by step: lab clones, then a small monitored pilot, then everything else. Only a rescan (validation) shows that the vulnerability is actually gone, and reporting closes the loop with evidence.",
+    "must_precede": [
+     [
+      "o2",
+      "o3"
+     ],
+     [
+      "o2",
+      "o4"
+     ],
+     [
+      "o3",
+      "o4"
+     ],
+     [
+      "o5",
+      "o6"
+     ],
+     [
+      "o4",
+      "o5"
+     ],
+     [
+      "o1",
+      "o4"
+     ]
+    ],
+    "prerequisite_rule": "The update must pass regression testing on the lab clones before it reaches any production system, and the pilot ring must be monitored before the remaining systems get it; findings are closed only after a rescan has confirmed the vulnerability is gone. Breaking any of these dependencies scores 0 for the task; other ordering errors still earn partial credit. A rescan used to confirm rollout completion must follow deployment to all affected systems. The affected-system list must be established before deploying to all remaining affected systems."
+   },
+   {
+    "task_id": "T2",
+    "kind": "numeric",
+    "points": 5,
+    "prompt": "Apply the remediation policy. Enter whole numbers of calendar days.",
+    "fields": [
+     {
+      "id": "d201",
+      "label": "F-201: days allowed by policy",
+      "answer": 3,
+      "tolerance": 0,
+      "explanation": "CVSS 9.8 is Critical, and the VPN appliance is internet-facing: 3 days."
+     },
+     {
+      "id": "d202",
+      "label": "F-202: days allowed by policy",
+      "answer": 3,
+      "tolerance": 0,
+      "explanation": "CVSS 7.5 internal would normally be High/Internal (30 days), but it is on the KEV catalog, so the company's KEV rule makes it due in 3 days."
+     },
+     {
+      "id": "d203",
+      "label": "F-203: days allowed by policy",
+      "answer": 30,
+      "tolerance": 0,
+      "explanation": "CVSS 7.8 is High, and the build server is internal: 30 days."
+     },
+     {
+      "id": "d204",
+      "label": "F-204: days allowed by policy",
+      "answer": 90,
+      "tolerance": 0,
+      "explanation": "CVSS 6.1 is Medium, and the wiki is internal: 90 days."
+     },
+     {
+      "id": "o205",
+      "label": "F-205: days overdue on the report date (enter 0 if not overdue)",
+      "answer": 6,
+      "tolerance": 0,
+      "explanation": "CVSS 9.1 internal is Critical/Internal: 14 days from 2026-10-20 gives a due date of 2026-11-03. The exception is still pending, so the clock was not stopped: on 2026-11-09 the finding is 6 days overdue."
+     }
+    ]
+   },
+   {
+    "task_id": "T3",
+    "kind": "match",
+    "points": 6,
+    "prompt": "Choose the response the policy calls for on each finding.",
+    "items": [
+     {
+      "id": "F-201",
+      "label": "F-201 vpn-gw-01"
+     },
+     {
+      "id": "F-203",
+      "label": "F-203 build-07"
+     },
+     {
+      "id": "F-205",
+      "label": "F-205 hr-db-01"
+     },
+     {
+      "id": "F-206",
+      "label": "F-206 api-gw-01"
+     },
+     {
+      "id": "F-207",
+      "label": "F-207 kiosk-02"
+     },
+     {
+      "id": "F-208",
+      "label": "F-208 app-11"
+     }
+    ],
+    "choices": [
+     {
+      "id": "patch",
+      "label": "Patch through the rollout rings"
+     },
+     {
+      "id": "comp",
+      "label": "Apply a compensating control and track until a fix exists"
+     },
+     {
+      "id": "exc",
+      "label": "Pursue a time-limited exception with compensating controls"
+     },
+     {
+      "id": "accept",
+      "label": "Document risk acceptance"
+     },
+     {
+      "id": "fp",
+      "label": "Close as a false positive, recording the evidence"
+     },
+     {
+      "id": "ins",
+      "label": "Rely on the cyber-insurance policy instead of remediating"
+     },
+     {
+      "id": "wait",
+      "label": "Take no action until the next quarterly scan"
+     }
+    ],
+    "solution": {
+     "F-201": "patch",
+     "F-203": "patch",
+     "F-205": "exc",
+     "F-206": "comp",
+     "F-207": "accept",
+     "F-208": "fp"
+    },
+    "explanations": {
+     "F-201": "A tested fix exists and has passed Rings 0 and 1, so the rollout continues to Ring 2 now: the 3-day deadline falls on the report date.",
+     "F-203": "A tested fix exists and the 30-day deadline leaves time to finish the rings.",
+     "F-205": "A fix exists but cannot be deployed until the vendor certifies it, past the deadline: the exception process applies. Approval is still needed (the finding is already overdue), plus compensating controls such as tighter access to the database.",
+     "F-206": "No fix exists, so the vendor's WAF signature acts as a compensating control (a virtual patch) until the fix is released.",
+     "F-207": "A Low finding whose only fix costs more than the expected loss, with the risk owner's agreement, fits risk acceptance. Insurance transfers financial loss but does not replace a documented decision.",
+     "F-208": "The banner shows the upstream version number, but the installed package contains the backported fix. The credentialed check confirms the finding is a false positive; record the evidence so it is not re-raised."
+    }
+   }
+  ],
+  "debrief": "Vulnerability management is a cycle: identify, analyse (confirm and prioritise), respond, validate and report. Ring deployment (lab, then pilot, then broad) catches bad updates before they reach everything, and a rescan validates the fix. Deadlines come from severity, exposure and threat intelligence such as the KEV catalog, which can override the score. Not every finding is patched: with no fix, apply a compensating control; when a fix exists but cannot be deployed in time, use an approved, time-limited exception; when the cost outweighs a low risk, document acceptance; and confirm suspected false positives with better evidence, such as a credentialed check.",
+  "content_review": {
+   "batch": "pbq-c5",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ "subskills": {
+  "T1": [
+   "4.3-C24",
+   "4.3-C29",
+   "4.3-C31",
+   "4.3-C32",
+   "1.3-C05"
+  ],
+  "T2": [
+   "4.3-C16",
+   "4.3-C17",
+   "4.3-C21"
+  ],
+  "T3": [
+   "4.3-C24",
+   "4.3-C27",
+   "4.3-C28",
+   "4.3-C13",
+   "4.3-C14",
+   "4.3-C23",
+   "4.3-C25"
+  ]
+ },
+ "reason": "Enforce every mandatory order dependency in T1 (ADVP2-01, ADVPF-01). Round 3: ADVPF2-01 (Codex advisory-pbqfix2). Round 4: ADVPF3-01 (Codex advisory-pbqfix3).",
+ "invalidates_prior_evidence": true,
+ "findings": [
+  "ADVP2-01",
+  "ADVPF-01",
+  "ADVPF2-01",
+  "ADVPF3-01"
+ ],
+ "changes": [
+  {
+   "path": "tasks[T1].must_precede",
+   "before": null,
+   "after": [
+    [
+     "o2",
+     "o3"
+    ],
+    [
+     "o2",
+     "o4"
+    ],
+    [
+     "o3",
+     "o4"
+    ],
+    [
+     "o5",
+     "o6"
+    ],
+    [
+     "o4",
+     "o5"
+    ],
+    [
+     "o1",
+     "o4"
+    ]
+   ],
+   "finding": "ADVP2-01",
+   "source": "NIST SP 800-40r4 §3 (test, then staged deployment, then verification); PBQ ring definitions"
+  },
+  {
+   "path": "tasks[T1].prerequisite_rule",
+   "before": null,
+   "after": "The update must pass regression testing on the lab clones before it reaches any production system, and the pilot ring must be monitored before the remaining systems get it; findings are closed only after a rescan has confirmed the vulnerability is gone. Breaking any of these dependencies scores 0 for the task; other ordering errors still earn partial credit. A rescan used to confirm rollout completion must follow deployment to all affected systems. The affected-system list must be established before deploying to all remaining affected systems.",
+   "finding": "ADVPF-01",
+   "source": "NIST SP 800-40r4 §3 (test, then staged deployment, then verification); PBQ ring definitions"
+  },
+  {
+   "path": "tasks[T1].must_precede",
+   "before": null,
+   "after": [
+    [
+     "o2",
+     "o3"
+    ],
+    [
+     "o2",
+     "o4"
+    ],
+    [
+     "o3",
+     "o4"
+    ],
+    [
+     "o5",
+     "o6"
+    ],
+    [
+     "o4",
+     "o5"
+    ],
+    [
+     "o1",
+     "o4"
+    ]
+   ],
+   "finding": "ADVPF2-01",
+   "source": "Codex advisory-pbqfix2 ADVPF2-01 exact proposal; NIST SP 800-128 §3.3 (change request submitted before approval; post-implementation verification after deployment)"
+  },
+  {
+   "path": "tasks[T1].prerequisite_rule",
+   "before": null,
+   "after": "The update must pass regression testing on the lab clones before it reaches any production system, and the pilot ring must be monitored before the remaining systems get it; findings are closed only after a rescan has confirmed the vulnerability is gone. Breaking any of these dependencies scores 0 for the task; other ordering errors still earn partial credit. A rescan used to confirm rollout completion must follow deployment to all affected systems. The affected-system list must be established before deploying to all remaining affected systems.",
+   "finding": "ADVPF2-01",
+   "source": "Codex advisory-pbqfix2 ADVPF2-01 exact proposal; NIST SP 800-128 §3.3 (change request submitted before approval; post-implementation verification after deployment)"
+  },
+  {
+   "path": "tasks[T1].must_precede",
+   "before": null,
+   "after": [
+    [
+     "o2",
+     "o3"
+    ],
+    [
+     "o2",
+     "o4"
+    ],
+    [
+     "o3",
+     "o4"
+    ],
+    [
+     "o5",
+     "o6"
+    ],
+    [
+     "o4",
+     "o5"
+    ],
+    [
+     "o1",
+     "o4"
+    ]
+   ],
+   "finding": "ADVPF3-01",
+   "source": "Codex advisory-pbqfix3 ADVPF3-01 exact proposal; o1 produces the affected-system list that o4 consumes; NIST SP 800-40r4 §§2.2, 3.2 (identification and asset inventory direct patch deployment)"
+  },
+  {
+   "path": "tasks[T1].prerequisite_rule",
+   "before": null,
+   "after": "The update must pass regression testing on the lab clones before it reaches any production system, and the pilot ring must be monitored before the remaining systems get it; findings are closed only after a rescan has confirmed the vulnerability is gone. Breaking any of these dependencies scores 0 for the task; other ordering errors still earn partial credit. A rescan used to confirm rollout completion must follow deployment to all affected systems. The affected-system list must be established before deploying to all remaining affected systems.",
+   "finding": "ADVPF3-01",
+   "source": "Codex advisory-pbqfix3 ADVPF3-01 exact proposal; o1 produces the affected-system list that o4 consumes; NIST SP 800-40r4 §§2.2, 3.2 (identification and asset inventory direct patch deployment)"
+  }
+ ],
+ "probes": [
+  {
+   "task": "T1",
+   "response": [
+    "o1",
+    "o3",
+    "o2",
+    "o4",
+    "o5",
+    "o6"
+   ],
+   "partial": true,
+   "expect": "zero",
+   "why": "ADVP2-01: pilot before lab testing (live 2.6/3)."
+  },
+  {
+   "task": "T1",
+   "response": [
+    "o1",
+    "o4",
+    "o2",
+    "o3",
+    "o5",
+    "o6"
+   ],
+   "partial": true,
+   "expect": "zero",
+   "why": "ADVPF-01 (Codex round-2 probe): Ring 2 before lab testing (live 2.2/3)."
+  },
+  {
+   "task": "T1",
+   "response": [
+    "o1",
+    "o2",
+    "o3",
+    "o5",
+    "o4",
+    "o6"
+   ],
+   "partial": true,
+   "expect": "zero",
+   "why": "ADVPF2-01 (Codex round-3 probe): validating the rollout before Ring 2 deployment (live 2.6/3)."
+  },
+  {
+   "task": "T1",
+   "response": [
+    "o2",
+    "o3",
+    "o4",
+    "o1",
+    "o5",
+    "o6"
+   ],
+   "partial": true,
+   "expect": "zero",
+   "why": "ADVPF3-01 (Codex round-4 probe): broad deployment before the affected-system list (staged round 3: 1.8/3)."
+  },
+  {
+   "task": "T1",
+   "response": [
+    "o2",
+    "o3",
+    "o4",
+    "o5",
+    "o6",
+    "o1"
+   ],
+   "partial": true,
+   "expect": "zero",
+   "why": "ADVPF3-01 (Codex round-4 probe): affected-system list produced last (staged round 3: 1.0/3)."
+  }
+ ],
+ "round": 4
+}

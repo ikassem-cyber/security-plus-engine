@@ -1,0 +1,527 @@
+{
+ "pbq": {
+  "pbq_id": "PBQ-0004",
+  "title": "Auditing a clinic's draft wireless controller configuration",
+  "competency": "secure_protocols",
+  "objective_ids": [
+   "4.1",
+   "3.2"
+  ],
+  "concept_ids": [
+   "4.1-C22",
+   "4.1-C24",
+   "4.1-C25",
+   "4.1-C26",
+   "4.1-C27",
+   "3.2-C16",
+   "3.2-C17",
+   "3.2-C02"
+  ],
+  "acronym_ids": [
+   "ACR-320",
+   "ACR-237",
+   "ACR-211",
+   "ACR-284",
+   "ACR-321",
+   "ACR-218",
+   "ACR-280",
+   "ACR-307",
+   "ACR-001",
+   "ACR-137",
+   "ACR-073",
+   "ACR-003",
+   "ACR-009"
+  ],
+  "difficulty": "hard",
+  "estimated_minutes": 11,
+  "source": "Original Security+ SY0-701 practice PBQ (Claude Code; 2026-11-07 prototype, revised 2026-11-09 as r1); not a CompTIA item",
+  "scenario": "Harbourview Family Clinic is replacing its wireless network. Before go-live, the installer exported the draft configuration of the new wireless controller. The practice manager has approved a short list of wireless requirements, and you must audit the draft against them: find every line that has to change, choose the value to configure, and pick the right AAA protocol for each kind of access.",
+  "constraints": [
+   "Judge the draft only against the approved requirements (exhibit 1). Some draft lines already meet them.",
+   "All access points, the controller and every clinic-owned device support WPA3.",
+   "AAA traffic between the network devices and the AAA server traverses an authenticated IPsec tunnel; select the AAA protocol independently of transport protection."
+  ],
+  "exhibits": [
+   {
+    "title": "Exhibit 1: Approved wireless requirements",
+    "type": "table",
+    "columns": [
+     "ID",
+     "Requirement"
+    ],
+    "rows": [
+     [
+      "R1",
+      "Each staff member signs in with their own account. Disabling one leaver must not affect anyone else."
+     ],
+     [
+      "R2",
+      "Visitors join with the passphrase printed on the daily card. Visitor devices may reach only the internet: not clinical systems and not each other."
+     ],
+     [
+      "R3",
+      "No one outside the network may be able to disconnect clients by forging management frames."
+     ],
+     [
+      "R4",
+      "Each SSID may be joined only by its documented sign-in method."
+     ],
+     [
+      "R5",
+      "Use only current encryption; do not keep a weaker cipher for compatibility."
+     ],
+     [
+      "R6",
+      "Keys and secrets used by network equipment follow the clinic password standard: random, at least 20 characters, unique per device, never a vendor default."
+     ],
+     [
+      "R7",
+      "Administrators manage network equipment only over encrypted protocols."
+     ]
+    ]
+   },
+   {
+    "title": "Exhibit 2: Draft wireless controller configuration (exported by the installer)",
+    "type": "table",
+    "columns": [
+     "Line",
+     "Scope",
+     "Setting",
+     "Value"
+    ],
+    "rows": [
+     [
+      "W1",
+      "CLINIC-STAFF",
+      "Security mode",
+      "WPA2-Personal (pre-shared key)"
+     ],
+     [
+      "W2",
+      "CLINIC-STAFF",
+      "Pairwise cipher",
+      "AES-CCMP + TKIP (mixed, for older devices)"
+     ],
+     [
+      "W3",
+      "CLINIC-STAFF",
+      "Protected management frames (802.11w)",
+      "Optional"
+     ],
+     [
+      "W4",
+      "CLINIC-STAFF",
+      "Wi-Fi Protected Setup (WPS)",
+      "Enabled (push button on each AP)"
+     ],
+     [
+      "W5",
+      "CLINIC-STAFF",
+      "VLAN",
+      "20 (clinical)"
+     ],
+     [
+      "W6",
+      "CLINIC-STAFF",
+      "MAC address filtering",
+      "Off"
+     ],
+     [
+      "W7",
+      "CLINIC-GUEST",
+      "Security mode",
+      "WPA3-Personal (SAE); passphrase changed daily"
+     ],
+     [
+      "W8",
+      "CLINIC-GUEST",
+      "Protected management frames (802.11w)",
+      "Required"
+     ],
+     [
+      "W9",
+      "CLINIC-GUEST",
+      "Client isolation",
+      "Disabled"
+     ],
+     [
+      "W10",
+      "CLINIC-GUEST",
+      "VLAN",
+      "20 (clinical)"
+     ],
+     [
+      "W11",
+      "Controller",
+      "RADIUS server",
+      "10.20.0.15, UDP 1812 (authentication) and 1813 (accounting)"
+     ],
+     [
+      "W12",
+      "Controller",
+      "RADIUS shared secret",
+      "clinic2024 (the same on every AP)"
+     ],
+     [
+      "W13",
+      "Controller",
+      "Management access",
+      "HTTPS and SSH enabled; HTTP and Telnet disabled"
+     ]
+    ]
+   }
+  ],
+  "tasks": [
+   {
+    "task_id": "T1",
+    "kind": "multi_select",
+    "points": 4,
+    "prompt": "Select EVERY line of the draft configuration (exhibit 2) that must change to meet the approved requirements.",
+    "choices": [
+     {
+      "id": "W1",
+      "label": "W1: CLINIC-STAFF Security mode = WPA2-Personal (pre-shared key)"
+     },
+     {
+      "id": "W2",
+      "label": "W2: CLINIC-STAFF Pairwise cipher = AES-CCMP + TKIP (mixed, for older devices)"
+     },
+     {
+      "id": "W3",
+      "label": "W3: CLINIC-STAFF Protected management frames (802.11w) = Optional"
+     },
+     {
+      "id": "W4",
+      "label": "W4: CLINIC-STAFF Wi-Fi Protected Setup (WPS) = Enabled (push button on each AP)"
+     },
+     {
+      "id": "W5",
+      "label": "W5: CLINIC-STAFF VLAN = 20 (clinical)"
+     },
+     {
+      "id": "W6",
+      "label": "W6: CLINIC-STAFF MAC address filtering = Off"
+     },
+     {
+      "id": "W7",
+      "label": "W7: CLINIC-GUEST Security mode = WPA3-Personal (SAE); passphrase changed daily"
+     },
+     {
+      "id": "W8",
+      "label": "W8: CLINIC-GUEST Protected management frames (802.11w) = Required"
+     },
+     {
+      "id": "W9",
+      "label": "W9: CLINIC-GUEST Client isolation = Disabled"
+     },
+     {
+      "id": "W10",
+      "label": "W10: CLINIC-GUEST VLAN = 20 (clinical)"
+     },
+     {
+      "id": "W11",
+      "label": "W11: Controller RADIUS server = 10.20.0.15, UDP 1812 (authentication) and 1813 (accounting)"
+     },
+     {
+      "id": "W12",
+      "label": "W12: Controller RADIUS shared secret = clinic2024 (the same on every AP)"
+     },
+     {
+      "id": "W13",
+      "label": "W13: Controller Management access = HTTPS and SSH enabled; HTTP and Telnet disabled"
+     }
+    ],
+    "solution": [
+     "W1",
+     "W2",
+     "W3",
+     "W4",
+     "W9",
+     "W10",
+     "W12"
+    ],
+    "explanations": {
+     "W1": "Change. A pre-shared key is one secret for everyone, so removing a leaver means changing it for all staff (R1). Individual accounts need Enterprise mode: 802.1X/EAP checked by RADIUS.",
+     "W2": "Change. TKIP is a deprecated cipher kept only for old devices; mixed mode keeps it available (R5). Every device supports WPA3, so no fallback is needed.",
+     "W3": "Change. Protected management frames stop forged deauthentication and disassociation frames (R3). Optional lets clients connect without them, so the protection is not guaranteed.",
+     "W4": "Change. WPS push-button lets anyone who can press the button on an AP join without a staff account, a second way onto the network that R4 forbids. WPS PIN mode is also brute-forceable.",
+     "W5": "Keep. Staff devices belong on the clinical VLAN; nothing in the requirements says otherwise.",
+     "W6": "Keep. MAC filtering is not required and would not help: addresses are easy to spoof, and 802.1X already identifies each user.",
+     "W7": "Keep. A shared, daily passphrase fits WPA3-Personal, and SAE resists offline guessing of that passphrase from captured handshakes (R2, R5).",
+     "W8": "Keep. Required is already the correct value; WPA3 needs protected management frames (R3).",
+     "W9": "Change. Without client isolation, visitor devices can reach each other on the guest SSID (R2).",
+     "W10": "Change. Guests on VLAN 20 share the clinical network (R2). They need their own VLAN routed only to the internet.",
+     "W11": "Keep. The address and the standard RADIUS ports (1812 authentication, 1813 accounting) are fine; the problem is the shared secret on W12.",
+     "W12": "Change. The RADIUS shared secret protects the password attribute and authenticates messages. A short, guessable value reused on every AP breaks R6, and a captured exchange can be cracked offline.",
+     "W13": "Keep. HTTPS and SSH are encrypted and the cleartext HTTP and Telnet are off (R7)."
+    }
+   },
+   {
+    "task_id": "T2",
+    "kind": "match",
+    "points": 3,
+    "prompt": "Select the protocol that BEST meets each access requirement at the clinic.",
+    "items": [
+     {
+      "id": "netadmin",
+      "label": "Engineers log in to the controller and switches; every command must be authorized and logged, and the whole AAA payload must be protected"
+     },
+     {
+      "id": "wifi",
+      "label": "The controller checks staff credentials during 802.1X authentication on CLINIC-STAFF"
+     },
+     {
+      "id": "dir",
+      "label": "The scheduling application looks up a user's group membership in the directory over an encrypted connection"
+     }
+    ],
+    "choices": [
+     {
+      "id": "tacacs",
+      "label": "TACACS+"
+     },
+     {
+      "id": "radius",
+      "label": "RADIUS"
+     },
+     {
+      "id": "ldaps",
+      "label": "LDAPS"
+     },
+     {
+      "id": "pap",
+      "label": "PAP"
+     },
+     {
+      "id": "snmp",
+      "label": "SNMPv3"
+     }
+    ],
+    "solution": {
+     "netadmin": "tacacs",
+     "wifi": "radius",
+     "dir": "ldaps"
+    },
+    "explanations": {
+     "netadmin": "TACACS+ (TCP 49) separates authentication, authorization and accounting and supports per-command authorization and logging. It obfuscates the whole packet body, whereas RADIUS hides only the password attribute, but RFC 8907 says that obfuscation lacks modern integrity, privacy and replay protection; the IPsec tunnel protects the exchange.",
+     "wifi": "RADIUS is the standard 802.1X authentication server for wireless and VPN network access; the EAP exchange is carried inside RADIUS messages.",
+     "dir": "LDAP over TLS (LDAPS) queries directory attributes such as group membership. PAP sends passwords in the clear and is not a directory protocol; SNMPv3 manages devices."
+    }
+   },
+   {
+    "task_id": "T3",
+    "kind": "match",
+    "points": 4,
+    "prompt": "For each setting, select the value the clinic should configure. Select 'Keep the current value' where the draft already meets the requirements; choosing the same value explicitly is also accepted.",
+    "items": [
+     {
+      "id": "s_mode",
+      "label": "CLINIC-STAFF security mode"
+     },
+     {
+      "id": "s_cipher",
+      "label": "CLINIC-STAFF pairwise cipher"
+     },
+     {
+      "id": "s_pmf",
+      "label": "CLINIC-STAFF protected management frames"
+     },
+     {
+      "id": "s_mac",
+      "label": "CLINIC-STAFF MAC address filtering"
+     },
+     {
+      "id": "g_mode",
+      "label": "CLINIC-GUEST security mode"
+     },
+     {
+      "id": "g_pmf",
+      "label": "CLINIC-GUEST protected management frames"
+     },
+     {
+      "id": "g_vlan",
+      "label": "CLINIC-GUEST VLAN"
+     },
+     {
+      "id": "r_secret",
+      "label": "RADIUS shared secret"
+     }
+    ],
+    "choices": [
+     {
+      "id": "wpa3e",
+      "label": "WPA3-Enterprise (802.1X/EAP, authenticated by the RADIUS server)"
+     },
+     {
+      "id": "wpa3p",
+      "label": "WPA3-Personal (SAE) with a passphrase"
+     },
+     {
+      "id": "wpa2e",
+      "label": "WPA2-Enterprise with TKIP allowed for older laptops"
+     },
+     {
+      "id": "aes",
+      "label": "AES-CCMP only"
+     },
+     {
+      "id": "required",
+      "label": "Required"
+     },
+     {
+      "id": "optional",
+      "label": "Optional"
+     },
+     {
+      "id": "off",
+      "label": "Disabled / Off"
+     },
+     {
+      "id": "macon",
+      "label": "Enable it with a list of staff device addresses"
+     },
+     {
+      "id": "vlan90",
+      "label": "A dedicated guest VLAN routed only to the internet"
+     },
+     {
+      "id": "vlan20cp",
+      "label": "VLAN 20 behind a captive-portal login page"
+     },
+     {
+      "id": "secret",
+      "label": "A random secret of at least 20 characters, unique to each AP"
+     },
+     {
+      "id": "vendor",
+      "label": "The manufacturer's default secret, so support staff can find it"
+     },
+     {
+      "id": "keep",
+      "label": "Keep the current value"
+     }
+    ],
+    "solution": {
+     "s_mode": "wpa3e",
+     "s_cipher": "aes",
+     "s_pmf": "required",
+     "s_mac": [
+      "keep",
+      "off"
+     ],
+     "g_mode": [
+      "keep",
+      "wpa3p"
+     ],
+     "g_pmf": [
+      "keep",
+      "required"
+     ],
+     "g_vlan": "vlan90",
+     "r_secret": "secret"
+    },
+    "explanations": {
+     "s_mode": "WPA3-Enterprise gives each user their own 802.1X/EAP credentials, checked by RADIUS, so one account can be disabled alone (R1). WPA2-Enterprise with TKIP would break R5.",
+     "s_cipher": "AES-CCMP only. Removing TKIP removes the deprecated fallback (R5).",
+     "s_pmf": "Required. Optional still admits clients that cannot be protected from forged deauthentication frames (R3).",
+     "s_mac": "Keep it off (selecting Off is the same configuration). MAC filtering adds administration but no real control, because addresses can be spoofed; 802.1X is the staff admission control.",
+     "g_mode": "Keep WPA3-Personal (SAE) (selecting it explicitly is the same configuration). It fits a daily shared passphrase; a captive portal or open network would not encrypt visitor traffic the same way.",
+     "g_pmf": "Keep Required (selecting Required explicitly is the same configuration). It is already correct.",
+     "g_vlan": "A dedicated guest VLAN with internet-only routing separates visitors from clinical systems (R2). A captive portal on VLAN 20 controls sign-in but leaves guests on the clinical network.",
+     "r_secret": "Use a random, unique secret per AP (R6). A vendor default is public knowledge."
+    }
+   }
+  ],
+  "debrief": "Audit a wireless configuration line by line against the requirement each line serves. Individual revocation needs Enterprise mode (802.1X/EAP with RADIUS); a shared passphrase fits WPA3-Personal (SAE). Remove fallbacks and extra ways in (TKIP, WPS), require protected management frames, and put guests on their own isolated VLAN. AAA has its own secrets to protect: a weak, reused RADIUS shared secret undermines the whole design. Settings that only look protective, such as MAC filtering, are not controls. Use TACACS+ for device administration, RADIUS for network access and LDAPS for directory lookups.",
+  "content_review": {
+   "batch": "pbq-improve-r1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ "subskills": {
+  "T1": [
+   "4.1-C24",
+   "4.1-C25",
+   "3.2-C16",
+   "4.1-C26",
+   "4.1-C22",
+   "3.2-C02"
+  ],
+  "T2": [
+   "4.1-C25",
+   "4.1-C27",
+   "3.2-C16",
+   "3.2-C17"
+  ],
+  "T3": [
+   "4.1-C24",
+   "4.1-C25",
+   "3.2-C16",
+   "3.2-C17",
+   "4.1-C26",
+   "4.1-C22",
+   "3.2-C02"
+  ]
+ },
+ "reason": "Qualify TACACS+ body obfuscation and state the transport protection (ADVP-02); say that the explicit current value is accepted like 'Keep' (ADVPF-06).",
+ "invalidates_prior_evidence": true,
+ "findings": [
+  "ADVP-02",
+  "ADVPF-06"
+ ],
+ "changes": [
+  {
+   "path": "constraints",
+   "before": [
+    "Judge the draft only against the approved requirements (exhibit 1). Some draft lines already meet them.",
+    "All access points, the controller and every clinic-owned device support WPA3."
+   ],
+   "after": [
+    "Judge the draft only against the approved requirements (exhibit 1). Some draft lines already meet them.",
+    "All access points, the controller and every clinic-owned device support WPA3.",
+    "AAA traffic between the network devices and the AAA server traverses an authenticated IPsec tunnel; select the AAA protocol independently of transport protection."
+   ],
+   "finding": "ADVP-02",
+   "source": "Codex ADVP-02 exact correction; RFC 8907 §10.1 (https://www.rfc-editor.org/rfc/rfc8907.html#section-10.1)"
+  },
+  {
+   "path": "tasks[T2].explanations.netadmin",
+   "before": "TACACS+ (TCP 49) separates authentication, authorization and accounting, supports per-command authorization and protects the entire packet body. RADIUS protects only the password attribute.",
+   "after": "TACACS+ (TCP 49) separates authentication, authorization and accounting and supports per-command authorization and logging. It obfuscates the whole packet body, whereas RADIUS hides only the password attribute, but RFC 8907 says that obfuscation lacks modern integrity, privacy and replay protection; the IPsec tunnel protects the exchange.",
+   "finding": "ADVP-02",
+   "source": "RFC 8907 §10.1"
+  },
+  {
+   "path": "tasks[T3].prompt",
+   "before": "For each setting, select the value the clinic should configure. Select 'Keep the current value' where the draft already meets the requirements.",
+   "after": "For each setting, select the value the clinic should configure. Select 'Keep the current value' where the draft already meets the requirements; choosing the same value explicitly is also accepted.",
+   "finding": "ADVPF-06",
+   "source": "ADVPF-06 decision: keep both answers for s_mac, g_mode and g_pmf. 'Keep' and the explicit current value produce the identical configuration, so rejecting either would grade wording, not the security decision"
+  },
+  {
+   "path": "tasks[T3].explanations.s_mac",
+   "before": "Keep it off. MAC filtering adds administration but no real control, because addresses can be spoofed; 802.1X is the staff admission control.",
+   "after": "Keep it off (selecting Off is the same configuration). MAC filtering adds administration but no real control, because addresses can be spoofed; 802.1X is the staff admission control.",
+   "finding": "ADVPF-06",
+   "source": "ADVPF-06 decision (as above)"
+  },
+  {
+   "path": "tasks[T3].explanations.g_mode",
+   "before": "Keep WPA3-Personal (SAE). It fits a daily shared passphrase; a captive portal or open network would not encrypt visitor traffic the same way.",
+   "after": "Keep WPA3-Personal (SAE) (selecting it explicitly is the same configuration). It fits a daily shared passphrase; a captive portal or open network would not encrypt visitor traffic the same way.",
+   "finding": "ADVPF-06",
+   "source": "ADVPF-06 decision (as above)"
+  },
+  {
+   "path": "tasks[T3].explanations.g_pmf",
+   "before": "Keep Required. It is already correct.",
+   "after": "Keep Required (selecting Required explicitly is the same configuration). It is already correct.",
+   "finding": "ADVPF-06",
+   "source": "ADVPF-06 decision (as above)"
+  }
+ ],
+ "probes": [],
+ "probes_note": "No grading probe: the fix changes learner-visible wording/premises only (key unchanged), so no response is graded differently; reference full marks and the gate are still checked.",
+ "round": 2
+}

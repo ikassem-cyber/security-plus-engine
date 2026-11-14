@@ -1,0 +1,108 @@
+{
+ "reviewer": "independent AI agent (not human/SME)",
+ "batch": "pbq-c5",
+ "items": [
+  {
+   "pbq_id": "PBQ-0034",
+   "verdict": "approve_with_minor_edits",
+   "notes": "T1 causes verified against the exhibit: A seq 30 shadows seq 40 (shadow); B seq 60 permits TCP but SRTP is UDP 10000-20000 (proto); C seq 70 source 10.40.2.0/24 typo for 10.40.20.0/24, guest->internet matches nothing (addr); D no TCP 443 entry for voip->provider (noentry); E no WAN ACL, PAT without static NAT/port forward (nat). One defensible answer each; 'port' for D is a plausible distractor but seq 50 was written for SIP/TLS, so noentry is most specific. T2: every critical pair is covered by the learner-visible 'Must never be allowed' constraint and critical_rule (internet<->hosted_pbx transit is covered by 'anything outside the office ... opening a connection to anything'; it is only reachable through 'any' source/destination rules, so fair). Play-tests: reference 6/6; allow-any 0 (critical); deny-all 0; 'allow staff any https' 5.69; 'allow voip hosted_pbx any' 5.69; 'allow staff internet any' 5.54; missing SRTP 5.0; 'allow any internet https' 0 (printers/hosted_pbx->internet critical); 'allow guest any https' 0 (critical); return-traffic rule hosted_pbx->voip srtp 0 (critical; prompt and constraint both warn); an equivalent policy using denies for printers/voip/hosted_pbx then 'allow any internet https' scores 6, which is correct because its effect equals the reference. undetected_extra_allows = []. Gate passes. Edit: ticket D says earlier phones still work, but the ACL has applied since opening day; state that they were provisioned before the list was applied so the exhibit is internally consistent.",
+   "edits": [
+    {
+     "path": "exhibits[3].rows[3][1]",
+     "from": "phones installed earlier still work.",
+     "to": "phones installed earlier, which were provisioned before the access list was applied, still work."
+    },
+    {
+     "path": "tasks[0].explanations.D",
+     "from": "Existing phones already have their configuration, which is why only the new phone fails.",
+     "to": "Existing phones were provisioned before the access list was applied and already have their configuration, which is why only the new phone fails."
+    }
+   ]
+  },
+  {
+   "pbq_id": "PBQ-0035",
+   "verdict": "approve_with_minor_edits",
+   "notes": "T1 groupings correct and unique. T2 solution L03,L05,L07,L08,L10,L11 verified (L12 tele->dm-01 8443 and L09 permitted; L04 approved vendor address). T3 matches NIST SP 800-207 and the repo's 1.2 definitions: PE decides (Z1), PA executes by commanding the PEP (Z2), PEP enables/monitors/terminates (Z3), implicit trust zone (Z4), data plane (Z5), subject/system (Z6). Two wording fixes: (1) T2 says 'Using your group assignments', which invites cascading T1 errors into T2 and makes T2's key depend on the learner's T1 answers; key T2 to the correct groups. (2) CompTIA lists implicit trust zones, subject/system and PEP under the data plane, so 'dp' is loosely arguable for Z3/Z4/Z6; ask for the most specific concept. Play-tests: PE/PA swapped 2.67/4; missing L10+L11 2.67/4; adding L12 3.33/4; select-all 0.",
+   "edits": [
+    {
+     "path": "tasks[1].prompt",
+     "from": "Using your group assignments,",
+     "to": "Assuming every workload is in its correct least-privilege group,"
+    },
+    {
+     "path": "tasks[2].prompt",
+     "from": "to the zero-trust concept it represents",
+     "to": "to the most specific zero-trust concept it represents"
+    }
+   ]
+  },
+  {
+   "pbq_id": "PBQ-0036",
+   "verdict": "approve_with_minor_edits",
+   "notes": "T1 answers correct and unique (tunnel/transport/p1/p2/ESP/clientless TLS/full/split). Using phase 1/phase 2 with an IKEv2 config is fair because the items describe the function of each stage and Security+ uses phase terminology, but the R3 note 'the two stages are the same' oversimplifies IKEv2 (the first child SA is created inside IKE_AUTH); clarify, and tell the learner up front. T2 key C03 DES, C04 MD5, C05 DH group 2 (1024-bit MODP), C10 finance split tunnel, C12 TLS 1.0 verified against the stated standard; C08 group 19 ECP and C07 AES-256-GCM are compliant. Ambiguity: C13 'ra.auth = device certificate + TOTP' reads as global, but contractors use unmanaged laptops that would have no device certificate, so a careful learner could flag C13 as breaking the contractor requirement; scope it to the managed profiles. Play-tests: AH for R5 7/8; crypto-only T2 4/5; adding C11+C13 3.89/5; select-all 0. Optional (not edited): acronym_ids could add DLP (ACR-064) and CA (ACR-026).",
+   "edits": [
+    {
+     "path": "exhibits[0].lines[12].text",
+     "from": "ra.auth                        = device certificate + TOTP",
+     "to": "ra.client.auth (finance, sales) = device certificate + TOTP"
+    },
+    {
+     "path": "tasks[1].explanations.C13",
+     "from": "is multifactor authentication.",
+     "to": "is multifactor authentication for the managed finance and sales laptops; the contractor portal is configured separately (C14)."
+    },
+    {
+     "path": "tasks[0].explanations.R3",
+     "from": "(IKEv2 names its exchanges differently, but the two stages are the same.)",
+     "to": "(IKEv2 calls these exchanges IKE_SA_INIT and IKE_AUTH and creates the first child SA during IKE_AUTH, but the two logical stages are the same.)"
+    },
+    {
+     "path": "tasks[0].prompt",
+     "from": "best meets each requirement.",
+     "to": "best meets each requirement. The IKE stages use the familiar phase 1 and phase 2 names, which also describe IKEv2's IKE SA and child SA setup."
+    }
+   ]
+  },
+  {
+   "pbq_id": "PBQ-0037",
+   "verdict": "approve_with_minor_edits",
+   "notes": "All dates recomputed with datetime: 2026-11-09 is a Monday; F-201 due 2026-11-09 (on the report date, not overdue); F-202 KEV due 2026-11-11; F-203 30 days; F-204 90 days; F-205 Critical/Internal 14 days -> due 2026-11-03, 6 days overdue on 2026-11-09 (pending exception does not stop the clock). T3 key correct and unique (F-205 exception, F-206 WAF virtual patch as compensating control, F-207 Low with cost > loss -> acceptance, F-208 backported fix confirmed by credentialed check -> false positive). Order task fine; swapped rings or early rescan 2.6/3; reversed 0. The KEV 3-day rule is company policy, not a CISA mandate (BOD 22-01 sets per-entry due dates for federal agencies); label it so learners do not memorise '3 days' as a CISA rule.",
+   "edits": [
+    {
+     "path": "constraints[1]",
+     "from": "A finding on the CISA Known Exploited Vulnerabilities (KEV) catalog is due in 3 days",
+     "to": "Company policy (stricter than the due dates CISA itself sets): a finding on the CISA Known Exploited Vulnerabilities (KEV) catalog is due in 3 days"
+    },
+    {
+     "path": "tasks[1].fields[1].explanation",
+     "from": "but it is on the KEV catalog, so it is due in 3 days.",
+     "to": "but it is on the KEV catalog, so the company's KEV rule makes it due in 3 days."
+    }
+   ]
+  },
+  {
+   "pbq_id": "PBQ-0038",
+   "verdict": "revise",
+   "notes": "T1 key (impact, backout, window, stake, approval) and T2 order verified; 2026-11-11 is a Wednesday, outside the Sunday 01:00-05:00 window. T3 N4 has two defensible answers: the scanners are a 2015, vendor-abandoned client (legacy application), but they are also downstream systems that rely on the WMS's v8 protocol, which is exactly the repo's own 1.3-C15 definition of a dependency ('other systems rely on it (downstream)'); T1's impact explanation itself lists 'the scanners' among the dependents the analysis must cover. A learner answering 'dep' for N4 currently loses credit (play-test 5.25/6). N5 is unambiguously a dependency (no legacy markers).",
+   "required_changes": "tasks[2].solution.N4: change \"legacy\" to [\"legacy\", \"dep\"] (match grading accepts a list). tasks[2].explanations.N4: replace with 'An old, unsupported client that cannot be upgraded is a legacy application; because the scanners also rely on the WMS's v8 protocol, Dependency is accepted too. Either way, the change may break them, so the plan needs a compatibility check or a replacement.' No other change needed; re-run the gate after editing.",
+   "edits": []
+  },
+  {
+   "pbq_id": "PBQ-0039",
+   "verdict": "approve_with_minor_edits",
+   "notes": "Headers verified: Date 09:07:38 -0500 = 14:07:38 UTC, 3 s before the first Received (14:07:41), then 14:07:49 at mx1 and 14:07:52 at mbx3; Received order (bottom earliest) and the Authentication-Results position (added by mx1, above its own Received) are realistic; 2026-11-03 is a Tuesday. SPF pass for mailer.example.org from 203.0.113.77 matches the mx1 Received IP; DKIM d=example.net; DMARC pass via DKIM alignment only (SPF not aligned), consistent with the explanations. T2 mapping of each header to what it proves is correct and unique. T1 key from/reply/subject is defensible; 'rpath' mismatch is handled correctly by the constraint naming a bulk-email service. T3: 'call' is verification rather than containment, so the prompt word 'contain' is slightly off; reword. Play-tests: +rpath+tz 1.5/3; +auth 2.25/3; T3 +dmarc_com 3/4; select-all 0. Overlap with PBQ-0025 (DMARC record evaluation) and PBQ-0031 (BEC incident playbook) is complementary, not duplicative.",
+   "edits": [
+    {
+     "path": "tasks[2].prompt",
+     "from": "helps contain this message or the wider campaign",
+     "to": "helps stop this message or the wider campaign from causing harm"
+    },
+    {
+     "path": "tasks[0].explanations.from",
+     "from": "is impersonation through typosquatting.",
+     "to": "is impersonation through a look-alike (typosquatted) domain."
+    }
+   ]
+  }
+ ]
+}

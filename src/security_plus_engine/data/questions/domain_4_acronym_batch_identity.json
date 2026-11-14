@@ -1,0 +1,553 @@
+[
+ {
+  "question_id": "Q2248",
+  "domain": "4.0",
+  "objective_id": "4.6",
+  "concept_id": "4.6-C19",
+  "difficulty": "medium",
+  "prompt": "A field engineer's key-fob token shows a new six-digit HOTP code each time its button is pressed. After the fob spent a week loose in a toolbag, every code it shows is rejected, although the engineer's password works and nobody has changed the account. What is the MOST likely cause?",
+  "options": [
+   "The token's counter has run ahead of the server's look-ahead window",
+   "The token's clock has drifted outside the server's accepted time window",
+   "The token's seed was rotated on the server during the week",
+   "The server's lockout policy disabled the account's second factor"
+  ],
+  "correct_answer": 1,
+  "explanation": "HOTP advances a counter on every button press, and repeated presses can move the token beyond the range of counter values the server will search.",
+  "option_explanations": [
+   "Correct. Each press increments the HOTP counter; if it moves past the server's look-ahead window, codes are rejected until the token is resynchronized.",
+   "HOTP codes are counter-based, not time-based, so clock drift does not affect them; that is a TOTP failure.",
+   "The scenario says nobody changed the account, and HOTP seeds are not rotated automatically on a schedule.",
+   "Nothing suggests failed attempts or a lockout; the password still works, and lockout would block the sign-in rather than just the codes."
+  ],
+  "selection_explanation": "MOST likely: the button-press history explains the rejection without assuming any administrative change or clock problem.",
+  "question_type": "scenario",
+  "source": "Original Security+ SY0-701 practice question",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "acronym-batch-identity",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2249",
+  "domain": "4.0",
+  "objective_id": "4.6",
+  "concept_id": "4.6-C19",
+  "difficulty": "medium",
+  "prompt": "After the VPN's MFA server was moved to a new virtualization host, every user's time-based one-time password (TOTP) from their authenticator app is rejected, while the same apps still work for the company's cloud email. The MFA server's system clock is four minutes behind. Which action BEST resolves the problem?",
+  "options": [
+   "Switch the VPN tokens to counter-based HOTP",
+   "Resynchronize the MFA server's clock using NTP",
+   "Increase the VPN code length from six to eight digits",
+   "Re-enroll each user with a new seed for the VPN"
+  ],
+  "correct_answer": 2,
+  "explanation": "TOTP codes are derived from the current time step, so a verifier whose clock is minutes off computes different codes than the users' apps.",
+  "option_explanations": [
+   "Changing algorithms would require new tokens and enrollment and still leave the server's clock wrong for other time-dependent services.",
+   "Correct. TOTP depends on both sides agreeing on the time; four minutes is far outside the usual tolerance of one or two 30-second steps.",
+   "Code length does not change the time step used to compute the code, so longer codes would be rejected for the same reason.",
+   "The seeds still work for cloud email and were not changed; new seeds would not fix the server's wrong time."
+  ],
+  "selection_explanation": "BEST: fixing the clock addresses the root cause without discarding working seeds or redesigning the token system.",
+  "question_type": "scenario",
+  "source": "Original Security+ SY0-701 practice question",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "acronym-batch-identity",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2250",
+  "domain": "4.0",
+  "objective_id": "4.6",
+  "concept_id": "4.6-C19",
+  "difficulty": "medium",
+  "prompt": "A utility is choosing hardware tokens for technicians and is comparing counter-based HOTP fobs with time-based TOTP fobs. A reviewer notes that technicians sometimes write a code down before walking to a terminal. Which statement correctly describes the security difference that matters here?",
+  "options": [
+   "TOTP removes the need for the server to protect each token's seed",
+   "TOTP codes cannot be relayed because each one expires after a short step",
+   "An unused HOTP code can stay valid long after it was generated",
+   "HOTP avoids storing a shared seed because the counter produces the code"
+  ],
+  "correct_answer": 3,
+  "explanation": "An HOTP code has no time limit and remains acceptable until it or a later code is used, so a written-down or observed code has a longer useful life than a TOTP code.",
+  "option_explanations": [
+   "TOTP also depends on a shared seed held by the server; anyone who steals it can generate valid codes.",
+   "Short lifetimes narrow the window, but a real-time phishing relay can still use a TOTP code within its step.",
+   "Correct. HOTP codes do not expire with time; a code seen or written down stays usable until the counter moves past it, whereas a TOTP code expires within its time step.",
+   "Both algorithms compute an HMAC over a shared seed; the counter alone cannot produce a secret code."
+  ],
+  "question_type": "scenario",
+  "source": "Original Security+ SY0-701 practice question",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "acronym-batch-identity",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2253",
+  "domain": "4.0",
+  "objective_id": "4.1",
+  "concept_id": "4.1-C27",
+  "difficulty": "medium",
+  "prompt": "During a penetration test, the tester poisons name-resolution replies on a user VLAN, receives an NTLM authentication attempt from a workstation and forwards it in real time to a file server, opening shares as that user without ever cracking a password. Which file-server setting MOST directly defeats this technique?",
+  "options": [
+   "Require a minimum password length of 16 characters",
+   "Require SMB signing on the file server",
+   "Lower the account lockout threshold to three failures",
+   "Reduce the allowed Kerberos clock skew to one minute"
+  ],
+  "correct_answer": 2,
+  "explanation": "This is NTLM relay to an SMB target; requiring SMB signing on the file server means the relaying attacker, who lacks the session key derived from the user's credentials, cannot complete a usable session. Signing protects only SMB: relays aimed at LDAP or web services need LDAP signing and channel binding or Extended Protection for Authentication, and restricting NTLM removes the exposure more broadly.",
+  "option_explanations": [
+   "Password length resists cracking, but a relay forwards the victim's live exchange and never needs the password.",
+   "Correct. With signing required, the server expects messages signed with a key derived from the user's credentials, which the relaying attacker does not have, so the relayed session fails.",
+   "A relay produces a successful authentication, not failed attempts, so lockout thresholds are never reached.",
+   "Clock skew settings apply to Kerberos tickets; the attack uses NTLM, which does not rely on timestamps in this way."
+  ],
+  "selection_explanation": "MOST directly: SMB signing breaks the relay at this SMB file server itself, while the other settings address cracking, guessing or a different protocol.",
+  "question_type": "scenario",
+  "source": "Original Security+ SY0-701 practice question",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "acronym-batch-identity",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2254",
+  "domain": "4.0",
+  "objective_id": "4.1",
+  "concept_id": "4.1-C27",
+  "difficulty": "medium",
+  "prompt": "A wireless audit of a warehouse finds handheld scanners joining the staff network with LEAP. The auditor captured several authentication exchanges from the air in the car park. Which assessment and remediation are appropriate?",
+  "options": [
+   "The exchange carries client certificates in clear; move to PEAP to hide them",
+   "LEAP disables frame encryption; add MAC address filtering on the SSID",
+   "The challenge-response is crackable offline; move to EAP-TLS or tunneled EAP",
+   "The frames expose the RADIUS shared secret; move the controller to TACACS+"
+  ],
+  "correct_answer": 3,
+  "explanation": "LEAP's MS-CHAP-style exchange travels without a TLS tunnel, so captured exchanges permit offline dictionary attacks and the method should be replaced.",
+  "option_explanations": [
+   "LEAP uses usernames and passwords, not client certificates; PEAP is a reasonable replacement but for a different reason.",
+   "LEAP does derive dynamic encryption keys; MAC filtering is easily spoofed and does not fix the crackable exchange.",
+   "Correct. The captured challenge-response can be attacked offline with a dictionary; EAP-TLS, or PEAP/EAP-TTLS with server certificate validation, removes that exposure.",
+   "The RADIUS shared secret is used between controller and server, not sent over the air; TACACS+ is for device administration, not Wi-Fi client authentication."
+  ],
+  "question_type": "scenario",
+  "source": "Original Security+ SY0-701 practice question",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "acronym-batch-identity",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2255",
+  "domain": "4.0",
+  "objective_id": "4.1",
+  "concept_id": "4.1-C27",
+  "difficulty": "medium",
+  "prompt": "A Linux administrator must require a one-time code in addition to the password for SSH logins to a bastion host, without changing the SSH server software. Which approach fits this requirement?",
+  "options": [
+   "Require a passphrase on each user's SSH private key file",
+   "Deploy a privileged access management vault to rotate the root password",
+   "Enable SELinux enforcing mode with a targeted policy for sshd",
+   "Add an OTP module to the sshd stack in Pluggable Authentication Modules"
+  ],
+  "correct_answer": 4,
+  "explanation": "Linux PAM lets sshd hand authentication to a configurable module stack, so adding an OTP module introduces a second factor without modifying sshd.",
+  "option_explanations": [
+   "A key passphrase protects the key file on the client; the server cannot verify it, and it is not a one-time code.",
+   "Privileged access management shares the PAM abbreviation but vaults and brokers privileged credentials; it does not add a code prompt to every SSH login.",
+   "SELinux confines what sshd can do after it runs; it does not add an authentication factor.",
+   "Correct. Pluggable Authentication Modules let the administrator add a module (for example a TOTP module) to /etc/pam.d/sshd so users must supply both factors."
+  ],
+  "question_type": "scenario",
+  "source": "Original Security+ SY0-701 practice question",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "acronym-batch-identity",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2256",
+  "domain": "4.0",
+  "objective_id": "4.1",
+  "concept_id": "4.1-C27",
+  "difficulty": "medium",
+  "prompt": "On a Linux server, /etc/pam.d/sshd lists 'auth sufficient pam_unix.so' followed by 'auth required pam_oath.so' (a one-time password module). SSH is set to use keyboard-interactive authentication through PAM. Users who type the correct password are logged in without being asked for a code. What explains this behaviour?",
+  "options": [
+   "A successful sufficient module ends the auth stack before the OTP module runs",
+   "Keyboard-interactive login bypasses Pluggable Authentication Modules on most systems",
+   "The server is using privileged access management, which overrides local PAM rules",
+   "Required modules run after the password check fails, not after it succeeds"
+  ],
+  "correct_answer": 1,
+  "explanation": "In a PAM stack, a 'sufficient' module that succeeds (with no earlier required failure) returns success immediately, so modules listed after it are skipped.",
+  "option_explanations": [
+   "Correct. pam_unix.so succeeds and, being sufficient, ends processing; the fix is to reorder the stack or change the password module's control flag so both must pass.",
+   "Keyboard-interactive authentication in sshd is usually how PAM is reached, so it does not explain the skipped module.",
+   "Privileged access management tools vault and broker credentials; they do not rewrite the meaning of control flags in Pluggable Authentication Modules.",
+   "A required module must succeed whenever it is reached, whatever came before; the problem is that it is never reached after the sufficient module succeeds."
+  ],
+  "question_type": "scenario",
+  "source": "Original Security+ SY0-701 practice question",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "acronym-batch-identity",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2257",
+  "domain": "4.0",
+  "objective_id": "4.1",
+  "concept_id": "4.1-C26",
+  "difficulty": "easy",
+  "prompt": "A branch office's WPA2-Personal network uses a 30-character random passphrase. An attacker in the car park joined the network within a few hours without capturing or cracking a four-way handshake. The router has Wi-Fi Protected Setup (WPS) PIN mode enabled. What MOST likely happened, and what should be done?",
+  "options": [
+   "The attacker set up an evil twin; enable protected management frames",
+   "The WPS PIN was brute-forced, revealing the passphrase; disable WPS",
+   "The attacker jammed the channel to force a reconnect; change the channel",
+   "The attacker guessed the passphrase online; shorten the DHCP lease time"
+  ],
+  "correct_answer": 2,
+  "explanation": "The WPS PIN is checked in two halves, so at most about 11,000 guesses recover it, and the PIN reveals the WPA2 passphrase regardless of its length.",
+  "option_explanations": [
+   "An evil twin lures clients to the attacker's network; it does not by itself let the attacker join the real network, and PMF addresses deauthentication.",
+   "Correct. The PIN is validated in two halves with a checksum digit, leaving about 11,000 possibilities; the PIN discloses the passphrase, so WPS should be turned off.",
+   "Jamming disrupts service; forcing reconnects helps capture a handshake, which the scenario rules out.",
+   "Online guessing of a 30-character random passphrase is impractical, and DHCP leases do not control who can authenticate."
+  ],
+  "selection_explanation": "MOST likely: WPS PIN mode is the one weakness that bypasses a strong passphrase without a captured handshake.",
+  "question_type": "scenario",
+  "source": "Original Security+ SY0-701 practice question",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "acronym-batch-identity",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2258",
+  "domain": "4.0",
+  "objective_id": "4.1",
+  "concept_id": "4.1-C15",
+  "difficulty": "medium",
+  "prompt": "A site survey finds a wireless access point (WAP) broadcasting 'Lab-Test' that is plugged into a conference room wall jack. It is not in the asset inventory and bridges anyone who joins it onto the internal user VLAN. Which control would MOST likely have prevented this device from giving access to the internal network?",
+  "options": [
+   "Enabling WPA3-SAE on the corporate access points",
+   "Hiding the SSIDs of the corporate access points",
+   "802.1X port-based authentication on switch access ports",
+   "Raising the transmit power of the corporate access points"
+  ],
+  "correct_answer": 3,
+  "explanation": "A rogue WAP gains its access through the wired port, so authenticating devices at switch ports stops it from bridging onto the VLAN.",
+  "option_explanations": [
+   "WPA3-SAE protects the corporate networks' own connections; the rogue device sets its own security regardless.",
+   "Hiding SSIDs does nothing to stop another access point from being plugged into the wired network.",
+   "Correct. 802.1X (or NAC) at the switch port requires the connected device to authenticate, so an unapproved WAP is not placed on the internal VLAN.",
+   "Stronger corporate signal may draw clients to legitimate access points but does not stop the rogue from bridging the wired network."
+  ],
+  "selection_explanation": "MOST likely: the device's path into the network is the wall jack, and only port-based authentication controls that path.",
+  "question_type": "scenario",
+  "source": "Original Security+ SY0-701 practice question",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "acronym-batch-identity",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2259",
+  "domain": "4.0",
+  "objective_id": "4.1",
+  "concept_id": "4.1-C26",
+  "difficulty": "easy",
+  "prompt": "A review of an early-2000s mobile banking service, built on the Wireless Application Protocol, finds that phones encrypted traffic to the carrier's gateway with Wireless TLS (WTLS), and the gateway then opened a separate TLS connection to the bank. What was the main weakness of this design?",
+  "options": [
+   "The bank could not authenticate the gateway because TLS lacked certificates",
+   "WTLS reused the static WEP key shared by the phones on the network",
+   "WTLS provided integrity checks but no encryption of the traffic",
+   "Traffic was decrypted at the gateway, so it lacked end-to-end protection"
+  ],
+  "correct_answer": 4,
+  "explanation": "The carrier gateway translated WTLS to TLS, so data was briefly in plaintext there (the 'WAP gap'), which end-to-end TLS later removed.",
+  "option_explanations": [
+   "TLS between the gateway and the bank used certificates normally; the weakness was the decryption point in the middle.",
+   "WEP is a Wi-Fi protocol; WTLS was a separate transport security layer for mobile data, not based on WEP keys.",
+   "WTLS did provide encryption between the phone and the gateway.",
+   "Correct. Anyone controlling or compromising the gateway could see the traffic between the two encrypted legs."
+  ],
+  "question_type": "scenario",
+  "source": "Original Security+ SY0-701 practice question",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "acronym-batch-identity",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2263",
+  "domain": "4.0",
+  "objective_id": "4.5",
+  "concept_id": "4.5-C16",
+  "difficulty": "medium",
+  "prompt": "A sales manager's mail client sends outgoing messages to the company server over SMTP on port 25 with no encryption, authenticating with a username and password. A packet capture on hotel Wi-Fi shows the credentials. Which configuration change fixes this exposure?",
+  "options": [
+   "Switch the client's mail retrieval to IMAPS on port 993",
+   "Publish an SPF record listing the company's mail servers",
+   "Move outgoing mail to SMTP on the non-standard port 2525",
+   "Submit outgoing mail over SMTPS on port 465 instead"
+  ],
+  "correct_answer": 4,
+  "explanation": "The credentials leak during submission, so submission itself must be encrypted, for example with SMTPS (implicit TLS) on port 465 or required STARTTLS on 587.",
+  "option_explanations": [
+   "IMAPS protects reading mail, but the exposed credentials are sent during SMTP submission, which this change leaves unencrypted.",
+   "SPF lets receivers check which servers may send for a domain; it does not encrypt anything.",
+   "A different port number gives no encryption; the credentials would still travel in clear text.",
+   "Correct. SMTPS wraps the SMTP session in TLS from the start, so the authentication exchange is encrypted; the client should also validate the server certificate, and port 587 with required STARTTLS is an equivalent choice."
+  ],
+  "question_type": "scenario",
+  "source": "Original Security+ SY0-701 practice question",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "acronym-batch-identity",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2264",
+  "domain": "4.0",
+  "objective_id": "4.5",
+  "concept_id": "4.5-C16",
+  "difficulty": "medium",
+  "prompt": "Two partner organizations exchange mail server to server over SMTP on port 25 using opportunistic STARTTLS. An investigation shows an on-path device removed the STARTTLS offer from the receiving server's reply, so messages crossed the internet in clear text. Which control would MOST directly prevent this downgrade?",
+  "options": [
+   "Publish an MTA-STS policy requiring authenticated TLS",
+   "Sign outbound messages with DKIM so tampering can be detected",
+   "Set the sending domain's DMARC policy to p=reject",
+   "Enable TLS 1.3 for STARTTLS on both servers' port 25 listeners"
+  ],
+  "correct_answer": 1,
+  "explanation": "MTA-STS (or DANE) tells sending servers that the domain requires validated TLS, so a stripped STARTTLS offer causes delivery to stop instead of falling back to plaintext.",
+  "option_explanations": [
+   "Correct. With an MTA-STS policy, a sender that cannot negotiate authenticated TLS to the listed MX hosts refuses to deliver rather than sending in clear text.",
+   "DKIM signatures help detect altered content and support sender authentication, but the message is still readable in transit.",
+   "DMARC tells receivers what to do with mail that fails SPF and DKIM alignment; it does not protect confidentiality in transit.",
+   "A newer TLS version strengthens sessions that are actually negotiated, but opportunistic STARTTLS still falls back to clear text when the offer is stripped, so the downgrade still works."
+  ],
+  "selection_explanation": "MOST directly: the attack is a TLS downgrade on the relay hop; only MTA-STS makes validated TLS mandatory there, while a newer TLS version, DKIM and DMARC leave the clear-text fallback in place.",
+  "question_type": "scenario",
+  "source": "Original Security+ SY0-701 practice question",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "acronym-batch-identity",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2265",
+  "domain": "4.0",
+  "objective_id": "4.5",
+  "concept_id": "4.5-C16",
+  "difficulty": "medium",
+  "prompt": "A user reads email on a phone, through webmail and on a laptop. After the help desk set up a new laptop mail client using Post Office Protocol (POP3) defaults, messages started disappearing from the phone and webmail once the laptop downloaded them. What is the BEST fix?",
+  "options": [
+   "Enable DKIM signing for the user's outgoing messages",
+   "Set up the laptop with IMAP over TLS on port 993",
+   "Reconfigure the laptop to send with SMTPS on port 465",
+   "Keep POP3 on the laptop but switch it to port 110"
+  ],
+  "correct_answer": 2,
+  "explanation": "POP downloads messages to one client and often deletes the server copy, while IMAP keeps mail on the server and synchronizes all devices.",
+  "option_explanations": [
+   "DKIM signs outgoing messages for sender authentication and has nothing to do with retrieval.",
+   "Correct. IMAP is designed for several devices sharing one server-side mailbox, and port 993 (IMAPS) protects the session with TLS.",
+   "SMTPS is for sending mail; it does not change how the laptop retrieves or stores messages.",
+   "Port 110 is plain-text POP3; it keeps the download-and-delete behaviour and removes encryption."
+  ],
+  "selection_explanation": "BEST: switching to IMAPS fixes the multi-device problem and keeps the session encrypted; changing POP3's port does neither.",
+  "question_type": "scenario",
+  "source": "Original Security+ SY0-701 practice question",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "acronym-batch-identity",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2266",
+  "domain": "4.0",
+  "objective_id": "4.5",
+  "concept_id": "4.5-C16",
+  "difficulty": "medium",
+  "prompt": "A company enforces MFA for every browser and mobile-app sign-in to its hosted email. Logs nevertheless show an attacker reading mailboxes after a password-spraying campaign, connecting with IMAP and a username and password only. The IMAP traffic already uses TLS on port 993. Which change BEST stops this?",
+  "options": [
+   "Move IMAP back to port 143 so the gateway can inspect the sessions",
+   "Shorten password expiry to 30 days for the affected accounts",
+   "Disable basic authentication for IMAP and POP mailbox access",
+   "Set the company's DMARC policy to p=reject"
+  ],
+  "correct_answer": 3,
+  "explanation": "The attacker used IMAP's legacy password-only (basic) authentication, which bypasses MFA; disabling it forces sign-ins through modern authentication where MFA is enforced.",
+  "option_explanations": [
+   "Plain-text IMAP would expose credentials further and still allow password-only access.",
+   "Expiry does not stop spraying of current passwords, and the attacker can spray again after changes.",
+   "Correct. Modern authentication (OAuth-based) for IMAP and POP routes sign-ins through the identity provider where MFA applies, closing the legacy bypass.",
+   "DMARC concerns spoofed mail from the domain, not who can sign in to read mailboxes."
+  ],
+  "selection_explanation": "BEST: the issue is the authentication method, not the transport or sender policy, so only disabling basic authentication closes the gap.",
+  "question_type": "scenario",
+  "source": "Original Security+ SY0-701 practice question",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "acronym-batch-identity",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2267",
+  "domain": "4.0",
+  "objective_id": "4.5",
+  "concept_id": "4.5-C14",
+  "difficulty": "medium",
+  "prompt": "An administrator creates a GPO whose Computer Configuration turns on full-disk encryption and links it to the 'Sales Users' organizational unit, which contains only user accounts. A week later, gpresult on a Sales laptop does not list the GPO among the applied computer settings. What should the administrator do?",
+  "options": [
+   "Run gpupdate /force on a domain controller to push the GPO",
+   "Enable Block Inheritance on the 'Sales Users' organizational unit",
+   "Wait for the next background Group Policy refresh cycle",
+   "Link the GPO to the OU that holds the Sales computers"
+  ],
+  "correct_answer": 4,
+  "explanation": "Computer settings in a GPO apply to computer objects in the containers where it is linked, so the GPO must be linked where the laptops' computer accounts are.",
+  "option_explanations": [
+   "gpupdate refreshes policy on the machine where it runs; running it on a domain controller does not change which objects the GPO targets.",
+   "Block Inheritance stops higher-level GPOs from applying to that OU; it does nothing to place the laptops in scope.",
+   "A week has already passed, so refreshes have occurred; the GPO is simply not linked where the computers are.",
+   "Correct. Linking the Group Policy Object to the OU that contains the laptops' computer objects brings them into scope for its computer settings."
+  ],
+  "question_type": "scenario",
+  "source": "Original Security+ SY0-701 practice question",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "acronym-batch-identity",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2268",
+  "domain": "4.0",
+  "objective_id": "4.5",
+  "concept_id": "4.5-C14",
+  "difficulty": "medium",
+  "prompt": "Ransomware reached every workstation in a domain within an hour through a new scheduled task delivered by a GPO. The attacker had compromised one help desk account, and the help desk group had been delegated edit rights on a GPO linked at the domain level. Which control BEST reduces the chance of a repeat?",
+  "options": [
+   "Restrict GPO edit rights to a small admin tier and alert on changes",
+   "Require help desk staff to use 20-character passwords",
+   "Shorten the Group Policy refresh interval so that fixes spread faster",
+   "Turn off Group Policy processing on workstations"
+  ],
+  "correct_answer": 1,
+  "explanation": "Rights to edit a domain-linked GPO amount to control of every computer in scope, so they belong only to tightly controlled administrators, with changes monitored.",
+  "option_explanations": [
+   "Correct. Restricting who can change or link GPOs removes the path the attacker used, and change alerts expose any misuse quickly.",
+   "Longer passwords may help, but the root problem is that a lower-privilege group could change a domain-wide GPO.",
+   "A faster refresh helps distribute a fix but also spreads a malicious change faster; it does not prevent the change.",
+   "This would remove the domain's security baselines along with the risk."
+  ],
+  "selection_explanation": "BEST: it removes the excessive delegation the attack relied on and adds detection, while the others are partial or harmful.",
+  "question_type": "scenario",
+  "source": "Original Security+ SY0-701 practice question",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "acronym-batch-identity",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2269",
+  "domain": "4.0",
+  "objective_id": "4.5",
+  "concept_id": "4.5-C09",
+  "difficulty": "medium",
+  "prompt": "Company laptops find their Proxy Auto Configuration (PAC) file through automatic proxy discovery (WPAD). During a test, a consultant on the office LAN answers the laptops' 'wpad' name lookups and serves a PAC file that sends web traffic through the consultant's own proxy. Which change BEST prevents this?",
+  "options": [
+   "Remove the DIRECT fallback line from the company's PAC file",
+   "Set an HTTPS PAC URL by GPO and turn off WPAD",
+   "Enable TLS inspection on the company's centralized proxy",
+   "Move the company proxy to a non-standard listening port"
+  ],
+  "correct_answer": 2,
+  "explanation": "The laptops trusted whatever answered a WPAD lookup; giving them the PAC URL explicitly over HTTPS, and turning off auto-discovery, removes the attacker's way in.",
+  "option_explanations": [
+   "Editing the legitimate PAC file does not help when laptops load the attacker's file instead.",
+   "Correct. A centrally configured HTTPS PAC URL, with WPAD auto-detection turned off, means clients do not search the local network for a PAC file that anyone could answer.",
+   "Inspection on the real proxy does nothing for traffic that a rogue PAC file sends to a different proxy.",
+   "The port of the real proxy is irrelevant when clients are told to use a different proxy altogether."
+  ],
+  "selection_explanation": "BEST: it removes the untrusted discovery step the attack depends on.",
+  "question_type": "scenario",
+  "source": "Original Security+ SY0-701 practice question",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "acronym-batch-identity",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2270",
+  "domain": "4.0",
+  "objective_id": "4.1",
+  "concept_id": "4.1-C17",
+  "difficulty": "medium",
+  "prompt": "A company manages its iPhones with one MDM product, its Windows laptops through Group Policy, and its Macs not at all. Leadership wants one console that enrolls, configures and checks the compliance of all these devices so the identity provider can block non-compliant ones. Which solution BEST meets this goal?",
+  "options": [
+   "Additional Group Policy Objects targeting the Macs and iPhones",
+   "A CASB that monitors use of the company's cloud apps",
+   "A UEM platform covering mobile and desktop operating systems",
+   "An EDR agent deployed to each laptop, Mac and phone"
+  ],
+  "correct_answer": 3,
+  "explanation": "Unified endpoint management brings enrollment, configuration and compliance for phones, laptops and desktops across operating systems into one console that can feed conditional access.",
+  "option_explanations": [
+   "Group Policy applies to Windows in Active Directory and cannot manage iPhones or unmanaged Macs.",
+   "A CASB oversees cloud application use; it does not configure endpoints or provide device enrollment.",
+   "Correct. UEM extends MDM to desktops and laptops across platforms and reports device compliance to the identity provider.",
+   "EDR detects and responds to threats; it does not enroll devices or push configuration baselines."
+  ],
+  "selection_explanation": "BEST: only UEM provides cross-platform enrollment, configuration and compliance in one place.",
+  "question_type": "scenario",
+  "source": "Original Security+ SY0-701 practice question",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "acronym-batch-identity",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ }
+]

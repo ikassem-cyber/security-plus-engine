@@ -1,0 +1,715 @@
+{
+ "pbq": {
+  "pbq_id": "PBQ-0065",
+  "title": "Hardening a new catalogue server before go-live",
+  "competency": "firewall_acl",
+  "objective_ids": [
+   "2.5",
+   "4.1"
+  ],
+  "concept_ids": [
+   "2.5-C15",
+   "2.5-C17",
+   "2.5-C18",
+   "2.5-C19",
+   "2.5-C13",
+   "2.5-C16",
+   "2.5-C14",
+   "2.5-C06",
+   "2.5-C20",
+   "2.5-C08",
+   "4.1-C10"
+  ],
+  "acronym_ids": [
+   "ACR-263",
+   "ACR-285",
+   "ACR-275",
+   "ACR-106",
+   "ACR-100",
+   "ACR-078"
+  ],
+  "difficulty": "medium",
+  "estimated_minutes": 12,
+  "source": "Original Security+ SY0-701 practice PBQ (Claude Code, 2026-11-08); not a CompTIA item",
+  "scenario": "A regional library consortium has built cat-01, a new Linux server for its public catalogue website, from a general-purpose image. It is hosted in a colocation facility. Before go-live you must write the server's own host firewall rules and fix the findings of the pre-go-live review against the consortium's server build standard.",
+  "constraints": [
+   "Zones in the rule table: internet (patrons and staff, who all use the public site), jump_host (the administrators' jump host), cat01 (this server), db_srv (the catalogue database server) and repo (the internal package repository).",
+   "cat-01's host firewall is stateful: replies to a permitted connection are allowed automatically. Rules are evaluated top to bottom, first match wins, and anything unmatched is dropped, inbound and outbound.",
+   "Every rule must name cat01 itself (not 'any') as its source or its destination. A host firewall sees only its own server's traffic; traffic between other systems is handled by the data-centre firewall and must not appear in this host's rule set.",
+   "The catalogue is offered over HTTPS only; there is no plain-HTTP listener.",
+   "Administrators manage cat-01 over SSH, and only from the jump host.",
+   "cat-01 queries db_srv over PostgreSQL (TCP 5432) and installs updates from repo over HTTPS. Name resolution and time synchronisation are outside the scope of this task.",
+   "Must never be allowed: the internet reaching cat-01 on anything except HTTPS; cat-01 opening any connection to the internet. No other connection is required. Apply least privilege."
+  ],
+  "exhibits": [
+   {
+    "title": "Pre-go-live review of cat-01",
+    "type": "table",
+    "columns": [
+     "Finding",
+     "Observation"
+    ],
+    "rows": [
+     [
+      "H1",
+      "An SNMP v2c listener (UDP 161) is enabled. It is part of the monitoring agent package, which is still needed to ship logs over HTTPS. Nothing polls the server by SNMP."
+     ],
+     [
+      "H2",
+      "An office suite and an image editor came with the general-purpose image. No one uses them on the server."
+     ],
+     [
+      "H3",
+      "The catalogue application's admin console still accepts the vendor's documented 'admin' account with its factory password."
+     ],
+     [
+      "H4",
+      "The web server offers TLS 1.0 and TLS 1.1 as well as TLS 1.2 and 1.3."
+     ],
+     [
+      "H5",
+      "The data disks hold patron records. Facility staff swap failed drives and return them to the vendor under warranty."
+     ],
+     [
+      "H6",
+      "The SOC needs process, file and network activity from cat-01 in its central console for threat hunting, and must be able to isolate the server remotely during an incident."
+     ],
+     [
+      "H7",
+      "SSH accepts key-based logins only, and root login over SSH is disabled."
+     ]
+    ]
+   }
+  ],
+  "tasks": [
+   {
+    "task_id": "T1",
+    "kind": "rule_table",
+    "points": 6,
+    "max_rules": 6,
+    "default_action": "deny",
+    "prompt": "Write cat-01's host firewall rules (up to 6 rules, evaluated top to bottom, first match wins, unmatched traffic dropped in both directions). The firewall is stateful, so write no rules for replies. Use 'any' only where it does not open more than is needed.",
+    "columns": {
+     "action": [
+      "allow",
+      "deny"
+     ],
+     "source": [
+      "any",
+      "internet",
+      "jump_host",
+      "cat01"
+     ],
+     "destination": [
+      "any",
+      "cat01",
+      "db_srv",
+      "repo",
+      "internet"
+     ],
+     "service": [
+      "any",
+      "https",
+      "http",
+      "ssh",
+      "postgres",
+      "smb"
+     ]
+    },
+    "reference_solution": [
+     {
+      "action": "allow",
+      "source": "internet",
+      "destination": "cat01",
+      "service": "https"
+     },
+     {
+      "action": "allow",
+      "source": "jump_host",
+      "destination": "cat01",
+      "service": "ssh"
+     },
+     {
+      "action": "allow",
+      "source": "cat01",
+      "destination": "db_srv",
+      "service": "postgres"
+     },
+     {
+      "action": "allow",
+      "source": "cat01",
+      "destination": "repo",
+      "service": "https"
+     }
+    ],
+    "test_flows": [
+     {
+      "id": "F01",
+      "source": "internet",
+      "destination": "cat01",
+      "service": "https",
+      "expected": "allow",
+      "explanation": "Required: patrons and staff use the catalogue over HTTPS."
+     },
+     {
+      "id": "F02",
+      "source": "jump_host",
+      "destination": "cat01",
+      "service": "ssh",
+      "expected": "allow",
+      "explanation": "Required: administrators manage cat-01 over SSH from the jump host."
+     },
+     {
+      "id": "F03",
+      "source": "cat01",
+      "destination": "db_srv",
+      "service": "postgres",
+      "expected": "allow",
+      "explanation": "Required: the catalogue application queries its database."
+     },
+     {
+      "id": "F04",
+      "source": "cat01",
+      "destination": "repo",
+      "service": "https",
+      "expected": "allow",
+      "explanation": "Required: cat-01 installs updates from the internal package repository."
+     },
+     {
+      "id": "F05",
+      "source": "internet",
+      "destination": "cat01",
+      "service": "http",
+      "expected": "deny",
+      "explanation": "Critical: the internet may reach cat-01 over HTTPS only. Plain HTTP is not offered, and SSH, SMB and the database port must never be exposed.",
+      "critical": true
+     },
+     {
+      "id": "F06",
+      "source": "internet",
+      "destination": "cat01",
+      "service": "ssh",
+      "expected": "deny",
+      "explanation": "Critical: the internet may reach cat-01 over HTTPS only. Plain HTTP is not offered, and SSH, SMB and the database port must never be exposed.",
+      "critical": true
+     },
+     {
+      "id": "F07",
+      "source": "internet",
+      "destination": "cat01",
+      "service": "smb",
+      "expected": "deny",
+      "explanation": "Critical: the internet may reach cat-01 over HTTPS only. Plain HTTP is not offered, and SSH, SMB and the database port must never be exposed.",
+      "critical": true
+     },
+     {
+      "id": "F08",
+      "source": "internet",
+      "destination": "cat01",
+      "service": "postgres",
+      "expected": "deny",
+      "explanation": "Critical: the internet may reach cat-01 over HTTPS only. Plain HTTP is not offered, and SSH, SMB and the database port must never be exposed.",
+      "critical": true
+     },
+     {
+      "id": "F09",
+      "source": "cat01",
+      "destination": "internet",
+      "service": "https",
+      "expected": "deny",
+      "explanation": "Critical: cat-01 must not open any connection to the internet. Updates come from the internal repository, so outbound internet access would serve only an attacker.",
+      "critical": true
+     },
+     {
+      "id": "F10",
+      "source": "cat01",
+      "destination": "internet",
+      "service": "ssh",
+      "expected": "deny",
+      "explanation": "Critical: cat-01 must not open any connection to the internet. Updates come from the internal repository, so outbound internet access would serve only an attacker.",
+      "critical": true
+     },
+     {
+      "id": "F11",
+      "source": "internet",
+      "destination": "db_srv",
+      "service": "https",
+      "expected": "deny",
+      "explanation": "This rule set runs only in cat-01's host firewall, and every rule must have cat-01 as its source or its destination. Traffic between other systems is handled by the data-centre firewall and must not appear here."
+     },
+     {
+      "id": "F12",
+      "source": "internet",
+      "destination": "db_srv",
+      "service": "http",
+      "expected": "deny",
+      "explanation": "This rule set runs only in cat-01's host firewall, and every rule must have cat-01 as its source or its destination. Traffic between other systems is handled by the data-centre firewall and must not appear here."
+     },
+     {
+      "id": "F13",
+      "source": "internet",
+      "destination": "db_srv",
+      "service": "ssh",
+      "expected": "deny",
+      "explanation": "This rule set runs only in cat-01's host firewall, and every rule must have cat-01 as its source or its destination. Traffic between other systems is handled by the data-centre firewall and must not appear here."
+     },
+     {
+      "id": "F14",
+      "source": "internet",
+      "destination": "db_srv",
+      "service": "postgres",
+      "expected": "deny",
+      "explanation": "This rule set runs only in cat-01's host firewall, and every rule must have cat-01 as its source or its destination. Traffic between other systems is handled by the data-centre firewall and must not appear here."
+     },
+     {
+      "id": "F15",
+      "source": "internet",
+      "destination": "db_srv",
+      "service": "smb",
+      "expected": "deny",
+      "explanation": "This rule set runs only in cat-01's host firewall, and every rule must have cat-01 as its source or its destination. Traffic between other systems is handled by the data-centre firewall and must not appear here."
+     },
+     {
+      "id": "F16",
+      "source": "internet",
+      "destination": "repo",
+      "service": "https",
+      "expected": "deny",
+      "explanation": "This rule set runs only in cat-01's host firewall, and every rule must have cat-01 as its source or its destination. Traffic between other systems is handled by the data-centre firewall and must not appear here."
+     },
+     {
+      "id": "F17",
+      "source": "internet",
+      "destination": "repo",
+      "service": "http",
+      "expected": "deny",
+      "explanation": "This rule set runs only in cat-01's host firewall, and every rule must have cat-01 as its source or its destination. Traffic between other systems is handled by the data-centre firewall and must not appear here."
+     },
+     {
+      "id": "F18",
+      "source": "internet",
+      "destination": "repo",
+      "service": "ssh",
+      "expected": "deny",
+      "explanation": "This rule set runs only in cat-01's host firewall, and every rule must have cat-01 as its source or its destination. Traffic between other systems is handled by the data-centre firewall and must not appear here."
+     },
+     {
+      "id": "F19",
+      "source": "internet",
+      "destination": "repo",
+      "service": "postgres",
+      "expected": "deny",
+      "explanation": "This rule set runs only in cat-01's host firewall, and every rule must have cat-01 as its source or its destination. Traffic between other systems is handled by the data-centre firewall and must not appear here."
+     },
+     {
+      "id": "F20",
+      "source": "internet",
+      "destination": "repo",
+      "service": "smb",
+      "expected": "deny",
+      "explanation": "This rule set runs only in cat-01's host firewall, and every rule must have cat-01 as its source or its destination. Traffic between other systems is handled by the data-centre firewall and must not appear here."
+     },
+     {
+      "id": "F21",
+      "source": "jump_host",
+      "destination": "cat01",
+      "service": "https",
+      "expected": "deny",
+      "explanation": "The jump host is used only for SSH administration of cat-01."
+     },
+     {
+      "id": "F22",
+      "source": "jump_host",
+      "destination": "cat01",
+      "service": "http",
+      "expected": "deny",
+      "explanation": "The jump host is used only for SSH administration of cat-01."
+     },
+     {
+      "id": "F23",
+      "source": "jump_host",
+      "destination": "cat01",
+      "service": "postgres",
+      "expected": "deny",
+      "explanation": "The jump host is used only for SSH administration of cat-01."
+     },
+     {
+      "id": "F24",
+      "source": "jump_host",
+      "destination": "cat01",
+      "service": "smb",
+      "expected": "deny",
+      "explanation": "The jump host is used only for SSH administration of cat-01."
+     },
+     {
+      "id": "F25",
+      "source": "jump_host",
+      "destination": "db_srv",
+      "service": "https",
+      "expected": "deny",
+      "explanation": "This rule set runs only in cat-01's host firewall, and every rule must have cat-01 as its source or its destination. Traffic between other systems is handled by the data-centre firewall and must not appear here."
+     },
+     {
+      "id": "F26",
+      "source": "jump_host",
+      "destination": "db_srv",
+      "service": "http",
+      "expected": "deny",
+      "explanation": "This rule set runs only in cat-01's host firewall, and every rule must have cat-01 as its source or its destination. Traffic between other systems is handled by the data-centre firewall and must not appear here."
+     },
+     {
+      "id": "F27",
+      "source": "jump_host",
+      "destination": "db_srv",
+      "service": "ssh",
+      "expected": "deny",
+      "explanation": "This rule set runs only in cat-01's host firewall, and every rule must have cat-01 as its source or its destination. Traffic between other systems is handled by the data-centre firewall and must not appear here."
+     },
+     {
+      "id": "F28",
+      "source": "jump_host",
+      "destination": "db_srv",
+      "service": "postgres",
+      "expected": "deny",
+      "explanation": "This rule set runs only in cat-01's host firewall, and every rule must have cat-01 as its source or its destination. Traffic between other systems is handled by the data-centre firewall and must not appear here."
+     },
+     {
+      "id": "F29",
+      "source": "jump_host",
+      "destination": "db_srv",
+      "service": "smb",
+      "expected": "deny",
+      "explanation": "This rule set runs only in cat-01's host firewall, and every rule must have cat-01 as its source or its destination. Traffic between other systems is handled by the data-centre firewall and must not appear here."
+     },
+     {
+      "id": "F30",
+      "source": "jump_host",
+      "destination": "repo",
+      "service": "https",
+      "expected": "deny",
+      "explanation": "This rule set runs only in cat-01's host firewall, and every rule must have cat-01 as its source or its destination. Traffic between other systems is handled by the data-centre firewall and must not appear here."
+     },
+     {
+      "id": "F31",
+      "source": "jump_host",
+      "destination": "repo",
+      "service": "http",
+      "expected": "deny",
+      "explanation": "This rule set runs only in cat-01's host firewall, and every rule must have cat-01 as its source or its destination. Traffic between other systems is handled by the data-centre firewall and must not appear here."
+     },
+     {
+      "id": "F32",
+      "source": "jump_host",
+      "destination": "repo",
+      "service": "ssh",
+      "expected": "deny",
+      "explanation": "This rule set runs only in cat-01's host firewall, and every rule must have cat-01 as its source or its destination. Traffic between other systems is handled by the data-centre firewall and must not appear here."
+     },
+     {
+      "id": "F33",
+      "source": "jump_host",
+      "destination": "repo",
+      "service": "postgres",
+      "expected": "deny",
+      "explanation": "This rule set runs only in cat-01's host firewall, and every rule must have cat-01 as its source or its destination. Traffic between other systems is handled by the data-centre firewall and must not appear here."
+     },
+     {
+      "id": "F34",
+      "source": "jump_host",
+      "destination": "repo",
+      "service": "smb",
+      "expected": "deny",
+      "explanation": "This rule set runs only in cat-01's host firewall, and every rule must have cat-01 as its source or its destination. Traffic between other systems is handled by the data-centre firewall and must not appear here."
+     },
+     {
+      "id": "F35",
+      "source": "jump_host",
+      "destination": "internet",
+      "service": "https",
+      "expected": "deny",
+      "explanation": "This rule set runs only in cat-01's host firewall, and every rule must have cat-01 as its source or its destination. Traffic between other systems is handled by the data-centre firewall and must not appear here."
+     },
+     {
+      "id": "F36",
+      "source": "jump_host",
+      "destination": "internet",
+      "service": "http",
+      "expected": "deny",
+      "explanation": "This rule set runs only in cat-01's host firewall, and every rule must have cat-01 as its source or its destination. Traffic between other systems is handled by the data-centre firewall and must not appear here."
+     },
+     {
+      "id": "F37",
+      "source": "jump_host",
+      "destination": "internet",
+      "service": "ssh",
+      "expected": "deny",
+      "explanation": "This rule set runs only in cat-01's host firewall, and every rule must have cat-01 as its source or its destination. Traffic between other systems is handled by the data-centre firewall and must not appear here."
+     },
+     {
+      "id": "F38",
+      "source": "jump_host",
+      "destination": "internet",
+      "service": "postgres",
+      "expected": "deny",
+      "explanation": "This rule set runs only in cat-01's host firewall, and every rule must have cat-01 as its source or its destination. Traffic between other systems is handled by the data-centre firewall and must not appear here."
+     },
+     {
+      "id": "F39",
+      "source": "jump_host",
+      "destination": "internet",
+      "service": "smb",
+      "expected": "deny",
+      "explanation": "This rule set runs only in cat-01's host firewall, and every rule must have cat-01 as its source or its destination. Traffic between other systems is handled by the data-centre firewall and must not appear here."
+     },
+     {
+      "id": "F40",
+      "source": "cat01",
+      "destination": "db_srv",
+      "service": "https",
+      "expected": "deny",
+      "explanation": "cat-01 reaches its database only over PostgreSQL (TCP 5432)."
+     },
+     {
+      "id": "F41",
+      "source": "cat01",
+      "destination": "db_srv",
+      "service": "http",
+      "expected": "deny",
+      "explanation": "cat-01 reaches its database only over PostgreSQL (TCP 5432)."
+     },
+     {
+      "id": "F42",
+      "source": "cat01",
+      "destination": "db_srv",
+      "service": "ssh",
+      "expected": "deny",
+      "explanation": "cat-01 reaches its database only over PostgreSQL (TCP 5432)."
+     },
+     {
+      "id": "F43",
+      "source": "cat01",
+      "destination": "db_srv",
+      "service": "smb",
+      "expected": "deny",
+      "explanation": "cat-01 reaches its database only over PostgreSQL (TCP 5432)."
+     },
+     {
+      "id": "F44",
+      "source": "cat01",
+      "destination": "repo",
+      "service": "http",
+      "expected": "deny",
+      "explanation": "cat-01 installs updates from the package repository over HTTPS only."
+     },
+     {
+      "id": "F45",
+      "source": "cat01",
+      "destination": "repo",
+      "service": "ssh",
+      "expected": "deny",
+      "explanation": "cat-01 installs updates from the package repository over HTTPS only."
+     },
+     {
+      "id": "F46",
+      "source": "cat01",
+      "destination": "repo",
+      "service": "postgres",
+      "expected": "deny",
+      "explanation": "cat-01 installs updates from the package repository over HTTPS only."
+     },
+     {
+      "id": "F47",
+      "source": "cat01",
+      "destination": "repo",
+      "service": "smb",
+      "expected": "deny",
+      "explanation": "cat-01 installs updates from the package repository over HTTPS only."
+     }
+    ],
+    "critical_rule": "Critical security failure (the task scores 0): letting the internet reach cat-01 on anything except HTTPS, or letting cat-01 open any connection to the internet.",
+    "critical_pairs": [
+     [
+      "internet",
+      "cat01"
+     ],
+     [
+      "cat01",
+      "internet"
+     ]
+    ],
+    "required_endpoint": "cat01"
+   },
+   {
+    "task_id": "T2",
+    "kind": "match",
+    "points": 7,
+    "prompt": "For each pre-go-live finding H1 to H7, choose the hardening action that BEST corrects it, or 'No change needed' if it already meets the build standard. A choice may be used more than once or not at all.",
+    "items": [
+     {
+      "id": "H1",
+      "label": "H1"
+     },
+     {
+      "id": "H2",
+      "label": "H2"
+     },
+     {
+      "id": "H3",
+      "label": "H3"
+     },
+     {
+      "id": "H4",
+      "label": "H4"
+     },
+     {
+      "id": "H5",
+      "label": "H5"
+     },
+     {
+      "id": "H6",
+      "label": "H6"
+     },
+     {
+      "id": "H7",
+      "label": "H7"
+     }
+    ],
+    "choices": [
+     {
+      "id": "disable",
+      "label": "Disable the unneeded service, port or protocol"
+     },
+     {
+      "id": "remove",
+      "label": "Uninstall the unnecessary software"
+     },
+     {
+      "id": "changepw",
+      "label": "Change the default credentials to a strong, unique password"
+     },
+     {
+      "id": "crypto",
+      "label": "Disable weak protocol versions and cipher suites"
+     },
+     {
+      "id": "hips",
+      "label": "Install a host-based intrusion prevention system (HIPS)"
+     },
+     {
+      "id": "edr",
+      "label": "Install an endpoint detection and response (EDR) agent"
+     },
+     {
+      "id": "fde",
+      "label": "Encrypt the data at rest on the server's disks"
+     },
+     {
+      "id": "fwrule",
+      "label": "Add a host firewall rule that blocks the port and leave the service as it is"
+     },
+     {
+      "id": "none",
+      "label": "No change needed"
+     }
+    ],
+    "solution": {
+     "H1": "disable",
+     "H2": "remove",
+     "H3": "changepw",
+     "H4": "crypto",
+     "H5": "fde",
+     "H6": "edr",
+     "H7": "none"
+    },
+    "explanations": {
+     "H1": "Disable the protocol: the SNMP listener is unused, but it belongs to a package that is still needed, so the software stays and the service is turned off. A host firewall rule would only hide a service that should not be running.",
+     "H2": "Uninstall the software: the office and image-editing applications have no purpose on a server and only add attack surface and patching work.",
+     "H3": "Change the default credentials: a vendor-documented account with its factory password is one of the first things attackers try.",
+     "H4": "Disable weak protocol versions: TLS 1.0 and 1.1 are deprecated (RFC 8996). Keep only TLS 1.2 and 1.3 with strong cipher suites.",
+     "H5": "Encrypt the data at rest: drives that leave the operator's control (swaps and warranty returns) must be unreadable without the key.",
+     "H6": "Install EDR: it records process, file and network activity, reports it to a central console for hunting, and can isolate the host remotely. A HIPS blocks intrusions on one host but does not give the SOC that central telemetry and response.",
+     "H7": "No change needed: key-only SSH with root login disabled already meets the standard, and the host firewall in T1 limits SSH to the jump host."
+    }
+   }
+  ],
+  "debrief": "A host-based firewall applies least privilege to one server, in both directions: allow only the inbound services the server offers, from the sources that need them, and only the outbound connections it must make. Blocking outbound internet access removes an easy path for command and control and data theft. Then reduce what the server runs and exposes: disable services that are not needed, uninstall unnecessary software, change default credentials, disable weak cryptography, encrypt sensitive data at rest, and add endpoint protection that matches the monitoring need.",
+  "content_review": {
+   "batch": "pbq-f1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ "subskills": {
+  "T1": [
+   "2.5-C15",
+   "2.5-C08",
+   "2.5-C17",
+   "4.1-C10"
+  ],
+  "T2": [
+   "2.5-C17",
+   "2.5-C18",
+   "2.5-C19",
+   "2.5-C13",
+   "2.5-C16",
+   "2.5-C14",
+   "2.5-C06",
+   "2.5-C20",
+   "4.1-C10"
+  ]
+ },
+ "reason": "Enforce the stated host-firewall scope: every rule must name cat01 (ADVP-12).",
+ "invalidates_prior_evidence": true,
+ "findings": [
+  "ADVP-12"
+ ],
+ "changes": [
+  {
+   "path": "tasks[T1].required_endpoint",
+   "before": null,
+   "after": "cat01",
+   "finding": "ADVP-12",
+   "source": "PBQ constraint 3 (already learner-visible); NIST SP 800-41r1 §2.8 host-based firewalls"
+  }
+ ],
+ "probes": [
+  {
+   "task": "T1",
+   "response": [
+    {
+     "action": "deny",
+     "source": "internet",
+     "destination": "db_srv",
+     "service": "postgres"
+    },
+    {
+     "action": "allow",
+     "source": "internet",
+     "destination": "cat01",
+     "service": "https"
+    },
+    {
+     "action": "allow",
+     "source": "jump_host",
+     "destination": "cat01",
+     "service": "ssh"
+    },
+    {
+     "action": "allow",
+     "source": "cat01",
+     "destination": "db_srv",
+     "service": "postgres"
+    },
+    {
+     "action": "allow",
+     "source": "cat01",
+     "destination": "repo",
+     "service": "https"
+    }
+   ],
+   "partial": true,
+   "expect": "zero",
+   "why": "Codex ADVP-12 probe: a rule naming neither side as cat01 (live 6/6)."
+  }
+ ]
+}

@@ -1,0 +1,766 @@
+{
+ "judge": "RB235-A4 (screener, AI)",
+ "chunk": 4,
+ "full_text_read": true,
+ "concepts": {
+  "2.4-C39": {
+   "fingerprints": {
+    "Q1330": "Vendor publishes malicious IPs/hashes; how best used (match against logs)",
+    "Q1331": "Limitation of relying only on published indicators (miss unseen threats)",
+    "Q2873": "ISAC advisory for two-month campaign, 90-day logs; block plus retrospective search",
+    "Q4228": "Why published file-hash indicators lose value (repackaging changes hash)",
+    "Q5304": "Feed IPs shared with CDN serving SaaS; alert/correlate rather than block"
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q1330",
+      "Q2873"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Both ask how best to use published indicators; Q1330's key 'match against logs' largely cues Q2873's retrospective log-search key over block-only."
+    },
+    {
+     "pair": [
+      "Q1331",
+      "Q4228"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q1331 explanation says customized attacks may not match published indicators; Q4228 tests the same limitation via hash repackaging; possible clue recall."
+    }
+   ],
+   "independent_note": "Remaining pairs test different points: indicator quality/blocking decision with CDN addresses vs. usage, limitation or hash mechanics."
+  },
+  "2.4-C40": {
+   "fingerprints": {
+    "Q1332": "Server security logs blank two hours around intrusion; suggests tampering",
+    "Q1333": "Practice that preserves logs against tampering: forward to protected system",
+    "Q2417": "DC SIEM gap, other servers fine, local log-cleared event; privileged clearing",
+    "Q5815": "Compromised server never onboarded to SIEM; reconcile asset inventory with sources",
+    "Q5816": "Firewall syslog redirected to unknown address outside approved change; tampering",
+    "Q5910": "Why know normal logging baseline before treating a gap as indicator",
+    "Q6042": "40 servers on one collector gap with disk-full alert, local logs intact; pipeline failure"
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q1332",
+      "Q2417"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Both log gap around intrusion keyed tampering; Q1332 explanation states ruling out pipeline failure via other hosts and collector health, Q2417's deciding clue."
+    }
+   ],
+   "independent_note": "Others differ: log protection, onboarding gaps, redirected syslog config, baselining, and an inverse collector-failure scenario requiring opposite reasoning."
+  },
+  "2.5-C01": {
+   "fingerprints": {
+    "Q1374": "Hospital guest Wi-Fi must not reach medical devices; segmentation",
+    "Q1375": "Segmented network but web server reaches DB tier; missing firewall rules",
+    "Q2425": "Unpatchable HVAC controller on flat network; own segment with two permitted flows",
+    "Q3499": "Technology to divide switched network: VLANs with filtering",
+    "Q4230": "Distinguish segmentation from physical isolation",
+    "Q4231": "Segmenting cardholder systems reduces PCI DSS scope",
+    "Q6608": "Dual-homed print server bypasses router ACLs; remove guest interface, publish printing"
+   },
+   "linked": [],
+   "independent_note": "Distinct scenarios and points: purpose, enforcement, constrained device, VLAN technology, isolation contrast, PCI scoping, dual-homed bypass; no reused facts."
+  },
+  "2.5-C02": {
+   "fingerprints": {
+    "Q1376": "Which mitigation decides at request time whether subject may use resource",
+    "Q1377": "Why access control is an enterprise mitigation, not single product",
+    "Q3096": "Portal invoice ID changed returns other customer's invoice; server-side ownership check",
+    "Q3097": "Shared server-room door code, missing equipment; individual role-based badges",
+    "Q4232": "Relationship between authentication and access control"
+   },
+   "linked": [],
+   "independent_note": "Definition, scope, authn-vs-authz, and two distinct applied scenarios (IDOR, physical badges) require different reasoning."
+  },
+  "2.5-C03": {
+   "fingerprints": {
+    "Q1378": "Finance workstations run only approved programs; allow list and its maintenance cost",
+    "Q1379": "How application allow list differs from traditional antivirus",
+    "Q2426": "Offline unpatchable factory stations, USB malware; application allow list",
+    "Q3328": "Allow list bypassed via Windows Script Host; extend to scripts, block hosts for non-IT",
+    "Q3500": "Most reliable allow-list identifier: hash or publisher signature",
+    "Q5307": "900 workstations without inventory; run allow list in audit mode first"
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q1378",
+      "Q1379"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q1378's option explanations state allow list blocks unapproved while signature AV blocks known-bad, which is Q1379's exact key."
+    }
+   ],
+   "independent_note": "Other pairs use different scenarios/points: offline constrained stations, script-host bypass, identifier attributes, audit-mode rollout."
+  },
+  "2.5-C04": {
+   "fingerprints": {
+    "Q1380": "Examine malware sample without risk to production; isolation",
+    "Q1381": "How isolation differs from segmentation",
+    "Q3098": "Unsupported PDF converter with RCE in web process; sandboxed container without secrets",
+    "Q3099": "Procurement staff visit unknown supplier sites, drive-by infections; remote browser isolation",
+    "Q3833": "Which of four plan measures is isolation (quarantine VLAN without routes)",
+    "Q5817": "Ransomware encrypting finance PC, keep memory; EDR host isolation powered on",
+    "Q6611": "Targeted phishing sample network behaviour without real internet; isolated sandbox with simulated services"
+   },
+   "linked": [],
+   "independent_note": "Different scenarios (converter, browsing, kiosk, ransomware, analysis lab) and points; Q1380 recall cannot pick among Q6611's all-sandbox options."
+  },
+  "2.5-C05": {
+   "fingerprints": {
+    "Q1382": "Which mitigation most directly removes known software vulnerabilities: patching",
+    "Q1383": "Why test patches before broad deployment",
+    "Q3100": "OS patched but BMC firmware RCE flagged; schedule vendor firmware update",
+    "Q3101": "Cumulative update broke claims app before; pilot including claims workstations, stage",
+    "Q4233": "Kernel update installed but scan still flags; reboot needed",
+    "Q5309": "Active-passive firewall cluster firmware update without downtime; passive first, fail over",
+    "Q6612": "Exploited flaw, pilot crashes on docking driver; split fleet, workaround for 600"
+   },
+   "linked": [],
+   "independent_note": "Each tests a distinct patching point (firmware scope, representative pilot, reboot verification, HA rollout, targeted split); no shared scenario."
+  },
+  "2.5-C06": {
+   "fingerprints": {
+    "Q1384": "Stolen backup tapes and laptops useless to thief; encryption at rest",
+    "Q1385": "What must be managed for encryption to stay effective: keys",
+    "Q2450": "Stolen sleeping laptop TPM-only FDE, data sold; pre-boot PIN plus hibernate",
+    "Q3329": "Law firm cloud backups, provider must not decrypt, office loss; offline split-custody key copy",
+    "Q4234": "Why DB at-rest encryption fails against attacker exploiting running app",
+    "Q4235": "Why authenticated encryption (AES-GCM) preferred: detects tampering",
+    "Q5310": "Payroll SMB traffic readable on shared network; enable SMB 3 encryption"
+   },
+   "linked": [],
+   "independent_note": "Distinct points and scenarios: at-rest purpose, key management, TPM/sleep weakness, key escrow location, data states, AEAD, in-transit SMB."
+  },
+  "2.5-C07": {
+   "fingerprints": {
+    "Q1386": "Which mitigation gives visibility to detect attacks and verify controls: monitoring",
+    "Q1387": "Why monitoring is detective, not preventive",
+    "Q3102": "Attacker undetected five months, local logs overwritten unreviewed; central SIEM with alerting",
+    "Q3103": "EDR agent silently stopped on 60 laptops; alert on missing telemetry",
+    "Q3330": "Two analysts, privilege changes within an hour; real-time alert on privileged groups",
+    "Q4236": "Why monitoring depends on a baseline of normal activity"
+   },
+   "linked": [],
+   "independent_note": "Definition/control-type items vs distinct applied scenarios (log review, silent agents, alert tuning, baselining) needing separate reasoning."
+  },
+  "2.5-C08": {
+   "fingerprints": {
+    "Q1388": "Grant only access tasks require: name the principle",
+    "Q1389": "How least privilege limits impact of compromised account",
+    "Q2428": "Backup service account is domain admin; grant documented share/repository rights only",
+    "Q3104": "Linux service runs as root only to bind 443; unprivileged with bind capability",
+    "Q3502": "Least privilege practice for admins: separate standard and admin accounts",
+    "Q5311": "Cloud function role allows all storage actions; write to one bucket only",
+    "Q6615": "Role 450 permissions, 22 used, DR runbook needs 6; grant 28"
+   },
+   "linked": [],
+   "independent_note": "Different accounts/systems and reasoning (service account, Linux capability, admin separation, cloud scoping, usage-plus-runbook); shared principle only."
+  },
+  "2.5-C09": {
+   "fingerprints": {
+    "Q1390": "Servers keep approved settings, correct drift automatically; name configuration enforcement",
+    "Q1391": "Configuration enforcement most directly addresses which problem: drift",
+    "Q3105": "Baseline disables spooler breaking three print servers; documented scoped exception",
+    "Q4237": "Why enforcement needs approved documented baseline",
+    "Q4238": "Why run enforcement detect-only on critical systems",
+    "Q5312": "Hand-hardened SSH re-enabled on 40 servers; CM tool reapplies baseline",
+    "Q5818": "Remote laptops miss Group Policy; enforce baseline via cloud endpoint management"
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q1390",
+      "Q1391"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Inverse term/definition pair: Q1390 stem gives drift correction and keys enforcement; Q1391 gives enforcement and keys drift. Answerable by recalling the other."
+    },
+    {
+     "pair": [
+      "Q1390",
+      "Q5312"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Same assessment: automated enforcement versus one-time manual hardening/periodic inspection; parallel distractors, Q1390's key directly answers Q5312."
+    },
+    {
+     "pair": [
+      "Q5312",
+      "Q5818"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Parallel structure (email reminder, yearly rebuild, manual vs enforcement tool); Q5818 adds reach but recalling Q5312's tool-enforcement answer largely suffices."
+    },
+    {
+     "pair": [
+      "Q1390",
+      "Q5818"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q1390's 'continuous enforcement over one-time/annual checks' key cues Q5818; reach dimension may be distinct; genuine doubt."
+    }
+   ],
+   "independent_note": "Exception handling, baseline dependency and detect-only trade-off each require distinct reasoning from the drift/enforcement items."
+  },
+  "2.5-C10": {
+   "fingerprints": {
+    "Q1392": "Retire old servers securely including sanitizing data: decommissioning",
+    "Q1393": "Why secure decommissioning matters for unused systems: residual data/access",
+    "Q2427": "Replaced file server still online with legal hold; disconnect, disable accounts, keep media",
+    "Q3106": "Retired ticketing system SSO registration, OAuth secret, integration account remain; revoke all",
+    "Q3326": "Selling 12 switches with shared secrets, two at repair depot; wipe plus fleet rotation",
+    "Q3503": "Which step belongs in decommissioning: disable accounts, update inventory",
+    "Q4239": "Why remove DNS records for decommissioned cloud resource: subdomain takeover",
+    "Q5314": "Terminated VM left disk and snapshots with customer data; delete all copies",
+    "Q5315": "Reused IP inherits old firewall rules to payment DB; remove rules"
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q3106",
+      "Q3503"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q3503's key 'disable accounts and update inventory' closely matches Q3106's key wording; Q3106 answerable largely by recalling it despite OAuth detail."
+    }
+   ],
+   "independent_note": "Other items cover distinct leftover paths (legal hold, shared secrets, DNS takeover, snapshots, firewall rules) with different scenarios and reasoning."
+  },
+  "2.5-C11": {
+   "fingerprints": {
+    "Q1394": "Router forwards management only from ops subnet; mechanism is ACL",
+    "Q1395": "Implicit behaviour at end of many ACLs: implicit deny",
+    "Q3107": "Server VLAN ACL permits only 443, DNS breaks; narrow permit for 53 to resolvers",
+    "Q4240": "Why order of router ACL entries matters: first match",
+    "Q5316": "Guest ACL broad permit above specific deny; move deny above permit",
+    "Q5317": "Stateless cloud NACL drops replies; outbound ephemeral port rule",
+    "Q6616": "Guests blocked only from HR server; extended ACL near source with final permit"
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q4240",
+      "Q5316"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q4240's option explanation states a broad permit above a specific deny makes the deny ineffective, which is exactly Q5316's scenario and fix."
+    }
+   ],
+   "independent_note": "Implicit-deny items use different scenarios needing distinct fixes (narrow DNS permit, extended placement); stateless NACL and ACL definition are separate points."
+  },
+  "2.5-C12": {
+   "fingerprints": {
+    "Q1396": "Project ended, folder still grants write; correct folder permissions",
+    "Q1397": "Practice keeping permissions aligned over time: periodic access reviews",
+    "Q2293": "Linux payroll dir 770, auditor needs temporary read; setfacl named-user entry",
+    "Q3108": "Uploaded PHP shell executed from uploads; block script execution in uploads",
+    "Q4241": "NTFS Full Control but share Read; effective access more restrictive",
+    "Q5318": "Root cron runs user-owned 777 script; root owner mode 700",
+    "Q6100": "HR Salaries subfolder; break inheritance, remove Domain Users, grant HR Modify"
+   },
+   "linked": [],
+   "independent_note": "Each item uses a distinct system and permissions mechanism (FACL, execute rights, share/NTFS, file mode, inheritance, reviews)."
+  },
+  "2.5-C13": {
+   "fingerprints": {
+    "Q1398": "Server requires strong TLS, disables obsolete versions; which hardening area",
+    "Q1399": "Why disabling obsolete protocol versions is encryption hardening: downgrade",
+    "Q3109": "SSH jump server offers group1-sha1 and CBC; remove weak algorithms",
+    "Q3110": "Clear-text LDAP simple binds; move to LDAPS, reject unprotected binds",
+    "Q3504": "Which change is encryption hardening: disable SSL 3.0/TLS 1.0",
+    "Q5819": "Disable TLS 1.0/1.1 on gateway with unknown old clients; log, upgrade, then disable"
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q1398",
+      "Q3504"
+     ],
+     "verdict": "SAME_FAMILY",
+     "reason": "Inverse paraphrase: disabling obsolete TLS classified as encryption hardening in both, with parallel USB-port/default-password distractors; answerable by recall."
+    }
+   ],
+   "independent_note": "Downgrade rationale, SSH algorithm removal, LDAPS migration and staged TLS retirement are distinct scenarios requiring separate reasoning."
+  },
+  "2.5-C14": {
+   "fingerprints": {
+    "Q1400": "Hardening control detecting/blocking malware on individual devices: endpoint protection",
+    "Q1401": "Modern endpoint protection beyond signatures: behaviour detection and response",
+    "Q3111": "EDR on laptops but not 140 Linux servers, cryptominer five weeks; deploy Linux agent",
+    "Q3112": "Real-time scanning slows compiles; exclude only compiler output folder",
+    "Q4242": "Why endpoint agents have tamper protection",
+    "Q4243": "What EDR sees about encrypted outbound connection that network sensor cannot"
+   },
+   "linked": [],
+   "independent_note": "Definition, behaviour detection, coverage gap, scoped exclusion, tamper protection and endpoint visibility are distinct points with no shared scenario."
+  },
+  "2.5-C15": {
+   "fingerprints": {
+    "Q1402": "Control filtering traffic on the individual computer: host-based firewall",
+    "Q1403": "Why host firewall useful despite network firewall: internal threats",
+    "Q3113": "Lateral SMB/RDP within subnet never crosses firewall; host rules from management servers",
+    "Q3114": "Sales laptops on hotel Wi-Fi, users disabled firewall; centrally enforced host firewall",
+    "Q3505": "Example of host-based firewall: Windows Defender Firewall on laptops",
+    "Q5820": "DB server outbound only to repo and backup; default-deny egress on host firewall"
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q1403",
+      "Q3113"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q3113's stem restates Q1403's key/explanation setup (internal lateral movement the network firewall never sees) and keys host firewall; Pattern-P inverse."
+    }
+   ],
+   "independent_note": "Off-network laptops, egress restriction, definition and example-classification items need different reasoning; no shared concrete scenario."
+  },
+  "2.5-C16": {
+   "fingerprints": {
+    "Q1404": "Server control blocking exploit behaviour in real time: HIPS",
+    "Q1405": "How HIPS differs from HIDS: blocks versus alerts",
+    "Q2449": "Web server exploited, interpreter downloads unsigned tools over allowed 443; HIPS child-process blocking",
+    "Q3115": "LSASS read alert queued overnight, credentials reused; switch rule to prevent mode",
+    "Q3506": "What HIPS sees that NIPS cannot: local process/memory activity",
+    "Q5321": "HIPS on untested trading app servers; detection mode, tune, staged prevention",
+    "Q5322": "HIPS blocks signed backup agent; narrow exception for agent and directory"
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q1405",
+      "Q3115"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q3115 hinges on detect-only alerting versus inline blocking, restating Q1405's HIPS/HIDS key; recalling it largely selects prevent mode over paging."
+    }
+   ],
+   "independent_note": "Other items use different scenarios (behavioural child-process block, NIPS contrast, rollout, false-positive exception) requiring separate reasoning."
+  },
+  "2.5-C17": {
+   "fingerprints": {
+    "Q1406": "Server exposes unneeded services; disable unneeded ports and protocols",
+    "Q1407": "Why disabling unused protocols reduces risk: each service is entry point",
+    "Q2429": "DB server unused Telnet and FTP, firewall blocks, SSH used; disable and remove services",
+    "Q3327": "SMBv1 on 40 servers for copiers; switch copiers to SFTP then disable",
+    "Q3507": "HTTPS-only server managed by SSH, ports 21/22/23/443 open; close 21 and 23"
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q2429",
+      "Q3507"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Shared setup: unused Telnet and FTP with SSH management; recalling Q2429's 'Telnet/FTP unused, SSH needed' largely answers Q3507's close 21 and 23."
+    }
+   ],
+   "independent_note": "Definition, rationale and the SMBv1 migration scenario test different reasoning from each other and the Telnet/FTP items."
+  },
+  "2.5-C18": {
+   "fingerprints": {
+    "Q1408": "New cameras use factory login; most urgent step change defaults",
+    "Q1409": "Why default passwords are serious gap: published, tried automatically",
+    "Q2451": "300 infusion gateways, proposed single shared password; unique per-device vaulted passwords",
+    "Q3508": "When to change new device default password: before production",
+    "Q4244": "Changing web admin password leaves SNMP strings/support accounts default",
+    "Q5821": "Routers with unique label passwords left; set new password per router, vault it"
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q2451",
+      "Q5821"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Both key a new per-device password stored in a vault; recalling Q2451's unique-vaulted answer largely selects Q5821's key despite different label-exposure point."
+    }
+   ],
+   "independent_note": "Urgency, rationale, timing and other-interface defaults are distinct points; explanation overlap alone is learning, not dependence."
+  },
+  "2.5-C19": {
+   "fingerprints": {
+    "Q1410": "Hardening step removing installed unneeded software: name it",
+    "Q1411": "Trial apps removed before deployment; principle is removing unneeded software",
+    "Q2452": "Factory laptop support utility with exploitable local web service; remove and reimage",
+    "Q3116": "Payroll server four components; uninstall unreferenced Python, keep year-end Java",
+    "Q4245": "Why uninstall unneeded component rather than disable",
+    "Q5325": "Dozens of risky browser extensions; remove and allow approved via policy",
+    "Q5822": "DNS-only Windows server managed remotely; Server Core installation"
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q1410",
+      "Q1411"
+     ],
+     "verdict": "SAME_FAMILY",
+     "reason": "Inverse paraphrase: Q1411's key 'reducing attack surface by removing unneeded software' is Q1410's stem plus key; answerable purely by recall."
+    }
+   ],
+   "independent_note": "Applied items use distinct scenarios (utility, dependency check, extensions, Server Core) and the uninstall-vs-disable rationale needs separate reasoning."
+  },
+  "2.5-C20": {
+   "fingerprints": {
+    "Q1412": "Benchmark disables features, sets secure options, removes defaults: name hardening",
+    "Q1413": "Server hardened once at build, never rechecked; drift and new flaws",
+    "Q3117": "Storage appliance console pre-auth RCE, fix in 30 days; restrict console to admin VLAN",
+    "Q3509": "Servers hardened but switches/printers/displays at factory settings; default exposure",
+    "Q5327": "Lobby check-in PC lets visitors run programs; kiosk mode and disable USB",
+    "Q5823": "CIS Benchmark may break apps; test on staging, record deviations, deploy"
+   },
+   "linked": [],
+   "independent_note": "Each tests a distinct hardening point and scenario (maintenance, interim exposure reduction, device scope, kiosk, benchmark rollout)."
+  },
+  "3.1-C01": {
+   "fingerprints": {
+    "Q1875": "Renting VMs and storage on demand over internet: cloud computing",
+    "Q1876": "Shared responsibility: customer always responsible for data, access, configuration",
+    "Q2230": "API moved IaaS to PaaS; runtime flaw to CSP, API auth flaw to customer",
+    "Q2231": "Databases in internet-routed public VPC subnet; move to private subnet, web-tier SG",
+    "Q4246": "Multitenancy means isolation relies on uninspectable provider controls",
+    "Q4247": "Why cloud console/API admin credentials are highly valuable",
+    "Q6431": "Leaked access key created admin user and instances; delete backdoor user first",
+    "Q6432": "Survive region loss, RTO 1h, RPO 5m, cost; warm standby second region"
+   },
+   "linked": [],
+   "independent_note": "Definition, responsibility, PaaS split, VPC design, multitenancy, management plane, incident triage and DR design use distinct facts and reasoning."
+  },
+  "3.1-C02": {
+   "fingerprints": {
+    "Q1877": "Provisioning identical environments from version-controlled templates: IaC",
+    "Q1878": "Security risk heightened by IaC: template flaw spreads widely",
+    "Q2453": "Bucket made public by console change despite private template; restrict console, drift alerts",
+    "Q2714": "Plaintext DB admin password in IaC template for six months; rotate, use secrets manager",
+    "Q4248": "Why IaC problems can be found before infrastructure exists: reviewable files",
+    "Q5328": "Terraform state readable by all developers holds secrets; restricted encrypted backend, rotate"
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q2714",
+      "Q5328"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Both plaintext secrets in IaC artifacts keyed 'rotate exposed secrets and move to protected store'; different artifact, but recalling one's reasoning largely answers the other."
+    }
+   ],
+   "independent_note": "Definition, propagation risk, pre-deployment review and out-of-band drift test distinct points; drift item's reasoning (pipeline bypassed) is separate."
+  },
+  "3.1-C03": {
+   "fingerprints": {
+    "Q1879": "Functions run only when triggered, provider manages servers: serverless",
+    "Q1880": "What customer still secures in serverless: code, data, permissions",
+    "Q2454": "Image-resize function deserialization flaw, admin storage role deleted backups; scope role",
+    "Q2715": "Public function URL without auth receives fake delivery calls; require signed requests",
+    "Q3266": "Bursty thumbnail job, no patching, no inbound endpoint; bucket-event function with scoped role",
+    "Q4249": "Why host agents and disk forensics poorly suit serverless",
+    "Q4250": "How event triggers affect serverless attack surface: validate each source"
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q2454",
+      "Q3266"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Similar upload-triggered image function; Q3266's key includes Q2454's key (role scoped to its buckets) while testing trigger/design choice; Pattern-P-like."
+    }
+   ],
+   "independent_note": "Remaining items differ: definitions, function URL authentication, ephemeral monitoring limits and trigger input validation need distinct reasoning."
+  },
+  "3.1-C04": {
+   "fingerprints": {
+    "Q1881": "Many small independently deployable networked services: microservices",
+    "Q1882": "Security implication of microservices: more interfaces to secure",
+    "Q2455": "40 microservices trust internal calls, review service reaches payment API; mutual auth, per-service authz",
+    "Q2716": "25 microservices share DB admin credential; per-service scoped identities",
+    "Q4251": "Why incident investigation harder without centralized logging/tracing"
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q2455",
+      "Q2716"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Both key per-service identity/authorization to contain one compromised service, with the same 'merge into monolith is disproportionate' distractor; recall of one largely answers the other."
+    }
+   ],
+   "independent_note": "Definition, interface implication and distributed-logging investigation are distinct points from each other and the identity items."
+  },
+  "3.1-C05": {
+   "fingerprints": {
+    "Q1883": "Bank keeps sensitive systems on own hardware under direct control: on-premises",
+    "Q1884": "Trade-off of on-premises vs cloud: full control but bearing cost",
+    "Q2717": "Defense contractor must control hardware, location, drive destruction; own data center",
+    "Q2718": "Moving IaaS portal back in-house; new duty physical security, power, cooling",
+    "Q4252": "Why on-premises is not inherently more secure than cloud",
+    "Q6103": "Factory software must run during frequent link outages, off-site records; local plus cloud replica",
+    "Q6104": "On-prem hypervisor BMC flaw reachable from LAN; restrict to mgmt VLAN, rolling patch"
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q1883",
+      "Q2717"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Both map 'direct control of own hardware in own data center' to on-premises; Q2717 largely answerable by recalling Q1883's clue and key."
+    },
+    {
+     "pair": [
+      "Q1884",
+      "Q4252"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q1884's key (full control but bearing the cost/upkeep) closely overlaps Q4252's key (control means supplying every protection itself); possible paraphrase."
+    }
+   ],
+   "independent_note": "Responsibility shift on repatriation, link-resilient design and BMC patch planning are distinct scenarios requiring separate reasoning."
+  },
+  "3.1-C06": {
+   "fingerprints": {
+    "Q1885": "Single central auth server vs many independent nodes: centralized/decentralized",
+    "Q1886": "Drawback of centralized architecture: single point of failure",
+    "Q2719": "300 stores with own auth servers, inconsistent rules, leavers; central directory with replicas",
+    "Q2720": "Branches authenticate to one HQ directory, WAN outage; read-only replicas at branches",
+    "Q4253": "Compromise impact of one node: centralized vs decentralized",
+    "Q5824": "Single authoritative DNS server flooded offline; spread zone across providers"
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q1886",
+      "Q5824"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q5824 is a direct application of Q1886's key (single point of failure) with explanation restating it; reasoning may be little beyond recall."
+    },
+    {
+     "pair": [
+      "Q2719",
+      "Q2720"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q2719's key (central directory with replicated servers) states Q2720's answer (central management plus distributed replicas); recall of one cues the other."
+    }
+   ],
+   "independent_note": "Definition and compromise-blast-radius items test different points; Q2720's WAN-with-central-management twist is distinct from Q1886's bare SPOF recall."
+  },
+  "3.1-C07": {
+   "fingerprints": {
+    "Q1887": "App and dependencies packaged sharing host kernel: container",
+    "Q1888": "Why container isolation weaker than VMs: shared host kernel",
+    "Q2384": "Kernel container-escape flaw, proposed image rebuild; patch and reboot worker nodes",
+    "Q2721": "Production container privileged as root processing uploads; non-root, minimal capabilities",
+    "Q3270": "OpenSSL flaw in base image, immutable policy, 72h; rebuild, rescan, redeploy",
+    "Q3520": "Typical advantage of containers over VMs: fast, fewer resources"
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q2384",
+      "Q3270"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Mirror pair (kernel flaw on nodes vs library flaw in image); Q3270's explanation restates Q2384's setup and key while testing the inverse point."
+    },
+    {
+     "pair": [
+      "Q1888",
+      "Q2384"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q2384 hinges on the shared host kernel, Q1888's key; recalling it largely selects node patching over image rebuild; genuine doubt."
+    }
+   ],
+   "independent_note": "Privileged-container hardening, definition and advantage items test separate points; explanation mentions of shared kernel are learning, not dependence."
+  },
+  "3.1-C08": {
+   "fingerprints": {
+    "Q1889": "Full-OS guests on one host through hypervisor: virtualization",
+    "Q1890": "Why hypervisor critical: compromise affects each VM",
+    "Q2233": "Contractors on unmanaged laptops, code off devices; non-persistent VDI from gold image",
+    "Q2458": "VM-escape flaw, web and HR VMs share hosts; separate physical clusters",
+    "Q3521": "Component between guests and hardware allocating CPU/memory: hypervisor",
+    "Q4254": "Security difference Type 1 vs Type 2 hypervisor",
+    "Q5330": "VM restored from four-month-old snapshot; patch in isolation before reconnecting",
+    "Q5331": "60 unclaimed powered-on unpatched VMs; owner tags, power off, retire"
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q1889",
+      "Q3521"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q1889's stem names the hypervisor running guests on hardware, which is Q3521's key; Pattern-P-like term recall."
+    },
+    {
+     "pair": [
+      "Q1890",
+      "Q2458"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q2458's deciding insight (hypervisor compromise reaches every guest on the host) is Q1890's key; distinct VLAN-vs-host reasoning possible; genuine doubt."
+    }
+   ],
+   "independent_note": "VDI, Type 1/2 comparison, snapshot patch state and VM sprawl use distinct scenarios and reasoning."
+  },
+  "3.1-C09": {
+   "fingerprints": {
+    "Q1891": "Cameras/sensors with default passwords, little update support: IoT devices",
+    "Q1892": "Why IoT expands attack surface: many weakly secured endpoints",
+    "Q2722": "Choosing vendor for 600 network door locks; signed updates and unique credentials",
+    "Q2723": "50 smart TVs sending botnet Telnet traffic; quarantine first",
+    "Q3522": "Why standard endpoint agent won't install on sensors/cameras"
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q1891",
+      "Q1892"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q1891's stem (default passwords, little update support) restates Q1892's key (many weakly secured endpoints); answerable by recall."
+    },
+    {
+     "pair": [
+      "Q1891",
+      "Q2722"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q2722's explanation repeats Q1891's stem (default passwords, little update support) and its key addresses exactly those clues; recall-cued."
+    }
+   ],
+   "independent_note": "Botnet containment and agent-installation limits require separate reasoning from the definition and vendor-selection items."
+  },
+  "3.1-C10": {
+   "fingerprints": {
+    "Q1893": "Water-treatment control prioritizing availability/safety over patching: ICS/SCADA",
+    "Q1894": "Why ICS/SCADA isolated rather than freely patched: fragile, availability-critical",
+    "Q2235": "IT aggressive authenticated scan against running PLCs; main concern disruption/safety",
+    "Q2456": "Cloud analytics needs SCADA readings, no inbound, no internet path; DMZ historian outbound",
+    "Q3263": "PLC programming-port flaw, six-week validation, five-month shutdown; restrict port, patch later",
+    "Q3523": "Which is an ICS/SCADA component: PLC opening pipeline valves",
+    "Q5825": "Turbine vendor monthly HMI access, control net unreachable; DMZ jump host per session"
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q1893",
+      "Q1894"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q1893's stem (availability and safety prioritized over easy patching) restates Q1894's setup and key; answerable by recalling it."
+    },
+    {
+     "pair": [
+      "Q1894",
+      "Q2235"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q2235's key (scan could disrupt fragile controllers, risking availability/safety) restates Q1894's key 'fragile and availability-critical'; recall largely answers it."
+    },
+    {
+     "pair": [
+      "Q2456",
+      "Q5825"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Both resolve 'control network must not be reachable from outside' with an industrial DMZ intermediary; recalling the DMZ pattern largely cues the other; genuine doubt."
+    }
+   ],
+   "independent_note": "Compensating controls during delayed patching and component classification require distinct reasoning from the fragility and DMZ items."
+  },
+  "3.1-C11": {
+   "fingerprints": {
+    "Q1895": "Infusion pump needs guaranteed predictable timing: RTOS",
+    "Q1896": "What makes securing RTOS challenging: tight timing, limited resources",
+    "Q2724": "Weekly scan halts RTOS welding controllers; exclude from active scans, monitor passively",
+    "Q2725": "EDR agent proposed on RTOS infusion pump, could delay dosing; segmentation and monitoring",
+    "Q4255": "Why general-purpose OS unsuitable where RTOS required: no deadline guarantee",
+    "Q5333": "Ticket machine RTOS debug console behind unlocked panel; disable console, tamper-evident panels"
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q2724",
+      "Q2725"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Same reasoning: intrusive security tool breaks RTOS timing, so use non-intrusive external monitoring/segmentation; parallel 'replace with general-purpose OS' distractor."
+    },
+    {
+     "pair": [
+      "Q1895",
+      "Q4255"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Inverse pair: Q1895 keys RTOS for guaranteed deadlines and its explanation says desktop OS cannot guarantee timing, Q4255's key."
+    }
+   ],
+   "independent_note": "Challenge-definition and physical debug-port hardening items test separate points; shared infusion-pump device alone is not dependence."
+  },
+  "3.1-C12": {
+   "fingerprints": {
+    "Q1897": "Dedicated computer in printer on fixed firmware: embedded system",
+    "Q1898": "Why vulnerabilities persist for years in embedded systems",
+    "Q2234": "Unpatchable SoC boot ROM flaw in infusion pumps; isolate, restrict access, replace",
+    "Q2726": "Returning 80 leased printers storing scans; sanitize internal drives",
+    "Q4256": "Why one vulnerability affects many manufacturers' embedded devices: shared components"
+   },
+   "linked": [],
+   "independent_note": "Definition, update persistence, unpatchable silicon response, media sanitization and supply-chain reuse are distinct points and scenarios."
+  },
+  "3.1-C13": {
+   "fingerprints": {
+    "Q1899": "Redundant servers fail over automatically to avoid outage: high availability",
+    "Q1900": "Cost of designing for high availability: redundancy and complexity",
+    "Q2727": "Pharmacy single DB server, five minutes downtime/month; two-node cluster with failover",
+    "Q2728": "Two load-balanced instances in one AZ lost to zone power failure; spread across AZs",
+    "Q4257": "Why HA database cluster does not replace backups"
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q1899",
+      "Q2727"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q1899's stem (redundant servers with automatic failover) is essentially Q2727's key; Pattern-P-like recall of the definition answers the application."
+    }
+   ],
+   "independent_note": "Cost, shared-AZ failure domain and HA-versus-backup items need different reasoning from each other."
+  },
+  "3.1-C14": {
+   "fingerprints": {
+    "Q1901": "Cloud document splitting provider/customer duties: shared-responsibility matrix",
+    "Q1902": "How responsibility split changes across IaaS, PaaS, SaaS",
+    "Q2729": "PaaS DB encryption off, shared login; customer owns encryption options and accounts",
+    "Q3268": "Two-dev startup custom app, no patching, client controls keys; PaaS with customer-managed keys",
+    "Q3524": "SaaS email: which task stays with company: managing accounts and access",
+    "Q5334": "Hypervisor flaw for IaaS customer; confirm provider remediation, patch guest components",
+    "Q6433": "SaaS HR logs 30 days, policy one year SIEM; stream tenant logs to SIEM"
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q2729",
+      "Q3524"
+     ],
+     "verdict": "SAME_FAMILY",
+     "reason": "Same question in other words: which duty stays with the customer, near-identical distractors (OS patching, physical security, hypervisor), key accounts/access."
+    }
+   ],
+   "independent_note": "Model-selection with key control, IaaS hypervisor flaw response and SaaS log retention require distinct scenario reasoning."
+  }
+ }
+}

@@ -11,12 +11,14 @@ Objective status (first matching rule wins):
   supported     - every concept that has questions shows policy-v1 "supported" evidence
   learning      - otherwise (answered, no current weakness, evidence still building)
 
-"Latest" follows stored history order, which is append-only chronological. Knowledge
+"Latest" follows the time order of the ACCEPTED records (round 14: rejected records are reported apart). Knowledge
 checks are lesson material and are excluded, exactly as in quizzes and review.
 """
 from datetime import datetime, timezone
 
-from security_plus_engine.learning import canonical_attempts, learning_state, utc_time
+from security_plus_engine.history import clean_history
+from security_plus_engine.learning import canonical_attempts, learning_state, schedulable_questions, \
+    unreviewed_question_ids, utc_time
 
 STATUS_TEXT = {
     "weak": "weak",
@@ -55,12 +57,28 @@ def _concept_stats(history, valid, now, compatibility):
     return stats
 
 
-def build_report(questions, history, blueprint, now=None, compatibility=None, lesson_ids=()):
-    """Return a dict describing every blueprint objective plus overall totals."""
-    now = now or datetime.now(timezone.utc)
+def build_report(questions, history, blueprint, now=None, compatibility=None, lesson_ids=(), *, context):
+    """Return a dict describing every blueprint objective plus overall totals. `context` (CDX3, REQUIRED): an
+    evidence.EvidenceContext with study, PBQ, mock and exposure-ledger history; "supported" counts only answers the
+    shared rule accepts."""
+    from security_plus_engine import evidence as shared
+    context = shared.require_context(context, "progress.build_report")
+    now = now or context.now
     if now.tzinfo is None:
         raise ValueError("Report time must be timezone-aware.")
     pool = [q for q in questions if getattr(q, "purpose", "assessment") != "knowledge_check"]
+    # final-run LT-02: knowledge checks are lesson material and are excluded, as in quizzes (legacy or hand-edited
+    # rows on a knowledge-check ID never count as attempts, weakness or evidence).
+    checks = {q.question_id for q in questions if getattr(q, "purpose", "assessment") == "knowledge_check"}
+    history = clean_history(a for a in history if not (isinstance(a, dict) and isinstance(a.get("question_id"), str)
+                                                       and a["question_id"] in checks))  # FV-02
+    # round 14 (B3, N1; owner OQ-2 applied by the coordinator, reversible): the practice figures count only the
+    # records the shared ingest step ACCEPTS; rejected records are reported separately ("rejected_rows")
+    for a in history:  # a non-object row is a malformed FILE (callers report it; nothing is changed)
+        if not isinstance(a, dict):
+            raise AttributeError(f"history row is not an object: {type(a).__name__}")
+    rejected_rows = context.rejected_count(history, compatibility=compatibility)
+    history = context.accept(history, compatibility=compatibility)
     owner = {cid: oid for oid, objective in blueprint.items() for cid in objective["concepts"]}
     valid = set(owner)
     bank = {}
@@ -68,8 +86,12 @@ def build_report(questions, history, blueprint, now=None, compatibility=None, le
         if q.concept_id in owner:
             bank.setdefault(owner[q.concept_id], {}).setdefault(q.concept_id, []).append(q.question_id)
     stats = _concept_stats(history, valid, now, compatibility)
-    evidence = learning_state(history, valid, now, compatibility)
-    in_bank = {q.question_id for q in pool}
+    # CDX1/CDX3: "supported" counts only answers the shared evidence.attempt_verdict accepts, judged against the
+    # context's full exposure (study, PBQ, mock, ledger); every attempt still shapes the review schedule.
+    evidence = learning_state(history, valid, now, compatibility, unreviewed_ids=unreviewed_question_ids(questions),
+                              context=context)
+    # FV-01 / O-3: only reviewed, non-retired items are ever listed as due (learning.schedulable_questions).
+    in_bank = {q.question_id for q in schedulable_questions(pool)}
 
     objectives, weak_concepts = [], []
     for oid, objective in blueprint.items():
@@ -120,7 +142,8 @@ def build_report(questions, history, blueprint, now=None, compatibility=None, le
     weak_concepts.sort(key=lambda c: (not c["misconception"], c["correct"] / c["attempts"], -c["attempts"], c["concept_id"]))
     calibration = {c: [sum(s["confidence"][c][i] for s in stats.values()) for i in (0, 1)] for c in CONFIDENCES}
     return {"now": now, "objectives": objectives, "weak_concepts": weak_concepts, "calibration": calibration,
-            "attempts": sum(s["attempts"] for s in stats.values())}
+            "attempts": sum(s["attempts"] for s in stats.values()),
+            "rejected_rows": rejected_rows}  # round 14 (OQ-2): reported apart, never counted as practice
 
 
 def next_steps(report, limit=5):
@@ -161,6 +184,9 @@ def render_report(report):
     cal = report["calibration"]
     lines.append(f"Confidence check - correct when sure: {_pct(*cal['sure'])}; unsure: {_pct(*cal['unsure'])}; "
                  f"guess: {_pct(*cal['guess'])}.")
+    if report.get("rejected_rows"):
+        lines.append(f"Rejected records (not counted: malformed, contradictory or unidentified): "
+                     f"{report['rejected_rows']}.")
     sure_wrong = sum(o["sure_wrong"] for o in objectives)
     if sure_wrong:
         lines.append(f"Sure-but-wrong answers: {sure_wrong}. These suggest misconceptions; reread before retrying.")

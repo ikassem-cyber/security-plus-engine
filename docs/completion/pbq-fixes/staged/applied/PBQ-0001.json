@@ -1,0 +1,1619 @@
+{
+ "pbq": {
+  "pbq_id": "PBQ-0001",
+  "title": "Screened subnet firewall rule base",
+  "objective_ids": [
+   "4.5",
+   "3.2",
+   "2.5"
+  ],
+  "concept_ids": [
+   "4.5-C29",
+   "4.5-C02",
+   "4.5-C03",
+   "4.5-C04",
+   "4.5-C05",
+   "3.2-C02",
+   "2.5-C11"
+  ],
+  "acronym_ids": [
+   "ACR-002",
+   "ACR-105",
+   "ACR-106",
+   "ACR-261",
+   "ACR-275",
+   "ACR-271"
+  ],
+  "difficulty": "hard",
+  "estimated_minutes": 8,
+  "source": "Original Security+ SY0-701 practice PBQ (Claude Code, 2026-11-07); not a CompTIA item",
+  "scenario": "A retailer is rebuilding the rule base on the firewall that separates the internet, a screened subnet (web_server, mail_relay) and the internal network (user_lan, mgmt_lan, mail_server, db_server). Each internal subnet and server sits on its own firewall interface, so traffic between any two of them also passes through this firewall. The firewall is stateful: return traffic for permitted connections is allowed automatically, and rules are evaluated top to bottom with the first match applied. Anything that matches no rule is denied.",
+  "constraints": [
+   "Internet users must reach the public web site on web_server using HTTPS only. Because it is the public site, any other zone (mail_relay, user_lan, mgmt_lan, mail_server and db_server) may also reach web_server over HTTPS: allowing those HTTPS paths, or using 'any' as the source of the HTTPS rule to web_server, is permitted but not required.",
+   "Inbound internet mail must be delivered to mail_relay, which forwards it to the internal mail_server. The internet must never reach mail_server directly.",
+   "Employees on user_lan may browse internet web sites over HTTPS.",
+   "Administrators on mgmt_lan, and only they, manage web_server and mail_relay over SSH. Internal servers are managed through a separate out-of-band network.",
+   "Outbound internet mail is sent by a cloud email service and is out of scope for this firewall.",
+   "Name resolution is provided by a resolver outside this firewall's scope, so no DNS rule is needed.",
+   "web_server reads order data from db_server using its SQL database service.",
+   "Apart from the optional HTTPS access to web_server described above, no other connection is required: in particular, the internal mail and database servers never initiate connections to the user or management networks or to each other, and user_lan must never reach mgmt_lan. Apply least privilege: anything not required must be blocked."
+  ],
+  "exhibits": [
+   {
+    "title": "Current rule base (under review)",
+    "type": "table",
+    "columns": [
+     "#",
+     "Action",
+     "Source",
+     "Destination",
+     "Service"
+    ],
+    "rows": [
+     [
+      "R1",
+      "allow",
+      "any",
+      "web_server",
+      "any"
+     ],
+     [
+      "R2",
+      "allow",
+      "internet",
+      "mail_relay",
+      "smtp"
+     ],
+     [
+      "R3",
+      "allow",
+      "user_lan",
+      "any",
+      "any"
+     ],
+     [
+      "R4",
+      "deny",
+      "internet",
+      "any",
+      "any"
+     ],
+     [
+      "R5",
+      "allow",
+      "mgmt_lan",
+      "mail_relay",
+      "ssh"
+     ]
+    ]
+   }
+  ],
+  "tasks": [
+   {
+    "task_id": "T1",
+    "kind": "multi_select",
+    "points": 2,
+    "select_count": 2,
+    "prompt": "Review the current rule base. Select the TWO rules that most clearly violate the stated requirements by allowing far more than is needed.",
+    "choices": [
+     {
+      "id": "R1",
+      "label": "R1 allow any -> web_server any"
+     },
+     {
+      "id": "R2",
+      "label": "R2 allow internet -> mail_relay smtp"
+     },
+     {
+      "id": "R3",
+      "label": "R3 allow user_lan -> any any"
+     },
+     {
+      "id": "R4",
+      "label": "R4 deny internet -> any any"
+     },
+     {
+      "id": "R5",
+      "label": "R5 allow mgmt_lan -> mail_relay ssh"
+     }
+    ],
+    "solution": [
+     "R1",
+     "R3"
+    ],
+    "explanations": {
+     "R1": "Violates least privilege: any source, including the internet, can reach every service on web_server (SSH, HTTP, RDP), not just HTTPS.",
+     "R2": "Matches a requirement: inbound mail is delivered to the relay only.",
+     "R3": "Violates least privilege: employees can reach every internal server and every internet service on any port, not just HTTPS browsing.",
+     "R4": "A broad deny for internet sources is consistent with default-deny; it does not grant access. (It is redundant with the implicit deny but not a violation.)",
+     "R5": "Matches a requirement: SSH management of the relay from the management subnet."
+    }
+   },
+   {
+    "task_id": "T2",
+    "kind": "rule_table",
+    "points": 8,
+    "max_rules": 8,
+    "default_action": "deny",
+    "prompt": "Build a replacement rule base (up to 8 rules, evaluated top to bottom) that meets every requirement. Use 'any' only where it does not open more than is needed. Unmatched traffic is denied.",
+    "columns": {
+     "action": [
+      "allow",
+      "deny"
+     ],
+     "source": [
+      "any",
+      "internet",
+      "web_server",
+      "mail_relay",
+      "user_lan",
+      "mgmt_lan",
+      "mail_server",
+      "db_server"
+     ],
+     "destination": [
+      "any",
+      "internet",
+      "web_server",
+      "mail_relay",
+      "user_lan",
+      "mgmt_lan",
+      "mail_server",
+      "db_server"
+     ],
+     "service": [
+      "any",
+      "https",
+      "http",
+      "smtp",
+      "ssh",
+      "sql",
+      "rdp",
+      "dns"
+     ]
+    },
+    "reference_solution": [
+     {
+      "action": "allow",
+      "source": "internet",
+      "destination": "web_server",
+      "service": "https"
+     },
+     {
+      "action": "allow",
+      "source": "internet",
+      "destination": "mail_relay",
+      "service": "smtp"
+     },
+     {
+      "action": "allow",
+      "source": "mail_relay",
+      "destination": "mail_server",
+      "service": "smtp"
+     },
+     {
+      "action": "allow",
+      "source": "user_lan",
+      "destination": "internet",
+      "service": "https"
+     },
+     {
+      "action": "allow",
+      "source": "mgmt_lan",
+      "destination": "web_server",
+      "service": "ssh"
+     },
+     {
+      "action": "allow",
+      "source": "mgmt_lan",
+      "destination": "mail_relay",
+      "service": "ssh"
+     },
+     {
+      "action": "allow",
+      "source": "web_server",
+      "destination": "db_server",
+      "service": "sql"
+     }
+    ],
+    "test_flows": [
+     {
+      "id": "F01",
+      "source": "internet",
+      "destination": "web_server",
+      "service": "https",
+      "expected": "allow",
+      "explanation": "Required: public HTTPS to the web site."
+     },
+     {
+      "id": "F02",
+      "source": "internet",
+      "destination": "mail_relay",
+      "service": "smtp",
+      "expected": "allow",
+      "explanation": "Required: inbound mail goes to the relay in the screened subnet."
+     },
+     {
+      "id": "F03",
+      "source": "mail_relay",
+      "destination": "mail_server",
+      "service": "smtp",
+      "expected": "allow",
+      "explanation": "Required: the relay forwards mail inward."
+     },
+     {
+      "id": "F04",
+      "source": "user_lan",
+      "destination": "internet",
+      "service": "https",
+      "expected": "allow",
+      "explanation": "Required: employee HTTPS browsing."
+     },
+     {
+      "id": "F05",
+      "source": "mgmt_lan",
+      "destination": "web_server",
+      "service": "ssh",
+      "expected": "allow",
+      "explanation": "Required: administrators manage the web server."
+     },
+     {
+      "id": "F06",
+      "source": "mgmt_lan",
+      "destination": "mail_relay",
+      "service": "ssh",
+      "expected": "allow",
+      "explanation": "Required: administrators manage the relay."
+     },
+     {
+      "id": "F07",
+      "source": "web_server",
+      "destination": "db_server",
+      "service": "sql",
+      "expected": "allow",
+      "explanation": "Required: the web tier reads order data."
+     },
+     {
+      "id": "F08",
+      "source": "internet",
+      "destination": "web_server",
+      "service": "http",
+      "expected": "deny",
+      "explanation": "HTTPS only: cleartext HTTP to the web site is not required."
+     },
+     {
+      "id": "F09",
+      "source": "internet",
+      "destination": "web_server",
+      "service": "ssh",
+      "expected": "deny",
+      "explanation": "Management from the internet is not allowed; only mgmt_lan uses SSH.",
+      "critical": true
+     },
+     {
+      "id": "F10",
+      "source": "internet",
+      "destination": "mail_server",
+      "service": "smtp",
+      "expected": "deny",
+      "explanation": "The internet must never reach the internal mail server directly.",
+      "critical": true
+     },
+     {
+      "id": "F11",
+      "source": "internet",
+      "destination": "db_server",
+      "service": "sql",
+      "expected": "deny",
+      "explanation": "The database is reachable only from the web tier.",
+      "critical": true
+     },
+     {
+      "id": "F12",
+      "source": "user_lan",
+      "destination": "web_server",
+      "service": "ssh",
+      "expected": "deny",
+      "explanation": "Only administrators on mgmt_lan may use SSH to screened-subnet hosts."
+     },
+     {
+      "id": "F13",
+      "source": "user_lan",
+      "destination": "db_server",
+      "service": "sql",
+      "expected": "deny",
+      "explanation": "Employees have no requirement to query the database directly."
+     },
+     {
+      "id": "F14",
+      "source": "user_lan",
+      "destination": "internet",
+      "service": "rdp",
+      "expected": "deny",
+      "explanation": "Browsing is HTTPS only; outbound RDP is not required."
+     },
+     {
+      "id": "F15",
+      "source": "web_server",
+      "destination": "user_lan",
+      "service": "rdp",
+      "expected": "deny",
+      "explanation": "A screened-subnet host must not initiate connections into the user network."
+     },
+     {
+      "id": "F16",
+      "source": "mail_relay",
+      "destination": "db_server",
+      "service": "sql",
+      "expected": "deny",
+      "explanation": "Only the web server needs the database."
+     },
+     {
+      "id": "F17",
+      "source": "web_server",
+      "destination": "internet",
+      "service": "https",
+      "expected": "deny",
+      "explanation": "Outbound connections from the web server are not required, so least privilege blocks them."
+     },
+     {
+      "id": "F18",
+      "source": "mgmt_lan",
+      "destination": "db_server",
+      "service": "rdp",
+      "expected": "deny",
+      "explanation": "Management access was required only for the screened-subnet hosts, over SSH."
+     },
+     {
+      "id": "F19",
+      "source": "internet",
+      "destination": "mail_relay",
+      "service": "https",
+      "expected": "deny",
+      "explanation": "The relay offers only SMTP to the internet; HTTPS is for the web server alone."
+     },
+     {
+      "id": "F20",
+      "source": "internet",
+      "destination": "mail_relay",
+      "service": "ssh",
+      "expected": "deny",
+      "explanation": "SSH management of the relay is allowed only from mgmt_lan.",
+      "critical": true
+     },
+     {
+      "id": "F21",
+      "source": "mail_relay",
+      "destination": "internet",
+      "service": "smtp",
+      "expected": "deny",
+      "explanation": "Outbound mail is out of scope (handled by a cloud service), so the relay needs no outbound SMTP."
+     },
+     {
+      "id": "F22",
+      "source": "mail_relay",
+      "destination": "mail_server",
+      "service": "ssh",
+      "expected": "deny",
+      "explanation": "The relay may only hand mail to the internal server, not open management sessions."
+     },
+     {
+      "id": "F23",
+      "source": "user_lan",
+      "destination": "mgmt_lan",
+      "service": "https",
+      "expected": "deny",
+      "explanation": "Employees' HTTPS is for internet sites, not lateral access to the management network."
+     },
+     {
+      "id": "F24",
+      "source": "mgmt_lan",
+      "destination": "db_server",
+      "service": "ssh",
+      "expected": "deny",
+      "explanation": "SSH management was required only for the screened-subnet hosts."
+     },
+     {
+      "id": "F25",
+      "source": "mgmt_lan",
+      "destination": "web_server",
+      "service": "rdp",
+      "expected": "deny",
+      "explanation": "Management uses SSH only."
+     },
+     {
+      "id": "F26",
+      "source": "mgmt_lan",
+      "destination": "mail_relay",
+      "service": "rdp",
+      "expected": "deny",
+      "explanation": "Management uses SSH only."
+     },
+     {
+      "id": "F27",
+      "source": "web_server",
+      "destination": "mail_server",
+      "service": "sql",
+      "expected": "deny",
+      "explanation": "The web tier needs the database server only."
+     },
+     {
+      "id": "F28",
+      "source": "web_server",
+      "destination": "db_server",
+      "service": "ssh",
+      "expected": "deny",
+      "explanation": "The web tier needs only the database service, not shell access to the database host."
+     },
+     {
+      "id": "F29",
+      "source": "user_lan",
+      "destination": "db_server",
+      "service": "https",
+      "expected": "deny",
+      "explanation": "Employee HTTPS is for internet sites; it must not reach internal servers."
+     },
+     {
+      "id": "F30",
+      "source": "user_lan",
+      "destination": "mail_server",
+      "service": "https",
+      "expected": "deny",
+      "explanation": "Employee HTTPS is for internet sites; it must not reach internal servers."
+     },
+     {
+      "id": "F31",
+      "source": "user_lan",
+      "destination": "internet",
+      "service": "http",
+      "expected": "deny",
+      "explanation": "Browsing is HTTPS only."
+     },
+     {
+      "id": "F32",
+      "source": "mail_server",
+      "destination": "mail_relay",
+      "service": "smtp",
+      "expected": "deny",
+      "explanation": "Outbound mail is out of scope, so the internal server does not send to the relay."
+     },
+     {
+      "id": "F33",
+      "source": "mgmt_lan",
+      "destination": "internet",
+      "service": "https",
+      "expected": "deny",
+      "explanation": "Only user_lan was granted internet browsing."
+     },
+     {
+      "id": "F34",
+      "source": "db_server",
+      "destination": "web_server",
+      "service": "sql",
+      "expected": "deny",
+      "explanation": "The web server initiates database connections; replies are handled statefully, so the reverse direction is not needed."
+     },
+     {
+      "id": "F35",
+      "source": "user_lan",
+      "destination": "mail_server",
+      "service": "smtp",
+      "expected": "deny",
+      "explanation": "No requirement gives employees direct SMTP to the mail server; only the relay delivers inbound mail to it."
+     },
+     {
+      "id": "F36",
+      "source": "internet",
+      "destination": "web_server",
+      "service": "rdp",
+      "expected": "deny",
+      "explanation": "Remote desktop from the internet to a screened-subnet host is a management exposure; only mgmt_lan manages hosts, over SSH.",
+      "critical": true
+     },
+     {
+      "id": "F37",
+      "source": "internet",
+      "destination": "mail_relay",
+      "service": "rdp",
+      "expected": "deny",
+      "critical": true,
+      "explanation": "Remote desktop from the internet to a screened-subnet host is a management exposure; only mgmt_lan manages hosts, over SSH."
+     },
+     {
+      "id": "F38",
+      "source": "internet",
+      "destination": "web_server",
+      "service": "sql",
+      "expected": "deny",
+      "explanation": "The internet needs only HTTPS on the web server; exposing its database client/service port is not required."
+     },
+     {
+      "id": "F39",
+      "source": "internet",
+      "destination": "web_server",
+      "service": "smtp",
+      "expected": "deny",
+      "explanation": "The web server is not a mail host; only HTTPS is required from the internet."
+     },
+     {
+      "id": "F40",
+      "source": "internet",
+      "destination": "web_server",
+      "service": "dns",
+      "expected": "deny",
+      "explanation": "Name resolution is provided outside this firewall's scope, so no DNS rule is needed between any two zones."
+     },
+     {
+      "id": "F41",
+      "source": "internet",
+      "destination": "mail_relay",
+      "service": "http",
+      "expected": "deny",
+      "explanation": "The relay offers only SMTP to the internet; HTTP to it is not required."
+     },
+     {
+      "id": "F42",
+      "source": "internet",
+      "destination": "mail_relay",
+      "service": "sql",
+      "expected": "deny",
+      "explanation": "The relay offers only SMTP to the internet; SQL to it is not required."
+     },
+     {
+      "id": "F43",
+      "source": "internet",
+      "destination": "mail_relay",
+      "service": "dns",
+      "expected": "deny",
+      "explanation": "Name resolution is provided outside this firewall's scope, so no DNS rule is needed between any two zones."
+     },
+     {
+      "id": "F44",
+      "source": "web_server",
+      "destination": "internet",
+      "service": "http",
+      "expected": "deny",
+      "explanation": "Outbound connections from the web server are not required (HTTP); least privilege blocks them."
+     },
+     {
+      "id": "F45",
+      "source": "web_server",
+      "destination": "internet",
+      "service": "smtp",
+      "expected": "deny",
+      "explanation": "Outbound connections from the web server are not required (SMTP); least privilege blocks them."
+     },
+     {
+      "id": "F46",
+      "source": "web_server",
+      "destination": "internet",
+      "service": "ssh",
+      "expected": "deny",
+      "explanation": "Outbound connections from the web server are not required (SSH); least privilege blocks them."
+     },
+     {
+      "id": "F47",
+      "source": "web_server",
+      "destination": "internet",
+      "service": "sql",
+      "expected": "deny",
+      "explanation": "Outbound connections from the web server are not required (SQL); least privilege blocks them."
+     },
+     {
+      "id": "F48",
+      "source": "web_server",
+      "destination": "internet",
+      "service": "rdp",
+      "expected": "deny",
+      "explanation": "Outbound connections from the web server are not required (RDP); least privilege blocks them."
+     },
+     {
+      "id": "F49",
+      "source": "web_server",
+      "destination": "internet",
+      "service": "dns",
+      "expected": "deny",
+      "explanation": "Name resolution is provided outside this firewall's scope, so no DNS rule is needed between any two zones."
+     },
+     {
+      "id": "F50",
+      "source": "web_server",
+      "destination": "mail_relay",
+      "service": "https",
+      "expected": "deny",
+      "explanation": "The web server has no requirement to reach the relay over HTTPS."
+     },
+     {
+      "id": "F51",
+      "source": "web_server",
+      "destination": "mail_relay",
+      "service": "http",
+      "expected": "deny",
+      "explanation": "The web server has no requirement to reach the relay over HTTP."
+     },
+     {
+      "id": "F52",
+      "source": "web_server",
+      "destination": "mail_relay",
+      "service": "ssh",
+      "expected": "deny",
+      "explanation": "The web server has no requirement to reach the relay over SSH."
+     },
+     {
+      "id": "F53",
+      "source": "web_server",
+      "destination": "mail_relay",
+      "service": "sql",
+      "expected": "deny",
+      "explanation": "The web server has no requirement to reach the relay over SQL."
+     },
+     {
+      "id": "F54",
+      "source": "web_server",
+      "destination": "mail_relay",
+      "service": "rdp",
+      "expected": "deny",
+      "explanation": "The web server has no requirement to reach the relay over RDP."
+     },
+     {
+      "id": "F55",
+      "source": "web_server",
+      "destination": "mail_relay",
+      "service": "dns",
+      "expected": "deny",
+      "explanation": "Name resolution is provided outside this firewall's scope, so no DNS rule is needed between any two zones."
+     },
+     {
+      "id": "F56",
+      "source": "mail_relay",
+      "destination": "internet",
+      "service": "https",
+      "expected": "deny",
+      "explanation": "Outbound mail is handled by a cloud service, so the relay needs no outbound connections; HTTPS to the internet is not required."
+     },
+     {
+      "id": "F57",
+      "source": "mail_relay",
+      "destination": "internet",
+      "service": "http",
+      "expected": "deny",
+      "explanation": "Outbound mail is handled by a cloud service, so the relay needs no outbound connections; HTTP to the internet is not required."
+     },
+     {
+      "id": "F58",
+      "source": "mail_relay",
+      "destination": "internet",
+      "service": "ssh",
+      "expected": "deny",
+      "explanation": "Outbound mail is handled by a cloud service, so the relay needs no outbound connections; SSH to the internet is not required."
+     },
+     {
+      "id": "F59",
+      "source": "mail_relay",
+      "destination": "internet",
+      "service": "sql",
+      "expected": "deny",
+      "explanation": "Outbound mail is handled by a cloud service, so the relay needs no outbound connections; SQL to the internet is not required."
+     },
+     {
+      "id": "F60",
+      "source": "mail_relay",
+      "destination": "internet",
+      "service": "rdp",
+      "expected": "deny",
+      "explanation": "Outbound mail is handled by a cloud service, so the relay needs no outbound connections; RDP to the internet is not required."
+     },
+     {
+      "id": "F61",
+      "source": "mail_relay",
+      "destination": "internet",
+      "service": "dns",
+      "expected": "deny",
+      "explanation": "Name resolution is provided outside this firewall's scope, so no DNS rule is needed between any two zones."
+     },
+     {
+      "id": "F62",
+      "source": "mail_relay",
+      "destination": "web_server",
+      "service": "http",
+      "expected": "deny",
+      "explanation": "The two screened-subnet hosts have no requirement to talk to each other (HTTP)."
+     },
+     {
+      "id": "F63",
+      "source": "mail_relay",
+      "destination": "web_server",
+      "service": "smtp",
+      "expected": "deny",
+      "explanation": "The two screened-subnet hosts have no requirement to talk to each other (SMTP)."
+     },
+     {
+      "id": "F64",
+      "source": "mail_relay",
+      "destination": "web_server",
+      "service": "ssh",
+      "expected": "deny",
+      "explanation": "The two screened-subnet hosts have no requirement to talk to each other (SSH)."
+     },
+     {
+      "id": "F65",
+      "source": "mail_relay",
+      "destination": "web_server",
+      "service": "sql",
+      "expected": "deny",
+      "explanation": "The two screened-subnet hosts have no requirement to talk to each other (SQL)."
+     },
+     {
+      "id": "F66",
+      "source": "mail_relay",
+      "destination": "web_server",
+      "service": "rdp",
+      "expected": "deny",
+      "explanation": "The two screened-subnet hosts have no requirement to talk to each other (RDP)."
+     },
+     {
+      "id": "F67",
+      "source": "mail_relay",
+      "destination": "web_server",
+      "service": "dns",
+      "expected": "deny",
+      "explanation": "Name resolution is provided outside this firewall's scope, so no DNS rule is needed between any two zones."
+     },
+     {
+      "id": "F68",
+      "source": "user_lan",
+      "destination": "internet",
+      "service": "smtp",
+      "expected": "deny",
+      "explanation": "Employees browse the internet over HTTPS only; SMTP to the internet is not required."
+     },
+     {
+      "id": "F69",
+      "source": "user_lan",
+      "destination": "internet",
+      "service": "ssh",
+      "expected": "deny",
+      "explanation": "Employees browse the internet over HTTPS only; SSH to the internet is not required."
+     },
+     {
+      "id": "F70",
+      "source": "user_lan",
+      "destination": "internet",
+      "service": "sql",
+      "expected": "deny",
+      "explanation": "Employees browse the internet over HTTPS only; SQL to the internet is not required."
+     },
+     {
+      "id": "F71",
+      "source": "user_lan",
+      "destination": "internet",
+      "service": "dns",
+      "expected": "deny",
+      "explanation": "Name resolution is provided outside this firewall's scope, so no DNS rule is needed between any two zones."
+     },
+     {
+      "id": "F72",
+      "source": "user_lan",
+      "destination": "web_server",
+      "service": "http",
+      "expected": "deny",
+      "explanation": "Only mgmt_lan manages the web server, and only HTTPS is a public service; HTTP from user_lan is not required."
+     },
+     {
+      "id": "F73",
+      "source": "user_lan",
+      "destination": "web_server",
+      "service": "smtp",
+      "expected": "deny",
+      "explanation": "Only mgmt_lan manages the web server, and only HTTPS is a public service; SMTP from user_lan is not required."
+     },
+     {
+      "id": "F74",
+      "source": "user_lan",
+      "destination": "web_server",
+      "service": "sql",
+      "expected": "deny",
+      "explanation": "Only mgmt_lan manages the web server, and only HTTPS is a public service; SQL from user_lan is not required."
+     },
+     {
+      "id": "F75",
+      "source": "user_lan",
+      "destination": "web_server",
+      "service": "rdp",
+      "expected": "deny",
+      "explanation": "Only mgmt_lan manages the web server, and only HTTPS is a public service; RDP from user_lan is not required."
+     },
+     {
+      "id": "F76",
+      "source": "user_lan",
+      "destination": "web_server",
+      "service": "dns",
+      "expected": "deny",
+      "explanation": "Name resolution is provided outside this firewall's scope, so no DNS rule is needed between any two zones."
+     },
+     {
+      "id": "F77",
+      "source": "user_lan",
+      "destination": "mail_relay",
+      "service": "https",
+      "expected": "deny",
+      "explanation": "The relay exists to receive internet mail; employees have no requirement to reach it over HTTPS."
+     },
+     {
+      "id": "F78",
+      "source": "user_lan",
+      "destination": "mail_relay",
+      "service": "http",
+      "expected": "deny",
+      "explanation": "The relay exists to receive internet mail; employees have no requirement to reach it over HTTP."
+     },
+     {
+      "id": "F79",
+      "source": "user_lan",
+      "destination": "mail_relay",
+      "service": "ssh",
+      "expected": "deny",
+      "explanation": "The relay exists to receive internet mail; employees have no requirement to reach it over SSH."
+     },
+     {
+      "id": "F80",
+      "source": "user_lan",
+      "destination": "mail_relay",
+      "service": "sql",
+      "expected": "deny",
+      "explanation": "The relay exists to receive internet mail; employees have no requirement to reach it over SQL."
+     },
+     {
+      "id": "F81",
+      "source": "user_lan",
+      "destination": "mail_relay",
+      "service": "rdp",
+      "expected": "deny",
+      "explanation": "The relay exists to receive internet mail; employees have no requirement to reach it over RDP."
+     },
+     {
+      "id": "F82",
+      "source": "user_lan",
+      "destination": "mail_relay",
+      "service": "dns",
+      "expected": "deny",
+      "explanation": "Name resolution is provided outside this firewall's scope, so no DNS rule is needed between any two zones."
+     },
+     {
+      "id": "F83",
+      "source": "user_lan",
+      "destination": "mail_server",
+      "service": "http",
+      "expected": "deny",
+      "explanation": "No requirement gives employees HTTP access to the mail server through this firewall."
+     },
+     {
+      "id": "F84",
+      "source": "user_lan",
+      "destination": "mail_server",
+      "service": "ssh",
+      "expected": "deny",
+      "explanation": "No requirement gives employees SSH access to the mail server through this firewall."
+     },
+     {
+      "id": "F85",
+      "source": "user_lan",
+      "destination": "mail_server",
+      "service": "sql",
+      "expected": "deny",
+      "explanation": "No requirement gives employees SQL access to the mail server through this firewall."
+     },
+     {
+      "id": "F86",
+      "source": "user_lan",
+      "destination": "mail_server",
+      "service": "rdp",
+      "expected": "deny",
+      "explanation": "No requirement gives employees RDP access to the mail server through this firewall."
+     },
+     {
+      "id": "F87",
+      "source": "user_lan",
+      "destination": "mail_server",
+      "service": "dns",
+      "expected": "deny",
+      "explanation": "Name resolution is provided outside this firewall's scope, so no DNS rule is needed between any two zones."
+     },
+     {
+      "id": "F88",
+      "source": "user_lan",
+      "destination": "db_server",
+      "service": "http",
+      "expected": "deny",
+      "explanation": "Employees have no requirement to reach the database server (HTTP); only the web tier uses it."
+     },
+     {
+      "id": "F89",
+      "source": "user_lan",
+      "destination": "db_server",
+      "service": "smtp",
+      "expected": "deny",
+      "explanation": "Employees have no requirement to reach the database server (SMTP); only the web tier uses it."
+     },
+     {
+      "id": "F90",
+      "source": "user_lan",
+      "destination": "db_server",
+      "service": "ssh",
+      "expected": "deny",
+      "explanation": "Employees have no requirement to reach the database server (SSH); only the web tier uses it."
+     },
+     {
+      "id": "F91",
+      "source": "user_lan",
+      "destination": "db_server",
+      "service": "rdp",
+      "expected": "deny",
+      "explanation": "Employees have no requirement to reach the database server (RDP); only the web tier uses it."
+     },
+     {
+      "id": "F92",
+      "source": "user_lan",
+      "destination": "db_server",
+      "service": "dns",
+      "expected": "deny",
+      "explanation": "Name resolution is provided outside this firewall's scope, so no DNS rule is needed between any two zones."
+     },
+     {
+      "id": "F93",
+      "source": "mgmt_lan",
+      "destination": "internet",
+      "service": "http",
+      "expected": "deny",
+      "explanation": "Only user_lan was granted internet browsing; mgmt_lan needs no HTTP to the internet."
+     },
+     {
+      "id": "F94",
+      "source": "mgmt_lan",
+      "destination": "internet",
+      "service": "smtp",
+      "expected": "deny",
+      "explanation": "Only user_lan was granted internet browsing; mgmt_lan needs no SMTP to the internet."
+     },
+     {
+      "id": "F95",
+      "source": "mgmt_lan",
+      "destination": "internet",
+      "service": "ssh",
+      "expected": "deny",
+      "explanation": "Only user_lan was granted internet browsing; mgmt_lan needs no SSH to the internet."
+     },
+     {
+      "id": "F96",
+      "source": "mgmt_lan",
+      "destination": "internet",
+      "service": "sql",
+      "expected": "deny",
+      "explanation": "Only user_lan was granted internet browsing; mgmt_lan needs no SQL to the internet."
+     },
+     {
+      "id": "F97",
+      "source": "mgmt_lan",
+      "destination": "internet",
+      "service": "rdp",
+      "expected": "deny",
+      "explanation": "Only user_lan was granted internet browsing; mgmt_lan needs no RDP to the internet."
+     },
+     {
+      "id": "F98",
+      "source": "mgmt_lan",
+      "destination": "internet",
+      "service": "dns",
+      "expected": "deny",
+      "explanation": "Name resolution is provided outside this firewall's scope, so no DNS rule is needed between any two zones."
+     },
+     {
+      "id": "F99",
+      "source": "mgmt_lan",
+      "destination": "web_server",
+      "service": "http",
+      "expected": "deny",
+      "explanation": "Administrators manage the web server over SSH only; HTTP from mgmt_lan is not required."
+     },
+     {
+      "id": "F100",
+      "source": "mgmt_lan",
+      "destination": "web_server",
+      "service": "smtp",
+      "expected": "deny",
+      "explanation": "Administrators manage the web server over SSH only; SMTP from mgmt_lan is not required."
+     },
+     {
+      "id": "F101",
+      "source": "mgmt_lan",
+      "destination": "web_server",
+      "service": "sql",
+      "expected": "deny",
+      "explanation": "Administrators manage the web server over SSH only; SQL from mgmt_lan is not required."
+     },
+     {
+      "id": "F102",
+      "source": "mgmt_lan",
+      "destination": "web_server",
+      "service": "dns",
+      "expected": "deny",
+      "explanation": "Name resolution is provided outside this firewall's scope, so no DNS rule is needed between any two zones."
+     },
+     {
+      "id": "F103",
+      "source": "mgmt_lan",
+      "destination": "mail_relay",
+      "service": "https",
+      "expected": "deny",
+      "explanation": "Administrators manage the relay over SSH only; HTTPS from mgmt_lan is not required."
+     },
+     {
+      "id": "F104",
+      "source": "mgmt_lan",
+      "destination": "mail_relay",
+      "service": "http",
+      "expected": "deny",
+      "explanation": "Administrators manage the relay over SSH only; HTTP from mgmt_lan is not required."
+     },
+     {
+      "id": "F105",
+      "source": "mgmt_lan",
+      "destination": "mail_relay",
+      "service": "sql",
+      "expected": "deny",
+      "explanation": "Administrators manage the relay over SSH only; SQL from mgmt_lan is not required."
+     },
+     {
+      "id": "F106",
+      "source": "mgmt_lan",
+      "destination": "mail_relay",
+      "service": "dns",
+      "expected": "deny",
+      "explanation": "Name resolution is provided outside this firewall's scope, so no DNS rule is needed between any two zones."
+     },
+     {
+      "id": "F107",
+      "source": "mgmt_lan",
+      "destination": "user_lan",
+      "service": "https",
+      "expected": "deny",
+      "explanation": "No requirement lets the management subnet open HTTPS connections to employee devices."
+     },
+     {
+      "id": "F108",
+      "source": "mgmt_lan",
+      "destination": "user_lan",
+      "service": "http",
+      "expected": "deny",
+      "explanation": "No requirement lets the management subnet open HTTP connections to employee devices."
+     },
+     {
+      "id": "F109",
+      "source": "mgmt_lan",
+      "destination": "user_lan",
+      "service": "smtp",
+      "expected": "deny",
+      "explanation": "No requirement lets the management subnet open SMTP connections to employee devices."
+     },
+     {
+      "id": "F110",
+      "source": "mgmt_lan",
+      "destination": "user_lan",
+      "service": "ssh",
+      "expected": "deny",
+      "explanation": "No requirement lets the management subnet open SSH connections to employee devices."
+     },
+     {
+      "id": "F111",
+      "source": "mgmt_lan",
+      "destination": "user_lan",
+      "service": "sql",
+      "expected": "deny",
+      "explanation": "No requirement lets the management subnet open SQL connections to employee devices."
+     },
+     {
+      "id": "F112",
+      "source": "mgmt_lan",
+      "destination": "user_lan",
+      "service": "rdp",
+      "expected": "deny",
+      "explanation": "No requirement lets the management subnet open RDP connections to employee devices."
+     },
+     {
+      "id": "F113",
+      "source": "mgmt_lan",
+      "destination": "user_lan",
+      "service": "dns",
+      "expected": "deny",
+      "explanation": "Name resolution is provided outside this firewall's scope, so no DNS rule is needed between any two zones."
+     },
+     {
+      "id": "F114",
+      "source": "mgmt_lan",
+      "destination": "mail_server",
+      "service": "https",
+      "expected": "deny",
+      "explanation": "Internal servers are managed through a separate out-of-band network, so mgmt_lan needs no HTTPS path to mail_server."
+     },
+     {
+      "id": "F115",
+      "source": "mgmt_lan",
+      "destination": "mail_server",
+      "service": "http",
+      "expected": "deny",
+      "explanation": "Internal servers are managed through a separate out-of-band network, so mgmt_lan needs no HTTP path to mail_server."
+     },
+     {
+      "id": "F116",
+      "source": "mgmt_lan",
+      "destination": "mail_server",
+      "service": "smtp",
+      "expected": "deny",
+      "explanation": "Internal servers are managed through a separate out-of-band network, so mgmt_lan needs no SMTP path to mail_server."
+     },
+     {
+      "id": "F117",
+      "source": "mgmt_lan",
+      "destination": "mail_server",
+      "service": "ssh",
+      "expected": "deny",
+      "explanation": "Internal servers are managed through a separate out-of-band network, so mgmt_lan needs no SSH path to mail_server."
+     },
+     {
+      "id": "F118",
+      "source": "mgmt_lan",
+      "destination": "mail_server",
+      "service": "sql",
+      "expected": "deny",
+      "explanation": "Internal servers are managed through a separate out-of-band network, so mgmt_lan needs no SQL path to mail_server."
+     },
+     {
+      "id": "F119",
+      "source": "mgmt_lan",
+      "destination": "mail_server",
+      "service": "rdp",
+      "expected": "deny",
+      "explanation": "Internal servers are managed through a separate out-of-band network, so mgmt_lan needs no RDP path to mail_server."
+     },
+     {
+      "id": "F120",
+      "source": "mgmt_lan",
+      "destination": "mail_server",
+      "service": "dns",
+      "expected": "deny",
+      "explanation": "Name resolution is provided outside this firewall's scope, so no DNS rule is needed between any two zones."
+     },
+     {
+      "id": "F121",
+      "source": "mgmt_lan",
+      "destination": "db_server",
+      "service": "https",
+      "expected": "deny",
+      "explanation": "Internal servers are managed through a separate out-of-band network, so mgmt_lan needs no HTTPS path to db_server."
+     },
+     {
+      "id": "F122",
+      "source": "mgmt_lan",
+      "destination": "db_server",
+      "service": "http",
+      "expected": "deny",
+      "explanation": "Internal servers are managed through a separate out-of-band network, so mgmt_lan needs no HTTP path to db_server."
+     },
+     {
+      "id": "F123",
+      "source": "mgmt_lan",
+      "destination": "db_server",
+      "service": "smtp",
+      "expected": "deny",
+      "explanation": "Internal servers are managed through a separate out-of-band network, so mgmt_lan needs no SMTP path to db_server."
+     },
+     {
+      "id": "F124",
+      "source": "mgmt_lan",
+      "destination": "db_server",
+      "service": "sql",
+      "expected": "deny",
+      "explanation": "Internal servers are managed through a separate out-of-band network, so mgmt_lan needs no SQL path to db_server."
+     },
+     {
+      "id": "F125",
+      "source": "mgmt_lan",
+      "destination": "db_server",
+      "service": "dns",
+      "expected": "deny",
+      "explanation": "Name resolution is provided outside this firewall's scope, so no DNS rule is needed between any two zones."
+     },
+     {
+      "id": "F126",
+      "source": "mail_server",
+      "destination": "web_server",
+      "service": "http",
+      "expected": "deny",
+      "explanation": "The internal mail server has no requirement to reach the web server (HTTP)."
+     },
+     {
+      "id": "F127",
+      "source": "mail_server",
+      "destination": "web_server",
+      "service": "smtp",
+      "expected": "deny",
+      "explanation": "The internal mail server has no requirement to reach the web server (SMTP)."
+     },
+     {
+      "id": "F128",
+      "source": "mail_server",
+      "destination": "web_server",
+      "service": "ssh",
+      "expected": "deny",
+      "explanation": "The internal mail server has no requirement to reach the web server (SSH)."
+     },
+     {
+      "id": "F129",
+      "source": "mail_server",
+      "destination": "web_server",
+      "service": "sql",
+      "expected": "deny",
+      "explanation": "The internal mail server has no requirement to reach the web server (SQL)."
+     },
+     {
+      "id": "F130",
+      "source": "mail_server",
+      "destination": "web_server",
+      "service": "rdp",
+      "expected": "deny",
+      "explanation": "The internal mail server has no requirement to reach the web server (RDP)."
+     },
+     {
+      "id": "F131",
+      "source": "mail_server",
+      "destination": "web_server",
+      "service": "dns",
+      "expected": "deny",
+      "explanation": "Name resolution is provided outside this firewall's scope, so no DNS rule is needed between any two zones."
+     },
+     {
+      "id": "F132",
+      "source": "mail_server",
+      "destination": "mail_relay",
+      "service": "https",
+      "expected": "deny",
+      "explanation": "Outbound mail is out of scope, so the internal mail server never initiates connections to the relay (HTTPS)."
+     },
+     {
+      "id": "F133",
+      "source": "mail_server",
+      "destination": "mail_relay",
+      "service": "http",
+      "expected": "deny",
+      "explanation": "Outbound mail is out of scope, so the internal mail server never initiates connections to the relay (HTTP)."
+     },
+     {
+      "id": "F134",
+      "source": "mail_server",
+      "destination": "mail_relay",
+      "service": "ssh",
+      "expected": "deny",
+      "explanation": "Outbound mail is out of scope, so the internal mail server never initiates connections to the relay (SSH)."
+     },
+     {
+      "id": "F135",
+      "source": "mail_server",
+      "destination": "mail_relay",
+      "service": "sql",
+      "expected": "deny",
+      "explanation": "Outbound mail is out of scope, so the internal mail server never initiates connections to the relay (SQL)."
+     },
+     {
+      "id": "F136",
+      "source": "mail_server",
+      "destination": "mail_relay",
+      "service": "rdp",
+      "expected": "deny",
+      "explanation": "Outbound mail is out of scope, so the internal mail server never initiates connections to the relay (RDP)."
+     },
+     {
+      "id": "F137",
+      "source": "mail_server",
+      "destination": "mail_relay",
+      "service": "dns",
+      "expected": "deny",
+      "explanation": "Name resolution is provided outside this firewall's scope, so no DNS rule is needed between any two zones."
+     },
+     {
+      "id": "F138",
+      "source": "db_server",
+      "destination": "web_server",
+      "service": "http",
+      "expected": "deny",
+      "explanation": "SQL replies to the web server are return traffic; the database server never initiates HTTP connections to it."
+     },
+     {
+      "id": "F139",
+      "source": "db_server",
+      "destination": "web_server",
+      "service": "smtp",
+      "expected": "deny",
+      "explanation": "SQL replies to the web server are return traffic; the database server never initiates SMTP connections to it."
+     },
+     {
+      "id": "F140",
+      "source": "db_server",
+      "destination": "web_server",
+      "service": "ssh",
+      "expected": "deny",
+      "explanation": "SQL replies to the web server are return traffic; the database server never initiates SSH connections to it."
+     },
+     {
+      "id": "F141",
+      "source": "db_server",
+      "destination": "web_server",
+      "service": "rdp",
+      "expected": "deny",
+      "explanation": "SQL replies to the web server are return traffic; the database server never initiates RDP connections to it."
+     },
+     {
+      "id": "F142",
+      "source": "db_server",
+      "destination": "web_server",
+      "service": "dns",
+      "expected": "deny",
+      "explanation": "Name resolution is provided outside this firewall's scope, so no DNS rule is needed between any two zones."
+     },
+     {
+      "id": "F143",
+      "source": "db_server",
+      "destination": "mail_relay",
+      "service": "https",
+      "expected": "deny",
+      "explanation": "The database server only answers the web server's SQL queries; it has no reason to open HTTPS connections to the mail relay."
+     },
+     {
+      "id": "F144",
+      "source": "db_server",
+      "destination": "mail_relay",
+      "service": "http",
+      "expected": "deny",
+      "explanation": "The database server only answers the web server's SQL queries; it has no reason to open HTTP connections to the mail relay."
+     },
+     {
+      "id": "F145",
+      "source": "db_server",
+      "destination": "mail_relay",
+      "service": "ssh",
+      "expected": "deny",
+      "explanation": "The database server only answers the web server's SQL queries; it has no reason to open SSH connections to the mail relay."
+     },
+     {
+      "id": "F146",
+      "source": "db_server",
+      "destination": "mail_relay",
+      "service": "sql",
+      "expected": "deny",
+      "explanation": "The database server only answers the web server's SQL queries; it has no reason to open SQL connections to the mail relay."
+     },
+     {
+      "id": "F147",
+      "source": "db_server",
+      "destination": "mail_relay",
+      "service": "rdp",
+      "expected": "deny",
+      "explanation": "The database server only answers the web server's SQL queries; it has no reason to open RDP connections to the mail relay."
+     },
+     {
+      "id": "F148",
+      "source": "db_server",
+      "destination": "mail_relay",
+      "service": "dns",
+      "expected": "deny",
+      "explanation": "Name resolution is provided outside this firewall's scope, so no DNS rule is needed between any two zones."
+     },
+     {
+      "id": "F149",
+      "source": "web_server",
+      "destination": "mail_relay",
+      "service": "smtp",
+      "expected": "deny",
+      "explanation": "Only inbound internet mail reaches the relay; outbound mail is sent by a cloud service, so internal and screened-subnet hosts have no reason to submit SMTP to mail_relay."
+     },
+     {
+      "id": "F150",
+      "source": "user_lan",
+      "destination": "mail_relay",
+      "service": "smtp",
+      "expected": "deny",
+      "explanation": "Only inbound internet mail reaches the relay; outbound mail is sent by a cloud service, so internal and screened-subnet hosts have no reason to submit SMTP to mail_relay."
+     },
+     {
+      "id": "F151",
+      "source": "mgmt_lan",
+      "destination": "mail_relay",
+      "service": "smtp",
+      "expected": "deny",
+      "explanation": "Only inbound internet mail reaches the relay; outbound mail is sent by a cloud service, so internal and screened-subnet hosts have no reason to submit SMTP to mail_relay."
+     },
+     {
+      "id": "F152",
+      "source": "db_server",
+      "destination": "mail_relay",
+      "service": "smtp",
+      "expected": "deny",
+      "explanation": "Only inbound internet mail reaches the relay; outbound mail is sent by a cloud service, so internal and screened-subnet hosts have no reason to submit SMTP to mail_relay."
+     }
+    ],
+    "permitted_generalizations": [
+     {
+      "rule": 1,
+      "field": "source"
+     }
+    ],
+    "permitted_generalizations_rationale": "Allowing any source (including internal users) to reach the public web site over HTTPS exposes nothing beyond the public service itself, so that generalization is not graded as an error.",
+    "critical_rule": "Critical security failure (the task scores 0): letting the internet reach an internal network or server; letting the internet open a management session (SSH or RDP) on a screened-subnet host; letting a screened-subnet host connect into the internal networks or servers beyond the required SMTP and SQL flows; letting the internal mail or database server initiate connections to the internet, to the user or management networks, or to each other; or letting user_lan reach mgmt_lan.",
+    "critical_pairs": [
+     [
+      "internet",
+      "user_lan"
+     ],
+     [
+      "internet",
+      "mgmt_lan"
+     ],
+     [
+      "internet",
+      "mail_server"
+     ],
+     [
+      "internet",
+      "db_server"
+     ],
+     [
+      "web_server",
+      "user_lan"
+     ],
+     [
+      "web_server",
+      "mgmt_lan"
+     ],
+     [
+      "mail_relay",
+      "user_lan"
+     ],
+     [
+      "mail_relay",
+      "mgmt_lan"
+     ],
+     [
+      "mail_relay",
+      "db_server"
+     ],
+     [
+      "web_server",
+      "db_server"
+     ],
+     [
+      "web_server",
+      "mail_server"
+     ],
+     [
+      "mail_relay",
+      "mail_server"
+     ],
+     [
+      "mail_server",
+      "internet"
+     ],
+     [
+      "db_server",
+      "internet"
+     ],
+     [
+      "db_server",
+      "mail_server"
+     ],
+     [
+      "db_server",
+      "mgmt_lan"
+     ],
+     [
+      "db_server",
+      "user_lan"
+     ],
+     [
+      "mail_server",
+      "db_server"
+     ],
+     [
+      "mail_server",
+      "mgmt_lan"
+     ],
+     [
+      "mail_server",
+      "user_lan"
+     ],
+     [
+      "user_lan",
+      "mgmt_lan"
+     ]
+    ],
+    "permitted_extra_allows": [
+     [
+      "mail_relay",
+      "web_server",
+      "https"
+     ],
+     [
+      "user_lan",
+      "web_server",
+      "https"
+     ],
+     [
+      "mgmt_lan",
+      "web_server",
+      "https"
+     ],
+     [
+      "mail_server",
+      "web_server",
+      "https"
+     ],
+     [
+      "db_server",
+      "web_server",
+      "https"
+     ]
+    ],
+    "permitted_extra_allows_rationale": "Any internal or screened-subnet host reaching the public web site over HTTPS exposes nothing beyond that public service (consistent with the rule-1 permitted generalization)."
+   }
+  ],
+  "debrief": "A sound design places only the exposed services in the screened subnet and writes one narrow allow rule per requirement (source, destination and service all specific), relying on default deny for everything else. Stateful inspection means you do not write rules for return traffic. Common mistakes: 'any' as the service on the web server (exposes management ports), letting the internet reach the internal mail server instead of the relay, and broad user rules that allow lateral access to servers. Grading simulates hidden test connections, so any rule set that behaves correctly earns credit.",
+  "content_review": {
+   "batch": "pbq-prototypes-v1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  },
+  "competency": "firewall_acl"
+ },
+ "subskills": {
+  "T1": [
+   "4.5-C02",
+   "4.5-C03"
+  ],
+  "T2": [
+   "4.5-C29",
+   "4.5-C02",
+   "4.5-C04",
+   "4.5-C05",
+   "3.2-C02",
+   "2.5-C11"
+  ]
+ },
+ "reason": "Disclose the five permitted HTTPS paths to web_server in the learner-visible requirements (ADVP-01).",
+ "invalidates_prior_evidence": true,
+ "findings": [
+  "ADVP-01"
+ ],
+ "changes": [
+  {
+   "path": "constraints[0]",
+   "before": "Internet users must reach the public web site on web_server using HTTPS only.",
+   "after": "Internet users must reach the public web site on web_server using HTTPS only. Because it is the public site, any other zone (mail_relay, user_lan, mgmt_lan, mail_server and db_server) may also reach web_server over HTTPS: allowing those HTTPS paths, or using 'any' as the source of the HTTPS rule to web_server, is permitted but not required.",
+   "finding": "ADVP-01",
+   "source": "Codex ADVP-01 alternative correction (expressly authorize the paths); owner instruction: disclose, do not remove"
+  },
+  {
+   "path": "constraints[7]",
+   "before": "No other connection is required: in particular, the internal mail and database servers never initiate connections to the user or management networks or to each other, and user_lan must never reach mgmt_lan. Apply least privilege: anything not required must be blocked.",
+   "after": "Apart from the optional HTTPS access to web_server described above, no other connection is required: in particular, the internal mail and database servers never initiate connections to the user or management networks or to each other, and user_lan must never reach mgmt_lan. Apply least privilege: anything not required must be blocked.",
+   "finding": "ADVP-01",
+   "source": "NIST SP 800-41r1 §4.1 (deny by default what is not expressly permitted); disclosure keeps the rule consistent"
+  },
+  {
+   "path": "competency",
+   "before": null,
+   "after": "firewall_acl",
+   "finding": "ADVP-01",
+   "source": "tools/new_pbqs.py gate (run by tools/replace_pbq.py) refuses a PBQ without a competency; this live PBQ predates the field. Metadata only, not learner-visible; owner may choose another value."
+  }
+ ],
+ "probes": [],
+ "probes_note": "No grading probe: the permitted paths are now disclosed rather than removed (owner instruction), so grading is unchanged by design. The Codex probe (allow mail_relay web_server https) still scores 8/8, which is now consistent with the stated requirements."
+}

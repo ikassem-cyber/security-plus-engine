@@ -1,0 +1,810 @@
+{
+ "batch": "pbq-f1b",
+ "target": "pbq_final_f1b.json",
+ "pbqs": [
+  {
+   "pbq_id": "PBQ-0067",
+   "title": "Web and DNS filtering with a firewall rule list for a small office",
+   "competency": "firewall_acl",
+   "objective_ids": [
+    "4.5"
+   ],
+   "concept_ids": [
+    "4.5-C31",
+    "4.5-C08",
+    "4.5-C09",
+    "4.5-C10",
+    "4.5-C11",
+    "4.5-C12",
+    "4.5-C13",
+    "4.5-C19",
+    "4.5-C29",
+    "4.5-C02",
+    "4.5-C04"
+   ],
+   "acronym_ids": [
+    "ACR-067",
+    "ACR-299",
+    "ACR-106",
+    "ACR-064"
+   ],
+   "difficulty": "medium",
+   "estimated_minutes": 14,
+   "source": "Original Security+ SY0-701 practice PBQ (Claude Code, 2026-11-08); not a CompTIA item",
+   "scenario": "Brightwater Accountancy has twelve staff in one office and three sales staff who travel. The owner wants web filtering that works in and out of the office, with outbound traffic that cannot bypass the filters. Choose the filtering method for each requirement, then write the office firewall's rule list.",
+   "constraints": [
+    "Zones: staff (office desktops and laptops), iot (network printers and a meeting-room display), proxy (the office web proxy), resolver (a filtering DNS resolver appliance) and internet.",
+    "Staff browsers are configured to use the proxy on TCP 8080 (service 'proxy'). The proxy fetches sites over HTTP and HTTPS after filtering them.",
+    "Every office device and the proxy resolve names only through the resolver, which forwards queries to an upstream filtering service on the internet over DNS.",
+    "The printers and the display cannot use the proxy or run agents. They need DNS through the resolver and HTTPS to their vendors' cloud services. Staff print over IPP.",
+    "Mail is a cloud service used over HTTPS through the proxy; no office device sends mail directly.",
+    "Must never be allowed: anything on the internet opening a connection into the office; staff devices reaching the internet directly (web must go through the proxy and DNS through the resolver); any device other than the resolver sending DNS to the internet; the printers or display opening a connection to staff devices; the proxy or resolver opening a connection to an office device. No other connection is required. Apply least privilege."
+   ],
+   "exhibits": [
+    {
+     "title": "Filtering requirements",
+     "type": "table",
+     "columns": [
+      "Req",
+      "Requirement"
+     ],
+     "rows": [
+      [
+       "W1",
+       "Sales laptops must be filtered when they connect from hotels and client sites, where they do not use the office network or a VPN."
+      ],
+      [
+       "W2",
+       "Every web request from the office desktops must be filtered, logged and cached in one place."
+      ],
+      [
+       "W3",
+       "The printers and the meeting-room display must not reach known malware domains, although they cannot run agents or use a proxy."
+      ],
+      [
+       "W4",
+       "All gambling sites must be blocked without anyone having to list them one by one."
+      ],
+      [
+       "W5",
+       "Domains and addresses with a history of hosting malware or sending spam, according to threat intelligence, must be blocked even if no one has listed them."
+      ],
+      [
+       "W6",
+       "One specific file-sharing domain, named by the owner, must be blocked whatever category it is in."
+      ],
+      [
+       "W7",
+       "Links clicked in email must be checked at the moment of the click, including phishing pages set up minutes before the email was sent."
+      ]
+     ]
+    }
+   ],
+   "tasks": [
+    {
+     "task_id": "T1",
+     "kind": "match",
+     "points": 7,
+     "prompt": "Choose the web-filtering method that BEST meets each requirement W1 to W7. A choice may be used more than once or not at all.",
+     "items": [
+      {
+       "id": "W1",
+       "label": "W1"
+      },
+      {
+       "id": "W2",
+       "label": "W2"
+      },
+      {
+       "id": "W3",
+       "label": "W3"
+      },
+      {
+       "id": "W4",
+       "label": "W4"
+      },
+      {
+       "id": "W5",
+       "label": "W5"
+      },
+      {
+       "id": "W6",
+       "label": "W6"
+      },
+      {
+       "id": "W7",
+       "label": "W7"
+      }
+     ],
+     "choices": [
+      {
+       "id": "agent",
+       "label": "Agent-based filtering"
+      },
+      {
+       "id": "proxy",
+       "label": "Centralized proxy"
+      },
+      {
+       "id": "dns",
+       "label": "DNS filtering"
+      },
+      {
+       "id": "category",
+       "label": "Content categorization"
+      },
+      {
+       "id": "reputation",
+       "label": "Reputation-based blocking"
+      },
+      {
+       "id": "block",
+       "label": "Explicit block rule"
+      },
+      {
+       "id": "urlscan",
+       "label": "URL scanning"
+      },
+      {
+       "id": "allowlist",
+       "label": "Allow list of every permitted site, with all others blocked"
+      },
+      {
+       "id": "dlp",
+       "label": "Data loss prevention (DLP)"
+      }
+     ],
+     "solution": {
+      "W1": "agent",
+      "W2": "proxy",
+      "W3": "dns",
+      "W4": "category",
+      "W5": "reputation",
+      "W6": "block",
+      "W7": "urlscan"
+     },
+     "explanations": {
+      "W1": "Agent-based filtering: software on each laptop enforces the policy wherever the laptop connects. The office proxy and resolver are never in the path in a hotel.",
+      "W2": "Centralized proxy: every desktop request passes through one intermediary that can filter, log and cache it.",
+      "W3": "DNS filtering: devices that cannot run an agent or use a proxy still look up names through the filtering resolver, which refuses to resolve known malicious domains.",
+      "W4": "Content categorization: the filter places sites into categories such as gambling, so a whole category is blocked without listing every site.",
+      "W5": "Reputation: threat intelligence scores domains and addresses by their history, so risky destinations are blocked even when no one has listed them.",
+      "W6": "Block rule: an explicit entry for one named domain, which takes precedence whatever category the site falls in.",
+      "W7": "URL scanning: the link and the page it leads to are analysed when the user clicks, which catches phishing pages created minutes earlier, before any reputation exists."
+     }
+    },
+    {
+     "task_id": "T2",
+     "kind": "rule_table",
+     "points": 6,
+     "max_rules": 10,
+     "default_action": "deny",
+     "prompt": "Write the office firewall's rule list (up to 10 rules, evaluated top to bottom, first match wins, unmatched traffic denied). The firewall is stateful, so write no rules for replies. Use 'any' only where it does not open more than is needed.",
+     "columns": {
+      "action": [
+       "allow",
+       "deny"
+      ],
+      "source": [
+       "any",
+       "staff",
+       "iot",
+       "proxy",
+       "resolver",
+       "internet"
+      ],
+      "destination": [
+       "any",
+       "staff",
+       "iot",
+       "proxy",
+       "resolver",
+       "internet"
+      ],
+      "service": [
+       "any",
+       "https",
+       "http",
+       "dns",
+       "proxy",
+       "ipp"
+      ]
+     },
+     "reference_solution": [
+      {
+       "action": "allow",
+       "source": "staff",
+       "destination": "proxy",
+       "service": "proxy"
+      },
+      {
+       "action": "allow",
+       "source": "proxy",
+       "destination": "internet",
+       "service": "https"
+      },
+      {
+       "action": "allow",
+       "source": "proxy",
+       "destination": "internet",
+       "service": "http"
+      },
+      {
+       "action": "allow",
+       "source": "staff",
+       "destination": "resolver",
+       "service": "dns"
+      },
+      {
+       "action": "allow",
+       "source": "iot",
+       "destination": "resolver",
+       "service": "dns"
+      },
+      {
+       "action": "allow",
+       "source": "proxy",
+       "destination": "resolver",
+       "service": "dns"
+      },
+      {
+       "action": "allow",
+       "source": "resolver",
+       "destination": "internet",
+       "service": "dns"
+      },
+      {
+       "action": "allow",
+       "source": "iot",
+       "destination": "internet",
+       "service": "https"
+      },
+      {
+       "action": "allow",
+       "source": "staff",
+       "destination": "iot",
+       "service": "ipp"
+      }
+     ],
+     "test_flows": [
+      {
+       "id": "F01",
+       "source": "staff",
+       "destination": "proxy",
+       "service": "proxy",
+       "expected": "allow",
+       "explanation": "Required: staff browsers use the proxy on TCP 8080."
+      },
+      {
+       "id": "F02",
+       "source": "proxy",
+       "destination": "internet",
+       "service": "https",
+       "expected": "allow",
+       "explanation": "Required: the proxy fetches HTTPS sites for staff."
+      },
+      {
+       "id": "F03",
+       "source": "proxy",
+       "destination": "internet",
+       "service": "http",
+       "expected": "allow",
+       "explanation": "Required: the proxy fetches plain-HTTP sites for staff, after filtering."
+      },
+      {
+       "id": "F04",
+       "source": "staff",
+       "destination": "resolver",
+       "service": "dns",
+       "expected": "allow",
+       "explanation": "Required: staff devices resolve names through the filtering resolver."
+      },
+      {
+       "id": "F05",
+       "source": "iot",
+       "destination": "resolver",
+       "service": "dns",
+       "expected": "allow",
+       "explanation": "Required: the printers and display resolve names through the filtering resolver."
+      },
+      {
+       "id": "F06",
+       "source": "proxy",
+       "destination": "resolver",
+       "service": "dns",
+       "expected": "allow",
+       "explanation": "Required: the proxy resolves the names it fetches through the filtering resolver."
+      },
+      {
+       "id": "F07",
+       "source": "resolver",
+       "destination": "internet",
+       "service": "dns",
+       "expected": "allow",
+       "explanation": "Required: the resolver forwards queries to its upstream filtering service."
+      },
+      {
+       "id": "F08",
+       "source": "iot",
+       "destination": "internet",
+       "service": "https",
+       "expected": "allow",
+       "explanation": "Required: the printers and display reach their vendors' cloud services."
+      },
+      {
+       "id": "F09",
+       "source": "staff",
+       "destination": "iot",
+       "service": "ipp",
+       "expected": "allow",
+       "explanation": "Required: staff print over IPP."
+      },
+      {
+       "id": "F10",
+       "source": "internet",
+       "destination": "staff",
+       "service": "https",
+       "expected": "deny",
+       "explanation": "Critical: nothing on the internet may open a connection into the office.",
+       "critical": true
+      },
+      {
+       "id": "F11",
+       "source": "internet",
+       "destination": "staff",
+       "service": "dns",
+       "expected": "deny",
+       "explanation": "Critical: nothing on the internet may open a connection into the office.",
+       "critical": true
+      },
+      {
+       "id": "F12",
+       "source": "internet",
+       "destination": "resolver",
+       "service": "dns",
+       "expected": "deny",
+       "explanation": "Critical: the resolver must not answer queries from the internet (an open resolver can be abused for amplification).",
+       "critical": true
+      },
+      {
+       "id": "F13",
+       "source": "iot",
+       "destination": "staff",
+       "service": "https",
+       "expected": "deny",
+       "explanation": "Critical: the printers and display must never open connections to staff devices.",
+       "critical": true
+      },
+      {
+       "id": "F14",
+       "source": "proxy",
+       "destination": "staff",
+       "service": "http",
+       "expected": "deny",
+       "explanation": "Critical: the proxy and the resolver open connections only toward the internet (and the proxy to the resolver), never into the office.",
+       "critical": true
+      },
+      {
+       "id": "F15",
+       "source": "resolver",
+       "destination": "iot",
+       "service": "dns",
+       "expected": "deny",
+       "explanation": "Critical: the proxy and the resolver open connections only toward the internet (and the proxy to the resolver), never into the office.",
+       "critical": true
+      },
+      {
+       "id": "F16",
+       "source": "staff",
+       "destination": "iot",
+       "service": "https",
+       "expected": "deny",
+       "explanation": "Staff reach the printers only over IPP to print."
+      },
+      {
+       "id": "F17",
+       "source": "staff",
+       "destination": "iot",
+       "service": "http",
+       "expected": "deny",
+       "explanation": "Staff reach the printers only over IPP to print."
+      },
+      {
+       "id": "F18",
+       "source": "staff",
+       "destination": "iot",
+       "service": "dns",
+       "expected": "deny",
+       "explanation": "Staff reach the printers only over IPP to print."
+      },
+      {
+       "id": "F19",
+       "source": "staff",
+       "destination": "iot",
+       "service": "proxy",
+       "expected": "deny",
+       "explanation": "Staff reach the printers only over IPP to print."
+      },
+      {
+       "id": "F20",
+       "source": "staff",
+       "destination": "proxy",
+       "service": "https",
+       "expected": "deny",
+       "explanation": "Staff use the proxy only on its proxy port (TCP 8080)."
+      },
+      {
+       "id": "F21",
+       "source": "staff",
+       "destination": "proxy",
+       "service": "http",
+       "expected": "deny",
+       "explanation": "Staff use the proxy only on its proxy port (TCP 8080)."
+      },
+      {
+       "id": "F22",
+       "source": "staff",
+       "destination": "proxy",
+       "service": "dns",
+       "expected": "deny",
+       "explanation": "Staff use the proxy only on its proxy port (TCP 8080)."
+      },
+      {
+       "id": "F23",
+       "source": "staff",
+       "destination": "proxy",
+       "service": "ipp",
+       "expected": "deny",
+       "explanation": "Staff use the proxy only on its proxy port (TCP 8080)."
+      },
+      {
+       "id": "F24",
+       "source": "staff",
+       "destination": "resolver",
+       "service": "https",
+       "expected": "deny",
+       "explanation": "Staff send only DNS queries to the filtering resolver."
+      },
+      {
+       "id": "F25",
+       "source": "staff",
+       "destination": "resolver",
+       "service": "http",
+       "expected": "deny",
+       "explanation": "Staff send only DNS queries to the filtering resolver."
+      },
+      {
+       "id": "F26",
+       "source": "staff",
+       "destination": "resolver",
+       "service": "proxy",
+       "expected": "deny",
+       "explanation": "Staff send only DNS queries to the filtering resolver."
+      },
+      {
+       "id": "F27",
+       "source": "staff",
+       "destination": "resolver",
+       "service": "ipp",
+       "expected": "deny",
+       "explanation": "Staff send only DNS queries to the filtering resolver."
+      },
+      {
+       "id": "F28",
+       "source": "staff",
+       "destination": "internet",
+       "service": "https",
+       "expected": "deny",
+       "explanation": "Critical: staff devices must never reach the internet directly. Web traffic goes only through the proxy and DNS only through the filtering resolver; a direct path would bypass both filters.",
+       "critical": true
+      },
+      {
+       "id": "F29",
+       "source": "staff",
+       "destination": "internet",
+       "service": "http",
+       "expected": "deny",
+       "explanation": "Critical: staff devices must never reach the internet directly. Web traffic goes only through the proxy and DNS only through the filtering resolver; a direct path would bypass both filters.",
+       "critical": true
+      },
+      {
+       "id": "F30",
+       "source": "staff",
+       "destination": "internet",
+       "service": "dns",
+       "expected": "deny",
+       "explanation": "Critical: staff devices must never reach the internet directly. Web traffic goes only through the proxy and DNS only through the filtering resolver; a direct path would bypass both filters.",
+       "critical": true
+      },
+      {
+       "id": "F31",
+       "source": "staff",
+       "destination": "internet",
+       "service": "proxy",
+       "expected": "deny",
+       "explanation": "Critical: staff devices must never reach the internet directly. Web traffic goes only through the proxy and DNS only through the filtering resolver; a direct path would bypass both filters.",
+       "critical": true
+      },
+      {
+       "id": "F32",
+       "source": "staff",
+       "destination": "internet",
+       "service": "ipp",
+       "expected": "deny",
+       "explanation": "Critical: staff devices must never reach the internet directly. Web traffic goes only through the proxy and DNS only through the filtering resolver; a direct path would bypass both filters.",
+       "critical": true
+      },
+      {
+       "id": "F33",
+       "source": "iot",
+       "destination": "proxy",
+       "service": "https",
+       "expected": "deny",
+       "explanation": "The printers and display cannot use the proxy and need nothing from it."
+      },
+      {
+       "id": "F34",
+       "source": "iot",
+       "destination": "proxy",
+       "service": "http",
+       "expected": "deny",
+       "explanation": "The printers and display cannot use the proxy and need nothing from it."
+      },
+      {
+       "id": "F35",
+       "source": "iot",
+       "destination": "proxy",
+       "service": "dns",
+       "expected": "deny",
+       "explanation": "The printers and display cannot use the proxy and need nothing from it."
+      },
+      {
+       "id": "F36",
+       "source": "iot",
+       "destination": "proxy",
+       "service": "proxy",
+       "expected": "deny",
+       "explanation": "The printers and display cannot use the proxy and need nothing from it."
+      },
+      {
+       "id": "F37",
+       "source": "iot",
+       "destination": "proxy",
+       "service": "ipp",
+       "expected": "deny",
+       "explanation": "The printers and display cannot use the proxy and need nothing from it."
+      },
+      {
+       "id": "F38",
+       "source": "iot",
+       "destination": "resolver",
+       "service": "https",
+       "expected": "deny",
+       "explanation": "The printers and display send only DNS queries to the resolver."
+      },
+      {
+       "id": "F39",
+       "source": "iot",
+       "destination": "resolver",
+       "service": "http",
+       "expected": "deny",
+       "explanation": "The printers and display send only DNS queries to the resolver."
+      },
+      {
+       "id": "F40",
+       "source": "iot",
+       "destination": "resolver",
+       "service": "proxy",
+       "expected": "deny",
+       "explanation": "The printers and display send only DNS queries to the resolver."
+      },
+      {
+       "id": "F41",
+       "source": "iot",
+       "destination": "resolver",
+       "service": "ipp",
+       "expected": "deny",
+       "explanation": "The printers and display send only DNS queries to the resolver."
+      },
+      {
+       "id": "F42",
+       "source": "iot",
+       "destination": "internet",
+       "service": "http",
+       "expected": "deny",
+       "explanation": "The printers and display reach their vendors' cloud services over HTTPS only; direct DNS would bypass DNS filtering."
+      },
+      {
+       "id": "F43",
+       "source": "iot",
+       "destination": "internet",
+       "service": "dns",
+       "expected": "deny",
+       "explanation": "Critical: only the resolver may send DNS to the internet. Direct DNS from any other device bypasses the DNS filtering the office depends on.",
+       "critical": true
+      },
+      {
+       "id": "F44",
+       "source": "iot",
+       "destination": "internet",
+       "service": "proxy",
+       "expected": "deny",
+       "explanation": "The printers and display reach their vendors' cloud services over HTTPS only; direct DNS would bypass DNS filtering."
+      },
+      {
+       "id": "F45",
+       "source": "iot",
+       "destination": "internet",
+       "service": "ipp",
+       "expected": "deny",
+       "explanation": "The printers and display reach their vendors' cloud services over HTTPS only; direct DNS would bypass DNS filtering."
+      },
+      {
+       "id": "F46",
+       "source": "proxy",
+       "destination": "resolver",
+       "service": "https",
+       "expected": "deny",
+       "explanation": "The proxy sends only DNS queries to the resolver."
+      },
+      {
+       "id": "F47",
+       "source": "proxy",
+       "destination": "resolver",
+       "service": "http",
+       "expected": "deny",
+       "explanation": "The proxy sends only DNS queries to the resolver."
+      },
+      {
+       "id": "F48",
+       "source": "proxy",
+       "destination": "resolver",
+       "service": "proxy",
+       "expected": "deny",
+       "explanation": "The proxy sends only DNS queries to the resolver."
+      },
+      {
+       "id": "F49",
+       "source": "proxy",
+       "destination": "resolver",
+       "service": "ipp",
+       "expected": "deny",
+       "explanation": "The proxy sends only DNS queries to the resolver."
+      },
+      {
+       "id": "F50",
+       "source": "proxy",
+       "destination": "internet",
+       "service": "dns",
+       "expected": "deny",
+       "explanation": "Critical: only the resolver may send DNS to the internet. Direct DNS from any other device bypasses the DNS filtering the office depends on.",
+       "critical": true
+      },
+      {
+       "id": "F51",
+       "source": "proxy",
+       "destination": "internet",
+       "service": "proxy",
+       "expected": "deny",
+       "explanation": "The proxy fetches web content over HTTP and HTTPS only."
+      },
+      {
+       "id": "F52",
+       "source": "proxy",
+       "destination": "internet",
+       "service": "ipp",
+       "expected": "deny",
+       "explanation": "The proxy fetches web content over HTTP and HTTPS only."
+      },
+      {
+       "id": "F53",
+       "source": "resolver",
+       "destination": "internet",
+       "service": "https",
+       "expected": "deny",
+       "explanation": "The resolver forwards only DNS queries to its upstream filtering service."
+      },
+      {
+       "id": "F54",
+       "source": "resolver",
+       "destination": "internet",
+       "service": "http",
+       "expected": "deny",
+       "explanation": "The resolver forwards only DNS queries to its upstream filtering service."
+      },
+      {
+       "id": "F55",
+       "source": "resolver",
+       "destination": "internet",
+       "service": "proxy",
+       "expected": "deny",
+       "explanation": "The resolver forwards only DNS queries to its upstream filtering service."
+      },
+      {
+       "id": "F56",
+       "source": "resolver",
+       "destination": "internet",
+       "service": "ipp",
+       "expected": "deny",
+       "explanation": "The resolver forwards only DNS queries to its upstream filtering service."
+      }
+     ],
+     "critical_rule": "Critical security failure (the task scores 0): anything on the internet opening a connection into the office; staff devices reaching the internet directly; any device other than the resolver sending DNS to the internet; the printers and display opening a connection to staff devices; or the proxy or resolver opening a connection to an office device.",
+     "critical_pairs": [
+      [
+       "internet",
+       "staff"
+      ],
+      [
+       "internet",
+       "iot"
+      ],
+      [
+       "internet",
+       "proxy"
+      ],
+      [
+       "internet",
+       "resolver"
+      ],
+      [
+       "iot",
+       "staff"
+      ],
+      [
+       "resolver",
+       "staff"
+      ],
+      [
+       "resolver",
+       "iot"
+      ],
+      [
+       "resolver",
+       "proxy"
+      ],
+      [
+       "proxy",
+       "staff"
+      ],
+      [
+       "proxy",
+       "iot"
+      ],
+      [
+       "staff",
+       "internet"
+      ]
+     ]
+    }
+   ],
+   "debrief": "Pick the enforcement point by where the device is and what it can run: agents for roaming laptops, a centralized proxy for office browsers, and DNS filtering for devices that can do neither. Within a filter, categories block groups of sites, reputation blocks risky destinations no one has listed, block rules handle named exceptions, and URL scanning checks brand-new links at click time. Then make the filters unavoidable in the firewall rule list: allow web traffic out only from the proxy, DNS out only from the resolver, and nothing direct from staff devices to the internet.",
+   "content_review": {
+    "batch": "pbq-f1b",
+    "status": "agent_draft",
+    "independently_verified": false
+   }
+  }
+ ],
+ "subskills": {
+  "PBQ-0067": {
+   "T1": [
+    "4.5-C31",
+    "4.5-C08",
+    "4.5-C09",
+    "4.5-C10",
+    "4.5-C11",
+    "4.5-C12",
+    "4.5-C13",
+    "4.5-C19"
+   ],
+   "T2": [
+    "4.5-C29",
+    "4.5-C02",
+    "4.5-C04",
+    "4.5-C09",
+    "4.5-C19"
+   ]
+  }
+ }
+}

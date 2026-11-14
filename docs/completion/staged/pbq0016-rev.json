@@ -1,0 +1,369 @@
+{
+ "pbq": {
+  "pbq_id": "PBQ-0016",
+  "competency": "secure_operations",
+  "title": "Configuration drift against a secure baseline",
+  "objective_ids": [
+   "4.1",
+   "4.5"
+  ],
+  "concept_ids": [
+   "4.1-C34",
+   "4.1-C02",
+   "4.1-C03",
+   "4.1-C04",
+   "4.1-C06",
+   "4.1-C10",
+   "4.5-C14",
+   "4.5-C15",
+   "4.5-C24"
+  ],
+  "acronym_ids": [
+   "ACR-093",
+   "ACR-275",
+   "ACR-289",
+   "ACR-285",
+   "ACR-078",
+   "ACR-064"
+  ],
+  "difficulty": "medium",
+  "estimated_minutes": 8,
+  "source": "Original Security+ SY0-701 practice PBQ (Claude Code, 2026-11-08); not a CompTIA item",
+  "scenario": "A regional insurer hardened its systems last quarter against an internal baseline derived from a vendor security benchmark. A quarterly configuration audit compared two production systems with that baseline: WEB-07, a RHEL 9 web server in the screened subnet, and FIN-WS-22, a domain-joined Windows 11 finance workstation. Identify the drift, choose how to correct each deviation, and put the baseline lifecycle in order.",
+  "constraints": [
+   "A row is a deviation only if the observed state is weaker than the baseline requirement; meeting or exceeding the requirement is compliant.",
+   "WEB-07 serves only the public HTTPS website. Administrators reach it over SSH from the management VLAN.",
+   "FIN-WS-22 is managed centrally from the Windows domain; its user has no administrative duties.",
+   "Fixes should be enforced centrally or by the system itself, so that the same drift does not silently recur."
+  ],
+  "exhibits": [
+   {
+    "title": "Baseline audit results (2026-11-05)",
+    "type": "table",
+    "columns": [
+     "Row",
+     "System",
+     "Setting",
+     "Baseline requirement",
+     "Observed"
+    ],
+    "rows": [
+     [
+      "B1",
+      "WEB-07",
+      "SSH root login",
+      "Disabled (PermitRootLogin no)",
+      "PermitRootLogin yes"
+     ],
+     [
+      "B2",
+      "WEB-07",
+      "SSH authentication",
+      "Public-key only; passwords disabled",
+      "PasswordAuthentication no; keys only"
+     ],
+     [
+      "B3",
+      "WEB-07",
+      "Listening services",
+      "TCP 443 (all); TCP 22 (management VLAN only)",
+      "TCP 443, TCP 22, TCP 21 (vsftpd, installed by a contractor for a one-off upload)"
+     ],
+     [
+      "B4",
+      "WEB-07",
+      "SELinux",
+      "Enforcing, targeted policy",
+      "Permissive (SELINUX=permissive written to /etc/selinux/config during a troubleshooting session in August)"
+     ],
+     [
+      "B5",
+      "WEB-07",
+      "Web content integrity",
+      "Unauthorized changes to /var/www/html raise an alert",
+      "No integrity monitoring configured; two content changes last month had no change ticket"
+     ],
+     [
+      "B6",
+      "FIN-WS-22",
+      "Local Administrators group",
+      "Only the domain's workstation-admin group",
+      "Workstation-admin group and the finance user's own account"
+     ],
+     [
+      "B7",
+      "FIN-WS-22",
+      "Disk encryption",
+      "BitLocker with TPM",
+      "BitLocker with TPM + startup PIN"
+     ],
+     [
+      "B8",
+      "FIN-WS-22",
+      "Host firewall",
+      "Enabled for all profiles; inbound default deny",
+      "Disabled on the domain profile"
+     ],
+     [
+      "B9",
+      "WEB-07",
+      "TLS",
+      "TLS 1.2 or later only",
+      "TLS 1.2 and TLS 1.3 enabled; TLS 1.0/1.1 disabled"
+     ],
+     [
+      "B10",
+      "WEB-07",
+      "Patching",
+      "Critical updates within 14 days of release",
+      "Last patched 9 days ago; no outstanding critical updates"
+     ]
+    ]
+   }
+  ],
+  "tasks": [
+   {
+    "task_id": "T1",
+    "kind": "multi_select",
+    "points": 3,
+    "prompt": "Select every row that is a deviation from the baseline (configuration drift) and must be corrected.",
+    "choices": [
+     {
+      "id": "B1",
+      "label": "B1: WEB-07 SSH root login"
+     },
+     {
+      "id": "B2",
+      "label": "B2: WEB-07 SSH authentication"
+     },
+     {
+      "id": "B3",
+      "label": "B3: WEB-07 listening services"
+     },
+     {
+      "id": "B4",
+      "label": "B4: WEB-07 SELinux mode"
+     },
+     {
+      "id": "B5",
+      "label": "B5: WEB-07 web content integrity"
+     },
+     {
+      "id": "B6",
+      "label": "B6: FIN-WS-22 local Administrators group"
+     },
+     {
+      "id": "B7",
+      "label": "B7: FIN-WS-22 disk encryption"
+     },
+     {
+      "id": "B8",
+      "label": "B8: FIN-WS-22 host firewall"
+     },
+     {
+      "id": "B9",
+      "label": "B9: WEB-07 TLS versions"
+     },
+     {
+      "id": "B10",
+      "label": "B10: WEB-07 patch level"
+     }
+    ],
+    "solution": [
+     "B1",
+     "B3",
+     "B4",
+     "B5",
+     "B6",
+     "B8"
+    ],
+    "explanations": {
+     "B1": "Deviation: direct root login over SSH removes individual accountability and gives an attacker the most valuable account to target.",
+     "B2": "Compliant: password authentication is disabled and only keys are accepted, as required.",
+     "B3": "Deviation: FTP (TCP 21) is an unneeded, cleartext service left behind after a one-off task; servers should run only required services.",
+     "B4": "Deviation: permissive mode only logs SELinux policy violations instead of blocking them, so mandatory access control is not being enforced.",
+     "B5": "Deviation: the baseline requires alerts on unauthorized web-content changes, and none are generated; the unticketed changes show why.",
+     "B6": "Deviation: the finance user has standing local administrator rights, which violates least privilege and lets malware running as that user change the system.",
+     "B7": "Compliant: TPM plus a startup PIN exceeds the TPM-only requirement.",
+     "B8": "Deviation: the host firewall is off on the profile the workstation actually uses on the corporate network.",
+     "B9": "Compliant: only TLS 1.2 and 1.3 are enabled, which meets 'TLS 1.2 or later'.",
+     "B10": "Compliant: the system was patched within the 14-day window and nothing critical is outstanding."
+    }
+   },
+   {
+    "task_id": "T2",
+    "kind": "match",
+    "points": 6,
+    "prompt": "For each audited row, select the control or action that BEST corrects it and keeps it corrected, or 'No change needed' if the observed state already meets the baseline. A choice may be used more than once or not at all.",
+    "items": [
+     {
+      "id": "B1",
+      "label": "B1: SSH root login allowed on WEB-07"
+     },
+     {
+      "id": "B2",
+      "label": "B2: SSH authentication on WEB-07"
+     },
+     {
+      "id": "B3",
+      "label": "B3: vsftpd listening on TCP 21 on WEB-07"
+     },
+     {
+      "id": "B4",
+      "label": "B4: SELinux permissive on WEB-07"
+     },
+     {
+      "id": "B5",
+      "label": "B5: no alert on unauthorized web-content changes on WEB-07"
+     },
+     {
+      "id": "B6",
+      "label": "B6: finance user in the local Administrators group on FIN-WS-22"
+     },
+     {
+      "id": "B7",
+      "label": "B7: disk encryption on FIN-WS-22"
+     },
+     {
+      "id": "B8",
+      "label": "B8: host firewall disabled on FIN-WS-22"
+     },
+     {
+      "id": "B9",
+      "label": "B9: TLS versions on WEB-07"
+     }
+    ],
+    "choices": [
+     {
+      "id": "sshd",
+      "label": "Restore the SSH daemon directive and redeploy sshd_config with configuration management"
+     },
+     {
+      "id": "rootpw",
+      "label": "Change the root password to a long, randomly generated value"
+     },
+     {
+      "id": "remove",
+      "label": "Stop, disable and uninstall the unneeded service"
+     },
+     {
+      "id": "fwblock",
+      "label": "Block TCP 21 with a firewall rule and leave vsftpd installed"
+     },
+     {
+      "id": "selinux",
+      "label": "Set SELinux to enforcing mode and make it persistent in its configuration"
+     },
+     {
+      "id": "setenforce",
+      "label": "Run setenforce 1 on WEB-07"
+     },
+     {
+      "id": "fim",
+      "label": "Deploy file integrity monitoring on the web root with alerts to the SIEM"
+     },
+     {
+      "id": "gpo",
+      "label": "Enforce the setting with a domain Group Policy Object"
+     },
+     {
+      "id": "manual",
+      "label": "Fix the setting manually on the workstation"
+     },
+     {
+      "id": "dlp",
+      "label": "Deploy a data loss prevention agent"
+     },
+     {
+      "id": "edr",
+      "label": "Install an endpoint detection and response agent"
+     },
+     {
+      "id": "none",
+      "label": "No change needed: the observed state already meets the baseline"
+     }
+    ],
+    "solution": {
+     "B1": "sshd",
+     "B3": "remove",
+     "B4": "selinux",
+     "B5": "fim",
+     "B6": "gpo",
+     "B8": "gpo",
+     "B2": "none",
+     "B7": "none",
+     "B9": "none"
+    },
+    "explanations": {
+     "B1": "Best fix: put PermitRootLogin back to 'no' in the baseline sshd configuration and redeploy it with configuration management, which fixes this server and keeps later builds consistent. Changing the root password leaves direct root login over SSH allowed, so the deviation remains.",
+     "B3": "Best fix: stop, disable and uninstall vsftpd. An unneeded service should be removed, not just hidden: a firewall rule blocking TCP 21 leaves the cleartext service installed and one rule change away from being exposed again, so the attack surface is not reduced.",
+     "B4": "Best fix: set SELinux to enforcing and make it persistent in /etc/selinux/config. 'setenforce 1' switches the running system to enforcing, but the config file still says permissive, so WEB-07 returns to permissive at the next reboot and the drift silently recurs.",
+     "B5": "Best fix: file integrity monitoring detects and alerts on changes to monitored files, which is exactly the baseline requirement. DLP watches for sensitive data leaving, and EDR watches for malicious behaviour; neither is designed to alert on unticketed web-content edits.",
+     "B6": "Best fix: on a domain-joined Windows workstation, Group Policy (for example Restricted Groups or local users and groups preferences) enforces local Administrators membership centrally, so a local change is overwritten at the next refresh. Removing the account manually on the workstation fixes it once but nothing stops it coming back, which the central-enforcement constraint rules out.",
+     "B8": "Best fix: Group Policy can enforce the Windows Defender Firewall state and default-deny inbound rules for every profile and stop users switching it off. Turning it back on manually on the workstation is not centrally enforced, so the same drift can recur unnoticed.",
+     "B2": "No change: PasswordAuthentication is already 'no' and only keys are accepted, exactly as the baseline requires. Redeploying sshd_config would change nothing.",
+     "B7": "No change: BitLocker with TPM plus a startup PIN exceeds the TPM-only requirement, and exceeding the baseline is compliant. It should not be 'corrected' back down to TPM only.",
+     "B9": "No change: only TLS 1.2 and TLS 1.3 are enabled and TLS 1.0/1.1 are disabled, which meets 'TLS 1.2 or later'."
+    }
+   },
+   {
+    "task_id": "T3",
+    "kind": "order",
+    "points": 2,
+    "prompt": "Put the secure-baseline lifecycle steps the insurer followed for its new RHEL 9 baseline in order.",
+    "items": [
+     {
+      "id": "L1",
+      "label": "Tailor the vendor security benchmark to the insurer's requirements and document approved exceptions"
+     },
+     {
+      "id": "L2",
+      "label": "Test the tailored baseline on pilot systems and obtain approval"
+     },
+     {
+      "id": "L3",
+      "label": "Apply the approved baseline to all RHEL 9 servers through configuration management"
+     },
+     {
+      "id": "L4",
+      "label": "Audit systems regularly for drift and correct deviations"
+     }
+    ],
+    "solution": [
+     "L1",
+     "L2",
+     "L3",
+     "L4"
+    ],
+    "explanation": "SY0-701 describes a secure baseline as established, deployed and maintained. Establishing it includes choosing and tailoring a benchmark and testing it before approval; deployment applies it consistently through automation; maintenance monitors for drift (as this audit did) and updates the baseline as systems change."
+   }
+  ],
+  "debrief": "A secure baseline is only useful if it is enforced and audited. Compare each observed value with the requirement (exceeding it is compliant), then fix drift at its source with a mechanism that keeps it fixed: correct the baseline configuration and redeploy it rather than working around it (a new root password still allows root SSH), remove unneeded services instead of only firewalling them, make SELinux enforcing persistently rather than with setenforce alone, use Group Policy rather than one-off manual changes for domain-joined Windows settings, and use file integrity monitoring where the requirement is to detect unauthorized change.",
+  "content_review": {
+   "batch": "pbq-rev3",
+   "status": "agent_draft",
+   "independently_verified": false
+  }
+ },
+ "subskills": {
+  "T1": [
+   "4.1-C34",
+   "4.1-C04",
+   "4.1-C06",
+   "4.1-C10"
+  ],
+  "T2": [
+   "4.5-C14",
+   "4.5-C15",
+   "4.5-C24",
+   "4.1-C10",
+   "4.1-C06"
+  ],
+  "T3": [
+   "4.1-C02",
+   "4.1-C03",
+   "4.1-C04",
+   "4.1-C34"
+  ]
+ }
+}

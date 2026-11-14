@@ -1,0 +1,1478 @@
+{
+ "audit": "Independent risk-based high-risk MCQ audit (read-only AI agent; not SME verification)",
+ "date": "2026-11-08",
+ "selection": {
+  "seed": 702,
+  "rng": "Python random.Random(702), single generator used in the order listed",
+  "exclusions": "All 127 item_ids in docs/completion/final-run/review-content-sample.json 'sample'; each later stratum also excludes items already drawn",
+  "base_pool": "QUESTIONS (security_plus_engine.main) with purpose=='assessment', sorted by question_id",
+  "procedure": [
+   "S1: for domain d in 1..5 in order: rng.sample(pool where difficulty=='hard' and objective_id startswith d+'.', 8)",
+   "S2: rng.sample(pool where difficulty=='medium' and re.search(r'\\b(BEST|MOST|FIRST|NEXT|LEAST)\\b', prompt) (case-sensitive), 30)",
+   "S3: final-run pool = int(id[1:])>=3288; rng.sample(content_review.batch startswith 'easy', 10); then rng.sample(batch startswith 'adv', 10)",
+   "S4: rng.sample(pool matching the prior audit's numeric_regex on prompt + ' ' + ' '.join(options), 10)"
+  ],
+  "numeric_regex": "(\\$\\s?\\d|\\d+\\s?%|\\bALE\\b|\\bSLE\\b|\\bARO\\b|\\bRTO\\b|\\bRPO\\b|\\bMTTR\\b|\\bMTBF\\b|\\d+\\s?(hours?|minutes?|days?|bits?|-bit)\\b)",
+  "near_duplicate_method": "Bank-wide Jaccard on stem + key tokens (stopwords removed), top-2 neighbours per item inspected by hand; pairs >= 0.2 reviewed",
+  "bank_size_at_audit": {
+   "total": 3690,
+   "assessment": 2968,
+   "knowledge_check": 722
+  }
+ },
+ "checks_per_item": [
+  "key correct and single best",
+  "second defensible option",
+  "BEST/FIRST/NEXT justified by stated constraints",
+  "each wrong-option explanation correct and specific",
+  "distractor plausibility",
+  "answer cues (length, stem echo, convergence)",
+  "difficulty fit",
+  "concept mapping",
+  "unsupported or over-precise claims",
+  "near-duplicates"
+ ],
+ "sources_relied_on": [
+  "AI judgement only, for most items",
+  "RFC 4302 (IP Authentication Header) for Q2222 AH coverage of immutable header fields - named, not fetched",
+  "RFC 8110 (Opportunistic Wireless Encryption) for Q3337 - named, not fetched",
+  "RFC 8461 (SMTP MTA-STS) for Q2863 require-TLS policy - named, not fetched",
+  "RFC 3414 (SNMPv3 USM) for Q0518 - named, not fetched",
+  "CISA Known Exploited Vulnerabilities catalog (concept) for Q2490 - named, not fetched",
+  "Microsoft Kerberos clock-skew default (5 min) for Q2219 - named, not fetched"
+ ],
+ "sample_size": 100,
+ "summary": {
+  "findings": 13,
+  "by_severity": {
+   "critical": 0,
+   "high": 0,
+   "medium": 2,
+   "low": 11
+  },
+  "items_by_worst": {
+   "critical": 0,
+   "high": 0,
+   "medium": 2,
+   "low": 11
+  },
+  "items_clean": 87
+ },
+ "numeric_recomputation": {
+  "Q2850": "60,000 sources x 20 req/min = 1.2 M/min; consistent.",
+  "Q3269": "Only $25k cloud service filters upstream of the 1 Gbps link within $40k; key correct.",
+  "Q2642": "0.10x2M=200k; 0.02x2M=40k; saving 160k > 150k cost by 10k; key correct.",
+  "Q2556": "Over 40,000 h: A 1 failure x 8 h = 8 h; B 8 failures x 1.5 h = 12 h; per-outage limit 2 h favours B; key correct.",
+  "Q3356": "ARO = 3/1.5 = 2; ALE = 2 x 40k = 80k > 30k; key correct.",
+  "Q3360": "0.1% of 30 d x 1440 min = 43.2 min; key correct.",
+  "Q2242": "2,000 x 8,760 = 17.52 M drive-h / 2 M h = 8.76 (about 9) per year; 2 M / 8,760 = 228 y; key correct.",
+  "Q3350": "Residuals 10, 3 ($90k over budget), 9, 8 (<=8, $35k); key correct.",
+  "Q2219": "10:00 - 09:51 = 9 min > 5 min default skew; key correct.",
+  "Q1661": "No computation needed (99.9% = SLA term).",
+  "Q3435": "Qualitative: RSA private-key cost grows roughly with the cube of modulus size; 4096-bit is several times slower; key correct.",
+  "Q0257": "1,024-bit > AES-256 key length; key correct.",
+  "Q2661": "Warm 4 h <= 6 h; hot 15 min at 5x cost; cold 48 h and tape 24 h fail; key correct.",
+  "Q3355": "Check < 10 min within 30-min target; key correct.",
+  "Q3283": "RTO: diff 5+1.5=6.5 h OK, incr 5+5x1.5=12.5 h; RPO gap of about 48 h at weekend (HR-01).",
+  "Q3349": "Failures/yr = 8,760/MTBF: W 2x6=12 h; X 2x3=6 h, 3 h outage, $26k; Y 1x7=7 h but 7 h > 6 h outage; Z 0.5x4=2 h but $41k; key correct.",
+  "Q2798": "30/60-day retention arithmetic only; key correct.",
+  "Q2357": "12-hour cap vs 30-day session; key correct.",
+  "Q2408": "15-minute expiry irrelevant to predictable seed; key correct."
+ },
+ "cue_statistics": {
+  "key_position": {
+   "1": 26,
+   "2": 22,
+   "3": 29,
+   "4": 23
+  },
+  "key_strictly_longest": 14,
+  "note": "Key strictly longest in 14/100 (chance about 25%): no bank-level length bias in this sample."
+ },
+ "findings": [
+  {
+   "item_id": "Q3283",
+   "severity": "medium",
+   "issue": "The key explanation says the schedule meets the 24-hour RPO, but one weekend full plus five weeknight differentials is six backups over seven nights, which leaves one gap of about 48 hours every weekend. The key is still the best of the four options (all the others fail outright), but the stated justification is over-precise.",
+   "evidence": "Stem: 'weekends are open', RPO 24 hours; option 1 says 'a differential backup each weeknight'. Fri-night differential to Sun full, or Sat full to Mon-night differential, is about 48 h. Recomputed RTO: full 5 h + 1 differential 1.5 h = 6.5 h (OK); full + 5 incrementals = 12.5 h (matches option-3 explanation).",
+   "proposed_fix": {
+    "options[0]": "A full backup each Saturday with a differential backup on each of the other six nights",
+    "options[2]": "A full backup each Saturday with an incremental backup on each of the other six nights",
+    "option_explanations[0]": "Correct. Each nightly differential fits the window (a week of changes backs up in under two hours), no night is skipped so the 24-hour RPO holds, and a restore needs the full plus one differential, about 6.5 hours.",
+    "option_explanations[2]": "By Friday a restore needs the full plus six incrementals, about 14 hours, missing the 8-hour RTO."
+   },
+   "source": "AI judgement only (arithmetic recomputed; differential vs incremental restore-chain behaviour is standard)",
+   "id": "HR-01"
+  },
+  {
+   "item_id": "Q1320",
+   "severity": "medium",
+   "issue": "Three of four distractors are not plausible ('A healthy, idle workstation', 'A normal printer job', 'A scheduled overnight software update' against known-malicious domains), so the item tests nothing beyond reading the stem; the 'medium' label does not fit. It also nearly duplicates knowledge check Q1367 (same scenario, same key 'Possible malware beaconing'), so a learner can answer from memory of the check.",
+   "evidence": "Options 1, 2, 4; Q1367 prompt 'Repeated blocks to malicious domains from a host indicate what?' key 'Possible malware beaconing'.",
+   "proposed_fix": {
+    "difficulty": "easy",
+    "options[0]": "A content filter wrongly blocking business sites",
+    "option_explanations[0]": "The destinations are known-malicious domains, so these are correct blocks, not false positives on business sites.",
+    "options[3]": "A user mistyping the intranet address",
+    "option_explanations[3]": "A typo might reach one odd domain occasionally; repeated attempts to several known-malicious domains point to automated beaconing."
+   },
+   "source": "AI judgement only",
+   "id": "HR-02"
+  },
+  {
+   "item_id": "Q2377",
+   "severity": "low",
+   "issue": "Option-1 explanation cites a fact the option does not state: it says this option 'retires the old server before workstation leases renew', but the option text only says 'then retire the old one' with no timing.",
+   "evidence": "Option 1 text vs its explanation.",
+   "proposed_fix": {
+    "option_explanations[0]": "This points clients at the new server before the firewall allows cross-zone DNS traffic to it, so clients in other zones lose name resolution, and it sets no wait for the eight-day leases to renew before retirement."
+   },
+   "source": "AI judgement only",
+   "id": "HR-03"
+  },
+  {
+   "item_id": "Q3351",
+   "severity": "low",
+   "issue": "The key (results uploaded and deleted after each visit) is a sufficient compensating control only if test results are the only sensitive data on the laptops; the stem does not say so, so a careful learner may doubt that a lost unencrypted laptop 'exposes little'.",
+   "evidence": "Key explanation: 'a lost laptop with no stored sensitive data exposes little'; stem never limits what data the laptops hold.",
+   "proposed_fix": {
+    "prompt_append": " The only sensitive data the test laptops hold is the customer test results they collect."
+   },
+   "source": "AI judgement only",
+   "id": "HR-04"
+  },
+  {
+   "item_id": "Q2679",
+   "severity": "low",
+   "issue": "Joke distractor: 'Delete the exposed bucket so there is no remaining record of the exposure' is evidence destruction that no candidate would choose.",
+   "evidence": "Option 4.",
+   "proposed_fix": {
+    "options[3]": "Fix the bucket's permissions first, then notify legal once the exposure is closed",
+    "option_explanations[3]": "Closing the exposure is urgent but can run alongside notification; waiting until it is fixed to tell legal can still break the one-hour requirement."
+   },
+   "source": "AI judgement only",
+   "id": "HR-05"
+  },
+  {
+   "item_id": "Q0252",
+   "severity": "low",
+   "issue": "Joke distractor: 'Do nothing, since the commit was deleted' is not plausible for a medium item.",
+   "evidence": "Option 1.",
+   "proposed_fix": {
+    "options[0]": "Rewrite the repository history to remove the commit, then keep the key",
+    "option_explanations[0]": "Rewriting history removes the file from the repository, but anyone may already have copied the key during the hour it was public, so it must still be replaced."
+   },
+   "source": "AI judgement only",
+   "id": "HR-06"
+  },
+  {
+   "item_id": "Q0494",
+   "severity": "low",
+   "issue": "Implausible distractor ('Let administrators edit the archive so that errors can be corrected') and a key that is markedly shorter and differently phrased from the three 'verb + so that' distractors.",
+   "evidence": "Option 2; key length 43 vs 55-67.",
+   "proposed_fix": {
+    "options[1]": "Restrict read and write access to the security team's group",
+    "option_explanations[1]": "Restricting access limits who could alter the logs, but without immutability or hashes it cannot prove they were not altered."
+   },
+   "source": "AI judgement only",
+   "id": "HR-07"
+  },
+  {
+   "item_id": "Q1048",
+   "severity": "low",
+   "issue": "Weak distractors ('terminate the analyst immediately', 'Hacktivism; monitor public leak sites') plus a convergence cue: two options begin 'Shadow IT;', and the key is the one of them with the moderate response.",
+   "evidence": "Options 1, 3, 4.",
+   "proposed_fix": {
+    "options[3]": "Data exfiltration; revoke the analyst's email access",
+    "option_explanations[3]": "Exfiltration implies data taken for misuse; here reports go to the analyst's own address to work at home, and cutting email access leaves the need unmet."
+   },
+   "source": "AI judgement only",
+   "id": "HR-08"
+  },
+  {
+   "item_id": "Q1122",
+   "severity": "low",
+   "issue": "Key wording 'Its flaws are exposed to the internet' is vague (no flaw is stated in the stem), and the overall explanation 'Exposure itself is the risk.' is too thin to teach.",
+   "evidence": "Option 1 text; explanation field.",
+   "proposed_fix": {
+    "options[0]": "The service and any unpatched flaws are reachable from the internet",
+    "explanation": "Exposure itself is the risk: a strong password does not stop exploitation of unpatched flaws or endless guessing, so admin ports should be reachable only from trusted networks."
+   },
+   "source": "AI judgement only",
+   "id": "HR-09"
+  },
+  {
+   "item_id": "Q2219",
+   "severity": "low",
+   "issue": "Length cue: the key (63 chars) is much longer and more specific than every distractor (39-49 chars). Technical content is correct (9-minute skew exceeds the default 5-minute Kerberos tolerance).",
+   "evidence": "Option lengths 39/49/63/41.",
+   "proposed_fix": {
+    "options[2]": "Resynchronize the servers' clocks with domain NTP"
+   },
+   "source": "Microsoft documentation, 'Maximum tolerance for computer clock synchronization' (default 5 minutes) - named from knowledge, not fetched in this run",
+   "id": "HR-10"
+  },
+  {
+   "item_id": "Q1056",
+   "severity": "low",
+   "issue": "Labelled medium but answerable by keyword (one-word options; 'send them out' maps directly to 'Data exfiltration'); explanation is a one-line definition.",
+   "evidence": "Options 'Service disruption', 'Blackmail', 'Revenge', 'Data exfiltration'.",
+   "proposed_fix": {
+    "difficulty": "easy"
+   },
+   "source": "AI judgement only",
+   "id": "HR-11"
+  },
+  {
+   "item_id": "Q1661",
+   "severity": "low",
+   "issue": "Labelled medium but is a recall item and nearly duplicates knowledge check Q1691 (same scenario, same key); the BPA explanation 'A BPA frames a partnership.' does not say why it is wrong here.",
+   "evidence": "Q1691 'A contract promising measurable uptime with penalties is which agreement?' key 'Service level agreement'.",
+   "proposed_fix": {
+    "difficulty": "easy",
+    "option_explanations[2]": "A BPA sets out how business partners share responsibilities, profits and liabilities; it does not define measured uptime with service credits."
+   },
+   "source": "AI judgement only",
+   "id": "HR-12"
+  },
+  {
+   "item_id": "Q0315",
+   "severity": "low",
+   "issue": "Memorisation-prone variant: Q1315 (2.4-C31, easy) asks the same thing ('MOST slows offline brute forcing of stolen password hashes') with the same answer (slow salted hashing).",
+   "evidence": "Q1315 key 'A slow, salted hashing function'; Q0315 key 'Use a slow key-stretching function such as Argon2, bcrypt or PBKDF2'.",
+   "proposed_fix": {
+    "note": "No text change. Record Q0315/Q1315 as a variant pair so one session or mock exam never draws both."
+   },
+   "source": "AI judgement only",
+   "id": "HR-13"
+  }
+ ],
+ "sample": [
+  {
+   "item_id": "Q2358",
+   "stratum": "S1-hard-d1",
+   "objective": "1.3",
+   "concept_id": "1.3-C06",
+   "difficulty": "hard",
+   "key": 1,
+   "batch": "hard-bank-d1",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q2361",
+   "stratum": "S1-hard-d1",
+   "objective": "1.3",
+   "concept_id": "1.3-C10",
+   "difficulty": "hard",
+   "key": 1,
+   "batch": "hard-bank-d1",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q0294",
+   "stratum": "S1-hard-d1",
+   "objective": "1.4",
+   "concept_id": "1.4-C17",
+   "difficulty": "hard",
+   "key": 3,
+   "batch": "1.4-partB",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q2376",
+   "stratum": "S1-hard-d1",
+   "objective": "1.2",
+   "concept_id": "1.2-C06",
+   "difficulty": "hard",
+   "key": 1,
+   "batch": "hard-bank-d13r2",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q2366",
+   "stratum": "S1-hard-d1",
+   "objective": "1.4",
+   "concept_id": "1.4-C26",
+   "difficulty": "hard",
+   "key": 2,
+   "batch": "hard-bank-d1",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q2377",
+   "stratum": "S1-hard-d1",
+   "objective": "1.3",
+   "concept_id": "1.3-C15",
+   "difficulty": "hard",
+   "key": 3,
+   "batch": "hard-bank-d13r2",
+   "result": "pass",
+   "worst_severity": "low",
+   "findings": [
+    "HR-03"
+   ]
+  },
+  {
+   "item_id": "Q3070",
+   "stratum": "S1-hard-d1",
+   "objective": "1.2",
+   "concept_id": "1.2-C34",
+   "difficulty": "hard",
+   "key": 3,
+   "batch": "1.2-app-c1",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q3295",
+   "stratum": "S1-hard-d1",
+   "objective": "1.2",
+   "concept_id": "1.2-C21",
+   "difficulty": "hard",
+   "key": 1,
+   "batch": "adv-d1",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q2850",
+   "stratum": "S1-hard-d2",
+   "objective": "2.4",
+   "concept_id": "2.4-C13",
+   "difficulty": "hard",
+   "key": 4,
+   "batch": "2.4-app-c1",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q3331",
+   "stratum": "S1-hard-d2",
+   "objective": "2.3",
+   "concept_id": "2.3-C20",
+   "difficulty": "hard",
+   "key": 3,
+   "batch": "adv-d2",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q2401",
+   "stratum": "S1-hard-d2",
+   "objective": "2.2",
+   "concept_id": "2.2-C09",
+   "difficulty": "hard",
+   "key": 4,
+   "batch": "hard-bank-d2a",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q2433",
+   "stratum": "S1-hard-d2",
+   "objective": "2.2",
+   "concept_id": "2.2-C22",
+   "difficulty": "hard",
+   "key": 3,
+   "batch": "hard-bank-d2r2",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q2425",
+   "stratum": "S1-hard-d2",
+   "objective": "2.5",
+   "concept_id": "2.5-C01",
+   "difficulty": "hard",
+   "key": 3,
+   "batch": "hard-bank-d2b",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q3110",
+   "stratum": "S1-hard-d2",
+   "objective": "2.5",
+   "concept_id": "2.5-C13",
+   "difficulty": "hard",
+   "key": 3,
+   "batch": "2.5-app-c1",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q3077",
+   "stratum": "S1-hard-d2",
+   "objective": "2.3",
+   "concept_id": "2.3-C07",
+   "difficulty": "hard",
+   "key": 1,
+   "batch": "2.3-app-c1",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q2413",
+   "stratum": "S1-hard-d2",
+   "objective": "2.4",
+   "concept_id": "2.4-C14",
+   "difficulty": "hard",
+   "key": 1,
+   "batch": "hard-bank-d2b",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q3278",
+   "stratum": "S1-hard-d3",
+   "objective": "3.3",
+   "concept_id": "3.3-C13",
+   "difficulty": "hard",
+   "key": 3,
+   "batch": "adv-d3-c1",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q2478",
+   "stratum": "S1-hard-d3",
+   "objective": "3.4",
+   "concept_id": "3.4-C24",
+   "difficulty": "hard",
+   "key": 3,
+   "batch": "hard-bank-d3",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q2463",
+   "stratum": "S1-hard-d3",
+   "objective": "3.2",
+   "concept_id": "3.2-C25",
+   "difficulty": "hard",
+   "key": 3,
+   "batch": "hard-bank-d3",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q3270",
+   "stratum": "S1-hard-d3",
+   "objective": "3.1",
+   "concept_id": "3.1-C07",
+   "difficulty": "hard",
+   "key": 2,
+   "batch": "adv-d3-c1",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q2939",
+   "stratum": "S1-hard-d3",
+   "objective": "3.2",
+   "concept_id": "3.2-C30",
+   "difficulty": "hard",
+   "key": 2,
+   "batch": "3.2-app-c1",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q3269",
+   "stratum": "S1-hard-d3",
+   "objective": "3.1",
+   "concept_id": "3.1-C23",
+   "difficulty": "hard",
+   "key": 4,
+   "batch": "adv-d3-c1",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q2222",
+   "stratum": "S1-hard-d3",
+   "objective": "3.2",
+   "concept_id": "3.2-C26",
+   "difficulty": "hard",
+   "key": 2,
+   "batch": "acronym-supplement-v1",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q3266",
+   "stratum": "S1-hard-d3",
+   "objective": "3.1",
+   "concept_id": "3.1-C03",
+   "difficulty": "hard",
+   "key": 1,
+   "batch": "adv-d3-c1",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q2490",
+   "stratum": "S1-hard-d4",
+   "objective": "4.3",
+   "concept_id": "4.3-C16",
+   "difficulty": "hard",
+   "key": 3,
+   "batch": "hard-bank-d4a",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q3247",
+   "stratum": "S1-hard-d4",
+   "objective": "4.5",
+   "concept_id": "4.5-C30",
+   "difficulty": "hard",
+   "key": 2,
+   "batch": "adv-d4-c1",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q3248",
+   "stratum": "S1-hard-d4",
+   "objective": "4.5",
+   "concept_id": "4.5-C28",
+   "difficulty": "hard",
+   "key": 3,
+   "batch": "adv-d4-c1",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q2529",
+   "stratum": "S1-hard-d4",
+   "objective": "4.5",
+   "concept_id": "4.5-C25",
+   "difficulty": "hard",
+   "key": 2,
+   "batch": "hard-bank-d4r2",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q2520",
+   "stratum": "S1-hard-d4",
+   "objective": "4.8",
+   "concept_id": "4.8-C04",
+   "difficulty": "hard",
+   "key": 3,
+   "batch": "hard-bank-d4b",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q3260",
+   "stratum": "S1-hard-d4",
+   "objective": "4.9",
+   "concept_id": "4.9-C02",
+   "difficulty": "hard",
+   "key": 3,
+   "batch": "adv-d4-c1",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q3021",
+   "stratum": "S1-hard-d4",
+   "objective": "4.6",
+   "concept_id": "4.6-C34",
+   "difficulty": "hard",
+   "key": 2,
+   "batch": "4.6-app-c1",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q3225",
+   "stratum": "S1-hard-d4",
+   "objective": "4.1",
+   "concept_id": "4.1-C18",
+   "difficulty": "hard",
+   "key": 4,
+   "batch": "adv-d4-c1",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q2587",
+   "stratum": "S1-hard-d5",
+   "objective": "5.2",
+   "concept_id": "5.2-C20",
+   "difficulty": "hard",
+   "key": 1,
+   "batch": "hard-bank-d5r2",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q3351",
+   "stratum": "S1-hard-d5",
+   "objective": "5.2",
+   "concept_id": "5.2-C27",
+   "difficulty": "hard",
+   "key": 1,
+   "batch": "adv-d5",
+   "result": "pass",
+   "worst_severity": "low",
+   "findings": [
+    "HR-04"
+   ]
+  },
+  {
+   "item_id": "Q2642",
+   "stratum": "S1-hard-d5",
+   "objective": "5.2",
+   "concept_id": "5.2-C14",
+   "difficulty": "hard",
+   "key": 3,
+   "batch": "5.2-app-c1",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q2968",
+   "stratum": "S1-hard-d5",
+   "objective": "5.6",
+   "concept_id": "5.6-C19",
+   "difficulty": "hard",
+   "key": 2,
+   "batch": "5.6-app-c1",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q2679",
+   "stratum": "S1-hard-d5",
+   "objective": "5.1",
+   "concept_id": "5.1-C07",
+   "difficulty": "hard",
+   "key": 3,
+   "batch": "5.1-app-c1",
+   "result": "pass",
+   "worst_severity": "low",
+   "findings": [
+    "HR-05"
+   ]
+  },
+  {
+   "item_id": "Q2556",
+   "stratum": "S1-hard-d5",
+   "objective": "5.2",
+   "concept_id": "5.2-C32",
+   "difficulty": "hard",
+   "key": 2,
+   "batch": "hard-bank-d5",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q3356",
+   "stratum": "S1-hard-d5",
+   "objective": "5.2",
+   "concept_id": "5.2-C13",
+   "difficulty": "hard",
+   "key": 4,
+   "batch": "adv-d5",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q3360",
+   "stratum": "S1-hard-d5",
+   "objective": "5.3",
+   "concept_id": "5.3-C08",
+   "difficulty": "hard",
+   "key": 4,
+   "batch": "adv-d5",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q0315",
+   "stratum": "S2-qualifier-medium",
+   "objective": "1.4",
+   "concept_id": "1.4-C26",
+   "difficulty": "medium",
+   "key": 2,
+   "batch": "1.4-partB",
+   "result": "pass",
+   "worst_severity": "low",
+   "findings": [
+    "HR-13"
+   ]
+  },
+  {
+   "item_id": "Q2867",
+   "stratum": "S2-qualifier-medium",
+   "objective": "2.4",
+   "concept_id": "2.4-C32",
+   "difficulty": "medium",
+   "key": 3,
+   "batch": "2.4-app-c1",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q2442",
+   "stratum": "S2-qualifier-medium",
+   "objective": "2.4",
+   "concept_id": "2.4-C07",
+   "difficulty": "medium",
+   "key": 1,
+   "batch": "hard-bank-d2r2",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q2511",
+   "stratum": "S2-qualifier-medium",
+   "objective": "4.6",
+   "concept_id": "4.6-C02",
+   "difficulty": "medium",
+   "key": 3,
+   "batch": "hard-bank-d4b",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q0365",
+   "stratum": "S2-qualifier-medium",
+   "objective": "1.4",
+   "concept_id": "1.4-C39",
+   "difficulty": "medium",
+   "key": 3,
+   "batch": "1.4-partC",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q3050",
+   "stratum": "S2-qualifier-medium",
+   "objective": "1.2",
+   "concept_id": "1.2-C09",
+   "difficulty": "medium",
+   "key": 4,
+   "batch": "1.2-app-c1",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q0494",
+   "stratum": "S2-qualifier-medium",
+   "objective": "4.4",
+   "concept_id": "4.4-C08",
+   "difficulty": "medium",
+   "key": 3,
+   "batch": "4.4",
+   "result": "pass",
+   "worst_severity": "low",
+   "findings": [
+    "HR-07"
+   ]
+  },
+  {
+   "item_id": "Q2579",
+   "stratum": "S2-qualifier-medium",
+   "objective": "5.6",
+   "concept_id": "5.6-C03",
+   "difficulty": "medium",
+   "key": 2,
+   "batch": "hard-bank-d5",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q2434",
+   "stratum": "S2-qualifier-medium",
+   "objective": "2.2",
+   "concept_id": "2.2-C07",
+   "difficulty": "medium",
+   "key": 1,
+   "batch": "hard-bank-d2r2",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q1075",
+   "stratum": "S2-qualifier-medium",
+   "objective": "2.1",
+   "concept_id": "2.1-C19",
+   "difficulty": "medium",
+   "key": 2,
+   "batch": "2.1",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q2722",
+   "stratum": "S2-qualifier-medium",
+   "objective": "3.1",
+   "concept_id": "3.1-C09",
+   "difficulty": "medium",
+   "key": 1,
+   "batch": "3.1-app-c1",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q1122",
+   "stratum": "S2-qualifier-medium",
+   "objective": "2.2",
+   "concept_id": "2.2-C14",
+   "difficulty": "medium",
+   "key": 1,
+   "batch": "2.2",
+   "result": "pass",
+   "worst_severity": "low",
+   "findings": [
+    "HR-09"
+   ]
+  },
+  {
+   "item_id": "Q2352",
+   "stratum": "S2-qualifier-medium",
+   "objective": "1.1",
+   "concept_id": "1.1-C07",
+   "difficulty": "medium",
+   "key": 3,
+   "batch": "hard-bank-d1",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q0518",
+   "stratum": "S2-qualifier-medium",
+   "objective": "4.4",
+   "concept_id": "4.4-C18",
+   "difficulty": "medium",
+   "key": 1,
+   "batch": "4.4",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q0041",
+   "stratum": "S2-qualifier-medium",
+   "objective": "1.1",
+   "concept_id": "1.1-C04",
+   "difficulty": "medium",
+   "key": 1,
+   "batch": "1.1-pilot",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q3030",
+   "stratum": "S2-qualifier-medium",
+   "objective": "5.5",
+   "concept_id": "5.5-C08",
+   "difficulty": "medium",
+   "key": 1,
+   "batch": "5.5-app-c1",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q2610",
+   "stratum": "S2-qualifier-medium",
+   "objective": "5.6",
+   "concept_id": "5.6-C06",
+   "difficulty": "medium",
+   "key": 4,
+   "batch": "hard-bank-d5r2",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q0304",
+   "stratum": "S2-qualifier-medium",
+   "objective": "1.4",
+   "concept_id": "1.4-C21",
+   "difficulty": "medium",
+   "key": 1,
+   "batch": "1.4-partB",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q3097",
+   "stratum": "S2-qualifier-medium",
+   "objective": "2.5",
+   "concept_id": "2.5-C02",
+   "difficulty": "medium",
+   "key": 2,
+   "batch": "2.5-app-c1",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q2406",
+   "stratum": "S2-qualifier-medium",
+   "objective": "2.3",
+   "concept_id": "2.3-C22",
+   "difficulty": "medium",
+   "key": 1,
+   "batch": "hard-bank-d2a",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q1048",
+   "stratum": "S2-qualifier-medium",
+   "objective": "2.1",
+   "concept_id": "2.1-C06",
+   "difficulty": "medium",
+   "key": 3,
+   "batch": "2.1",
+   "result": "pass",
+   "worst_severity": "low",
+   "findings": [
+    "HR-08"
+   ]
+  },
+  {
+   "item_id": "Q3062",
+   "stratum": "S2-qualifier-medium",
+   "objective": "1.2",
+   "concept_id": "1.2-C25",
+   "difficulty": "medium",
+   "key": 4,
+   "batch": "1.2-app-c1",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q2219",
+   "stratum": "S2-qualifier-medium",
+   "objective": "4.6",
+   "concept_id": "4.6-C05",
+   "difficulty": "medium",
+   "key": 3,
+   "batch": "acronym-supplement-v1",
+   "result": "pass",
+   "worst_severity": "low",
+   "findings": [
+    "HR-10"
+   ]
+  },
+  {
+   "item_id": "Q1320",
+   "stratum": "S2-qualifier-medium",
+   "objective": "2.4",
+   "concept_id": "2.4-C34",
+   "difficulty": "medium",
+   "key": 3,
+   "batch": "2.4",
+   "result": "fail",
+   "worst_severity": "medium",
+   "findings": [
+    "HR-02"
+   ]
+  },
+  {
+   "item_id": "Q2863",
+   "stratum": "S2-qualifier-medium",
+   "objective": "2.4",
+   "concept_id": "2.4-C27",
+   "difficulty": "medium",
+   "key": 1,
+   "batch": "2.4-app-c1",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q1056",
+   "stratum": "S2-qualifier-medium",
+   "objective": "2.1",
+   "concept_id": "2.1-C10",
+   "difficulty": "medium",
+   "key": 4,
+   "batch": "2.1",
+   "result": "pass",
+   "worst_severity": "low",
+   "findings": [
+    "HR-11"
+   ]
+  },
+  {
+   "item_id": "Q0847",
+   "stratum": "S2-qualifier-medium",
+   "objective": "4.1",
+   "concept_id": "4.1-C09",
+   "difficulty": "medium",
+   "key": 4,
+   "batch": "4.1",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q0252",
+   "stratum": "S2-qualifier-medium",
+   "objective": "1.4",
+   "concept_id": "1.4-C02",
+   "difficulty": "medium",
+   "key": 3,
+   "batch": "1.4-partA",
+   "result": "pass",
+   "worst_severity": "low",
+   "findings": [
+    "HR-06"
+   ]
+  },
+  {
+   "item_id": "Q2242",
+   "stratum": "S2-qualifier-medium",
+   "objective": "5.2",
+   "concept_id": "5.2-C33",
+   "difficulty": "medium",
+   "key": 1,
+   "batch": "acronym-batch-archgov",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q0777",
+   "stratum": "S2-qualifier-medium",
+   "objective": "4.5",
+   "concept_id": "4.5-C19",
+   "difficulty": "medium",
+   "key": 4,
+   "batch": "4.5",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q3765",
+   "stratum": "S3-final-easy",
+   "objective": "5.4",
+   "concept_id": "5.4-C02",
+   "difficulty": "easy",
+   "key": 3,
+   "batch": "easy-d5",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q3470",
+   "stratum": "S3-final-easy",
+   "objective": "2.2",
+   "concept_id": "2.2-C14",
+   "difficulty": "easy",
+   "key": 4,
+   "batch": "easy-d2",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q3663",
+   "stratum": "S3-final-easy",
+   "objective": "4.5",
+   "concept_id": "4.5-C10",
+   "difficulty": "easy",
+   "key": 4,
+   "batch": "easy-d4b",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q3500",
+   "stratum": "S3-final-easy",
+   "objective": "2.5",
+   "concept_id": "2.5-C03",
+   "difficulty": "easy",
+   "key": 3,
+   "batch": "easy-d2",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q3483",
+   "stratum": "S3-final-easy",
+   "objective": "2.3",
+   "concept_id": "2.3-C21",
+   "difficulty": "easy",
+   "key": 4,
+   "batch": "easy-d2",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q3668",
+   "stratum": "S3-final-easy",
+   "objective": "4.5",
+   "concept_id": "4.5-C17",
+   "difficulty": "easy",
+   "key": 1,
+   "batch": "easy-d4b",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q3401",
+   "stratum": "S3-final-easy",
+   "objective": "1.2",
+   "concept_id": "1.2-C08",
+   "difficulty": "easy",
+   "key": 2,
+   "batch": "easy-rw-d1",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q3533",
+   "stratum": "S3-final-easy",
+   "objective": "3.2",
+   "concept_id": "3.2-C03",
+   "difficulty": "easy",
+   "key": 4,
+   "batch": "easy-d3",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q3687",
+   "stratum": "S3-final-easy",
+   "objective": "4.6",
+   "concept_id": "4.6-C13",
+   "difficulty": "easy",
+   "key": 4,
+   "batch": "easy-d4b",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q3649",
+   "stratum": "S3-final-easy",
+   "objective": "4.4",
+   "concept_id": "4.4-C18",
+   "difficulty": "easy",
+   "key": 2,
+   "batch": "easy-d4a",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q3337",
+   "stratum": "S3-final-adv",
+   "objective": "2.2",
+   "concept_id": "2.2-C11",
+   "difficulty": "hard",
+   "key": 4,
+   "batch": "adv-d2",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q3350",
+   "stratum": "S3-final-adv",
+   "objective": "5.2",
+   "concept_id": "5.2-C29",
+   "difficulty": "hard",
+   "key": 4,
+   "batch": "adv-d5",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q3333",
+   "stratum": "S3-final-adv",
+   "objective": "2.3",
+   "concept_id": "2.3-C10",
+   "difficulty": "hard",
+   "key": 4,
+   "batch": "adv-d2",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q3363",
+   "stratum": "S3-final-adv",
+   "objective": "5.4",
+   "concept_id": "5.4-C09",
+   "difficulty": "medium",
+   "key": 1,
+   "batch": "adv-d5",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q3298",
+   "stratum": "S3-final-adv",
+   "objective": "1.4",
+   "concept_id": "1.4-C38",
+   "difficulty": "hard",
+   "key": 2,
+   "batch": "adv-d1",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q3361",
+   "stratum": "S3-final-adv",
+   "objective": "5.4",
+   "concept_id": "5.4-C15",
+   "difficulty": "hard",
+   "key": 3,
+   "batch": "adv-d5",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q3359",
+   "stratum": "S3-final-adv",
+   "objective": "5.3",
+   "concept_id": "5.3-C05",
+   "difficulty": "medium",
+   "key": 1,
+   "batch": "adv-d5",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q3365",
+   "stratum": "S3-final-adv",
+   "objective": "5.5",
+   "concept_id": "5.5-C02",
+   "difficulty": "medium",
+   "key": 3,
+   "batch": "adv-d5",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q3332",
+   "stratum": "S3-final-adv",
+   "objective": "2.3",
+   "concept_id": "2.3-C19",
+   "difficulty": "medium",
+   "key": 2,
+   "batch": "adv-d2",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q3290",
+   "stratum": "S3-final-adv",
+   "objective": "1.2",
+   "concept_id": "1.2-C36",
+   "difficulty": "hard",
+   "key": 2,
+   "batch": "adv-d1",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q1661",
+   "stratum": "S4-numeric",
+   "objective": "5.3",
+   "concept_id": "5.3-C08",
+   "difficulty": "medium",
+   "key": 4,
+   "batch": "5.3",
+   "result": "pass",
+   "worst_severity": "low",
+   "findings": [
+    "HR-12"
+   ]
+  },
+  {
+   "item_id": "Q3435",
+   "stratum": "S4-numeric",
+   "objective": "1.4",
+   "concept_id": "1.4-C15",
+   "difficulty": "easy",
+   "key": 4,
+   "batch": "easy-d1",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q0257",
+   "stratum": "S4-numeric",
+   "objective": "1.4",
+   "concept_id": "1.4-C14",
+   "difficulty": "medium",
+   "key": 2,
+   "batch": "1.4-partA",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q2661",
+   "stratum": "S4-numeric",
+   "objective": "5.2",
+   "concept_id": "5.2-C30",
+   "difficulty": "medium",
+   "key": 2,
+   "batch": "5.2-app-c1",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q3355",
+   "stratum": "S4-numeric",
+   "objective": "5.1",
+   "concept_id": "5.1-C16",
+   "difficulty": "medium",
+   "key": 1,
+   "batch": "adv-d5",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q3283",
+   "stratum": "S4-numeric",
+   "objective": "3.4",
+   "concept_id": "3.4-C27",
+   "difficulty": "hard",
+   "key": 1,
+   "batch": "adv-d3-c1",
+   "result": "fail",
+   "worst_severity": "medium",
+   "findings": [
+    "HR-01"
+   ]
+  },
+  {
+   "item_id": "Q3349",
+   "stratum": "S4-numeric",
+   "objective": "5.2",
+   "concept_id": "5.2-C33",
+   "difficulty": "hard",
+   "key": 2,
+   "batch": "adv-d5",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q2798",
+   "stratum": "S4-numeric",
+   "objective": "3.4",
+   "concept_id": "3.4-C27",
+   "difficulty": "medium",
+   "key": 1,
+   "batch": "3.4-app-c1",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q2357",
+   "stratum": "S4-numeric",
+   "objective": "1.2",
+   "concept_id": "1.2-C12",
+   "difficulty": "hard",
+   "key": 4,
+   "batch": "hard-bank-d1",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q2408",
+   "stratum": "S4-numeric",
+   "objective": "2.3",
+   "concept_id": "2.3-C19",
+   "difficulty": "hard",
+   "key": 2,
+   "batch": "hard-bank-d2a",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  }
+ ]
+}

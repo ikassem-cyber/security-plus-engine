@@ -1,0 +1,762 @@
+[
+ {
+  "question_id": "Q2908",
+  "domain": "3.0",
+  "objective_id": "3.2",
+  "concept_id": "3.2-C01",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "A company's NGFW sits at the internet edge. The guest Wi-Fi VLAN and the finance VLAN both terminate on the core layer 3 switch, which routes between them. In a test, a guest laptop opened a finance file share and the NGFW logged nothing, although its rule base already denies guest-to-finance traffic. What should the network engineer change?",
+  "options": [
+   "Route traffic between the two VLANs through the firewall",
+   "Add a second guest-to-finance deny rule to the edge NGFW policy",
+   "Enable IPS signatures for SMB attacks on the edge NGFW",
+   "Move the guest Wi-Fi to WPA3 with a new passphrase"
+  ],
+  "correct_answer": 1,
+  "explanation": "A control is only effective where it sees the traffic. Because the core switch routes guest-to-finance traffic internally, the firewall's correct rule is never applied; moving inter-VLAN routing to the firewall fixes the placement.",
+  "option_explanations": [
+   "Correct. Traffic between the two VLANs is routed by the core switch and never crosses the firewall; routing it through the firewall puts the existing deny rule where it can act.",
+   "The edge NGFW never sees traffic routed inside the core switch, so another rule there changes nothing.",
+   "IPS signatures on the edge device cannot inspect guest-to-finance traffic that is switched and routed internally.",
+   "WPA3 protects the wireless link but does not filter what a connected guest can reach once routed by the core switch."
+  ],
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "3.2-app-c1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2909",
+  "domain": "3.0",
+  "objective_id": "3.2",
+  "concept_id": "3.2-C02",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "Facilities connected a vendor-managed HVAC controller to the main user LAN. It needs outbound HTTPS to the vendor's cloud portal and nothing else, and the vendor patches it rarely. A scan shows its outdated embedded web server is reachable from each user workstation. Where should the security architect require the controller to be placed?",
+  "options": [
+   "On the user LAN, with its web interface password changed to a passphrase",
+   "In its own restricted zone that permits outbound HTTPS to the vendor",
+   "In the screened subnet beside the public-facing web servers",
+   "On the server VLAN beside the domain controllers for closer monitoring"
+  ],
+  "correct_answer": 2,
+  "explanation": "Security zones group systems by trust and required flows. A rarely patched device with one known outbound need belongs in its own restricted zone, with inter-zone rules that allow just that flow.",
+  "option_explanations": [
+   "A better password leaves the weak embedded server exposed to each workstation and leaves the controller able to reach internal systems.",
+   "Correct. A dedicated low-trust zone lets the controller reach its vendor while firewall rules keep user workstations and other systems from reaching it, and contain it if it is compromised.",
+   "The screened subnet hosts services that accept connections from the internet; the controller accepts none, and placing it there shares a zone with internet-exposed servers.",
+   "Putting a rarely patched device next to the most critical servers increases the damage if it is compromised."
+  ],
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "3.2-app-c1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2910",
+  "domain": "3.0",
+  "objective_id": "3.2",
+  "concept_id": "3.2-C02",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "A firewall separates the internet, a screened subnet and the internal network. A review finds four rules: (1) internet to the screened-subnet web server on TCP 443; (2) web server to the internal database on TCP 1433; (3) internal admin subnet to the screened subnet on SSH; (4) screened subnet to the internal network on every port, added during an outage last year. Which rule should be removed FIRST to restore the intended zone model?",
+  "options": [
+   "Rule 1, internet to the screened-subnet web server on TCP 443",
+   "Rule 2, web server to the internal database on TCP 1433",
+   "Rule 3, admin subnet to the screened subnet on SSH",
+   "Rule 4, screened subnet to internal network, each port"
+  ],
+  "correct_answer": 4,
+  "explanation": "The zone model allows narrowly scoped flows, and especially restricts traffic from lower-trust zones into the internal network. A broad screened-subnet-to-internal rule erases that boundary.",
+  "option_explanations": [
+   "Rule 1 is the screened subnet's purpose: it lets the public reach the web server on one port.",
+   "Rule 2 lets a lower-trust host reach an internal system, but it is narrow, tied to one server and port, and needed by the application.",
+   "Rule 3 flows from higher to lower trust for administration, which the zone model allows when limited to an admin subnet.",
+   "Correct. Rule 4 lets any compromised screened-subnet host reach the whole internal network, which defeats the purpose of separating the zones."
+  ],
+  "selection_explanation": "Rule 2 also crosses from the screened subnet inward, so it deserves review, but it is limited to one server, one port and a business need. Rule 4 opens every port from every screened-subnet host, so it is the larger breach of the model.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "3.2-app-c1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2911",
+  "domain": "3.0",
+  "objective_id": "3.2",
+  "concept_id": "3.2-C03",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "An architect is reviewing how a new customer API built from 12 microservices will be exposed to the internet. Customers call four public endpoints; the other services are called by internal services. Which design BEST reduces the attack surface?",
+  "options": [
+   "Give each microservice a public address protected by TLS 1.3",
+   "Publish the four endpoints via one gateway; keep services private",
+   "Move each microservice's public listener to a nonstandard port",
+   "Add a host firewall allowing only 443 to each public microservice"
+  ],
+  "correct_answer": 2,
+  "explanation": "Attack surface is the set of exposed entry points. Exposing just what customers need through a single gateway, and keeping internal services private, shrinks it.",
+  "option_explanations": [
+   "TLS protects data in transit but leaves 12 services reachable from the internet.",
+   "Correct. One internet-facing gateway exposing four endpoints replaces 12 reachable services, so far fewer entry points are exposed.",
+   "Nonstandard ports are obscurity; scanners still find the 12 exposed services.",
+   "A host firewall that allows 443 from the internet still leaves each of the 12 services as an entry point."
+  ],
+  "selection_explanation": "Host firewalls and TLS add protection to each exposed service, but the services remain reachable from the internet. Only the gateway design removes most of the entry points.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "3.2-app-c1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2912",
+  "domain": "3.0",
+  "objective_id": "3.2",
+  "concept_id": "3.2-C05",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "Before an inline data loss prevention appliance goes live on the internet link, the change board asks the team to confirm the vendor's claim that the appliance blocks traffic, rather than passing it, if it loses power. Which action BEST verifies this?",
+  "options": [
+   "Review the failure-mode section of the vendor datasheet with the sales team",
+   "Run a vulnerability scan against the appliance's management interface",
+   "Remove power from the appliance in a maintenance window and watch traffic",
+   "Check the policy rule base for shadowed or duplicated inspection rules"
+  ],
+  "correct_answer": 3,
+  "explanation": "Failure mode is a deliberate design choice, and it should be tested, because bypass hardware or settings can make an appliance fail open despite documentation.",
+  "option_explanations": [
+   "The datasheet restates the claim the board wants verified; it does not show how this unit is configured.",
+   "A vulnerability scan checks for weaknesses, not how traffic is handled when the appliance fails.",
+   "Correct. A controlled power-loss test shows the actual failure behavior of this unit with its current configuration.",
+   "Rule-base hygiene affects inspection while running, not behavior after a power loss."
+  ],
+  "selection_explanation": "Reviewing the datasheet is the next-best option, but it repeats the claim instead of testing the unit; only a controlled failure test confirms the behavior.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "3.2-app-c1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2913",
+  "domain": "3.0",
+  "objective_id": "3.2",
+  "concept_id": "3.2-C05",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "Policy requires the firewall in front of a payment-processing service to block traffic, rather than pass it uninspected, if the firewall fails. The business also says the service cannot be offline for more than a few seconds. Today a single firewall is deployed. Which design BEST meets both requirements?",
+  "options": [
+   "Set the firewall to fail open so payments continue during a fault",
+   "Keep the firewall failing closed and store a spare unit on site",
+   "Replace the firewall with a tap-fed IDS outside the traffic path",
+   "Keep it failing closed and add a second unit as a failover pair"
+  ],
+  "correct_answer": 4,
+  "explanation": "When a fail-closed device must also be highly available, the answer is redundancy: the failure mode stays secure while a second unit carries the traffic.",
+  "option_explanations": [
+   "Failing open passes payment traffic uninspected, which the policy forbids.",
+   "A spare unit needs manual replacement and configuration, causing an outage far longer than a few seconds.",
+   "A tap-fed IDS inspects only a copy and cannot block anything, so no device would enforce the policy in the traffic path.",
+   "Correct. Failing closed meets the policy, and a high-availability pair takes over within seconds when one unit fails, meeting the availability need."
+  ],
+  "selection_explanation": "A spare unit is the next-best option because it keeps the fail-closed setting, but swapping it in takes minutes or hours. An HA pair fails over in seconds.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "3.2-app-c1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2914",
+  "domain": "3.0",
+  "objective_id": "3.2",
+  "concept_id": "3.2-C06",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "A SOC is installing two devices on the data-center uplink: an IPS that must drop exploit traffic, and a packet-capture recorder that must store traffic for forensics without being able to delay or interrupt it. How should the engineer connect them?",
+  "options": [
+   "IPS inline in the path; recorder fed from a tap copy",
+   "Both inline in the path, one after the other",
+   "Recorder inline in the path; IPS fed from a tap copy instead",
+   "Both fed from a tap copy of the uplink"
+  ],
+  "correct_answer": 1,
+  "explanation": "Device attributes drive placement: a device that must act on traffic needs an inline position, while one that only observes belongs on a tap or monitor port.",
+  "option_explanations": [
+   "Correct. The IPS must be in the path to drop traffic, and a tap copy lets the recorder store everything without being able to affect the link.",
+   "An inline recorder adds latency and a point of failure, which the requirement rules out.",
+   "A tap-fed IPS sees only a copy and cannot drop traffic, and the inline recorder can delay the link.",
+   "The recorder works on a tap, but the IPS would see only a copy and could not drop exploit traffic."
+  ],
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "3.2-app-c1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2915",
+  "domain": "3.0",
+  "objective_id": "3.2",
+  "concept_id": "3.2-C06",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "A manufacturing plant needs an inventory of the devices on its OT network. Several older PLCs have crashed in the past when a vulnerability scanner probed them, and production lines cannot be stopped. Which approach should the security team use?",
+  "options": [
+   "Run a credentialed scan of the PLC subnet during the night shift",
+   "Run a ping sweep and port scan with slower timing settings",
+   "Identify devices from mirrored OT traffic with a passive sensor",
+   "Install an inventory agent in each PLC's controller firmware"
+  ],
+  "correct_answer": 3,
+  "explanation": "Passive devices observe without generating traffic, which suits fragile OT systems. Active scanning, at any speed, interacts with the devices.",
+  "option_explanations": [
+   "A credentialed scan still sends probes to the PLCs, and production runs at night too.",
+   "Slower scans are still active probes that can crash fragile PLCs.",
+   "Correct. A passive sensor listens to a copy of traffic and sends nothing to the PLCs, so it can build the inventory without risking a crash.",
+   "PLC firmware generally cannot host third-party agents, and changing it risks production."
+  ],
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "3.2-app-c1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2916",
+  "domain": "3.0",
+  "objective_id": "3.2",
+  "concept_id": "3.2-C07",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "An online store's inline IPS crashed at 02:10 and finished rebooting at 02:55. Web server logs show normal customer orders throughout that window, while the IPS recorded no events of any kind. A web shell was uploaded to the store at 02:31. What BEST explains why the IPS did not stop the upload?",
+  "options": [
+   "Its bypass passed traffic uninspected while it was down",
+   "Its signatures were out of date for this web-shell family",
+   "It failed closed and dropped traffic until the reboot ended",
+   "It was fed by a tap, so it could alert on the upload but not drop it"
+  ],
+  "correct_answer": 1,
+  "explanation": "A fail-open device keeps traffic moving when it fails, preserving availability at the cost of inspection. The continuous orders and absent IPS events point to that behavior.",
+  "option_explanations": [
+   "Correct. Orders kept flowing while the IPS logged nothing, which shows the device failed open and traffic, including the upload, passed uninspected.",
+   "The IPS was not running during the window, so its signatures were never applied to the upload.",
+   "Failing closed would have stopped customer orders too, but the web logs show orders throughout.",
+   "The IPS is inline, and it logged no alert at all, so a tap-fed deployment does not explain the evidence."
+  ],
+  "selection_explanation": "Outdated signatures could explain a missed detection by a running IPS, but this IPS logged nothing at all while traffic flowed, which only a fail-open bypass explains.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "3.2-app-c1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2917",
+  "domain": "3.0",
+  "objective_id": "3.2",
+  "concept_id": "3.2-C08",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "A law firm's outbound email passes through a DLP gateway that scans for client account numbers. Policy states that outbound mail is not to leave unscanned, while a delay of a few hours is acceptable. How should the mail server behave when the DLP gateway is unreachable?",
+  "options": [
+   "Deliver mail straight to the internet until the gateway returns",
+   "Hold outbound mail in the queue until the gateway is reachable",
+   "Deliver mail directly and force TLS on each outbound session",
+   "Deliver mail directly and scan copies once the gateway is back"
+  ],
+  "correct_answer": 2,
+  "explanation": "Fail-closed behavior blocks traffic when a control fails, favoring security over availability. Here the acceptable delay makes queuing the right choice.",
+  "option_explanations": [
+   "Direct delivery sends mail unscanned, which the policy forbids.",
+   "Correct. Queuing mail blocks unscanned delivery and accepts the delay the policy allows.",
+   "TLS encrypts mail in transit but does not scan it for account numbers.",
+   "Scanning afterwards detects a leak only after the data has already left."
+  ],
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "3.2-app-c1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2918",
+  "domain": "3.0",
+  "objective_id": "3.2",
+  "concept_id": "3.2-C08",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "A payment API checks each request's access token with a central authorization service. During a network fault, the authorization service was unreachable for ten minutes. Developers propose behaviors for the next outage. Which behavior should the security engineer approve?",
+  "options": [
+   "Accept requests from known partner IP ranges until the service returns",
+   "Accept requests and log them for review after the service returns",
+   "Reject requests with a retry-later error until the service responds",
+   "Accept tokens in a valid format without checking with the service"
+  ],
+  "correct_answer": 3,
+  "explanation": "When an authorization check cannot run, a payment API should fail closed: refuse the request rather than allow it unchecked.",
+  "option_explanations": [
+   "Source addresses do not prove a request is authorized, and partner networks can be compromised or spoofed.",
+   "Logging allows unauthorized payments to complete and detects them only afterwards.",
+   "Correct. Rejecting requests when tokens cannot be checked keeps unauthorized payment requests out; clients retry once the service returns.",
+   "A well-formed token may be revoked, expired or forged, so format checks do not replace authorization."
+  ],
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "3.2-app-c1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2921",
+  "domain": "3.0",
+  "objective_id": "3.2",
+  "concept_id": "3.2-C11",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "A company deployed a hardened jump server for managing servers in its management zone. Session logs show some administrators still open SSH sessions directly from their laptops to those servers. Which control BEST enforces use of the jump server?",
+  "options": [
+   "Firewall rules admitting SSH and RDP from the jump server's address",
+   "A policy memo reminding administrators to connect via the jump server",
+   "MFA prompts for each login to the jump server itself",
+   "Session recording for connections made through the jump server"
+  ],
+  "correct_answer": 1,
+  "explanation": "A jump server concentrates administrative access only if other paths are closed. Network rules that admit management traffic from the jump server alone enforce it.",
+  "option_explanations": [
+   "Correct. If the management zone accepts SSH and RDP from the jump server's address alone, direct connections from laptops fail.",
+   "A memo is a directive control; it does not stop direct connections, which are already occurring.",
+   "MFA strengthens the jump server but does nothing about connections that bypass it.",
+   "Recording captures sessions through the jump server, not the direct ones that bypass it."
+  ],
+  "selection_explanation": "MFA and recording are valuable features of a jump server, but they apply only to sessions that use it; filtering the management zone removes the bypass.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "3.2-app-c1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2922",
+  "domain": "3.0",
+  "objective_id": "3.2",
+  "concept_id": "3.2-C12",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "A retailer's internet-facing web servers use internal addresses. The team wants internet visitors to reach them without exposing the servers' addresses, to terminate TLS in one place and to cache static images. Which deployment meets these goals?",
+  "options": [
+   "A forward proxy that employees' browsers use to reach the internet",
+   "A reverse proxy in the screened subnet in front of the web servers",
+   "A NAT rule mapping one public address to each internal web server",
+   "A transparent proxy that filters employee web traffic at the edge"
+  ],
+  "correct_answer": 2,
+  "explanation": "Proxies forward requests on someone's behalf. A reverse proxy acts for servers and can hide them, offload TLS and cache; a forward proxy acts for clients.",
+  "option_explanations": [
+   "A forward proxy serves internal clients going out, not internet visitors coming in.",
+   "Correct. A reverse proxy accepts visitors' requests on behalf of the servers, hides their addresses, terminates TLS centrally and can cache static content.",
+   "NAT gives each server a reachable public address and provides no TLS termination or caching.",
+   "A transparent proxy intercepts outbound employee traffic; it does not front the servers for visitors."
+  ],
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "3.2-app-c1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2924",
+  "domain": "3.0",
+  "objective_id": "3.2",
+  "concept_id": "3.2-C14",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "A load balancer spreads traffic across four web servers and checks each server by pinging it every ten seconds. During an incident, the application process on one server crashed while its operating system stayed up, and about a quarter of customers received errors for an hour. Which change BEST prevents a repeat?",
+  "options": [
+   "Add a fifth web server to the pool to absorb the traffic",
+   "Switch the distribution method from round robin to least connections",
+   "Probe an application page and remove servers that fail the check",
+   "Enable session persistence so customers stay on one server"
+  ],
+  "correct_answer": 3,
+  "explanation": "Load balancers improve availability only if their health checks reflect the service. A ping shows the host is up, not that the application works.",
+  "option_explanations": [
+   "Ping checks would keep the crashed server in a larger pool, so customers would still reach it.",
+   "A crashed application returns errors quickly and holds few connections, so least connections can send it more traffic.",
+   "Correct. An application-level health check detects the crashed process and takes that server out of the pool.",
+   "Persistence would keep affected customers pinned to the failed server."
+  ],
+  "selection_explanation": "Changing the distribution method seems to route around a slow server, but a crashed application fails fast and may attract more traffic. Only an application-aware health check removes it.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "3.2-app-c1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2925",
+  "domain": "3.0",
+  "objective_id": "3.2",
+  "concept_id": "3.2-C15",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "An organization's network sensors are fed from taps on its physical data-center switches. A threat hunt finds that malware spread between virtual machines on the same hypervisor host, and the sensors recorded none of it. Where should the team add sensor coverage?",
+  "options": [
+   "On a tap at the internet edge outside the firewall",
+   "On additional taps on the physical core switch uplinks",
+   "On the email gateway's message-tracking and delivery logs",
+   "On a mirror of the hypervisor's virtual switch traffic"
+  ],
+  "correct_answer": 4,
+  "explanation": "Sensors must sit where the traffic flows. East-west traffic inside a hypervisor needs a virtual sensor or virtual switch mirror.",
+  "option_explanations": [
+   "VM-to-VM traffic on one host never reaches the internet edge.",
+   "Traffic between VMs on the same host does not leave the host, so physical taps still miss it.",
+   "Mail logs do not show lateral network traffic between virtual machines.",
+   "Correct. Traffic between VMs on one host stays inside the virtual switch, so a sensor fed from that switch closes the blind spot."
+  ],
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "3.2-app-c1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2927",
+  "domain": "3.0",
+  "objective_id": "3.2",
+  "concept_id": "3.2-C17",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "A school is moving staff Wi-Fi to 802.1X against its directory. It has a server certificate for the RADIUS server but no way to issue certificates to the many staff-owned devices. Staff will sign in with directory passwords, which need protection in transit. Which method BEST fits?",
+  "options": [
+   "EAP-TLS, requiring a client certificate issued to each device",
+   "PEAP, with the server certificate protecting a password tunnel",
+   "EAP-MD5, with passwords hashed in a challenge-response",
+   "WPA2-Personal, with one shared passphrase for staff"
+  ],
+  "correct_answer": 2,
+  "explanation": "PEAP uses a server-side certificate to protect password-based authentication, which suits environments without client PKI.",
+  "option_explanations": [
+   "EAP-TLS requires client certificates, which the school cannot issue to staff-owned devices.",
+   "Correct. PEAP builds a TLS tunnel using the server certificate and carries the directory password inside it, so client certificates are not needed.",
+   "EAP-MD5 provides no tunnel or server authentication and is vulnerable to offline cracking.",
+   "A shared passphrase does not authenticate staff against the directory."
+  ],
+  "selection_explanation": "EAP-TLS is stronger in general, but it depends on client certificates the school cannot deploy; PEAP meets the constraint while protecting passwords.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "3.2-app-c1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2928",
+  "domain": "3.0",
+  "objective_id": "3.2",
+  "concept_id": "3.2-C18",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "A newly deployed WAF in blocking mode is rejecting posts from the marketing team's CMS editor, because the editor's body field legitimately contains HTML that matches cross-site scripting rules. The editor is on an authenticated admin path. The public comment form, which accepts similar input from anonymous users, needs to stay protected. What should the administrator do?",
+  "options": [
+   "Disable the cross-site scripting rule set for the whole site",
+   "Switch the WAF to detection mode for each application it protects",
+   "Exclude the editor's field on the admin path from the XSS rules",
+   "Allowlist the marketing team's IP addresses for each WAF rule"
+  ],
+  "correct_answer": 3,
+  "explanation": "WAF tuning should remove false positives as narrowly as possible, keeping protection elsewhere in the application.",
+  "option_explanations": [
+   "Disabling the rule set removes XSS protection from the public comment form.",
+   "Detection mode stops blocking attacks on the comment form as well.",
+   "Correct. An exclusion scoped to that field and path removes the false positives while the XSS rules keep protecting the public comment form.",
+   "An address allowlist skips inspection of each request from those addresses, and a compromised marketing laptop would bypass the WAF."
+  ],
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "3.2-app-c1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2930",
+  "domain": "3.0",
+  "objective_id": "3.2",
+  "concept_id": "3.2-C19",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "A branch's UTM datasheet lists 2 Gbps firewall throughput, and the branch link is 500 Mbps. After antivirus scanning, IPS and web filtering were enabled, throughput fell to about 180 Mbps and users complained. The branch has to keep each of these services. How should the network team choose a replacement?",
+  "options": [
+   "Pick a model by the datasheet throughput figure without services",
+   "Keep the current model and disable antivirus and IPS scanning",
+   "Keep the current model and add a second internet link at the branch",
+   "Pick a model rated above 500 Mbps with each needed service enabled"
+  ],
+  "correct_answer": 4,
+  "explanation": "Running many services on one UTM appliance consumes its processing capacity; sizing should use throughput with the needed services enabled.",
+  "option_explanations": [
+   "The firewall-only figure is the one that misled the original purchase.",
+   "Disabling services breaks the requirement to keep each of them.",
+   "The bottleneck is the UTM's processing, not the link, so more bandwidth does not help.",
+   "Correct. UTM throughput falls as services are enabled, so sizing by the figure measured with those services keeps the link usable."
+  ],
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "3.2-app-c1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2931",
+  "domain": "3.0",
+  "objective_id": "3.2",
+  "concept_id": "3.2-C20",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "Policy allows finance staff, and nobody else, to use the company's online banking portal. Finance staff move between hot desks and receive DHCP addresses from the same pool as other employees. The edge NGFW currently permits the portal for the entire user subnet. Which change enforces the policy?",
+  "options": [
+   "Rules that match the portal against directory group membership",
+   "Rules that match the portal against the finance desks' IP addresses",
+   "A rule blocking the portal's TCP port for the user subnet",
+   "A rule that allows the portal during business hours each weekday"
+  ],
+  "correct_answer": 1,
+  "explanation": "NGFWs go beyond ports and addresses by recognizing applications and users, which lets policy follow identity rather than location.",
+  "option_explanations": [
+   "Correct. An NGFW can tie rules to user identity, so finance users are allowed wherever they sit and others are denied.",
+   "Finance staff use shared hot desks with pooled DHCP addresses, so addresses do not identify them.",
+   "An online banking portal uses HTTPS on 443; blocking the port blocks the finance staff and other web traffic too.",
+   "A time window does not distinguish finance staff from other employees."
+  ],
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "3.2-app-c1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2932",
+  "domain": "3.0",
+  "objective_id": "3.2",
+  "concept_id": "3.2-C22",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "A company is opening a branch office whose printers, badge controllers and file server need continuous access to head-office systems over the internet. The branch devices cannot run VPN client software, and the budget does not allow a leased line. What should the network engineer deploy?",
+  "options": [
+   "A remote-access VPN client installed on each branch device",
+   "Public addresses for the head-office systems, protected by TLS",
+   "A dedicated leased line between the branch and head office",
+   "A site-to-site IPsec VPN between the two offices' gateways"
+  ],
+  "correct_answer": 4,
+  "explanation": "Site-to-site VPNs connect whole networks through their gateways, so devices need no client; remote-access VPNs connect individual users.",
+  "option_explanations": [
+   "The branch devices cannot run VPN clients.",
+   "Publishing internal systems to the internet greatly increases exposure, and many of these protocols do not use TLS.",
+   "The budget rules out a leased line.",
+   "Correct. A site-to-site tunnel between the gateways encrypts traffic for each branch device without client software."
+  ],
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "3.2-app-c1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2933",
+  "domain": "3.0",
+  "objective_id": "3.2",
+  "concept_id": "3.2-C23",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "Contract designers work from personal, unmanaged laptops and need access to one internal web-based project tracker. The security team does not want these laptops to gain network-level access to the internal network. Which remote access method should be provided?",
+  "options": [
+   "A full-tunnel IPsec VPN client installed on each personal laptop",
+   "A split-tunnel VPN client that routes internal subnets over the tunnel",
+   "An authenticated TLS web portal that publishes the tracker alone",
+   "An RDP port forwarded from the internet to the tracker's server"
+  ],
+  "correct_answer": 3,
+  "explanation": "Remote access should match the need: application-level access suits unmanaged devices that need one application, while network-level VPN access suits managed devices.",
+  "option_explanations": [
+   "A full-tunnel VPN gives the unmanaged laptops network-level access to the internal network.",
+   "Split tunneling still gives network-level access to the internal subnets.",
+   "Correct. A portal that publishes the one application gives access to the tracker without placing the laptops on the internal network.",
+   "Exposing RDP to the internet is high risk and gives desktop access, not just the tracker."
+  ],
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "3.2-app-c1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2935",
+  "domain": "3.0",
+  "objective_id": "3.2",
+  "concept_id": "3.2-C27",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "After moving from MPLS to SD-WAN, a bank's branches now send traffic between sites over public broadband links. A review notes that the SD-WAN overlay tunnels kept the tunnel settings used on the MPLS circuits, which had been treated as private and carried inter-site traffic without protection. Which change BEST addresses the review's concern?",
+  "options": [
+   "Enable IPsec encryption on the inter-site overlay tunnels",
+   "Add application-aware path selection for branch traffic",
+   "Raise the SD-WAN edges' bandwidth limits at each branch",
+   "Configure LTE failover for the branches when broadband drops"
+  ],
+  "correct_answer": 1,
+  "explanation": "SD-WAN often replaces private circuits with internet links, so its overlay tunnels need encryption, typically IPsec.",
+  "option_explanations": [
+   "Correct. Encrypting the overlay protects branch traffic as it crosses public broadband links.",
+   "Path selection improves performance but leaves the traffic unencrypted.",
+   "Bandwidth changes do not protect confidentiality.",
+   "LTE failover improves availability and also sends traffic over a public network unencrypted."
+  ],
+  "selection_explanation": "Path selection and failover are core SD-WAN features, but the review's concern is confidentiality over public links, which only encryption addresses.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "3.2-app-c1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2936",
+  "domain": "3.0",
+  "objective_id": "3.2",
+  "concept_id": "3.2-C29",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "A 40-person accounting firm's risk assessment ranks phishing-delivered ransomware on staff laptops as its top risk. Its website is a static brochure page hosted by a provider. With budget for one project this year, the IT manager proposes buying a web application firewall for the website. What should the security consultant recommend?",
+  "options": [
+   "Buy the WAF as proposed to protect the brochure website",
+   "Fund email filtering and endpoint protection for the laptops",
+   "Add a load balancer and a second web server for the brochure site",
+   "Buy a second internet circuit for the office for redundancy"
+  ],
+  "correct_answer": 2,
+  "explanation": "Effective control selection starts from the assessed risk; the control has to counter the threat that matters most.",
+  "option_explanations": [
+   "A static brochure site hosted by a provider is a low risk, and a WAF does nothing against phishing.",
+   "Correct. Email filtering and endpoint protection address the top-ranked risk: phishing that delivers ransomware to laptops.",
+   "Improving the brochure site's availability ignores the top risk.",
+   "A second circuit improves availability but does not stop ransomware."
+  ],
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "3.2-app-c1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2938",
+  "domain": "3.0",
+  "objective_id": "3.2",
+  "concept_id": "3.2-C30",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "A visitor plugged a laptop into a conference-room wall jack and received a corporate network address. Hundreds of employees use the room with different laptops, which already authenticate to Wi-Fi through the company's RADIUS server, and testers showed an approved MAC address can be copied onto another laptop. Which control should the network team apply to the room's switch ports?",
+  "options": [
+   "An approved list of employee laptop MAC addresses per port",
+   "A DHCP reservation for each employee laptop that uses the room",
+   "A separate WPA3 wireless network for the conference room",
+   "802.1X authentication before the port grants network access"
+  ],
+  "correct_answer": 4,
+  "explanation": "Port security restricts which devices can use a switch port; 802.1X authenticates the device instead of trusting its MAC address.",
+  "option_explanations": [
+   "MAC lists for hundreds of rotating laptops are hard to maintain, and the testers showed MAC addresses can be copied.",
+   "DHCP reservations assign addresses but do not stop a device from connecting.",
+   "A wireless network does nothing to control the wired jacks.",
+   "Correct. Port-based 802.1X requires each laptop to authenticate before the port forwards traffic, and copying a MAC address does not pass it."
+  ],
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "3.2-app-c1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2939",
+  "domain": "3.0",
+  "objective_id": "3.2",
+  "concept_id": "3.2-C30",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "An IDS alert shows a user's workstation sending frames from thousands of random source MAC addresses. Shortly after, the access switch began flooding unicast traffic out of each port on the VLAN, and the workstation captured other users' sessions. Which switch control BEST prevents a repeat?",
+  "options": [
+   "DHCP snooping enabled on the access VLAN",
+   "A per-port limit on learned MAC addresses, with shutdown",
+   "Dynamic ARP inspection enabled on the access VLAN",
+   "A separate VLAN for each department's set of workstations"
+  ],
+  "correct_answer": 2,
+  "explanation": "MAC flooding fills the switch's MAC table so it floods frames like a hub. Port security that limits MAC addresses per port prevents it.",
+  "option_explanations": [
+   "DHCP snooping stops rogue DHCP servers, not MAC table flooding.",
+   "Correct. Limiting learned MAC addresses per port stops one port from filling the switch's MAC table and shuts down the offending port.",
+   "ARP inspection blocks forged ARP replies but does not limit learned MAC addresses.",
+   "Smaller VLANs reduce the scope of flooding but do not prevent a port from overflowing the MAC table."
+  ],
+  "selection_explanation": "Dynamic ARP inspection addresses a related interception attack, ARP poisoning, but not MAC table overflow; per-port MAC limits target the cause.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "3.2-app-c1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ }
+]

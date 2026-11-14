@@ -1,0 +1,416 @@
+{
+ "pbq": {
+  "pbq_id": "PBQ-0078",
+  "title": "Triaging an alert board: indicators of malicious activity and first responses",
+  "competency": "log_analysis",
+  "objective_ids": [
+   "2.4"
+  ],
+  "concept_ids": [
+   "2.4-C32",
+   "2.4-C33",
+   "2.4-C34",
+   "2.4-C35",
+   "2.4-C36",
+   "2.4-C37",
+   "2.4-C38",
+   "2.4-C39",
+   "2.4-C40"
+  ],
+  "acronym_ids": [
+   "ACR-256",
+   "ACR-078",
+   "ACR-312",
+   "ACR-148",
+   "ACR-121"
+  ],
+  "difficulty": "medium",
+  "estimated_minutes": 12,
+  "source": "Original Security+ SY0-701 practice PBQ (Claude Code, 2026-11-08); not a CompTIA item",
+  "scenario": "You are the morning analyst at the security operations team of Brightwater Housing, a housing association with 900 staff. Overnight the SIEM alert board filled with observations from different sources. For each one, decide which indicator of malicious activity it shows, if any, and choose the first response the team should take.",
+  "constraints": [
+   "SOC runbook (policy): a host showing signs that malware is running is contained with EDR network isolation before any clean-up or restore, and volatile evidence is preserved.",
+   "Choose the indicator that the observation most specifically shows, and the response that should come first."
+  ],
+  "exhibits": [
+   {
+    "title": "SIEM alert board, Thursday 2026-11-05",
+    "type": "log",
+    "lines": [
+     {
+      "id": "A1",
+      "text": "02:10-02:25 VPN portal: 38 different accounts locked out, each after 5 failed sign-ins; every failure came from 198.51.100.24"
+     },
+     {
+      "id": "A2",
+      "text": "09:02 j.patel signs in on her managed laptop at the Leeds office (still active); 09:40 a second session for j.patel starts on an unregistered device; both sessions are active at 09:45"
+     },
+     {
+      "id": "A3",
+      "text": "08:31 web proxy blocked WS-221's browser from loading a look-alike sign-in domain after the user clicked a link in an email; no further requests from WS-221"
+     },
+     {
+      "id": "A4",
+      "text": "m.osei signs in from Toronto at 08:15 UTC and from Singapore at 09:05 UTC"
+     },
+     {
+      "id": "A5",
+      "text": "Build server BLD-03: CPU at 97-99% since 01:00 and outbound traffic sharply up, with no build jobs queued; the busy process is an unsigned binary in /tmp"
+     },
+     {
+      "id": "A6",
+      "text": "File share FS-02: since 06:40 most documents in the Projects folder fail to open and their names now end in .lck; the server is online"
+     },
+     {
+      "id": "A7",
+      "text": "DC-01 audit log: 14 account and group changes stamped 03:12-03:14 this morning; no administrator works then and no change was approved for that time"
+     },
+     {
+      "id": "A8",
+      "text": "A vendor advisory published this morning lists 203.0.113.45 as an IoC (a command-and-control server); the SIEM shows HR-LAP-07 connected to it yesterday at 16:20, and the night analyst has already isolated HR-LAP-07 with EDR"
+     },
+     {
+      "id": "A9",
+      "text": "No events received from firewall FW-EDGE-2 between 01:00 and 03:30; monitoring shows the firewall was up and passing traffic the whole time"
+     },
+     {
+      "id": "A10",
+      "text": "01:00-01:40 backup server BK-01 CPU at 90%, matching the scheduled nightly backup and its usual duration"
+     },
+     {
+      "id": "A11",
+      "text": "s.reid signs in from Manchester at 10:02 UTC and from Sao Paulo at 10:31 UTC; she has no travel registered"
+     }
+    ]
+   }
+  ],
+  "tasks": [
+   {
+    "task_id": "T1",
+    "kind": "match",
+    "points": 5,
+    "prompt": "Classify each observation on the alert board. A choice may be used more than once or not at all.",
+    "items": [
+     {
+      "id": "A1",
+      "label": "A1"
+     },
+     {
+      "id": "A2",
+      "label": "A2"
+     },
+     {
+      "id": "A3",
+      "label": "A3"
+     },
+     {
+      "id": "A4",
+      "label": "A4"
+     },
+     {
+      "id": "A5",
+      "label": "A5"
+     },
+     {
+      "id": "A6",
+      "label": "A6"
+     },
+     {
+      "id": "A7",
+      "label": "A7"
+     },
+     {
+      "id": "A8",
+      "label": "A8"
+     },
+     {
+      "id": "A9",
+      "label": "A9"
+     },
+     {
+      "id": "A10",
+      "label": "A10"
+     },
+     {
+      "id": "A11",
+      "label": "A11"
+     }
+    ],
+    "choices": [
+     {
+      "id": "lockout",
+      "label": "Account lockout"
+     },
+     {
+      "id": "concurrent",
+      "label": "Concurrent session usage"
+     },
+     {
+      "id": "blocked",
+      "label": "Blocked content"
+     },
+     {
+      "id": "travel",
+      "label": "Impossible travel"
+     },
+     {
+      "id": "consumption",
+      "label": "Resource consumption"
+     },
+     {
+      "id": "inaccessible",
+      "label": "Resource inaccessibility"
+     },
+     {
+      "id": "outofcycle",
+      "label": "Out-of-cycle logging"
+     },
+     {
+      "id": "published",
+      "label": "Published/documented indicator"
+     },
+     {
+      "id": "missing",
+      "label": "Missing logs"
+     },
+     {
+      "id": "benign",
+      "label": "No indicator: matches expected activity"
+     }
+    ],
+    "solution": {
+     "A1": "lockout",
+     "A2": "concurrent",
+     "A3": "blocked",
+     "A4": "travel",
+     "A5": "consumption",
+     "A6": "inaccessible",
+     "A7": "outofcycle",
+     "A8": "published",
+     "A9": "missing",
+     "A10": "benign",
+     "A11": "travel"
+    },
+    "explanations": {
+     "A1": "Account lockout: a burst of lockouts across many accounts from one address shows password guessing against the VPN portal.",
+     "A2": "Concurrent session usage: the same account is active on two devices at the same time, and one device is unregistered. Both sessions overlap, so this is concurrency, not travel.",
+     "A3": "Blocked content: a control stopped access to a malicious site. The block is evidence that a phishing message reached the user.",
+     "A4": "Impossible travel: no one can travel from Toronto to Singapore in 50 minutes, so the two sign-ins are inconsistent with one person travelling. Check for a VPN, proxy or cloud egress address before concluding that the account is compromised.",
+     "A5": "Resource consumption: unexplained CPU and network use by an unknown process, as cryptomining malware causes.",
+     "A6": "Resource inaccessibility: data that users suddenly cannot open, with changed file names, is consistent with ransomware encryption.",
+     "A7": "Out-of-cycle logging: administrative events at a time when no one works and no change was approved.",
+     "A8": "Published/documented indicator: a known IoC from a published advisory matched the organisation's own logs.",
+     "A9": "Missing logs: a gap in logging from a device that was working may mean logging was disabled or the logs were tampered with.",
+     "A10": "No indicator: the activity matches the scheduled job and its normal duration, so it is expected behaviour, not resource consumption to investigate.",
+     "A11": "Impossible travel: Manchester to Sao Paulo in 29 minutes cannot be travelled and she has no travel registered, so one of the sign-ins is probably not hers; rule out a VPN or cloud egress address before treating it as compromise."
+    }
+   },
+   {
+    "task_id": "T2",
+    "kind": "match",
+    "points": 5,
+    "prompt": "Choose the response that should come FIRST for each observation. A choice may be used more than once or not at all.",
+    "items": [
+     {
+      "id": "A1",
+      "label": "A1"
+     },
+     {
+      "id": "A2",
+      "label": "A2"
+     },
+     {
+      "id": "A3",
+      "label": "A3"
+     },
+     {
+      "id": "A4",
+      "label": "A4"
+     },
+     {
+      "id": "A5",
+      "label": "A5"
+     },
+     {
+      "id": "A6",
+      "label": "A6"
+     },
+     {
+      "id": "A7",
+      "label": "A7"
+     },
+     {
+      "id": "A8",
+      "label": "A8"
+     },
+     {
+      "id": "A9",
+      "label": "A9"
+     },
+     {
+      "id": "A10",
+      "label": "A10"
+     },
+     {
+      "id": "A11",
+      "label": "A11"
+     }
+    ],
+    "choices": [
+     {
+      "id": "blocksrc",
+      "label": "Block the source address at the VPN edge and check whether any targeted account also had a successful sign-in from it"
+     },
+     {
+      "id": "revoke",
+      "label": "Review the session and device evidence, confirm the activity with the user, promptly revoke any suspicious sessions, and reset the password and MFA once compromise is established"
+     },
+     {
+      "id": "email",
+      "label": "Find the email that carried the link, identify everyone else who received or clicked it, and remove it from mailboxes"
+     },
+     {
+      "id": "isolate",
+      "label": "Isolate the host with EDR network containment and preserve volatile evidence"
+     },
+     {
+      "id": "hunt",
+      "label": "Search the SIEM for every host that contacted the published address, and contain each match"
+     },
+     {
+      "id": "changes",
+      "label": "Compare the events with the approved change records and review every account and group they modified"
+     },
+     {
+      "id": "pipeline",
+      "label": "Check the log source and forwarding path, and collect the device's locally retained logs for the gap"
+     },
+     {
+      "id": "none",
+      "label": "No action beyond normal monitoring"
+     },
+     {
+      "id": "closefp",
+      "label": "Close the alert: the security control already worked"
+     },
+     {
+      "id": "restore",
+      "label": "Restore the affected data from last night's backup straight away"
+     },
+     {
+      "id": "threshold",
+      "label": "Raise the lockout threshold so legitimate users stop being locked out"
+     }
+    ],
+    "solution": {
+     "A1": "blocksrc",
+     "A2": "revoke",
+     "A3": "email",
+     "A4": "revoke",
+     "A5": "isolate",
+     "A6": "isolate",
+     "A7": "changes",
+     "A8": "hunt",
+     "A9": "pipeline",
+     "A10": "none",
+     "A11": "revoke"
+    },
+    "explanations": {
+     "A1": "Block the guessing source and check for any success from it: a successful sign-in among the 38 accounts would mean a compromise. Raising the threshold would make guessing easier.",
+     "A2": "Review and confirm, revoking quickly: an unknown device holding a live session may be an attacker using stolen credentials or a stolen session, so check the device and session evidence, confirm with the user, revoke the suspicious session promptly, and reset the credentials once compromise is established.",
+     "A3": "Find and remove the email: the block protected WS-221, but the same message probably reached other people, some of whom may not be protected. Closing the alert would leave the message in their mailboxes.",
+     "A4": "Review and confirm, revoking quickly: the two sign-ins are inconsistent with one person travelling, which strongly suggests stolen credentials, but a VPN or cloud egress address can produce the same pattern. Check the session evidence, confirm with the user, revoke any suspicious session and reset the credentials once compromise is established.",
+     "A5": "Isolate the host: an unknown binary using the CPU is malware running, and the runbook contains it first while preserving evidence.",
+     "A6": "Isolate the host: if encryption is still running, it must be stopped. Isolating FS-02 stops further damage to the share, but the encrypting process may be running on a client that writes to the share over the network, so the source host must also be identified and contained. A restore before containment risks the restored files being encrypted too, and the runbook says contain first.",
+     "A7": "Check the change records and review what changed: unapproved administrative changes at 03:12 may be an attacker creating accounts or adding privileges, so the scope must be established.",
+     "A8": "Hunt for other hosts: the one known match, HR-LAP-07, is already contained, so the first job is to search the SIEM for any other host that contacted the published address and contain each one. Isolating HR-LAP-07 again adds nothing; a published IoC is a reason to search the whole estate.",
+     "A9": "Check the log path and collect the firewall's local logs: the gap may be a forwarding fault or deliberate tampering, and the local copy may still hold the missing events.",
+     "A10": "No action: the activity matches the known baseline for the backup job. Treating every busy server as an incident wastes analyst time.",
+     "A11": "As for A4: review the session evidence, confirm with s.reid, revoke any suspicious session and reset the credentials once compromise is established."
+    }
+   }
+  ],
+  "debrief": "Indicators of malicious activity are clues, not verdicts. Lockouts suggest password guessing; two simultaneous sessions or physically impossible sign-ins suggest stolen credentials; a blocked site shows a lure got through; unexplained resource use or sudden inaccessibility suggest malware running; out-of-cycle events and missing logs suggest an intruder at work or covering tracks; and published IoCs let you search for known threats. Compare each with the expected baseline first, then take the first response that stops the harm and keeps the evidence: block the source, revoke the session, contain the host, or scope the problem.",
+  "content_review": {
+   "batch": "pbq-f3b",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ "subskills": {
+  "T1": [
+   "2.4-C32",
+   "2.4-C33",
+   "2.4-C34",
+   "2.4-C35",
+   "2.4-C36",
+   "2.4-C37",
+   "2.4-C38",
+   "2.4-C39",
+   "2.4-C40"
+  ],
+  "T2": [
+   "2.4-C32",
+   "2.4-C33",
+   "2.4-C34",
+   "2.4-C35",
+   "2.4-C36",
+   "2.4-C37",
+   "2.4-C38",
+   "2.4-C39",
+   "2.4-C40"
+  ]
+ },
+ "reason": "Treat impossible travel as strong evidence, not proof, and make the first response verify before resetting (ADVP2-10, 0078 part).",
+ "invalidates_prior_evidence": true,
+ "findings": [
+  "ADVP2-10"
+ ],
+ "changes": [
+  {
+   "path": "tasks[T1].explanations.A4",
+   "before": "Impossible travel: no one can travel from Toronto to Singapore in 50 minutes, so at least one sign-in is not the real user.",
+   "after": "Impossible travel: no one can travel from Toronto to Singapore in 50 minutes, so the two sign-ins are inconsistent with one person travelling. Check for a VPN, proxy or cloud egress address before concluding that the account is compromised.",
+   "finding": "ADVP2-10",
+   "source": "Microsoft Defender for Cloud Apps anomaly detection (https://learn.microsoft.com/en-us/defender-cloud-apps/anomaly-detection-policy): VPN/cloud false positives"
+  },
+  {
+   "path": "tasks[T1].explanations.A11",
+   "before": "Impossible travel: Manchester to Sao Paulo in 29 minutes cannot be done, so one of the sign-ins is not the real user.",
+   "after": "Impossible travel: Manchester to Sao Paulo in 29 minutes cannot be travelled and she has no travel registered, so one of the sign-ins is probably not hers; rule out a VPN or cloud egress address before treating it as compromise.",
+   "finding": "ADVP2-10",
+   "source": "Microsoft anomaly detection documentation"
+  },
+  {
+   "path": "tasks[T2].choices[revoke].label",
+   "before": "Revoke the account's active sessions, reset its password and MFA, and confirm recent activity with the user",
+   "after": "Review the session and device evidence, confirm the activity with the user, promptly revoke any suspicious sessions, and reset the password and MFA once compromise is established",
+   "finding": "ADVP2-10",
+   "source": "Codex ADVP2-10 exact correction; NIST SP 800-61r3 DE.AE-08"
+  },
+  {
+   "path": "tasks[T2].explanations.A2",
+   "before": "Revoke the sessions and reset the credentials: an unknown device holding a live session may be an attacker using stolen credentials or a stolen session. Confirm with the user afterwards.",
+   "after": "Review and confirm, revoking quickly: an unknown device holding a live session may be an attacker using stolen credentials or a stolen session, so check the device and session evidence, confirm with the user, revoke the suspicious session promptly, and reset the credentials once compromise is established.",
+   "finding": "ADVP2-10",
+   "source": "NIST SP 800-61r3 DE.AE-08"
+  },
+  {
+   "path": "tasks[T2].explanations.A4",
+   "before": "Revoke the sessions and reset the credentials: one of the two sign-ins cannot be the real user.",
+   "after": "Review and confirm, revoking quickly: the two sign-ins are inconsistent with one person travelling, which strongly suggests stolen credentials, but a VPN or cloud egress address can produce the same pattern. Check the session evidence, confirm with the user, revoke any suspicious session and reset the credentials once compromise is established.",
+   "finding": "ADVP2-10",
+   "source": "Microsoft anomaly detection documentation"
+  },
+  {
+   "path": "tasks[T2].explanations.A11",
+   "before": "Revoke the sessions and reset the credentials, as for A4: one of the two sign-ins cannot be the real user.",
+   "after": "As for A4: review the session evidence, confirm with s.reid, revoke any suspicious session and reset the credentials once compromise is established.",
+   "finding": "ADVP2-10",
+   "source": "Microsoft anomaly detection documentation"
+  }
+ ],
+ "probes": [],
+ "probes_note": "No grading probe: the fix changes learner-visible wording/premises only (key unchanged), so no response is graded differently; reference full marks and the gate are still checked.",
+ "notes": "OUTSIDE THE TRIAGE TABLE ROW: Codex ADVP2-10 names PBQ-0078 (A4, A11, revoke) as well as PBQ-0049 L05, but the README triage row lists only 0049 L05 (and 0071 Q9, which is ADVP2-15). Staged for completeness; the coordinator may drop this file."
+}

@@ -1,0 +1,304 @@
+
+## Q2551 [5.2 ARO] hard
+Over the past three years the company lost six laptops; each loss cost about $4,000 in hardware and response effort. An analyst's report states an ALE of $24,000 and recommends a $15,000-per-year tracking and remote-wipe service that is expected to halve the number of losses. Which assessment of the report is BEST?
+  *1. The ALE is $8,000; halving losses saves about $4,000, not enough to justify $15,000
+   2. The ALE is $24,000; halving losses saves $12,000, so the service is close to cost-justified
+   3. The ALE cannot be computed without an exposure factor, so qualitative analysis should be used
+   4. The ALE is $72,000 because the loss must be multiplied by incidents and by years
+  E: ARO is the annual rate: six incidents over three years equals 2 per year. ALE = SLE x ARO = $4,000 x 2 = $8,000. Halving losses reduces ALE to $4,000, a $4,000 annual saving that does not justify a $15,000 service on financial grounds.
+
+## Q2409 [2.3 SQL injection] hard
+A user registers with a display name containing a quote character followed by database keywords. The registration page stores the name safely with a parameterized query, and nothing unusual happens. That night, a server-side reporting job builds a query by joining stored display names into its text. The first run fails with a database syntax error; a later run emails a report containing rows from the password table. Which vulnerability is MOST likely?
+   1. Stored cross-site scripting, because the malicious input was saved and executed later when the report was viewed.
+   2. A buffer overflow, because the long display name overwrote memory used by the reporting job.
+  *3. SQL injection, because the saved name was later concatenated into a query the database executed.
+   4. A race condition, because the reporting job read user records while registration was still updating them.
+  E: SQL injection occurs when untrusted input is incorporated into a database query so that it alters the query. Here the input was stored safely but later concatenated into a query by a different component, a second-order injection. The syntax error and the leaked password rows show the stored text was executed as part of the query.
+
+## Q2436 [2.3 Time-of-check] hard
+A document portal saves each upload to a staging folder, scans it with anti-malware and, if it is clean, queues the same file path for a conversion service. Testers find that the resumable-upload API still accepts writes to a file after its scan has completed. By appending data during the few seconds before conversion, they get a malicious payload processed even though every scan log shows 'clean'. Which change BEST fixes the underlying flaw?
+   1. Scan each file again immediately before the conversion service opens it for processing
+   2. Replace the anti-malware engine with one that adds behavioural detection of payloads
+   3. Shorten the delay between scanning and conversion so the window is too small to exploit
+  *4. Lock the file against further user writes before scanning, then convert that locked copy
+  E: This is a time-of-check to time-of-use flaw: the file that was checked is not guaranteed to be the file that is used, because the user can still change it in between. Making the file immutable to the user before the check ensures the scanned content is exactly what is converted.
+
+## Q2397 [2.2 Wireless] hard
+Several employees report a certificate warning when joining the corporate WPA2-Enterprise network, but only while sitting in the ground-floor lobby near the street windows. Staff elsewhere in the building connect without warnings, and the RADIUS server's certificate is valid for another year. Days later, the domain passwords of two users who accepted the warning are used from an unfamiliar IP address. Which explanation is MOST likely?
+   1. The RADIUS server certificate was replaced with one that devices in the lobby area do not yet trust.
+   2. An unsecured wired jack in the lobby lets an attacker capture authentication traffic passing through the switch.
+   3. A Bluetooth attack against lobby laptops is extracting cached credentials from previously paired devices.
+  *4. A rogue access point imitating the corporate network name is harvesting credentials from nearby users.
+  E: With WPA2-Enterprise, clients check the authentication server's certificate. An evil twin broadcasting the same network name cannot present the legitimate certificate, so users see a warning; those who accept it hand their credentials to the attacker. The warnings appear only where the rogue signal, coming from outside the windows, is stronger than the real access points.
+
+## Q2407 [2.3 Firmware] hard
+A design workstation was compromised through a phishing attachment eight months after it was deployed. During recovery, IT reimaged the operating system from a verified known-good image and replaced the system drive. The same backdoor still reappears on every boot and becomes active before the operating system loads its endpoint security agent. Which vulnerability type BEST explains the persistence?
+  *1. Malicious code in the motherboard firmware, which persists independently of the disk and its contents.
+   2. A hardware provider supply-chain implant that was inserted when the workstation was manufactured.
+   3. An OS-based kernel rootkit that survived because the recovery reused an infected operating system image.
+   4. A legacy design application that reinstalls the backdoor whenever a user opens an older project file.
+  E: Firmware runs below the operating system, so malicious code there survives reinstalling the OS and replacing storage. The backdoor activates before the OS and its security agent, which fits code in the motherboard firmware. The attacker likely modified the firmware after gaining control through the phishing compromise.
+
+## Q2396 [2.2 Business email compromise] hard
+Accounts payable receives an email from the CFO's address asking that her expense reimbursements be paid to a new bank account. The message passed SPF, DKIM and DMARC for the company's own domain and also appears in the CFO's Sent Items folder. Investigators find a new inbox rule on her account that moves any incoming reply containing the word 'bank' to an obscure folder. Which attack MOST likely occurred?
+   1. Display-name spoofing from an external free email account that uses the CFO's name in the sender field.
+   2. Typosquatting, with the message sent from a look-alike domain that has its own valid authentication records.
+  *3. Business email compromise in which the attacker controls the CFO's real mailbox to redirect payments.
+   4. Brand impersonation, with the attacker copying the company's email templates and logos to look genuine.
+  E: In business email compromise, attackers often take over a real mailbox and use it to change payment details. Passing DMARC for the company's own domain, a copy in the CFO's Sent Items and an inbox rule that hides replies about the bank change all show control of the genuine account rather than an outside imitation.
+
+## Q2560 [5.3 Independent assessments] hard
+Your regulator requires evidence that a critical cloud provider's controls operated effectively over time. The provider's contract allows audits, but the provider refuses individual customer site visits because its platform is multi-tenant. Instead it offers a report from an independent auditor covering control operation over the previous twelve months. What is the BEST way to obtain the required assurance?
+   1. Invoke the right-to-audit clause and insist on an on-site audit of the provider's data center
+  *2. Review the provider's third-party attestation report, including exceptions and customer-side controls
+   3. Send the provider a detailed security questionnaire and accept its signed responses
+   4. Conduct a penetration test of the provider's shared infrastructure to validate its controls
+  E: Independent assessments give neutral, credible assurance, and a report covering a twelve-month period addresses operating effectiveness over time. Reviewing noted exceptions and the controls the customer is responsible for is part of using such a report properly.
+
+## Q2375 [1.2 Threat scope reduction] hard
+Contractors reach two internal web applications through the corporate VPN, which requires MFA and checks device posture when the tunnel connects. A contractor's laptop passed both checks, then malware on it scanned and attacked about 300 internal hosts during the session. The contractors need those two applications for their work, and the company cannot manage contractor devices. Which change would MOST reduce the damage a similar session could cause?
+   1. Re-check device posture at 15-minute intervals during the session and disconnect failing devices
+  *2. Replace network-level VPN access with per-application access brokered for those two applications
+   3. Require phishing-resistant hardware security keys for contractors instead of push-based MFA
+   4. Place an intrusion prevention system between the VPN address pool and internal server networks
+  E: The session was legitimately authenticated, and the harm came from the contractor's network-wide reach. Brokering access to just the two applications reduces the threat scope, so malware on that laptop cannot even reach the other hosts.
+
+## Q2425 [2.5 Segmentation] hard
+A building's HVAC controller sits on the flat corporate network. Its embedded firmware cannot be patched and accepts no security agents, and replacement is not budgeted for two years. It must keep sending telemetry to one building-management server and be reachable by facilities staff from a single jump host. Which mitigation BEST reduces risk under these constraints?
+   1. Air-gap the controller by removing its connections to other building and corporate systems
+   2. Decommission the controller now and run the building systems manually until replacement
+  *3. Place the controller in its own segment with firewall rules permitting the two required flows
+   4. Install a host-based intrusion prevention system on the controller to block exploit attempts against it
+  E: Segmentation with tightly scoped rules lets the controller keep its two required connections while blocking everything else, so a compromise elsewhere cannot reach it and a compromise of it cannot spread. It compensates for the inability to patch or install agents.
+
+## Q2471 [3.3 Tokenization] hard
+An online subscription business stores full card numbers in its billing, support and analytics databases. It wants to reduce the number of systems in PCI DSS scope. Billing must charge the same card again each month, support agents need only the last four digits, and analytics needs a consistent identifier for each card. Which approach BEST meets these needs?
+   1. Hash card numbers with SHA-256 in each database and show agents the last four digits
+   2. Encrypt card numbers in each database with a key held by that database's application
+   3. Mask card numbers in the support interface while keeping full numbers in each database
+  *4. Replace card numbers with vault-issued tokens in each database and show agents the last four digits
+  E: Tokenization replaces each card number with a token that has no exploitable value, while the real number stays in one secured vault. Billing can use the vault to charge the card again, and analytics uses the consistent token as an identifier. The other databases no longer hold card numbers, which shrinks PCI DSS scope.
+
+## Q2490 [4.3 Prioritization] hard
+A team can patch one system this weekend. Finding A: CVSS 9.8 on an isolated lab server with no network path from production. Finding B: CVSS 8.8 on an internal HR server, exploitable only by authenticated users. Finding C: CVSS 7.5 on the internet-facing VPN gateway, listed in a government catalogue of vulnerabilities known to be exploited. Which should be patched FIRST?
+   1. Finding A, because it has the highest CVSS base score of the three
+   2. Finding B, because the HR server stores the most sensitive employee data
+  *3. Finding C, because it is internet-facing and known to be actively exploited
+   4. Whichever finding has the oldest CVE publication date, to clear the backlog
+  E: CVSS base scores measure severity in general, not the risk in this environment. Finding C is reachable from the internet and attackers are already exploiting it, so the likelihood of compromise is highest. Exposure and exploitation evidence outweigh a higher base score on an unreachable system.
+
+## Q2501 [4.4 NetFlow] hard
+NetFlow shows a workstation sending thousands of small UDP flows each hour to port 53 on one external address, bypassing the company's internal DNS resolvers. The total volume is about 40 MB a day. The analyst suspects data is being hidden inside DNS queries. Which data source should the analyst examine NEXT to confirm this?
+   1. NetFlow records from the same workstation covering the previous three months
+   2. SNMP traps from the boundary firewall during the same time period
+  *3. Packet captures of the workstation's DNS traffic showing the query contents
+   4. Antivirus logs from the workstation listing recently quarantined files
+  E: NetFlow records who talked to whom, when and how much, but not what was in the packets. Confirming data hidden in DNS needs the query contents, such as long, random-looking subdomains, which packet captures provide.
+
+## Q2598 [5.4 External reporting] hard
+Your company decides which customer data its email-marketing vendor processes and for what purpose. Two days ago the vendor told you an attacker exfiltrated a customer list containing names, email addresses and dates of birth. The vendor's forensic report is due in ten days. The applicable data-protection law requires the controller to notify the regulator within 72 hours of becoming aware of a reportable breach. What should your company do NEXT?
+  *1. Assess the breach and notify the regulator within the deadline, adding details in later updates
+   2. Wait for the vendor's forensic report so that the regulator notice contains confirmed facts
+   3. Confirm that the vendor has notified the regulator, since the breach occurred on its systems
+   4. Notify affected customers directly and leave regulator notification to the vendor's discretion
+  E: Deciding what data is processed and why makes your company the controller, and the controller owns regulator notification. The 72-hour clock started when the vendor informed you two days ago, so about one day remains. You should assess and notify now, supplementing the notice as the forensic report arrives.
+
+## Q2383 [1.4 Certificate authorities] hard
+A company is adding mutual TLS to a B2B order API used by 30 partner organizations, each running about 20 client servers with their own certificates. The API gateway admits any client certificate that chains to a CA in its trust store, then reads the certificate's organization name only to apply rate limits. Partners join and leave several times a year, and a departing partner must be cut off within an hour. Which client-certificate approach is BEST?
+   1. Require partners to buy client certificates from widely trusted public CAs configured on the gateway
+  *2. Issue partner client certificates from a dedicated private CA trusted by this gateway
+   3. Have each partner create self-signed certificates and load each one into the gateway's trust store
+   4. Issue partner certificates from the company's existing internal CA that also issues staff laptop certificates
+  E: Because the gateway admits any certificate that chains to a trusted CA, the trusted CA must issue certificates to partners alone. A dedicated private CA gives the company control over issuance and fast revocation without trusting unrelated certificate holders.
+
+## Q2580 [5.1 Custodians/stewards] hard
+A storage administrator manages a file share that its data owner, a finance director, classified as Internal. While troubleshooting, the administrator finds hundreds of spreadsheets containing customer bank account numbers on the share, which 3,000 employees can read. The director is on leave for two weeks and has named a deputy. The access control standard lets administrators apply temporary restrictions for up to 72 hours during a suspected exposure. What should the administrator do?
+   1. Reclassify the share as Confidential in the labeling tool and restrict it to the finance team
+  *2. Restrict access under the temporary provision and take the classification decision to the director's deputy
+   3. Leave access unchanged and send the finding to the director's deputy for a classification decision
+   4. Restrict access under the temporary provision and hold the classification decision for the director's return
+  E: A custodian protects data on the owner's behalf but does not decide its classification; that is the owner's (or the owner's delegate's) decision. The standard gives the administrator a 72-hour interim restriction that closes the exposure now, and the named deputy can make the classification decision inside that window. This both stops the exposure and respects the owner's authority.
+
+## Q2505 [4.5 URL scanning] hard
+Employees use a well-known cloud file-sharing service every day for legitimate client work. Attackers have started uploading malware to accounts on that same service and emailing the links to staff. The web filter allows the file-sharing category, and the service's domain has an excellent reputation score, so the downloads are not blocked. Which web filtering capability would MOST effectively stop these downloads without disrupting client work?
+  *1. URL scanning that inspects each link and downloaded file when it is accessed
+   2. A category block rule that denies the file-sharing category across the company
+   3. Reputation filtering with a stricter score threshold applied to the file-sharing service's domain
+   4. DNS filtering that blocks resolution of domains associated with recent malware campaigns
+  E: The malicious content sits on a trusted domain, so controls that judge only the domain or its category cannot separate good from bad files. URL scanning evaluates the specific link and the content returned when a user clicks, so malware can be blocked while ordinary use of the service continues.
+
+## Q2510 [4.6 SAML] hard
+Employees sign in to a payroll SaaS through SAML single sign-on. The identity provider's token-signing certificate was renewed on schedule because the old one expires next week, and the next morning every sign-in fails. The service provider's error log reports that the assertion signature could not be validated. Clocks on both sides are synchronized, and users still authenticate to the identity provider successfully. What is the BEST fix?
+   1. Resynchronize the service provider's clock with an internal NTP server and retry
+  *2. Update the service provider's trust settings with the identity provider's new signing certificate
+   3. Switch the identity provider back to its previous certificate until that one expires
+   4. Replace SAML with LDAP binds from the payroll service to the corporate directory
+  E: A SAML service provider trusts assertions by validating their signature with the identity provider's signing certificate it has on file. After renewal the IdP signs with a new key, so the SP still holds the old certificate and rejects every assertion. Uploading the new certificate or refreshed metadata restores trust.
+
+## Q2217 [4.1 AAA/RADIUS] hard
+A packet capture between a wireless controller and its 802.1X authentication server shows usernames, NAS addresses and VLAN assignment attributes in readable form, but no passwords. The capture was taken on an ordinary user VLAN. What is the BEST interpretation and response?
+   1. TACACS+ is in use; enable per-command authorization to hide the attributes
+  *2. RADIUS is behaving normally; move the traffic to a protected management path or RADIUS over TLS
+   3. RADIUS is misconfigured; switch the controller to PAP so the password is hashed
+   4. Kerberos is in use; lengthen the ticket lifetime so fewer exchanges are captured
+  E: RADIUS hides only password-type attributes; usernames, NAS and VLAN attributes are readable, so the transport path must be protected. (In 802.1X the credential travels inside EAP.)
+
+## Q2326 [1.4 Encryption algorithms] hard
+A legacy serial link encrypts data with AES in full-block CFB (Cipher Feedback) mode. Line noise flips one bit in a ciphertext block. What will the receiver see after decryption?
+   1. Each later block is garbled until the link sends a new IV
+  *2. The matching bit flips, and the following block is garbled
+   3. The frame is rejected, because CFB includes an integrity tag
+   4. The matching plaintext bit flips, and no other bits are affected
+  E: In CFB the bad ciphertext bit flips the same plaintext bit and, because that ciphertext feeds the next keystream block, garbles the next block before decryption recovers.
+
+## Q2415 [2.4 Virus] hard
+Infections appear on workstations whose users opened spreadsheets from a shared project folder. Workstations on the same subnet with the same unpatched file-sharing service, whose users never opened those files, remain clean. Analysts find that previously clean spreadsheets in the folder have grown slightly and now contain the same added macro code. Which malware type BEST fits?
+   1. Worm spreading by exploiting the unpatched file-sharing service on each subnet host
+   2. Logic bomb waiting for a date trigger before damaging the shared project spreadsheets
+  *3. Virus infecting host documents and spreading when users open the infected files
+   4. Trojan delivered as a new spreadsheet template that users chose to download and install
+  E: Spread requires a host file and a user action: only users who opened the files were infected, and clean files were modified to carry a copy of the code. That is a virus (here a macro virus). The clean unpatched hosts rule out self-propagation through the service.
+
+## Q2356 [1.2 Honeypot] hard
+A three-person security team wants early, high-confidence warning when an attacker who has already compromised a workstation begins scanning internal servers. The team cannot spend time triaging internet background noise or studying attacker tools in depth. Which deception deployment BEST fits these goals?
+   1. A high-interaction honeypot on the server subnet that records full attacker sessions for analysis
+   2. A honeynet of several real servers built to observe attacker techniques and lateral movement in detail
+  *3. Low-interaction decoy hosts on server subnets that no legitimate system has reason to contact
+   4. Honeytokens such as fake administrator credentials in a password vault that alert when used
+  E: The goal is high-confidence warning of reconnaissance against servers, with little staff effort. Low-interaction decoys placed among the servers fit: legitimate systems have no reason to contact them, so almost any connection is suspicious, and they need far less containment and analysis than real or fully interactive systems.
+
+## Q2480 [3.4 Geographic dispersion] hard
+An insurer runs its claims portal in two availability zones of one cloud region, about 30 km apart. A regional flood took both zones offline for two days. The board now requires the portal to survive a regional disaster. The operations team knows only this provider, and management refused funding to build skills on a second one. Which design BEST meets the requirement?
+   1. Add a third availability zone in the same region to increase redundancy against outages
+  *2. Deploy a standby copy in a distant region of the same cloud provider
+   3. Spread the portal across two different cloud providers so either one can carry the load
+   4. Increase instance sizes in both zones so either zone alone can carry the peak load
+  E: Zones in one region can share regional risks such as a flood, so surviving a regional disaster needs geographic dispersion. A standby in a distant region of the same provider achieves that. It uses the skills the team already has, which fits the funding decision.
+
+## Q2392 [2.1 Nation-state] hard
+A foreign ministry's public website is defaced with a message attacking the government's trade policy, and a self-described citizens' collective claims credit online. Analysts initially label the incident hacktivism. During forensic review, they look for evidence that would separate a genuine hacktivist group from a state-sponsored operation using hacktivist cover. Which finding would MOST strongly support reclassifying the actor as a nation-state?
+   1. The defacement text uses idioms suggesting its authors are native speakers of a rival nation's language.
+   2. The collective announced the defacement on social media and urged supporters to share screenshots of it.
+  *3. Months of quiet mailbox access preceded the defacement, with diplomats' negotiation files being copied out.
+   4. The defacement exploited a publicly known content management flaw using a freely available exploit tool.
+  E: A nation-state actor is distinguished by resources, patience and strategic goals such as intelligence collection. Months of covert access focused on diplomatic negotiation files show an espionage objective that a publicity-seeking hacktivist would have no reason to pursue quietly. The defacement then looks like cover or a secondary action.
+
+## Q2594 [5.3 SLA] hard
+A SaaS vendor's monthly reports show 99.95% availability, meeting the 99.9% SLA, yet staff say the service is unusable for about 40 minutes on several mornings each month. Each outage was preceded by a vendor email, sent 30 minutes earlier, announcing 'scheduled maintenance.' The SLA excludes scheduled maintenance from availability and sets no notice period or time window. What is the BEST action?
+  *1. Renegotiate the SLA to limit when excluded downtime may occur and require longer warning
+   2. Claim service credits for the affected mornings, since users could not reach the service
+   3. Exercise the right-to-audit clause to verify how the vendor calculates the availability figures it reports
+   4. Issue notice of termination for breach, citing repeated outages during business hours
+  E: The vendor is meeting the SLA as written because the outages are labelled scheduled maintenance, which is excluded, and the SLA does not restrict when or with how much notice maintenance occurs. The gap is in the agreement's definitions, so the fix is to renegotiate them. Credits and termination depend on a breach that does not exist under current terms.
+
+## Q2562 [5.3 Supply chain analysis] hard
+Your payroll SaaS vendor passed due diligence last year using a questionnaire that did not ask about the vendor's own suppliers. Today, news reports describe active exploitation of a managed file-transfer product used by thousands of companies to exchange payroll files. You do not know whether your vendor uses it. What should you do NEXT?
+   1. Run an unannounced vulnerability scan against the vendor's file-transfer endpoints
+   2. Suspend the vendor contract immediately until the vendor provides a clean audit report
+   3. Wait for the annual questionnaire cycle, then add fourth-party supplier questions to next year's version
+  *4. Ask the vendor whether it uses the product, then add critical fourth parties to assessments
+  E: Supply chain analysis looks past the direct vendor to its suppliers. The immediate step is to establish whether the vendor relies on the affected product; the lasting fix is including critical fourth parties in vendor assessments.
+
+## Q2453 [3.1 IaC] hard
+A team deploys all cloud resources through a pipeline from version-controlled IaC templates. A weekly scan reports that a production storage bucket now allows public reads. The template in the main branch defines the bucket as private, and the last pipeline run, three weeks ago, succeeded. The audit log shows a console policy change last Tuesday by an engineer, who confirms making it while troubleshooting. Which change BEST prevents a recurrence?
+  *1. Restrict console write access in production and alert on configuration drift from the deployed templates
+   2. Rewrite the bucket's template to declare the private setting explicitly and then rerun the pipeline
+   3. Add static analysis of templates to the pipeline so public-access settings are blocked before merge
+   4. Rotate the engineer's credentials and enable MFA on the account that made the console change
+  E: The template is correct and the pipeline did not cause the exposure; a manual console change created configuration drift outside the IaC process. Preventing recurrence means limiting out-of-band changes to production and detecting any drift from the declared templates quickly. Together these keep the deployed state matching the reviewed code.
+
+## Q2394 [2.1 Financial gain] hard
+Attackers spent three weeks inside a biotech company's network and copied only one folder: unpublished results from a late-stage drug trial that had failed. No ransom demand, leak or public statement followed. Two days before the company announced the failure, unusually large short-sale positions on its stock were opened through newly created brokerage accounts. Which motivation BEST explains the intrusion?
+   1. Espionage, because the attackers targeted proprietary research that a competitor could use for rival products.
+   2. Service disruption, because the attackers wanted to delay the announcement and harm company operations.
+   3. Blackmail, because the attackers could threaten to release the trial results unless the company paid.
+  *4. Financial gain, because the attackers used advance knowledge of the result to profit from trading.
+  E: Financial gain covers any attempt to obtain money, including trading on stolen non-public information. The attackers took only the trial results, made no demands, and new accounts shorted the stock just before the failure was announced. That sequence links the theft directly to profit.
+
+## Q2439 [2.3 Cross-site scripting] hard
+A help-center page shows a 'You searched for' banner. A tester sends a colleague a link ending in '#<img src=x onerror=alert(1)>', and script runs in the colleague's browser. The web server and WAF logs record the request but contain no trace of the payload, and server-side validation of the search parameter is confirmed to work correctly. Which fix addresses the root cause?
+  *1. Change the browser-side code so the displayed value is inserted as text, not markup
+   2. Add a WAF rule that blocks requests containing script tags or event-handler attributes
+   3. Tighten server-side validation of the search parameter to reject angle brackets
+   4. Set the HttpOnly flag on session cookies so injected scripts cannot read them
+  E: Text after '#' is never sent to the server, which is why the WAF and server logs show no payload. Because the banner is built in the browser, the flaw is client-side cross-site scripting: the page script places untrusted text into the page as markup. Treating the value as text in that script removes the injection point.
+
+## Q2604 [5.5 Partially known environment] hard
+After a peer firm was breached through a phished sales employee, your board wants to know how far an attacker could get from a single compromised sales workstation during a five-day test. Previous unknown-environment tests spent most of their time trying to gain initial access and found little beyond the perimeter. Which testing setup BEST answers the board's question?
+   1. An unknown-environment test with extra time allowed for phishing staff to gain an initial foothold
+  *2. A partially known test starting from a standard sales laptop and account, without network diagrams
+   3. A known-environment test starting from a sales laptop and account, with network diagrams and source code
+   4. A passive reconnaissance exercise mapping what attackers can learn about sales staff online
+  E: The board's question assumes the compromise has already happened and asks what follows. Giving testers the access a phished salesperson would have, but not insider architecture knowledge, matches that attacker's position and spends the five days on post-compromise movement. That is a partially known environment.
+
+## Q2376 [1.2 Authorization] hard
+Employees sign in to an internal expense application through the corporate SSO identity provider with MFA. An audit finds several staff approved large expense claims they had no authority to approve. Each of their application profiles lists the job title 'Finance Manager', which each of them edited personally days before the approvals, while employee records show them in other roles. SSO logs show valid MFA sign-ins from their usual devices. Which fix BEST addresses the finding?
+  *1. Assign the approver role from an identity-provider group that HR-driven provisioning maintains
+   2. Require step-up MFA each time a user approves an expense claim in the application
+   3. Send profile change events to the SIEM and alert on edits to job titles
+   4. Add a rule that blocks users from approving the claims they submitted themselves
+  E: The sign-ins were valid, so authentication worked; the flaw is in authorization, because approval rights followed a profile field the users could edit themselves. Taking role assignment from an authoritative, centrally managed group removes their ability to grant themselves approval rights.
+
+## Q2332 [1.4 Hashing] medium
+Two internal microservices already share a secret key. Service B must confirm that each high-volume API message came from Service A and was not altered; legal non-repudiation is not required. Which control is BEST?
+   1. Sign each message with an RSA private key held by Service A
+   2. Append a SHA-256 hash of each message body to the request
+   3. Append a CRC-32 checksum of each message body to the request
+  *4. Add a Message Authentication Code (MAC) such as HMAC-SHA256
+  E: A Message Authentication Code uses the shared key, so only the key holders can produce a valid tag, giving fast integrity and origin checks.
+
+## Q2312 [3.2 Tunneling] medium
+Two data centres must exchange OSPF routing updates and multicast traffic across an internet link, and the traffic must stay confidential. An engineer proposes a GRE tunnel between the edge routers. What should be added?
+   1. PPTP in place of GRE, since it encrypts and carries multicast
+  *2. IPsec around the GRE tunnel, because GRE adds no encryption
+   3. AH protection for the GRE tunnel to provide confidentiality
+   4. Nothing extra, since GRE encrypts the packets it encapsulates
+  E: GRE carries multicast and routing protocols that plain IPsec tunnels may not, but it provides no confidentiality, so GRE over IPsec is the usual design.
+
+## Q2300 [4.5 Ports/protocols] easy
+A developer says a new telemetry service "uses TCP/IP, so a firewall rule allowing TCP port 8125 is enough." Packet captures show the service sends metrics as UDP datagrams to port 8125, and none arrive. What should the security engineer explain?
+   1. UDP rides inside TCP connections, so the TCP rule covers it
+  *2. TCP/IP is the whole suite, including UDP; allow UDP 8125 instead
+   3. Allow ICMP as well, because UDP errors are returned to port 8125
+   4. TCP/IP means the transport is encrypted, so no rule is needed
+  E: TCP/IP names the entire Internet protocol suite, so 'uses TCP/IP' says nothing about whether a service uses TCP or UDP; rules must match the actual transport.
+
+## Q2228 [1.4 Key exchange] medium
+A legacy appliance supports only TLS 1.2 and offers two cipher suites: TLS_RSA_WITH_AES_128_GCM_SHA256 and TLS_DHE_RSA_WITH_AES_128_GCM_SHA256. Which suite should be preferred, and why?
+  *1. The DHE suite (with a 2048-bit or larger group), for forward secrecy
+   2. The RSA suite, because RSA keys are longer than DHE keys
+   3. Either suite, because both use AES-GCM and are equally secure
+   4. The RSA suite, because DHE suites cannot authenticate the server
+  E: DHE provides forward secrecy; the RSA key-transport suite does not.
+
+## Q2310 [3.2 Tunneling] easy
+A legacy remote-access gateway still accepts PPTP connections from 300 field staff. A review notes that captured authentication exchanges can be cracked offline to recover session keys, whatever password users choose. Which remediation is BEST?
+   1. Wrap the PPTP traffic in additional GRE tunnels
+   2. Keep PPTP but require users to choose longer passwords
+   3. Move PPTP to TCP 443 so it passes through hotel firewalls
+  *4. Replace PPTP with an IKEv2/IPsec or TLS-based VPN
+  E: PPTP's authentication and encryption design is broken, so the fix is to migrate to a current VPN protocol rather than adjust PPTP.
+
+## Q2245 [3.3 Regulated] medium
+A hospital and a consumer fitness app (not acting for any health plan or provider) both store users' heart-rate histories. A US compliance analyst says only the hospital's copy is PHI in the HIPAA sense. What explains this?
+   1. Heart-rate data becomes PHI once it has been encrypted and stored at rest.
+   2. The app's data is PII, and one record cannot be both PII and PHI.
+   3. Raw sensor readings are physical measurements, so they cannot count as health information.
+  *4. HIPAA PHI is health data held by covered entities or their business associates.
+  E: Under HIPAA, protected health information is individually identifiable health information held or transmitted by covered entities and their business associates, so the holder decides HIPAA status; consumer health apps outside HIPAA may still fall under other laws such as the FTC Health Breach Notification Rule.
+
+## Q2348 [1.4 Asymmetric encryption] medium
+A user's mail client refuses to send an S/MIME-encrypted message to a new external contact, although the user's own certificate is valid. What is MOST likely missing?
+   1. A DKIM record for the contact's domain, which S/MIME requires
+   2. The user's private key, which is needed to encrypt the message
+   3. The contact's private key, which must be imported by the user
+  *4. The contact's certificate, which holds the required public key
+  E: S/MIME encrypts the message key with the recipient's public key, so the sender needs the recipient's certificate first.
+
+## Q2260 [1.2 Access badges] medium
+A company plans to let staff open office doors by tapping their phones on Near Field Communication (NFC) readers. A risk assessment describes an attack in which one accomplice stands next to a victim on a train while another stands at the office door, and their devices forward the exchange between the victim's phone and the reader. Which control BEST reduces this risk?
+  *1. Require the user to unlock the phone before it presents the credential
+   2. Rely on NFC's short range to keep the accomplices too far from the reader
+   3. Replace the phone credential with 125 kHz proximity cards
+   4. Increase the reader's read range so taps are detected faster
+  E: This is a relay attack; requiring an unlocked phone means a credential in a victim's pocket will not respond to the accomplice's device.

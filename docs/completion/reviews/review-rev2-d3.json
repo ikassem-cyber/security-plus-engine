@@ -1,0 +1,121 @@
+{
+ "reviewer": "independent AI agent (not human/SME)",
+ "batch": "rev2-d3",
+ "items": [
+  {
+   "question_id": "Q2919",
+   "verdict": "approve_with_minor_edits",
+   "issues": [
+    "Earlier issue fixed: no longer 'what can a passive device not do' (Q1988/Q2039); it now uses the C09 definition's 'at most it can attempt to reset sessions' to explain observed evidence (TCP sessions reset in time, a one-datagram UDP exploit not).",
+    "Technical accuracy (drafter flag): correct. A passive/SPAN-fed IDS acts only after seeing a copy; TCP RST injection can tear down a session before later exploit packets are processed, but a connectionless single UDP datagram (e.g. SNMP on UDP 161) is already delivered and has no session to reset. ICMP unreachable responses would not undo it either. Whether resets win the race is scenario-given, which is acceptable.",
+    "Weakness (not blocking): all three distractors are 'detection failed' explanations eliminated by the single stated fact that the IDS alerted on every attempt, so the key is the only response-mechanism option. Fine at medium, not hard.",
+    "Mapping 3.2-C09 fits.",
+    "Batch length cue: with Q2937 left out, the key would be the longest option in 2 of 6 approved items (33% > 30% gate limit); Q2919's key is longest by one character. Edit lengthens distractor 1 slightly (no meaning change) so the gate passes."
+   ],
+   "edits": [
+    {
+     "field": "options[0]",
+     "from": "The SPAN port drops UDP under load",
+     "to": "The SPAN port drops UDP packets under load"
+    }
+   ]
+  },
+  {
+   "question_id": "Q2920",
+   "verdict": "approve_with_minor_edits",
+   "issues": [
+    "Earlier issue fixed: no longer Q2460's reverse (tap for no latency vs inline for blocking). The decision is managing the availability consequence of being inline; distractors (back to SPAN, SPAN to 'carry' traffic, detection-only still inline) each require understanding inline vs monitor placement, so 3.2-C10 fits. Does not repeat Q2459's fail-open/fail-closed decision.",
+    "Realism: most IPS signature updates are applied without a full reboot (engine reload). 'Weekly signature-update reboot' is shaky; edit to a software-update reboot.",
+    "Note: an expert might also choose a bypass module or HA pair; neither is offered, so the key remains the single defensible option. Some overlap with change-management maintenance-window items (Q0208, 1.3-C11), but the reasoning tested is why the inline device disrupts traffic."
+   ],
+   "edits": [
+    {
+     "field": "prompt",
+     "from": "its weekly signature-update reboot",
+     "to": "its weekly software-update reboot"
+    }
+   ]
+  },
+  {
+   "question_id": "Q2923",
+   "verdict": "approve_with_minor_edits",
+   "issues": [
+    "Earlier issue fixed: no longer Q0756's 'restrict outbound web to the proxy'; that answer is now a distractor whose explanation shows it breaks devices that cannot be pointed at an explicit proxy. Decision is explicit vs transparent proxy, which fits 3.2-C12.",
+    "Technical accuracy (drafter flag): correct. A transparent (intercepting) proxy needs no client configuration. For HTTPS without decryption it filters and logs by the requested host name (SNI); full content inspection would need a trusted interception CA that such devices may not accept. The requirement here (category filtering and destination logging) is met without decryption; add that nuance to the explanation so the key is not overclaimed.",
+    "Reverse-proxy and pushed-policy distractors are correctly explained."
+   ],
+   "edits": [
+    {
+     "field": "explanation",
+     "from": "which suits devices that cannot be configured.",
+     "to": "which suits devices that cannot be configured; for HTTPS it can filter and log by the requested host name without decrypting."
+    }
+   ]
+  },
+  {
+   "question_id": "Q2926",
+   "verdict": "approve_with_minor_edits",
+   "issues": [
+    "Earlier issue fixed: no longer the mirror of Q2927 (certificates available -> EAP-TLS); it is the suggested EAP-TLS operational decision (revocation checking on RADIUS). Does not repeat Q0884 (PEAP server validation) or Q2363 (OCSP responder redundancy).",
+    "Technical accuracy (drafter flag): correct. In EAP-TLS the RADIUS server validates the client certificate and must check CRL/OCSP for revocation to be effective; many RADIUS servers do not check by default.",
+    "Precision: a server that checks a cached CRL until its nextUpdate (cf. Q0359) would show the same symptom, so option_explanations[2]'s 'is not checking revocation' is too absolute. Edit to include the stale-list case; the key wording ('check ... revocation status via CRL or OCSP') still covers it.",
+    "Distractor 4 (rotate PSK) contradicts the stem and is weak; acceptable at medium."
+   ],
+   "edits": [
+    {
+     "field": "option_explanations[2]",
+     "from": "so the RADIUS server is not checking revocation;",
+     "to": "so the RADIUS server is not checking revocation or is relying on an outdated list;"
+    }
+   ]
+  },
+  {
+   "question_id": "Q2929",
+   "verdict": "approve_with_minor_edits",
+   "issues": [
+    "Earlier issue fixed: no longer Q2007/Q2050 'one box for many jobs = UTM'; it applies the UTM single-point-of-failure drawback (recall Q2008) to an HA-pair decision with the single-console constraint. 3.2-C19 fits.",
+    "Technical accuracy (drafter flag): HA pair of identical units is the standard remedy and is managed as one. Correct.",
+    "Overstatement in option_explanations[2]: hardware bypass modules can pass traffic even when a unit is unpowered, so 'Fail-open settings cannot help a unit that is down' is not strictly true. The real reason is that the UTM is the router/NAT/VPN endpoint, so bypassing it would not restore internet or VPN service and would remove all inspection. Edit accordingly."
+   ],
+   "edits": [
+    {
+     "field": "option_explanations[2]",
+     "from": "The UTM is the branch's gateway; when it loses power it forwards nothing, so there is no traffic to pass through. Fail-open settings cannot help a unit that is down.",
+     "to": "The UTM is the branch's gateway, router and VPN endpoint; when it is down, even a bypass would not route, translate or tunnel traffic, so internet and VPN access would still fail, and all inspection would be lost."
+    }
+   ]
+  },
+  {
+   "question_id": "Q2934",
+   "verdict": "approve",
+   "issues": [
+    "Earlier issue fixed: setting changed (12 veterinary clinics, fiber + capped LTE, no MPLS), and the decision is now an SD-WAN policy choice (quality-based steering plus data-cap protection), not 'choose SD-WAN' vs Q2465. No contradictory feedback with Q2465.",
+    "Technical accuracy (drafter flag): correct; SD-WAN SLA/performance-based steering on measured loss, latency and jitter per application class is a core feature, and brownouts (link up but degraded) do not trigger failover-only policies.",
+    "Minor: 'loss and jitter' appears in both stem and key, but the stem describes symptoms and the distractors (round-robin, failover-only, all to LTE) are realistic alternatives; not a giveaway."
+   ],
+   "edits": []
+  },
+  {
+   "question_id": "Q2937",
+   "verdict": "revise",
+   "issues": [
+    "Earlier Q2232 issue (cloud-vs-perimeter SWG) is fixed, but the rework collides with installed Q2742 (3.1-C23): 'A nonprofit must have its donor database monitored for attacks 24 hours a day ... budget' -> key 'A managed detection and response service covering 24/7'. Q2937 is a small charity needing round-the-clock detection -> key 'A managed detection and response service that monitors ... 24x7'. Same scenario shape (small nonprofit, 24x7 monitoring gap), same decision and an equivalent key; only the stated driver differs (cost vs staffing). A learner who has seen Q2742 answers by recognition.",
+    "Cue: the stem's 'attacks often begin at night or on weekends' pairs directly with the key's '24x7'; no other option mentions round-the-clock coverage, so the key is identifiable by matching.",
+    "Technically sound otherwise (MDR supplies the monitoring staff; SIEM without staff is ineffective), and C29 mapping (fit/operability) is defensible.",
+    "Suggestion: a C29 decision not about outsourced monitoring or cloud-vs-perimeter, e.g. a compensating-control choice when the preferred control (EDR agent) is incompatible with a legacy/vendor-locked system, or choosing between two controls where only one addresses the risk the assessment actually ranked highest."
+   ],
+   "edits": []
+  }
+ ],
+ "summary": {
+  "items_reviewed": 7,
+  "verdicts": {
+   "approve_with_minor_edits": 5,
+   "approve": 1,
+   "revise": 1
+  },
+  "gate_after_edits": "passed",
+  "gate_run": "tools/new_items.py check functions applied in memory to approved items with edits",
+  "notes": "All earlier 'revise' issues re-checked first; see per-item issues. Gate re-run on the 6 approved items with edits (Q2937 excluded) passes after the Q2919 length edit."
+ }
+}

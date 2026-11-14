@@ -17,6 +17,10 @@ A Python-based study application designed to help learners prepare for the CompT
 - Concept maps for all 28 SY0-701 objectives with source traceability and uncertainty records
 - Progress report across all 28 objectives: weak, learning, supported, not started, and untested (no questions yet), with misconception flags, confidence calibration and next steps (`--progress`)
 - Due-only spaced review, weakest concepts first (`--review`)
+- Interactive performance-based questions: firewall rule tables graded by traffic simulation, log analysis, matching, ordering and calculations, with chance-corrected partial credit (`--pbq`; see [PBQ framework](docs/pbq-framework.md))
+- Timed, domain-weighted mock exam with navigation, flags and post-submission review; raw percentages only, no scaled-score claim (`--mock`)
+- Readiness evidence report: unseen vs repeated, retention, application vs recognition, PBQ, mock and confidence calibration (`--readiness`)
+- Official acronym coverage gate and per-term study notes (`--acronyms`, [report](docs/acronym-coverage.md))
 - Lesson modules with definitions, examples, comparisons, text diagrams, worked examples and a classification exercise (pilot: objective 1.1)
 
 ## Technologies
@@ -63,6 +67,10 @@ python -m security_plus_engine.main --objective 1.1 --adaptive   # quiz one obje
 python -m security_plus_engine.main --coverage 1.2     # official-item coverage (reads history, never writes)
 python -m security_plus_engine.main --progress         # what is weak, due, untested; next steps (reads only)
 python -m security_plus_engine.main --review --limit 10  # only questions due for spaced review
+python -m security_plus_engine.main --pbq               # list interactive PBQs; --pbq PBQ-0001 to run one
+python -m security_plus_engine.main --mock              # 90-item, 90-minute mock exam (saves a result)
+python -m security_plus_engine.main --readiness         # readiness evidence (reads only)
+python -m security_plus_engine.main --acronyms RAID     # acronym coverage and study note
 ```
 
 Lessons so far (complete):

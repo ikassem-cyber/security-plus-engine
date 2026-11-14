@@ -1,0 +1,399 @@
+{
+ "pbq": {
+  "pbq_id": "PBQ-0020",
+  "competency": "vulnerability_management",
+  "title": "Credentialed and non-credentialed scan triage",
+  "objective_ids": [
+   "4.3"
+  ],
+  "concept_ids": [
+   "4.3-C01",
+   "4.3-C13",
+   "4.3-C14",
+   "4.3-C15",
+   "4.3-C24",
+   "4.3-C26",
+   "4.3-C27",
+   "4.3-C28",
+   "4.3-C29",
+   "4.3-C31",
+   "4.3-C32"
+  ],
+  "acronym_ids": [
+   "ACR-225",
+   "ACR-307"
+  ],
+  "difficulty": "hard",
+  "estimated_minutes": 10,
+  "source": "Original Security+ SY0-701 practice PBQ (Claude Code, 2026-11-08); not a CompTIA item",
+  "scenario": "A credit union ran two vulnerability scans of its operations subnet in the same week: a non-credentialed network scan and a credentialed scan that logs in to each host it has an account for. You must reconcile the results, decide how to handle a device that cannot be fixed, and order the remediation steps for a confirmed finding.",
+  "constraints": [
+   "The credentialed scan has accounts on Windows and Linux hosts only; it has no account on BMS-01.",
+   "BMS-01 is the building management controller for heating and cooling. Its vendor confirms the firmware is end of life, no update will be released, and its management software can talk to it only over Telnet.",
+   "Results are as reported; treat a vendor security advisory as authoritative for the package it names."
+  ],
+  "exhibits": [
+   {
+    "title": "Scan reconciliation (operations subnet 10.20.5.0/24)",
+    "type": "table",
+    "columns": [
+     "ID",
+     "Host",
+     "Non-credentialed scan",
+     "Credentialed scan"
+    ],
+    "rows": [
+     [
+      "N1",
+      "FS-01 (Windows Server)",
+      "SMBv1 accepted during protocol negotiation",
+      "SMB 1.0 server feature installed and enabled"
+     ],
+     [
+      "N2",
+      "WEB-02 (RHEL 8)",
+      "Apache httpd 2.4.37 banner: older than 2.4.58, multiple CVEs",
+      "Installed httpd package is the release named in the vendor advisory as containing the backported fixes for those CVEs"
+     ],
+     [
+      "N3",
+      "WS-114 (Windows 11)",
+      "No findings (only TCP 445 visible through the host firewall)",
+      "Browser missing three security updates, one rated critical"
+     ],
+     [
+      "N4",
+      "FS-01 (Windows Server)",
+      "OS build string suggests the October cumulative update is missing",
+      "October cumulative update installed (confirmed in the update history and file versions)"
+     ],
+     [
+      "N5",
+      "WS-114 (Windows 11)",
+      "RDP (TCP 3389) not reachable",
+      "RDP disabled by policy; no finding"
+     ],
+     [
+      "N6",
+      "BMS-01 (building controller)",
+      "Telnet (TCP 23) open with a login prompt",
+      "Not scanned (no account)"
+     ]
+    ]
+   }
+  ],
+  "tasks": [
+   {
+    "task_id": "T1",
+    "kind": "match",
+    "points": 6,
+    "prompt": "Classify each row from the non-credentialed scan's point of view, using all the evidence.",
+    "items": [
+     {
+      "id": "N1",
+      "label": "N1: SMBv1 on FS-01"
+     },
+     {
+      "id": "N2",
+      "label": "N2: Apache version on WEB-02"
+     },
+     {
+      "id": "N3",
+      "label": "N3: browser updates on WS-114"
+     },
+     {
+      "id": "N4",
+      "label": "N4: October update on FS-01"
+     },
+     {
+      "id": "N5",
+      "label": "N5: RDP on WS-114"
+     },
+     {
+      "id": "N6",
+      "label": "N6: Telnet on BMS-01"
+     }
+    ],
+    "choices": [
+     {
+      "id": "tp",
+      "label": "True positive: a real vulnerability that was reported"
+     },
+     {
+      "id": "fp",
+      "label": "False positive: reported, but not actually present"
+     },
+     {
+      "id": "fn",
+      "label": "False negative: present, but the non-credentialed scan missed it"
+     },
+     {
+      "id": "tn",
+      "label": "True negative: not present and not reported"
+     }
+    ],
+    "solution": {
+     "N1": "tp",
+     "N2": "fp",
+     "N3": "fn",
+     "N4": "fp",
+     "N5": "tn",
+     "N6": "tp"
+    },
+    "explanations": {
+     "N1": "Both scans agree and the credentialed check confirms the SMB 1.0 feature is enabled: a confirmed true positive.",
+     "N2": "The banner-based check matched only the upstream version number. The distribution backports fixes without changing it, and the vendor advisory shows the installed release is fixed: a false positive.",
+     "N3": "The host firewall hid the browser from the network scan, but the credentialed scan read the installed versions: the non-credentialed scan produced a false negative.",
+     "N4": "An inference from a build string was disproved by the update history and file versions: a false positive.",
+     "N5": "RDP is disabled and was not reported by either scan: a true negative.",
+     "N6": "Telnet is actually open with a login prompt, and the vendor confirms the device depends on it: a true positive even though only one scan could test it."
+    }
+   },
+   {
+    "task_id": "T2",
+    "kind": "multi_select",
+    "points": 3,
+    "prompt": "BMS-01 cannot be patched or reconfigured. Select every action that is an appropriate part of handling the N6 finding.",
+    "choices": [
+     {
+      "id": "C1",
+      "label": "Move BMS-01 to an isolated VLAN for building systems"
+     },
+     {
+      "id": "C2",
+      "label": "Allow Telnet to BMS-01 only from the vendor-management jump host, with an ACL that blocks everything else"
+     },
+     {
+      "id": "C3",
+      "label": "Record a time-limited exception with the compensating controls, an owner and a review date, and plan replacement of the controller"
+     },
+     {
+      "id": "C4",
+      "label": "Monitor and alert on any connection to BMS-01 from outside the jump host"
+     },
+     {
+      "id": "C5",
+      "label": "Move Telnet to TCP 2323 so scanners stop reporting it"
+     },
+     {
+      "id": "C6",
+      "label": "Close N6 as a false positive because the vendor will not fix it"
+     },
+     {
+      "id": "C7",
+      "label": "Remove BMS-01 from the scan scope so the finding no longer appears in reports"
+     }
+    ],
+    "solution": [
+     "C1",
+     "C2",
+     "C3",
+     "C4"
+    ],
+    "explanations": {
+     "C1": "Appropriate: segmentation limits who can reach a device that cannot be fixed.",
+     "C2": "Appropriate: a restrictive ACL is a compensating control that limits the exposed cleartext service to the one path that needs it.",
+     "C3": "Appropriate: a documented, time-bound exception records the accepted residual risk, the controls relied on, and the plan to retire the device.",
+     "C4": "Appropriate: monitoring detects attempts to bypass the compensating controls.",
+     "C5": "Not appropriate: changing the port is obscurity; Telnet is still cleartext and still reachable.",
+     "C6": "Not appropriate: the vulnerability is real. Lack of a fix changes the response, not the classification.",
+     "C7": "Not appropriate: hiding the device from scans removes visibility and falsifies reporting without reducing risk."
+    }
+   },
+   {
+    "task_id": "T3",
+    "kind": "order",
+    "points": 3,
+    "prompt": "Put the handling of N1 (SMBv1 on FS-01) in order.",
+    "items": [
+     {
+      "id": "S1",
+      "label": "Identify: the scans report SMBv1 accepted on FS-01"
+     },
+     {
+      "id": "S2",
+      "label": "Analyze: confirm with the credentialed result that the SMB 1.0 feature is enabled, and prioritize it"
+     },
+     {
+      "id": "S3",
+      "label": "Remediate: disable and remove SMB 1.0 on FS-01 under an approved change"
+     },
+     {
+      "id": "S4",
+      "label": "Validate: rescan FS-01 with the same checks and confirm the finding is gone"
+     },
+     {
+      "id": "S5",
+      "label": "Report: record the closure and the evidence in the monthly vulnerability report"
+     }
+    ],
+    "solution": [
+     "S1",
+     "S2",
+     "S3",
+     "S4",
+     "S5"
+    ],
+    "explanation": "This follows the vulnerability management sequence in SY0-701 4.3: identification, analysis (confirmation and prioritization), response and remediation, validation of remediation (rescanning or verification), and reporting.",
+    "must_precede": [
+     [
+      "S2",
+      "S3"
+     ],
+     [
+      "S3",
+      "S4"
+     ],
+     [
+      "S4",
+      "S5"
+     ],
+     [
+      "S1",
+      "S2"
+     ]
+    ],
+    "prerequisite_rule": "Required inputs must exist before a dependent action uses them. Confirm reported findings before making the approved change, and close a finding only with completed validation evidence. Breaking any mandatory dependency scores 0 for the task."
+   }
+  ],
+  "debrief": "A non-credentialed scan sees only what the network exposes: it infers versions from banners, so it produces false positives (backported fixes, misread builds) and false negatives (software behind a host firewall). A credentialed scan reads installed packages and settings and is the better evidence for confirmation. A real vulnerability that cannot be fixed stays a true positive and is handled with segmentation, restrictive ACLs, monitoring and a documented exception, never by hiding it. Close every finding by validating it with a rescan, then report.",
+  "content_review": {
+   "batch": "pbq-c2",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ "subskills": {
+  "T1": [
+   "4.3-C01",
+   "4.3-C13",
+   "4.3-C14",
+   "4.3-C15"
+  ],
+  "T2": [
+   "4.3-C27",
+   "4.3-C26",
+   "4.3-C28"
+  ],
+  "T3": [
+   "4.3-C13",
+   "4.3-C24",
+   "4.3-C29",
+   "4.3-C31",
+   "4.3-C32"
+  ]
+ },
+ "reason": "Enforce every mandatory order dependency in T3 (ADVP1-01, ADVPF-01). Round 3: ADVPF2-01 (Codex advisory-pbqfix2).",
+ "invalidates_prior_evidence": true,
+ "findings": [
+  "ADVP1-01",
+  "ADVPF-01",
+  "ADVPF2-01"
+ ],
+ "changes": [
+  {
+   "path": "tasks[T3].must_precede",
+   "before": null,
+   "after": [
+    [
+     "S2",
+     "S3"
+    ],
+    [
+     "S3",
+     "S4"
+    ],
+    [
+     "S4",
+     "S5"
+    ],
+    [
+     "S1",
+     "S2"
+    ]
+   ],
+   "finding": "ADVP1-01",
+   "source": "NIST SP 800-40r4 §2.3.3 (verify after deployment); SY0-701 4.3 sequence; S2<S3 added: confirmation and prioritization precede the approved change (standard practice)"
+  },
+  {
+   "path": "tasks[T3].prerequisite_rule",
+   "before": null,
+   "after": "Required inputs must exist before a dependent action uses them. Confirm reported findings before making the approved change, and close a finding only with completed validation evidence. Breaking any mandatory dependency scores 0 for the task.",
+   "finding": "ADVPF-01",
+   "source": "NIST SP 800-40r4 §2.3.3 (verify after deployment); SY0-701 4.3 sequence; S2<S3 added: confirmation and prioritization precede the approved change (standard practice)"
+  },
+  {
+   "path": "tasks[T3].must_precede",
+   "before": null,
+   "after": [
+    [
+     "S2",
+     "S3"
+    ],
+    [
+     "S3",
+     "S4"
+    ],
+    [
+     "S4",
+     "S5"
+    ],
+    [
+     "S1",
+     "S2"
+    ]
+   ],
+   "finding": "ADVPF2-01",
+   "source": "Codex advisory-pbqfix2 ADVPF2-01 exact proposal; the task labels, explanations and disclosed workflow (each action needs its input to exist)"
+  },
+  {
+   "path": "tasks[T3].prerequisite_rule",
+   "before": null,
+   "after": "Required inputs must exist before a dependent action uses them. Confirm reported findings before making the approved change, and close a finding only with completed validation evidence. Breaking any mandatory dependency scores 0 for the task.",
+   "finding": "ADVPF2-01",
+   "source": "Codex advisory-pbqfix2 ADVPF2-01 exact proposal; the task labels, explanations and disclosed workflow (each action needs its input to exist)"
+  }
+ ],
+ "probes": [
+  {
+   "task": "T3",
+   "response": [
+    "S1",
+    "S2",
+    "S4",
+    "S3",
+    "S5"
+   ],
+   "partial": true,
+   "expect": "zero",
+   "why": "ADVP1-01: validate before remediate (live 2.4/3)."
+  },
+  {
+   "task": "T3",
+   "response": [
+    "S1",
+    "S2",
+    "S3",
+    "S5",
+    "S4"
+   ],
+   "partial": true,
+   "expect": "zero",
+   "why": "ADVPF-01 (Codex round-2 probe): closure recorded before validation (live 2.4/3)."
+  },
+  {
+   "task": "T3",
+   "response": [
+    "S2",
+    "S1",
+    "S3",
+    "S4",
+    "S5"
+   ],
+   "partial": true,
+   "expect": "zero",
+   "why": "ADVPF2-01 (Codex round-3 probe): confirmation before identification of the reported finding (live 2.4/3)."
+  }
+ ],
+ "round": 3
+}

@@ -1,0 +1,464 @@
+{
+ "pbq": {
+  "pbq_id": "PBQ-0042",
+  "title": "Kubernetes deployment and cluster misconfiguration review",
+  "competency": "cloud_security",
+  "objective_ids": [
+   "3.1",
+   "4.1"
+  ],
+  "concept_ids": [
+   "3.1-C07",
+   "3.1-C02",
+   "3.1-C01",
+   "3.1-C19",
+   "4.1-C34",
+   "4.1-C02",
+   "4.1-C04",
+   "4.1-C09"
+  ],
+  "acronym_ids": [
+   "ACR-109",
+   "ACR-010"
+  ],
+  "difficulty": "medium",
+  "estimated_minutes": 10,
+  "source": "Original Security+ SY0-701 practice PBQ (Claude Code, 2026-11-08); not a CompTIA item",
+  "scenario": "A food-delivery start-up runs its order service on a managed Kubernetes cluster. Before a payment-card assessment, the platform team asks you to review the order service's deployment manifest, which is kept in Git and applied by the CI pipeline, and a summary of the cluster settings, against the company's container baseline.",
+  "constraints": [
+   "Company container baseline (policy): containers run unprivileged and as a non-root user; pods do not mount paths from the node's file system; images are referenced by a fixed version tag or digest; credentials come from Kubernetes Secrets or the vault and are never written in a manifest; each namespace has a default-deny network policy with explicit allows; management interfaces are not reachable from the internet and always require sign-in; containers have CPU and memory limits.",
+   "The orders-api container needs to listen on port 8443, write temporary files and connect to the database and the payments API. It needs no access to the node."
+  ],
+  "exhibits": [
+   {
+    "title": "Deployment manifest",
+    "type": "text",
+    "text": "# orders-api.yaml (excerpt; namespace shop)\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: orders-api\n  namespace: shop\nspec:\n  replicas: 3\n  template:\n    spec:\n      serviceAccountName: orders-api\n      containers:\n      - name: api\n        image: registry.internal.example/shop/orders-api:latest\n        securityContext:\n          privileged: true\n          runAsUser: 0\n          readOnlyRootFilesystem: true\n        env:\n        - name: DB_PASSWORD\n          value: \"Winter2026!orders\"\n        - name: PAYMENTS_API_KEY\n          valueFrom:\n            secretKeyRef:\n              name: payments\n              key: api-key\n        resources:\n          limits:\n            cpu: \"500m\"\n            memory: \"512Mi\"\n        volumeMounts:\n        - name: host-root\n          mountPath: /host\n        - name: scratch\n          mountPath: /tmp\n      volumes:\n      - name: host-root\n        hostPath:\n          path: /\n      - name: scratch\n        emptyDir: {}"
+   },
+   {
+    "title": "Cluster settings summary",
+    "type": "table",
+    "columns": [
+     "Setting",
+     "Current value"
+    ],
+    "rows": [
+     [
+      "NetworkPolicy objects in namespace shop",
+      "None (all pod-to-pod traffic is allowed)"
+     ],
+     [
+      "kubernetes-dashboard Service",
+      "type LoadBalancer, external IP 203.0.113.80:443, no source ranges; sign-in can be skipped"
+     ],
+     [
+      "Container registry",
+      "Private; pulls require credentials; images scanned on push"
+     ],
+     [
+      "API server audit logging",
+      "Enabled; retained 90 days"
+     ]
+    ]
+   }
+  ],
+  "tasks": [
+   {
+    "task_id": "T1",
+    "kind": "multi_select",
+    "points": 5,
+    "prompt": "Select EVERY setting that breaks the container baseline.",
+    "choices": [
+     {
+      "id": "priv",
+      "label": "privileged: true"
+     },
+     {
+      "id": "root",
+      "label": "runAsUser: 0"
+     },
+     {
+      "id": "hostpath",
+      "label": "The host-root volume (hostPath with path /)"
+     },
+     {
+      "id": "latest",
+      "label": "image tag :latest"
+     },
+     {
+      "id": "dbpw",
+      "label": "DB_PASSWORD with value \"Winter2026!orders\""
+     },
+     {
+      "id": "netpol",
+      "label": "No NetworkPolicy objects in namespace shop"
+     },
+     {
+      "id": "dash",
+      "label": "The kubernetes-dashboard Service settings"
+     },
+     {
+      "id": "secretref",
+      "label": "PAYMENTS_API_KEY taken from secretKeyRef payments/api-key"
+     },
+     {
+      "id": "rofs",
+      "label": "readOnlyRootFilesystem: true"
+     },
+     {
+      "id": "limits",
+      "label": "CPU limit 500m and memory limit 512Mi"
+     },
+     {
+      "id": "scratch",
+      "label": "The scratch volume (emptyDir) mounted at /tmp"
+     },
+     {
+      "id": "registry",
+      "label": "Private registry with scanning on push"
+     }
+    ],
+    "solution": [
+     "priv",
+     "root",
+     "hostpath",
+     "latest",
+     "dbpw",
+     "netpol",
+     "dash"
+    ],
+    "explanations": {
+     "priv": "Breaks it: a privileged container gets all Linux capabilities and access to the node's devices, so escaping to the node is easy.",
+     "root": "Breaks it: UID 0 is root inside the container, which makes any escape or host mount far more damaging.",
+     "hostpath": "Breaks it: mounting the node's root directory at /host lets the container read and change the node's files, including other pods' data and credentials.",
+     "latest": "Breaks it: :latest is a moving tag, so what runs can change without review and a rollback has no fixed target.",
+     "dbpw": "Breaks it: the password is written in plain text in a file kept in Git, readable by anyone with access to the repository or the deployment object.",
+     "netpol": "Breaks it: without a default-deny policy any compromised pod can reach every other pod.",
+     "dash": "Breaks it: a management interface on a public address with no source restriction and optional sign-in.",
+     "secretref": "Complies: the value comes from a Kubernetes Secret, which the baseline allows.",
+     "rofs": "Complies: a read-only root file system is a hardening measure.",
+     "limits": "Complies with the baseline's CPU and memory limit requirement. These limits constrain those resources; ephemeral storage, logs and node capacity need separate controls.",
+     "scratch": "Complies: an emptyDir is a pod-private scratch volume, not a node path; it gives the app somewhere to write temporary files with a read-only root.",
+     "registry": "Complies: a private, scanned registry supports the baseline."
+    }
+   },
+   {
+    "task_id": "T2",
+    "kind": "match",
+    "points": 10,
+    "prompt": "Choose the change, if any, that each setting needs to meet the baseline. All twelve settings from Task 1 are listed.",
+    "items": [
+     {
+      "id": "priv",
+      "label": "privileged: true"
+     },
+     {
+      "id": "root",
+      "label": "runAsUser: 0"
+     },
+     {
+      "id": "rofs",
+      "label": "readOnlyRootFilesystem: true"
+     },
+     {
+      "id": "hostpath",
+      "label": "The host-root volume (hostPath with path /)"
+     },
+     {
+      "id": "scratch",
+      "label": "The scratch volume (emptyDir) at /tmp"
+     },
+     {
+      "id": "latest",
+      "label": "image tag :latest"
+     },
+     {
+      "id": "dbpw",
+      "label": "DB_PASSWORD with a value in the manifest"
+     },
+     {
+      "id": "secretref",
+      "label": "PAYMENTS_API_KEY from secretKeyRef"
+     },
+     {
+      "id": "limits",
+      "label": "CPU limit 500m and memory limit 512Mi"
+     },
+     {
+      "id": "netpol",
+      "label": "No NetworkPolicy objects in namespace shop"
+     },
+     {
+      "id": "dash",
+      "label": "The kubernetes-dashboard Service settings"
+     },
+     {
+      "id": "registry",
+      "label": "Private registry with scanning on push"
+     }
+    ],
+    "choices": [
+     {
+      "id": "f_priv",
+      "label": "Set privileged to false and drop all Linux capabilities, adding back only any the application proves it needs"
+     },
+     {
+      "id": "f_user",
+      "label": "Set runAsNonRoot: true with a non-zero runAsUser"
+     },
+     {
+      "id": "f_vol",
+      "label": "Remove the node mount; keep the emptyDir for temporary files"
+     },
+     {
+      "id": "f_tag",
+      "label": "Reference the image by a fixed version tag or, better, its sha256 digest"
+     },
+     {
+      "id": "f_secret",
+      "label": "Rotate the database password and supply it from a Kubernetes Secret or the vault"
+     },
+     {
+      "id": "f_np",
+      "label": "Add a default-deny NetworkPolicy, then allow only the flows the service needs"
+     },
+     {
+      "id": "f_dash",
+      "label": "Remove the public load balancer and reach the dashboard only from the admin network with sign-in required, or uninstall it"
+     },
+     {
+      "id": "f_none",
+      "label": "No change needed: it already meets the baseline"
+     },
+     {
+      "id": "f_b64",
+      "label": "Base64-encode the password inside the manifest"
+     },
+     {
+      "id": "f_pull",
+      "label": "Set imagePullPolicy: Always so each pod pulls the newest :latest image"
+     },
+     {
+      "id": "f_port",
+      "label": "Move the dashboard to a non-standard port"
+     },
+     {
+      "id": "f_replicas",
+      "label": "Increase replicas so one compromised pod matters less"
+     },
+     {
+      "id": "f_rw",
+      "label": "Set readOnlyRootFilesystem: false so the application can write its temporary files"
+     },
+     {
+      "id": "f_hostscratch",
+      "label": "Replace the emptyDir with a hostPath volume on the node's /tmp so temporary files survive pod restarts"
+     },
+     {
+      "id": "f_nolimits",
+      "label": "Remove the CPU and memory limits so the pods can use spare node capacity at peaks"
+     },
+     {
+      "id": "f_inlinekey",
+      "label": "Write the payments API key value into the manifest so every change to it is reviewed in Git"
+     },
+     {
+      "id": "f_anonpull",
+      "label": "Allow anonymous pulls from the registry so nodes no longer need pull credentials"
+     }
+    ],
+    "solution": {
+     "priv": "f_priv",
+     "hostpath": "f_vol",
+     "latest": "f_tag",
+     "dbpw": "f_secret",
+     "secretref": "f_none",
+     "scratch": "f_none",
+     "dash": "f_dash",
+     "root": "f_user",
+     "netpol": "f_np",
+     "rofs": "f_none",
+     "limits": "f_none",
+     "registry": "f_none"
+    },
+    "explanations": {
+     "priv": "Unprivileged with minimal capabilities removes the easy route to the node.",
+     "secretref": "No change: the key already comes from a Kubernetes Secret, which the baseline allows.",
+     "scratch": "No change: an emptyDir is pod-private storage, not a node path, and it is what lets the app write temporary files with a read-only root file system.",
+     "hostpath": "The app needs no node access; the existing emptyDir already covers temporary files.",
+     "latest": "A fixed tag or digest makes deployments reproducible and reviewable. imagePullPolicy: Always only guarantees you pull whatever :latest currently is.",
+     "dbpw": "Moving the value is not enough: the password is already in Git history, so it must be rotated. Base64 is an encoding, not encryption.",
+     "dash": "The exposure is the public address and optional sign-in; a different port is obscurity, not a control.",
+     "root": "Running as UID 0 breaks the non-root rule; runAsNonRoot: true with a non-zero UID makes the kubelet refuse to start the container as root.",
+     "netpol": "With no policy every pod can reach every other pod; a default-deny policy plus explicit allows (ingress to port 8443; egress to the database, the payments API and cluster DNS) meets the baseline.",
+     "rofs": "No change: a read-only root file system is hardening the baseline does not forbid, and the emptyDir provides the writable temporary space.",
+     "limits": "No change: the baseline requires CPU and memory limits, and these are set.",
+     "registry": "No change: a private registry with credentialed pulls and scanning on push supports the baseline; the remaining image problem is the moving :latest tag, handled separately."
+    }
+   }
+  ],
+  "debrief": "Container security is mostly configuration. A privileged container, a root user and a host path mount each weaken the boundary between the container and the node, and together they remove it. Fixed image tags or digests keep what runs reviewable; secrets belong in a secret store, and a secret that reached Git must be rotated, not just moved. Network policies give pods the same default-deny segmentation as a firewall, and management interfaces such as dashboards must never be public. Because manifests are infrastructure as code, these checks can run automatically in the pipeline against the baseline before anything is deployed.",
+  "content_review": {
+   "batch": "pbq-f0042",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ "subskills": {
+  "T1": [
+   "3.1-C07",
+   "3.1-C02",
+   "4.1-C34",
+   "4.1-C02",
+   "4.1-C09"
+  ],
+  "T2": [
+   "3.1-C07",
+   "3.1-C01",
+   "4.1-C04",
+   "4.1-C34"
+  ]
+ },
+ "reason": "Qualify what CPU/memory limits protect (ADVP2-03) and add targeted wrong remediations for the five compliant settings so the T2 menu no longer discloses the T1 diagnosis (ADVP2-04).",
+ "invalidates_prior_evidence": true,
+ "findings": [
+  "ADVP2-03",
+  "ADVP2-04"
+ ],
+ "changes": [
+  {
+   "path": "tasks[T1].explanations.limits",
+   "before": "Complies: limits stop one container from exhausting the node.",
+   "after": "Complies with the baseline's CPU and memory limit requirement. These limits constrain those resources; ephemeral storage, logs and node capacity need separate controls.",
+   "finding": "ADVP2-03",
+   "source": "Kubernetes node-pressure eviction (https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/)"
+  },
+  {
+   "path": "tasks[T2].choices",
+   "before": [
+    {
+     "id": "f_priv",
+     "label": "Set privileged to false and drop all Linux capabilities, adding back only any the application proves it needs"
+    },
+    {
+     "id": "f_user",
+     "label": "Set runAsNonRoot: true with a non-zero runAsUser"
+    },
+    {
+     "id": "f_vol",
+     "label": "Remove the node mount; keep the emptyDir for temporary files"
+    },
+    {
+     "id": "f_tag",
+     "label": "Reference the image by a fixed version tag or, better, its sha256 digest"
+    },
+    {
+     "id": "f_secret",
+     "label": "Rotate the database password and supply it from a Kubernetes Secret or the vault"
+    },
+    {
+     "id": "f_np",
+     "label": "Add a default-deny NetworkPolicy, then allow only the flows the service needs"
+    },
+    {
+     "id": "f_dash",
+     "label": "Remove the public load balancer and reach the dashboard only from the admin network with sign-in required, or uninstall it"
+    },
+    {
+     "id": "f_none",
+     "label": "No change needed: it already meets the baseline"
+    },
+    {
+     "id": "f_b64",
+     "label": "Base64-encode the password inside the manifest"
+    },
+    {
+     "id": "f_pull",
+     "label": "Set imagePullPolicy: Always so each pod pulls the newest :latest image"
+    },
+    {
+     "id": "f_port",
+     "label": "Move the dashboard to a non-standard port"
+    },
+    {
+     "id": "f_replicas",
+     "label": "Increase replicas so one compromised pod matters less"
+    }
+   ],
+   "after": [
+    {
+     "id": "f_priv",
+     "label": "Set privileged to false and drop all Linux capabilities, adding back only any the application proves it needs"
+    },
+    {
+     "id": "f_user",
+     "label": "Set runAsNonRoot: true with a non-zero runAsUser"
+    },
+    {
+     "id": "f_vol",
+     "label": "Remove the node mount; keep the emptyDir for temporary files"
+    },
+    {
+     "id": "f_tag",
+     "label": "Reference the image by a fixed version tag or, better, its sha256 digest"
+    },
+    {
+     "id": "f_secret",
+     "label": "Rotate the database password and supply it from a Kubernetes Secret or the vault"
+    },
+    {
+     "id": "f_np",
+     "label": "Add a default-deny NetworkPolicy, then allow only the flows the service needs"
+    },
+    {
+     "id": "f_dash",
+     "label": "Remove the public load balancer and reach the dashboard only from the admin network with sign-in required, or uninstall it"
+    },
+    {
+     "id": "f_none",
+     "label": "No change needed: it already meets the baseline"
+    },
+    {
+     "id": "f_b64",
+     "label": "Base64-encode the password inside the manifest"
+    },
+    {
+     "id": "f_pull",
+     "label": "Set imagePullPolicy: Always so each pod pulls the newest :latest image"
+    },
+    {
+     "id": "f_port",
+     "label": "Move the dashboard to a non-standard port"
+    },
+    {
+     "id": "f_replicas",
+     "label": "Increase replicas so one compromised pod matters less"
+    },
+    {
+     "id": "f_rw",
+     "label": "Set readOnlyRootFilesystem: false so the application can write its temporary files"
+    },
+    {
+     "id": "f_hostscratch",
+     "label": "Replace the emptyDir with a hostPath volume on the node's /tmp so temporary files survive pod restarts"
+    },
+    {
+     "id": "f_nolimits",
+     "label": "Remove the CPU and memory limits so the pods can use spare node capacity at peaks"
+    },
+    {
+     "id": "f_inlinekey",
+     "label": "Write the payments API key value into the manifest so every change to it is reviewed in Git"
+    },
+    {
+     "id": "f_anonpull",
+     "label": "Allow anonymous pulls from the registry so nodes no longer need pull credentials"
+    }
+   ],
+   "finding": "ADVP2-04",
+   "source": "Codex ADVP2-04 exact correction (cross-task cue)"
+  }
+ ],
+ "probes": [],
+ "probes_note": "No grading probe: ADVP2-04 is a cue (the T2 menu revealed T1's answer), not a scoring error, and the T1 explanation change is wording only. Keys unchanged."
+}

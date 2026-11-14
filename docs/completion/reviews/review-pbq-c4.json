@@ -1,0 +1,137 @@
+{
+ "reviewer": "independent AI agent (not human/SME)",
+ "batch": "pbq-c4",
+ "items": [
+  {
+   "pbq_id": "PBQ-0028",
+   "verdict": "approve_with_minor_edits",
+   "issues": [
+    "All numbers recomputed and correct: R1 SLE 150,000x0.8=120,000, ALE x0.5=60,000; R2 1,500,000x0.4=600,000, ALE x0.02=12,000; R3 400,000x0.75=300,000, ALE x0.3=90,000; R4 8,000/16,000 and R5 25,000/30,000 as given are correct. Option residual ALEs are consistent with the stated deductibles/ARO (R2-A 50,000x0.02=1,000; R3-A 100,000x0.3=30,000; R3-B 100,000x0.1=10,000; R5-B 10,000x1.2=12,000).",
+    "Treatment decisions follow the constraints exactly: R1 must treat (ALE>25k), R1-A $8k < R1-B $15k -> avoid; R2 accept forbidden by SLE 600k>400k tolerance, R2-A $6k (retained 50k/event) < R2-B $9k -> transfer; R3 R3-A ineligible (residual 30k>25k), R3-B $40k, retained 100k/event -> mitigate; R4 within both limits and R4-A $22k > ALE $16k -> accept; R5 R5-A $9k < R5-B $22k -> mitigate. One defensible answer each.",
+    "R1-A as avoidance is defensible (the activity of copying the database to laptops stops) and the choice label defines avoid that way.",
+    "T3 giveaway: the prompt paraphrases the three missing fields (accountable / monitored / left after treatment) one-to-one. Softened by edit; the answer set stays unique because likelihood (ARO), impact (SLE) and EF are visible register columns.",
+    "Play-test: perfect 11/11; ALE-only acceptance of R2, FDE for R1, insurance for R3 each lose a point; select-all on T3 scores 0.",
+    "Overlap with PBQ-0006 (SLE/ALE numeric) is limited to the formulas; appetite/tolerance decision rule and register fields are new. Concept/acronym mapping (ALE, SLE, ARO; 5.2 quantitative, appetite/tolerance/threshold, treatments, register, owners, KRIs) is accurate."
+   ],
+   "edits": [
+    {
+     "path": "tasks[2].prompt",
+     "from": "until it records who is accountable for each risk, how the risk will be monitored and what is left after treatment.",
+     "to": "until it contains the information the committee needs to assign, monitor and confirm each treatment decision."
+    }
+   ]
+  },
+  {
+   "pbq_id": "PBQ-0029",
+   "verdict": "approve_with_minor_edits",
+   "issues": [
+    "T1 recomputed: S1 cloud (4h/15m meets 6h/1h, cheapest qualifying, hot is 6x cost); S2 hot (only option <=1h and <=5m); S3 warm (on-prem only; cold 7d misses 48h; warm 24h/24h meets 48h/36h); S4 cold (7d/24h within 10d/48h); S5 cloud (warm too slow and RPO 24h>4h); S6 hot (on-prem only, 2h/15m). Unique under the 'lowest cost that meets both' rule.",
+    "Flag 'cloud recovery' defined only in the exhibit: acceptable because it is fully specified by achievable RTO/RPO/cost and the rule is mechanical; SY0-701 3.4 names only hot/warm/cold (plus geographic dispersion), so a debrief note is added to avoid learners treating it as an exam category.",
+    "Flag T2 test-plan order: plan -> prep -> switch -> validate -> failback -> report is the single defensible order (approval/criteria before preparation; backup/replication check immediately before cutover; validation while at the recovery site). Reversed order scores 0; swapping plan/prep scores 2.6/3.",
+    "Flag tabletop vs simulation: boundary is clean. G1 is discussion only (tabletop); G4 has injected events and hands-on steps on test systems with production untouched (simulation); G2 runs the recovery site alongside production (parallel processing); G3/G5 move production (failover).",
+    "Overlap with PBQ-0006 (site by RTO) and PBQ-0019 (RTO/RPO protection) is moderate; this item adds RPO, cost, hosting restrictions and test types, so it is not a duplicate."
+   ],
+   "edits": [
+    {
+     "path": "debrief",
+     "from": "Choose the cheapest option that meets BOTH",
+     "to": "SY0-701 names hot, warm and cold sites; 'cloud recovery' here is the exhibit's own option (replicated images launched on demand), not a separate exam category. Choose the cheapest option that meets BOTH"
+    }
+   ]
+  },
+  {
+   "pbq_id": "PBQ-0030",
+   "verdict": "approve_with_minor_edits",
+   "issues": [
+    "T1 checked line by line: A2 (8h > 4h max), A4 (self-approval), A7 (rotation skipped; 10:05-11:50 = 1h45 within 2h), A8 (service account interactive RDP, not via the proxy) are the only violations. A1 (2h), A3 (jlee in Server-Admins until 10:02, proxied, recorded), A5 (09:30-10:45 = 1h15, rotated), A6, A9 (3h, different approver) are compliant.",
+    "A8 explanation asserts 'from a workstation address', which the exhibit never establishes (10.10.5.22 is unlabeled), and the next sentence is circular. Edited to reasons the exhibit supports (interactive, outside the PAM proxy).",
+    "Flag break-glass vaulting (I2): defensible because the standard itself states break-glass passwords are held in the vault; jit/ephemeral both depend on the identity platform. Added a constraint clause that the vault has an emergency path not relying on the IdP, so the I2 premise is internally consistent.",
+    "T2 other items unique: I3/I7 ephemeral (short-lived tokens / SSH certificates), I4 svc, I5/I1 jit, I6 vault (unique per-device passwords, LAPS-style). 'standing' is a correct distractor.",
+    "T3 correct; mfa breaks unattended jobs, share/manual spread the secret. Select-all on T1 and T3 scores 0.",
+    "Overlap with PBQ-0008 T3 (JIT/vault/ephemeral multi-select) is conceptual only; this item requires log review and per-request selection, a deeper application."
+   ],
+   "edits": [
+    {
+     "path": "tasks[0].explanations.A8",
+     "from": "from a workstation address. Either someone is using its credentials or it has been misused; investigate.",
+     "to": "outside the PAM session proxy. Someone is using its credentials by hand; investigate it as possible misuse or compromise."
+    },
+    {
+     "path": "constraints[1]",
+     "from": "are held in the PAM vault.",
+     "to": "are held in the PAM vault, which has an emergency access path that does not rely on the identity provider."
+    }
+   ]
+  },
+  {
+   "pbq_id": "PBQ-0031",
+   "verdict": "approve_with_minor_edits",
+   "issues": [
+    "Timeline consistent (Mon phish + MFA approval, Tue 10:14 request and 2-minute 'Confirmed' reply, 11:02 change without call-back, Wed 16:00 payment, Fri 09:20 call; missing Sent Items and diverted invoices match the forwarding rule).",
+    "T1 order matches the SY0-701 4.8 process exactly; reversed scores 0. Weakness (non-blocking): the labels are generic phase descriptions, so the task is close to recall of the phase list and overlaps PBQ-0011 T2 (including a near-identical 'Months earlier: the ... playbook' preparation item). A future revision could make the steps scenario-specific.",
+    "Flag A4 (MFA method / rules / OAuth consent removal) graded eradication only: containment is genuinely arguable because an attacker-registered authenticator (e.g. via self-service reset) and an app consent grant can survive a password reset, and many cloud BEC playbooks remove them during containment. Rather than accepting both (which would let a learner who cannot distinguish the phases score), the label is edited to state the sequencing ('once containment is confirmed and the evidence has been exported'), which makes eradication the single defensible answer and matches the A2 disable-vs-delete distinction. If the edit is not applied, A4 should accept ['eradicate','contain'] (revise).",
+    "Other T2 items correct: A1/A2/A3 containment (A3 bank recall limits loss), A5/A6 recovery, A7/A8 do-not-do.",
+    "T3 evidence sources correct and unique: IdP sign-in logs, mailbox audit log (rule creation, MailItemsAccessed/search), headers (relay path, SPF/DKIM), finance audit trail, EDR; firewall/pcap are correct distractors for a cloud BEC.",
+    "Acronyms (IR, MFA, EDR, IdP, SPF, DKIM) and 4.8/4.9 concept mapping accurate."
+   ],
+   "edits": [
+    {
+     "path": "tasks[1].items[3].label",
+     "from": "Delete the authenticator app the attacker registered",
+     "to": "Once containment is confirmed and the evidence has been exported, delete the authenticator app the attacker registered"
+    }
+   ]
+  },
+  {
+   "pbq_id": "PBQ-0032",
+   "verdict": "approve_with_minor_edits",
+   "issues": [
+    "Recomputed with datetime: api validity 2025-11-25 -> 2026-12-20 = 390 days; portal 2026-11-08 -> 2027-01-15 = 68 days; 2026-11-08 + 45 days = 2026-12-23 so the window boundary is right; certs on or before 2026-12-23 are api (12-20), vpn (12-23, boundary) and hr (11-30) = 3; api expires in 42 days (matches the T3 'expiry' distractor); next CRL after 09:30 is 18:00 = 8.5 h, consistent with CRL 4471 nextUpdate 18:00.",
+    "renew_count ambiguity: api is revoked and will be reissued on a new key, so a careful learner could answer 2 (tolerance 0). Label and explanation edited to make the window rule apply to every listed row.",
+    "T1 key stores unique: TPM (sealed to measured boot), network HSM (CA signing key), secure enclave, escrow (third-party copy), cloud KMS, tamper-responsive offline HSM for root CA.",
+    "T3 'ocsp' is a statement, not a response action, while the prompt asks for 'responses'; prompt edited. Solution newkey/ocsp/secrets correct; samekey/expiry/escrow correctly wrong. Select-all scores 0.",
+    "Overlap with PBQ-0005/0017 limited to CRL/OCSP concepts; key-store selection and date arithmetic are new."
+   ],
+   "edits": [
+    {
+     "path": "tasks[1].fields[2].label",
+     "from": "Number of certificates that must be renewed in this cycle",
+     "to": "Number of inventory certificates that fall inside this cycle's renewal window (apply the window rule to every row as listed)"
+    },
+    {
+     "path": "tasks[1].fields[2].explanation",
+     "from": "api (2026-12-20)",
+     "to": "api (2026-12-20; it is also being reissued on a new key after the compromise)"
+    },
+    {
+     "path": "tasks[2].prompt",
+     "from": "Select EVERY correct response to the compromised API key.",
+     "to": "Select EVERY correct action or statement about the response to the compromised API key."
+    }
+   ]
+  },
+  {
+   "pbq_id": "PBQ-0033",
+   "verdict": "approve_with_minor_edits",
+   "issues": [
+    "Luhn verified: the D1 example 7302 1184 5521 0097 fails the Luhn check, consistent with the exhibit. The 'national ID has no check digit' constraint correctly forces format+proximity rather than a checksum for D4.",
+    "T1/T2 unique: D1 fp/luhn, D2 tp/none, D3 sanctioned/exception, D4 fp/proximity, D5 fn/ocr (POL-2 covers email; images uninspected), D6 fn/encrypted (blocks regardless of POL-2 being email-only). Weakening distractors (alertonly, disable) lose points.",
+    "Flag masking as data-in-use control: defensible; masking in the display limits exposure while data is being processed/viewed, and is the standard textbook data-in-use example alongside access restrictions. use_fde/transit_db/rest_tls correctly wrong. Select-all scores 0.",
+    "Mapping: acronyms PII and PCI DSS are attached but neither term appears anywhere in the PBQ; small text edits make them visible. 3.3-C25 (permission restrictions) and 3.3-C01 (regulated) are only weakly exercised (scoped exception to finance team; card/national-ID data); acceptable but thin.",
+    "Overlap with PBQ-0014 (tokenization/masking/DLP choices) is moderate; this item's focus on DLP tuning (FP/FN classification and rule changes) is distinct."
+   ],
+   "edits": [
+    {
+     "path": "scenario",
+     "from": "check the protections planned for card data.",
+     "to": "check the protections planned for card data, which is in scope for PCI DSS."
+    },
+    {
+     "path": "tasks[0].explanations.D6",
+     "from": "National ID numbers left inside",
+     "to": "National ID numbers (PII) left inside"
+    }
+   ]
+  }
+ ]
+}

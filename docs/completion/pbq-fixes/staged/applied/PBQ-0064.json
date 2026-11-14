@@ -1,0 +1,411 @@
+{
+ "pbq": {
+  "pbq_id": "PBQ-0064",
+  "title": "Zero trust access decisions and deception for an engineering firm",
+  "competency": "segmentation_architecture",
+  "objective_ids": [
+   "1.2"
+  ],
+  "concept_ids": [
+   "1.2-C10",
+   "1.2-C11",
+   "1.2-C16",
+   "1.2-C18",
+   "1.2-C19",
+   "1.2-C20",
+   "1.2-C12",
+   "1.2-C13",
+   "1.2-C14",
+   "1.2-C15",
+   "1.2-C17",
+   "1.2-C38",
+   "1.2-C33",
+   "1.2-C34",
+   "1.2-C35",
+   "1.2-C36"
+  ],
+  "acronym_ids": [
+   "ACR-148",
+   "ACR-078",
+   "ACR-106"
+  ],
+  "difficulty": "medium",
+  "estimated_minutes": 12,
+  "source": "Original Security+ SY0-701 practice PBQ (Claude Code, 2026-11-08); not a CompTIA item",
+  "scenario": "Kestrel Civil Engineering is retiring its remote-access VPN and putting its project-files application behind a zero trust access service: a gateway in front of the application enforces each decision, and a cloud policy service decides and sets up each session. During the pilot you must sort the captured messages by plane, apply the written access policy to sample requests, and choose decoys for the detection goals of the security team.",
+  "constraints": [
+   "Access policy P1: requests from devices that the company does not manage are denied.",
+   "Access policy P2: a managed device whose endpoint detection and response (EDR) agent reports active malware is denied, whatever the user's credentials.",
+   "Access policy P3: a healthy managed device whose user completed multifactor authentication (MFA) within the last 8 hours is allowed, unless P4 or P5 applies.",
+   "Access policy P4: if the user's MFA is older than 8 hours, or the request comes from a country where the user has never signed in before, the user must complete MFA again (step-up) before access is allowed.",
+   "Access policy P5: contractors are allowed read-only access to their own project folder only, whatever they request.",
+   "Being on the office network does not grant or change access under any policy."
+  ],
+  "exhibits": [
+   {
+    "title": "Messages captured during the pilot",
+    "type": "table",
+    "columns": [
+     "Msg",
+     "Message"
+    ],
+    "rows": [
+     [
+      "M1",
+      "The gateway in front of the project-files app forwards j.lee's new access request from laptop L-221 to the policy service for a decision."
+     ],
+     [
+      "M2",
+      "The policy service's administrator component tells the gateway to open a session for j.lee to the project-files app."
+     ],
+     [
+      "M3",
+      "j.lee's laptop uploads a 40 MB drawing to the project-files app through the gateway."
+     ],
+     [
+      "M4",
+      "The project-files app reads the drawing's metadata from its database server."
+     ],
+     [
+      "M5",
+      "The administrator component tells the gateway to end j.lee's session, because the policy engine revoked access after the EDR agent reported malware on L-221."
+     ],
+     [
+      "M6",
+      "j.lee's browser downloads the project index page from the app over HTTPS."
+     ],
+     [
+      "M7",
+      "The administrator component sends the gateway the session-specific token that L-221 must present for the new session."
+     ],
+     [
+      "M8",
+      "The nightly job copies the project database to backup storage."
+     ]
+    ]
+   },
+   {
+    "title": "Sample access requests to the project-files app",
+    "type": "table",
+    "columns": [
+     "Req",
+     "Who",
+     "Device",
+     "Context"
+    ],
+    "rows": [
+     [
+      "Q1",
+      "Employee",
+      "Managed laptop, EDR healthy",
+      "MFA 2 hours ago; usual home city"
+     ],
+     [
+      "Q2",
+      "Employee",
+      "Personal tablet (not managed)",
+      "MFA 5 minutes ago; connected to the office Wi-Fi"
+     ],
+     [
+      "Q3",
+      "Employee",
+      "Managed laptop, EDR healthy",
+      "MFA 1 hour ago; first ever sign-in from this country"
+     ],
+     [
+      "Q4",
+      "Employee",
+      "Managed laptop, EDR reports active malware",
+      "MFA 10 minutes ago; office network"
+     ],
+     [
+      "Q5",
+      "Contractor",
+      "Managed laptop, EDR healthy",
+      "MFA 30 minutes ago; asks to edit files in their own project folder"
+     ],
+     [
+      "Q6",
+      "Employee",
+      "Managed laptop, EDR healthy",
+      "MFA 11 hours ago; office network"
+     ]
+    ]
+   },
+   {
+    "title": "Detection goals of the security team",
+    "type": "table",
+    "columns": [
+     "Goal",
+     "Description"
+    ],
+    "rows": [
+     [
+      "D1",
+      "Raise an alert if anyone tries to sign in with the credentials of a fake service account written into an old deployment script on the file server."
+     ],
+     [
+      "D2",
+      "Raise an alert when anyone opens or copies a document named Bid_pricing_2027_FINAL.xlsx that no one uses, placed in the bids share."
+     ],
+     [
+      "D3",
+      "Raise an alert when anything connects to a single decoy server that imitates the retired licence server."
+     ],
+     [
+      "D4",
+      "Watch how an intruder moves between several decoy servers that imitate the file server, the drawings database and a domain controller on a decoy segment."
+     ],
+     [
+      "D5",
+      "Raise an alert if any message is sent to the unique email addresses of fake client contacts added to the customer database."
+     ]
+    ]
+   }
+  ],
+  "tasks": [
+   {
+    "task_id": "T1",
+    "kind": "multi_select",
+    "points": 4,
+    "prompt": "Select EVERY captured message that travels on the control plane.",
+    "choices": [
+     {
+      "id": "M1",
+      "label": "M1"
+     },
+     {
+      "id": "M2",
+      "label": "M2"
+     },
+     {
+      "id": "M3",
+      "label": "M3"
+     },
+     {
+      "id": "M4",
+      "label": "M4"
+     },
+     {
+      "id": "M5",
+      "label": "M5"
+     },
+     {
+      "id": "M6",
+      "label": "M6"
+     },
+     {
+      "id": "M7",
+      "label": "M7"
+     },
+     {
+      "id": "M8",
+      "label": "M8"
+     }
+    ],
+    "solution": [
+     "M1",
+     "M2",
+     "M5",
+     "M7"
+    ],
+    "explanations": {
+     "M1": "Control plane: the enforcement point (the gateway) passing a request to the decision components is control traffic, not application data.",
+     "M2": "Control plane: the policy administrator commanding the enforcement point to set up the path is how a decision is carried out.",
+     "M3": "Data plane: the drawing is application data moving between the subject and the resource through the enforcement point.",
+     "M4": "Data plane: application data between the app and its database. No access decision is made or communicated.",
+     "M5": "Control plane: ending a session after the policy engine revokes access is a command from the policy administrator to the enforcement point.",
+     "M6": "Data plane: the page is application content delivered to the user over HTTPS.",
+     "M7": "Control plane: the policy administrator sends session credentials or tokens to the enforcement point as part of setting up the path (NIST SP 800-207).",
+     "M8": "Data plane: copying business data to backup storage carries data; it does not decide or enforce access."
+    }
+   },
+   {
+    "task_id": "T2",
+    "kind": "match",
+    "points": 6,
+    "prompt": "Apply the access policy P1 to P5 to each sample request. A choice may be used more than once or not at all.",
+    "items": [
+     {
+      "id": "Q1",
+      "label": "Q1"
+     },
+     {
+      "id": "Q2",
+      "label": "Q2"
+     },
+     {
+      "id": "Q3",
+      "label": "Q3"
+     },
+     {
+      "id": "Q4",
+      "label": "Q4"
+     },
+     {
+      "id": "Q5",
+      "label": "Q5"
+     },
+     {
+      "id": "Q6",
+      "label": "Q6"
+     }
+    ],
+    "choices": [
+     {
+      "id": "allow",
+      "label": "Allow"
+     },
+     {
+      "id": "stepup",
+      "label": "Require step-up MFA, then allow"
+     },
+     {
+      "id": "deny",
+      "label": "Deny"
+     },
+     {
+      "id": "readonly",
+      "label": "Allow read-only access to the requester's own project folder only"
+     },
+     {
+      "id": "office",
+      "label": "Allow without further checks, because the request comes from the office network"
+     }
+    ],
+    "solution": {
+     "Q1": "allow",
+     "Q2": "deny",
+     "Q3": "stepup",
+     "Q4": "deny",
+     "Q5": "readonly",
+     "Q6": "stepup"
+    },
+    "explanations": {
+     "Q1": "Allow (P3): managed, healthy device, MFA well within 8 hours, and nothing unusual about the location.",
+     "Q2": "Deny (P1): the tablet is not managed. Fresh MFA and being on the office Wi-Fi do not change that; zero trust gives no implicit trust to the office network.",
+     "Q3": "Step-up MFA (P4): the device and MFA are fine, but a first sign-in from a new country raises the risk, so adaptive identity asks for verification again.",
+     "Q4": "Deny (P2): the EDR agent reports active malware. Recent MFA and the office location cannot outweigh a compromised device.",
+     "Q5": "Read-only, own folder only (P5): the contractor's request to edit is narrowed to what the policy allows. Limiting each subject's reach is threat scope reduction.",
+     "Q6": "Step-up MFA (P4): MFA is older than 8 hours. The office network does not exempt the user."
+    }
+   },
+   {
+    "task_id": "T3",
+    "kind": "match",
+    "points": 5,
+    "prompt": "Choose the decoy that most directly meets each detection goal D1 to D5. A choice may be used more than once or not at all.",
+    "items": [
+     {
+      "id": "D1",
+      "label": "D1"
+     },
+     {
+      "id": "D2",
+      "label": "D2"
+     },
+     {
+      "id": "D3",
+      "label": "D3"
+     },
+     {
+      "id": "D4",
+      "label": "D4"
+     },
+     {
+      "id": "D5",
+      "label": "D5"
+     }
+    ],
+    "choices": [
+     {
+      "id": "pot",
+      "label": "Honeypot"
+     },
+     {
+      "id": "net",
+      "label": "Honeynet"
+     },
+     {
+      "id": "file",
+      "label": "Honeyfile"
+     },
+     {
+      "id": "token",
+      "label": "Honeytoken"
+     },
+     {
+      "id": "fim",
+      "label": "File integrity monitoring"
+     },
+     {
+      "id": "itz",
+      "label": "Implicit trust zone"
+     }
+    ],
+    "solution": {
+     "D1": "token",
+     "D2": "file",
+     "D3": "pot",
+     "D4": "net",
+     "D5": "token"
+    },
+    "explanations": {
+     "D1": "Honeytoken: a fake credential that has no legitimate use. Any attempt to use it is an alert.",
+     "D2": "Honeyfile: a decoy file with a tempting name that alerts when it is opened or copied. File integrity monitoring detects changes to files, not someone reading them.",
+     "D3": "Honeypot: a single decoy system made to look like a real target.",
+     "D4": "Honeynet: several decoy systems on a decoy network, so defenders can watch an intruder move between them.",
+     "D5": "Honeytoken: fake records and email addresses that have no legitimate use. A message sent to them shows the data has been taken and used."
+    }
+   }
+  ],
+  "debrief": "In zero trust, the control plane is where access is decided and communicated: the policy engine decides, the policy administrator carries the decision out, and both talk to the policy enforcement point. Application data, including data between back-end servers, travels on the data plane. Each request is evaluated against policy using identity, device state and context; network location may inform risk, but being on the office network does not itself grant trust, and scope is limited to what the subject needs. Deception adds decoys that have no legitimate use: a honeypot is one system, a honeynet is several, a honeyfile is a file, and a honeytoken is a piece of data such as a credential or record.",
+  "content_review": {
+   "batch": "pbq-f1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ "subskills": {
+  "T1": [
+   "1.2-C10",
+   "1.2-C11",
+   "1.2-C16",
+   "1.2-C18",
+   "1.2-C19",
+   "1.2-C20",
+   "1.2-C17"
+  ],
+  "T2": [
+   "1.2-C12",
+   "1.2-C13",
+   "1.2-C14",
+   "1.2-C15",
+   "1.2-C18",
+   "1.2-C17"
+  ],
+  "T3": [
+   "1.2-C38",
+   "1.2-C33",
+   "1.2-C34",
+   "1.2-C35",
+   "1.2-C36"
+  ]
+ },
+ "reason": "Network location may inform zero-trust decisions; it must not grant trust (ADVP2-13).",
+ "invalidates_prior_evidence": true,
+ "findings": [
+  "ADVP2-13"
+ ],
+ "changes": [
+  {
+   "path": "debrief",
+   "before": "In zero trust, the control plane is where access is decided and communicated: the policy engine decides, the policy administrator carries the decision out, and both talk to the policy enforcement point. Application data, including data between back-end servers, travels on the data plane. Each request is judged against policy using the device's state and the context, never the network the request comes from, and scope is limited to what the subject needs. Deception adds decoys that have no legitimate use: a honeypot is one system, a honeynet is several, a honeyfile is a file, and a honeytoken is a piece of data such as a credential or record.",
+   "after": "In zero trust, the control plane is where access is decided and communicated: the policy engine decides, the policy administrator carries the decision out, and both talk to the policy enforcement point. Application data, including data between back-end servers, travels on the data plane. Each request is evaluated against policy using identity, device state and context; network location may inform risk, but being on the office network does not itself grant trust, and scope is limited to what the subject needs. Deception adds decoys that have no legitimate use: a honeypot is one system, a honeynet is several, a honeyfile is a file, and a honeytoken is a piece of data such as a credential or record.",
+   "finding": "ADVP2-13",
+   "source": "NIST SP 800-207 §2.1 tenet 4 (https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-207.pdf)"
+  }
+ ],
+ "probes": [],
+ "probes_note": "No grading probe: the fix changes learner-visible wording/premises only (key unchanged), so no response is graded differently; reference full marks and the gate are still checked."
+}

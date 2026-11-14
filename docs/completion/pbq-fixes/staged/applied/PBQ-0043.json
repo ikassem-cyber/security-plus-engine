@@ -1,0 +1,319 @@
+{
+ "pbq": {
+  "pbq_id": "PBQ-0043",
+  "title": "Troubleshooting SAML and OpenID Connect sign-in failures",
+  "competency": "iam_authn_authz",
+  "objective_ids": [
+   "4.6"
+  ],
+  "concept_ids": [
+   "4.6-C04",
+   "4.6-C05",
+   "4.6-C06",
+   "4.6-C08",
+   "4.6-C09",
+   "4.6-C10"
+  ],
+  "acronym_ids": [
+   "ACR-238",
+   "ACR-277",
+   "ACR-115",
+   "ACR-137",
+   "ACR-174"
+  ],
+  "difficulty": "hard",
+  "estimated_minutes": 12,
+  "source": "Original Security+ SY0-701 practice PBQ (Claude Code, 2026-11-08); not a CompTIA item",
+  "scenario": "A logistics company's identity provider (IdP) gives employees single sign-on to a SaaS expense application through SAML and to its own mobile ordering app through OpenID Connect (OIDC). On Wednesday 2026-11-04 the help desk escalated six failed sign-ins. In every case the user had already authenticated successfully at an identity provider; the application then rejected what it received. You have the decoded assertions and tokens and the applications' trust settings.",
+  "constraints": [
+   "Expense app (SAML service provider): entity ID https://expenses.example.com/saml; trusts issuer https://idp.example.com/saml; requires a valid IdP signature; allows 2 minutes of clock skew.",
+   "Mobile app (OIDC relying party): client ID mobile-orders; trusts issuer https://idp.example.com/oidc; accepts only RS256-signed tokens using the IdP's published keys (current key ID k-2026b).",
+   "The IdP runs on two nodes, idp-a and idp-b. Monitoring shows idp-a is synchronised, but idp-b has been unable to reach its NTP server since 2026-11-01. The applications' clocks are synchronised with NTP.",
+   "All times are UTC on 2026-11-04. Received is the application's clock; the other times are the values the issuer wrote into the assertion or token, set from the issuing server's own clock."
+  ],
+  "exhibits": [
+   {
+    "title": "Rejected SAML assertions (expense app)",
+    "type": "table",
+    "columns": [
+     "ID",
+     "Received",
+     "Issuer",
+     "Audience",
+     "Signature",
+     "IssueInstant (IdP clock)",
+     "NotBefore",
+     "NotOnOrAfter",
+     "Issuing node"
+    ],
+    "rows": [
+     [
+      "F1",
+      "10:15:00",
+      "https://idp.example.com/saml",
+      "https://travel.example.com/saml",
+      "valid",
+      "10:14:58",
+      "10:14:58",
+      "10:19:58",
+      "idp-a"
+     ],
+     [
+      "F2",
+      "10:22:30",
+      "https://idp.example.com/saml",
+      "https://expenses.example.com/saml",
+      "valid",
+      "10:12:10",
+      "10:12:10",
+      "10:17:10",
+      "idp-a"
+     ],
+     [
+      "F3",
+      "09:00:00",
+      "https://idp.example.com/saml",
+      "https://expenses.example.com/saml",
+      "valid",
+      "09:06:40",
+      "09:06:40",
+      "09:11:40",
+      "idp-b"
+     ]
+    ]
+   },
+   {
+    "title": "Rejected OIDC ID tokens (mobile app)",
+    "type": "table",
+    "columns": [
+     "ID",
+     "Received",
+     "iss",
+     "aud",
+     "alg",
+     "Signature",
+     "iat",
+     "exp"
+    ],
+    "rows": [
+     [
+      "F4",
+      "11:02:05",
+      "https://idp.example.com/oidc",
+      "mobile-orders",
+      "none",
+      "(empty)",
+      "11:01:58",
+      "11:16:58"
+     ],
+     [
+      "F5",
+      "11:04:20",
+      "https://login.partner.example/oidc",
+      "mobile-orders",
+      "RS256",
+      "present, key ID p-7731",
+      "11:04:11",
+      "11:19:11"
+     ],
+     [
+      "F6",
+      "11:30:40",
+      "https://idp.example.com/oidc",
+      "web-portal",
+      "RS256",
+      "valid, key ID k-2026b",
+      "11:30:31",
+      "11:45:31"
+     ]
+    ]
+   }
+  ],
+  "tasks": [
+   {
+    "task_id": "T1",
+    "kind": "match",
+    "points": 6,
+    "prompt": "Match each rejected sign-in to its cause.",
+    "items": [
+     {
+      "id": "F1",
+      "label": "F1"
+     },
+     {
+      "id": "F2",
+      "label": "F2"
+     },
+     {
+      "id": "F3",
+      "label": "F3"
+     },
+     {
+      "id": "F4",
+      "label": "F4"
+     },
+     {
+      "id": "F5",
+      "label": "F5"
+     },
+     {
+      "id": "F6",
+      "label": "F6"
+     }
+    ],
+    "choices": [
+     {
+      "id": "aud",
+      "label": "Issued for a different application (audience mismatch)"
+     },
+     {
+      "id": "expired",
+      "label": "Presented after its validity period ended, with both clocks correct"
+     },
+     {
+      "id": "skew",
+      "label": "Rejected as not yet valid because the issuing server's clock is wrong"
+     },
+     {
+      "id": "unsigned",
+      "label": "Not signed at all, although the application requires a signature"
+     },
+     {
+      "id": "issuer",
+      "label": "Issued by an identity provider the application does not trust"
+     },
+     {
+      "id": "password",
+      "label": "The user typed the wrong password at the IdP"
+     },
+     {
+      "id": "mfa",
+      "label": "The user did not complete multifactor authentication"
+     },
+     {
+      "id": "tls",
+      "label": "The application's TLS certificate has expired"
+     },
+     {
+      "id": "tamper",
+      "label": "The token was altered in transit, so its signature no longer matches"
+     }
+    ],
+    "solution": {
+     "F1": "aud",
+     "F2": "expired",
+     "F3": "skew",
+     "F4": "unsigned",
+     "F5": "issuer",
+     "F6": "aud"
+    },
+    "explanations": {
+     "F1": "The audience is the travel application, not https://expenses.example.com/saml. The times are inside the window and the signature is valid, so the only fault is who the assertion was issued for.",
+     "F2": "It was issued at 10:12:10 by idp-a, whose clock is synchronised, and expired at 10:17:10. It arrived at 10:22:30, 5 minutes 20 seconds late, beyond the 2-minute skew allowance. An old assertion (a stale browser tab or a replay) is correctly refused.",
+     "F3": "It arrived at 09:00:00 but claims to be valid only from 09:06:40, 6 minutes 40 seconds in the future. It came from idp-b, which has lost NTP: the IdP's clock is fast. Fix time synchronisation; do not widen the skew allowance.",
+     "F4": "alg is none and the signature is empty. Accepting unsigned tokens would let anyone forge an identity, so the relying party must reject it.",
+     "F5": "iss is login.partner.example, not the company IdP, and the key ID is not one of the company's keys. The claimed issuer is not trusted by this application, so reject the token. A present signature and key ID alone neither establish its authenticity nor prove it was altered.",
+     "F6": "Signed correctly by the trusted IdP, but aud is web-portal: a token for another client must not be accepted by the mobile app (this prevents token reuse across applications)."
+    }
+   },
+   {
+    "task_id": "T2",
+    "kind": "match",
+    "points": 4,
+    "prompt": "Choose the protocol that best fits each new requirement.",
+    "items": [
+     {
+      "id": "R1",
+      "label": "Browser single sign-on for a SaaS HR suite that supports only XML-based enterprise federation"
+     },
+     {
+      "id": "R2",
+      "label": "A new mobile app must learn who the user is and receive signed profile claims from the IdP"
+     },
+     {
+      "id": "R3",
+      "label": "A photo-printing website needs permission to read a customer's cloud photo album without ever seeing the customer's password; it does not need to know who the customer is"
+     },
+     {
+      "id": "R4",
+      "label": "An on-premises application must look up each employee's department and manager in the corporate directory"
+     }
+    ],
+    "choices": [
+     {
+      "id": "saml",
+      "label": "SAML"
+     },
+     {
+      "id": "oidc",
+      "label": "OpenID Connect"
+     },
+     {
+      "id": "oauth",
+      "label": "OAuth 2.0"
+     },
+     {
+      "id": "ldaps",
+      "label": "LDAP over TLS (LDAPS)"
+     },
+     {
+      "id": "radius",
+      "label": "RADIUS"
+     },
+     {
+      "id": "kerberos",
+      "label": "Kerberos"
+     }
+    ],
+    "solution": {
+     "R1": "saml",
+     "R2": "oidc",
+     "R3": "oauth",
+     "R4": "ldaps"
+    },
+    "explanations": {
+     "R1": "SAML exchanges XML assertions between an IdP and a service provider and is the established standard for enterprise browser SSO.",
+     "R2": "OpenID Connect adds an authentication layer on top of OAuth 2.0: the signed ID token says who the user is. OAuth 2.0 alone grants access, not identity.",
+     "R3": "OAuth 2.0 delegates limited access with scoped tokens; the printing site never sees the password and needs no identity information.",
+     "R4": "LDAP is the directory query protocol, and LDAPS protects the queries with TLS. Kerberos authenticates users but does not look up directory attributes, and RADIUS is for network access."
+    }
+   }
+  ],
+  "debrief": "When the IdP has authenticated the user and the application still refuses, the problem is in the token or assertion, and each field answers one question: issuer (who issued it, and do I trust them), audience (was it meant for me), signature (has it been signed by a key I trust), and the validity times (is it current). Distinguish genuine expiry from clock skew by checking whether the issuing server's clock is synchronised; fix NTP rather than widening the allowance. SAML is XML-based enterprise SSO, OIDC adds identity to OAuth 2.0 for modern and mobile apps, OAuth 2.0 by itself is delegated authorisation, and LDAP queries the directory.",
+  "content_review": {
+   "batch": "pbq-c6",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ "subskills": {
+  "T1": [
+   "4.6-C04",
+   "4.6-C05",
+   "4.6-C10",
+   "4.6-C09"
+  ],
+  "T2": [
+   "4.6-C06",
+   "4.6-C08",
+   "4.6-C09",
+   "4.6-C10"
+  ]
+ },
+ "reason": "A present signature is not verified authenticity (ADVP2-05).",
+ "invalidates_prior_evidence": true,
+ "findings": [
+  "ADVP2-05"
+ ],
+ "changes": [
+  {
+   "path": "tasks[T1].explanations.F5",
+   "before": "iss is login.partner.example, not the company IdP, and the key ID is not one of the company's keys. Nothing shows the token was altered: it is a genuine token from a provider this app does not trust.",
+   "after": "iss is login.partner.example, not the company IdP, and the key ID is not one of the company's keys. The claimed issuer is not trusted by this application, so reject the token. A present signature and key ID alone neither establish its authenticity nor prove it was altered.",
+   "finding": "ADVP2-05",
+   "source": "OpenID Connect Core §3.1.3.7 (https://openid.net/specs/openid-connect-core-1_0.html#IDTokenValidation)"
+  }
+ ],
+ "probes": [],
+ "probes_note": "No grading probe: the fix changes learner-visible wording/premises only (key unchanged), so no response is graded differently; reference full marks and the gate are still checked."
+}

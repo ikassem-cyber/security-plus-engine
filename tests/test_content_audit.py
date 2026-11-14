@@ -1,4 +1,5 @@
 """The committed content-status matrix must match what tools/content_audit.py generates from the repository."""
+import os as _os; _os.environ.pop("SPE_DATA_DIR", None)  # CS-03/FV-03: never write into a pre-set learner data dir
 import importlib.util
 from pathlib import Path
 import unittest
@@ -22,6 +23,8 @@ class ContentAuditTests(unittest.TestCase):
                 "knowledge_checks": 1, "question_review": {"independent_agent_reviewed": 3}}
         self.assertEqual(audit._status(base), "complete_reviewed")
         self.assertEqual(audit._status({**base, "question_review": {"agent_draft": 1, "independent_agent_reviewed": 2}}), "complete_unreviewed")
+        self.assertEqual(audit._status({**base, "question_review": {"not_recorded": 1, "independent_agent_reviewed": 2}}),
+                         "complete_unreviewed", "a missing review record is not a review (Phase 2 audit)")
         self.assertEqual(audit._status({**base, "items_assessed": 1}), "partial")
         self.assertEqual(audit._status({**base, "lesson_module": {**base["lesson_module"], "scope": "partial"}}), "partial")
         self.assertEqual(audit._status({**base, "lesson_module": None, "assessment_questions": 0, "knowledge_checks": 0}), "missing")

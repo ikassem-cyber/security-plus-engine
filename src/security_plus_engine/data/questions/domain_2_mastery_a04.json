@@ -1,0 +1,544 @@
+[
+ {
+  "question_id": "Q5301",
+  "domain": "2.0",
+  "objective_id": "2.4",
+  "concept_id": "2.4-C36",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "A cloud team wants alerts that catch cryptomining on its virtual machines. Its nightly batch jobs push CPU above 90 percent for two hours, and a fixed 80 percent threshold has already produced dozens of false alerts. Which alerting approach should the team adopt?",
+  "options": [
+   "Raise the fixed CPU alert threshold to 99 percent on each virtual machine",
+   "Learn each VM's normal usage by time of day and alert on sustained deviation from it",
+   "Disable CPU alerts at night and rely on daytime monitoring of the virtual machines' processor load",
+   "Alert on each process that uses more than half of one processor core"
+  ],
+  "correct_answer": 2,
+  "explanation": "Resource consumption becomes a reliable indicator when it is compared with what is normal for that system at that time.",
+  "option_explanations": [
+   "A 99 percent threshold still fires on the batch jobs and would miss miners that are throttled to stay below it.",
+   "Correct. A per-host, time-aware baseline treats the expected nightly batch peak as normal while still flagging unexplained sustained load at other times, which is what cryptomining produces.",
+   "Miners often run at night precisely because nobody watches; switching off night alerts creates the blind spot.",
+   "Many legitimate processes briefly use half a core, so this generates more noise, not less."
+  ],
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "mr-a04-d2",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q5302",
+  "domain": "2.0",
+  "objective_id": "2.4",
+  "concept_id": "2.4-C37",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "Customers report that the company's website cannot be reached. Monitoring shows the web servers healthy and lightly loaded, and staff on the internal network can open the site. Public DNS resolvers now return an IP address the company does not own for the site's name. What should the analyst investigate FIRST?",
+  "options": [
+   "The web servers' CPU and memory for signs of a denial-of-service flood",
+   "The load balancer's TLS certificate for expiry or a hostname mismatch",
+   "DNS records and the registrar account for unauthorized changes",
+   "The web application's logs for recent SQL injection attempts"
+  ],
+  "correct_answer": 3,
+  "explanation": "Inaccessibility has several causes; here the healthy servers and the wrong public resolution point to DNS hijacking rather than overload, which decides where to look first.",
+  "option_explanations": [
+   "The servers are already shown to be healthy and lightly loaded, which rules out a flood as the cause.",
+   "A certificate problem produces browser warnings at the correct address; it does not change which IP address the name resolves to.",
+   "Correct. The site is healthy internally but unreachable externally, and public resolvers return a foreign address, so the loss of access comes from the name being redirected. The DNS records and the registrar or DNS hosting account are where the change was made.",
+   "Injection attacks target the application, but customers are not reaching the application at all."
+  ],
+  "selection_explanation": "The deciding facts are healthy servers plus a foreign IP address from public resolvers; that rules out a flood and points to the DNS records and registrar account.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "mr-a04-d2",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q5303",
+  "domain": "2.0",
+  "objective_id": "2.4",
+  "concept_id": "2.4-C38",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "The patch management server normally pushes updates to workstations during the Tuesday maintenance window. Its log shows a new software package pushed to 300 workstations at 23:40 on a Sunday by an administrator account, and no change request exists for it. What should the analyst do FIRST?",
+  "options": [
+   "Let the deployment finish and review the package at the next maintenance window",
+   "Reimage the 300 workstations from the standard build before checking the package",
+   "Raise the log retention period on the patch server to one year",
+   "Halt the deployment job and verify the package and the account with its owner"
+  ],
+  "correct_answer": 4,
+  "explanation": "The out-of-cycle timing plus the missing change record make this a possible abuse of a software distribution system, so containment and verification come first.",
+  "option_explanations": [
+   "Waiting lets a possibly malicious package reach 300 workstations before anyone examines it.",
+   "Reimaging first is disruptive and may be unnecessary; it leaves the deployment job running and the package and account unverified.",
+   "Longer retention may help later but does nothing about a deployment that may be harmful right now.",
+   "Correct. A push outside the normal window with no change record could be an attacker using the management server to distribute malware. Stopping the job limits spread, and checking the package and the account owner confirms whether it was legitimate."
+  ],
+  "selection_explanation": "The push is still in progress to many hosts, so stopping it before verifying it prevents the widest possible harm.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "mr-a04-d2",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q5304",
+  "domain": "2.0",
+  "objective_id": "2.4",
+  "concept_id": "2.4-C39",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "A threat-intelligence feed lists 40 IP addresses used by a malware campaign. A check shows that 25 of them belong to a large content delivery network that also serves several of the company's business SaaS tools. How should the SOC use these 25 addresses?",
+  "options": [
+   "Use them to alert and correlate with the feed's domains and hashes, not to block",
+   "Block the 25 addresses at the perimeter firewall for each user and server",
+   "Discard the whole feed, since it contains addresses of legitimate providers",
+   "Add the 25 addresses to the firewall's allow list so SaaS traffic is not disrupted"
+  ],
+  "correct_answer": 1,
+  "explanation": "Published indicators vary in quality; shared infrastructure addresses suit detection with correlation rather than blocking.",
+  "option_explanations": [
+   "Correct. Shared CDN addresses are weak indicators on their own, so they are better used to raise alerts that analysts confirm against stronger indicators such as domains and file hashes. Blocking them would break legitimate services.",
+   "Blocking shared CDN addresses would cut users off from business SaaS tools that use the same infrastructure.",
+   "The remaining 15 addresses and the other indicators may still be valuable; one weak subset does not make the feed worthless.",
+   "Explicitly allowing them would suppress detection of the campaign's traffic through those addresses."
+  ],
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "mr-a04-d2",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q5307",
+  "domain": "2.0",
+  "objective_id": "2.5",
+  "concept_id": "2.5-C03",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "A company plans to enforce an application allow list on 900 office workstations, but it has no accurate record of which programs staff use. Leadership wants to avoid blocking work on the first day. What should the team do before enforcing?",
+  "options": [
+   "Enforce a list containing the operating system's files and add other programs as users complain",
+   "Install a second anti-malware product alongside the current one on each workstation",
+   "Remove local administrator rights and skip the allow list for these workstations",
+   "Run the allow-list policy in audit mode to record what runs, then build and review the rules"
+  ],
+  "correct_answer": 4,
+  "explanation": "Default-deny controls need a known-good set first; audit mode builds it without disrupting users.",
+  "option_explanations": [
+   "Enforcing immediately with a minimal list is exactly what leadership wants to avoid: it would block legitimate work on day one.",
+   "A second anti-malware engine still blocks known-bad software only; it does not create an allow list or an inventory.",
+   "Removing admin rights is a good related control but is not a substitute for the allow list the company has chosen.",
+   "Correct. Audit (monitor) mode logs what would have been blocked without blocking it, giving the team a real inventory of programs to approve before switching to enforcement."
+  ],
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "mr-a04-d2",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q5309",
+  "domain": "2.0",
+  "objective_id": "2.5",
+  "concept_id": "2.5-C05",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "A pair of firewalls in an active-passive cluster needs a critical firmware security update, and installing it reboots each unit. The business allows no interruption to internet access during working hours. Which approach should the team use?",
+  "options": [
+   "Update both units at the same time so their firmware versions stay matched",
+   "Update the passive unit, fail over to it, then update the other unit",
+   "Defer the update until both firewalls are replaced next year",
+   "Disable the cluster's failover link and update the active unit first"
+  ],
+  "correct_answer": 2,
+  "explanation": "Patching redundant systems one at a time removes the vulnerability without losing availability.",
+  "option_explanations": [
+   "Rebooting both units together takes the firewall service down, which the business does not allow.",
+   "Correct. Patching the standby first, moving traffic to it, and then patching the former active unit applies the fix while one firewall is carrying traffic throughout.",
+   "A critical flaw left open for a year is a much larger risk than a planned failover.",
+   "Breaking the failover link and rebooting the active unit causes the outage the team must avoid."
+  ],
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "mr-a04-d2",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q5310",
+  "domain": "2.0",
+  "objective_id": "2.5",
+  "concept_id": "2.5-C06",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "HR staff at a branch office open payroll files on a head-office file server. The traffic crosses a building network shared with other tenants, and a capture shows the file contents in readable form. The server and clients support SMB 3. Which change protects the files in transit?",
+  "options": [
+   "Enable BitLocker on the file server's payroll data volume",
+   "Require SMB signing for connections to the file server",
+   "Enable SMB 3 encryption on the payroll share",
+   "Rename the payroll share as a hidden share on the server"
+  ],
+  "correct_answer": 3,
+  "explanation": "Encryption must match the state of the data being protected: here, data in transit over an untrusted segment.",
+  "option_explanations": [
+   "BitLocker protects the data at rest on the server's disk; it is decrypted before being sent across the network.",
+   "SMB signing protects integrity and authenticity of messages, but the contents are still sent readable.",
+   "Correct. SMB 3 encryption encrypts the file data on the wire between client and server, so others on the shared network see ciphertext.",
+   "A hidden share name does not change how its contents travel over the network."
+  ],
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "mr-a04-d2",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q5311",
+  "domain": "2.0",
+  "objective_id": "2.5",
+  "concept_id": "2.5-C08",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "A development team deployed a cloud function that writes uploaded invoices to one storage bucket. Its role allows every storage action on every bucket in the account. Which change should the team make to apply least privilege?",
+  "options": [
+   "Keep the role but enable MFA for the function's identity",
+   "Move the function to a separate account with the same broad role",
+   "Allow each storage action, but limited to the buckets whose names start with invoice",
+   "Grant the role permission to write objects to that one bucket and nothing more"
+  ],
+  "correct_answer": 4,
+  "explanation": "Least privilege means scoping both the actions and the resources to what the task requires.",
+  "option_explanations": [
+   "A function runs unattended and cannot complete MFA; MFA also does not shrink the permissions it holds.",
+   "A separate account limits the blast radius somewhat but leaves the function with far more rights than it needs.",
+   "A name prefix narrows the resources a little but still grants delete and permission-change actions the function never uses.",
+   "Correct. The function needs one action on one resource, so the policy should name that action and that bucket. If the function is abused, the attacker gets that narrow right."
+  ],
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "mr-a04-d2",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q5312",
+  "domain": "2.0",
+  "objective_id": "2.5",
+  "concept_id": "2.5-C09",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "An operations team hardened SSH on 300 Linux servers by hand-editing sshd_config. An audit finds that administrators have since re-enabled password authentication on 40 of them. Which approach should the team use to keep the setting in place?",
+  "options": [
+   "Manage sshd_config with a configuration management tool that reapplies the baseline on each run",
+   "Re-edit the 40 servers by hand and record the change on the team wiki page",
+   "Email the administrators a reminder of the SSH hardening standard",
+   "Rebuild the 40 servers from the standard image once a year"
+  ],
+  "correct_answer": 1,
+  "explanation": "Configuration enforcement is a mechanism that keeps reapplying the approved value, not a one-time edit or a written rule.",
+  "option_explanations": [
+   "Correct. A configuration management tool (for example Ansible or Puppet) checks the file against the approved baseline on each run and corrects drift, so local changes do not persist.",
+   "Hand edits fix today's drift but nothing stops it recurring.",
+   "Reminders rely on voluntary compliance, which already failed.",
+   "A yearly rebuild leaves months of drift between rebuilds."
+  ],
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "mr-a04-d2",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q5314",
+  "domain": "2.0",
+  "objective_id": "2.5",
+  "concept_id": "2.5-C10",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "A company terminated a retired cloud VM that processed customer orders. A month later, a cost review finds its unattached disk volume and six snapshots still stored. They contain customer data that the retention schedule says should have been deleted. Which step should be added to the decommissioning checklist?",
+  "options": [
+   "Stop retired VMs instead of terminating them so their storage stays visible",
+   "Encrypt leftover snapshots of retired VMs and keep them indefinitely",
+   "Find and delete the volumes, snapshots and backups tied to the retired VM",
+   "Tag leftover storage with the retired VM's name for cost reporting"
+  ],
+  "correct_answer": 3,
+  "explanation": "Decommissioning covers every copy of a system's data, including cloud storage that outlives the VM.",
+  "option_explanations": [
+   "A stopped VM keeps its data and access paths, which is the opposite of retiring it.",
+   "Keeping the data indefinitely breaks the retention schedule, even if it is encrypted.",
+   "Correct. In the cloud, deleting a VM does not necessarily delete its disks or snapshots, so decommissioning must locate and remove each copy of the data as the retention schedule requires.",
+   "Tagging helps tracking but leaves data that should have been deleted in place."
+  ],
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "mr-a04-d2",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q5315",
+  "domain": "2.0",
+  "objective_id": "2.5",
+  "concept_id": "2.5-C10",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "A database server was retired last quarter. Its IP address was later given to a new development server, which an engineer finds can reach the payment database. Firewall rules created for the old server still permit that address. Which decommissioning step was missed?",
+  "options": [
+   "Wiping the retired server's disks before disposal",
+   "Archiving the retired server's logs under the retention schedule",
+   "Updating the asset inventory to show the server as retired",
+   "Removing firewall rules that referenced the retired server"
+  ],
+  "correct_answer": 4,
+  "explanation": "Decommissioning includes removing access that depends on the retired asset, not only sanitizing the asset itself.",
+  "option_explanations": [
+   "Disk wiping protects the old server's data but does not change what the network allows the address to reach.",
+   "Archiving logs is a valid step but has nothing to do with the access the new server inherited.",
+   "Inventory updates matter but would not, on their own, remove the firewall permissions.",
+   "Correct. Rules that grant access to a retired system's address must be removed when it is decommissioned; otherwise any system that later reuses the address inherits the access."
+  ],
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "mr-a04-d2",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q5316",
+  "domain": "2.0",
+  "objective_id": "2.5",
+  "concept_id": "2.5-C11",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "A router ACL on the guest VLAN reads: 10 permit ip 192.168.50.0 0.0.0.255 any; 20 deny ip 192.168.50.0 0.0.0.255 10.0.0.0 0.255.255.255; then the implicit deny. Guests can still reach internal 10.x servers. What should the engineer change?",
+  "options": [
+   "Move the deny for 10.0.0.0/8 above the broad permit",
+   "Add a third entry denying guest traffic to 10.0.0.0/8",
+   "Remove the implicit deny at the end of the list",
+   "Apply the same ACL to the internal server VLAN instead"
+  ],
+  "correct_answer": 1,
+  "explanation": "Applying an ACL correctly means reading it in order: a broad permit placed first shadows more specific denies after it.",
+  "option_explanations": [
+   "Correct. ACLs are processed top-down and stop at the first match. Entry 10 permits all guest traffic, so entry 20 is never reached; placing the specific deny first makes it take effect.",
+   "A third entry is checked even later than entry 20, so it is also never reached.",
+   "The implicit deny is not the cause, and removing it is not normally possible; it would also weaken the list.",
+   "Moving the ACL to the server VLAN with these source addresses changes where it applies, but the order problem remains."
+  ],
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "mr-a04-d2",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q5317",
+  "domain": "2.0",
+  "objective_id": "2.5",
+  "concept_id": "2.5-C11",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "A cloud subnet's network ACL, which is stateless, allows inbound TCP 443 from the internet to a web server. Clients complete no connections, although the server's own firewall permits 443. The ACL's outbound rules allow TCP 443 alone. What should the engineer add?",
+  "options": [
+   "An inbound rule allowing TCP ephemeral ports 1024 to 65535 from internet clients",
+   "An outbound rule allowing TCP to the clients' ephemeral ports, 1024 to 65535",
+   "An outbound rule allowing UDP 443 to the internet",
+   "An inbound rule allowing ICMP from the internet"
+  ],
+  "correct_answer": 2,
+  "explanation": "Stateless ACLs evaluate each direction separately, so return traffic must be permitted explicitly.",
+  "option_explanations": [
+   "Inbound requests already arrive on 443; it is the outbound replies to client ports that are being dropped.",
+   "Correct. A stateless ACL does not remember the inbound connection, so the server's replies, which go to the client's ephemeral port, need their own outbound rule.",
+   "Ordinary HTTPS replies use TCP, not UDP, so a UDP rule does not let them out.",
+   "ICMP does not carry the HTTPS session, so allowing it does not fix the dropped replies."
+  ],
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "mr-a04-d2",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q5318",
+  "domain": "2.0",
+  "objective_id": "2.5",
+  "concept_id": "2.5-C12",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "A nightly cron job on a Linux server runs /opt/scripts/backup.sh as root. A review finds the script is owned by a regular user and has mode 777. Which change should the administrator make?",
+  "options": [
+   "Set mode 755 but leave the regular user as the owner",
+   "Change the cron job to run the script once a week",
+   "Make root the owner and set mode 700 on the script",
+   "Rename the script so it is harder for others to find"
+  ],
+  "correct_answer": 3,
+  "explanation": "Permissions on a file executed by a privileged account must restrict write access to that privileged account.",
+  "option_explanations": [
+   "With the regular user still owning it, that user (or anyone who takes over the account) can change the script or its mode and gain root execution.",
+   "Running it less often does not remove the ability of other users to change what root runs.",
+   "Correct. Because root executes the script, anyone who can modify it can run commands as root. With root as owner and mode 700, root is the one account able to edit or run it.",
+   "Renaming hides nothing from anyone who can list the cron entries, and the permissions stay unsafe."
+  ],
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "mr-a04-d2",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q5321",
+  "domain": "2.0",
+  "objective_id": "2.5",
+  "concept_id": "2.5-C16",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "A company will deploy HIPS to 120 servers running a custom-built trading application. The vendor's default prevention rules have never been tested against that application, and an unplanned trading outage is unacceptable. Which rollout should the team use?",
+  "options": [
+   "Enable the vendor's default prevention rules on the 120 servers on the same night",
+   "Start in detection mode, tune rules from the alerts, then enable prevention in stages",
+   "Skip the trading servers and deploy HIPS to other systems alone",
+   "Deploy HIPS with its default rules disabled and enable them after the first incident occurs"
+  ],
+  "correct_answer": 2,
+  "explanation": "Inline blocking controls carry availability risk; a detect-then-prevent rollout balances protection with stability.",
+  "option_explanations": [
+   "Turning on untested prevention rules everywhere at once risks blocking the trading application across the fleet.",
+   "Correct. Detection mode shows which legitimate trading behaviour the rules would block, so exceptions can be added before prevention is turned on, first for a small group and then more widely.",
+   "Leaving the most important servers unprotected avoids the risk by dropping the control where it matters.",
+   "With rules disabled, the HIPS provides no protection until after harm has occurred."
+  ],
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "mr-a04-d2",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q5322",
+  "domain": "2.0",
+  "objective_id": "2.5",
+  "concept_id": "2.5-C16",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "The HIPS on a file server is blocking the signed backup agent from reading files under a protected system directory, and nightly backups have failed for a week. The backup vendor confirms the agent needs that access. What should the administrator do?",
+  "options": [
+   "Switch the HIPS on the file server to detection mode",
+   "Uninstall the HIPS from the file server until the nightly backups succeed again",
+   "Add a narrow HIPS exception for that signed agent and that directory",
+   "Run the backup agent as a domain administrator account"
+  ],
+  "correct_answer": 3,
+  "explanation": "False positives in a HIPS are handled by the narrowest exception that fixes them, not by weakening the whole control.",
+  "option_explanations": [
+   "Detection mode removes blocking for every rule on the server, not just the one causing the problem.",
+   "Removing the HIPS gives up protection entirely to fix one false positive.",
+   "Correct. A scoped exception tied to the agent's signature and the required path allows the legitimate behaviour while leaving prevention active for everything else.",
+   "The block comes from the HIPS rule, not from file permissions, and extra privilege would violate least privilege."
+  ],
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "mr-a04-d2",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q5325",
+  "domain": "2.0",
+  "objective_id": "2.5",
+  "concept_id": "2.5-C19",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "An endpoint audit finds staff have installed dozens of browser extensions. Several request permission to read and change data on all websites, and most are unrelated to work. Which action should the security team take?",
+  "options": [
+   "Ask users to review their extension permissions each month",
+   "Remove unneeded extensions and allow approved ones by browser policy",
+   "Block the browser's update service so extensions stay unchanged",
+   "Install a second browser for work use and leave the first browser unchanged for personal use"
+  ],
+  "correct_answer": 2,
+  "explanation": "Extensions are installed software; unneeded ones should be removed and future installs controlled.",
+  "option_explanations": [
+   "Voluntary reviews by users are unlikely to remove risky extensions consistently.",
+   "Correct. Centrally removing unneeded extensions and permitting an approved set reduces the code with broad access to users' web sessions and stops new unapproved installs.",
+   "Blocking updates leaves the browser and extensions unpatched, increasing risk.",
+   "The risky extensions stay in place in the first browser, which users will keep using."
+  ],
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "mr-a04-d2",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q5327",
+  "domain": "2.0",
+  "objective_id": "2.5",
+  "concept_id": "2.5-C20",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "A lobby PC lets visitors check in on a web form. Testers found they could open a file explorer, plug in a USB drive and run programs. The PC must keep running the check-in form. Which hardening step should the team apply?",
+  "options": [
+   "Install a stronger anti-malware product on the lobby PC",
+   "Change the local administrator password on the lobby PC",
+   "Place the PC on the guest Wi-Fi network instead of the wired LAN",
+   "Lock the PC into a single-app kiosk mode and disable USB storage"
+  ],
+  "correct_answer": 4,
+  "explanation": "Hardening a single-purpose device means restricting it to its purpose and removing unused interfaces.",
+  "option_explanations": [
+   "Anti-malware may block known-bad programs but still lets visitors browse files and run other software.",
+   "The testers did not need the admin password, so changing it leaves their path open.",
+   "Changing the network does not stop visitors from running programs on the PC itself.",
+   "Correct. Kiosk mode restricts the PC to the check-in application, and disabling USB storage removes a way to bring in programs, together closing what the testers found."
+  ],
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "mr-a04-d2",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ }
+]

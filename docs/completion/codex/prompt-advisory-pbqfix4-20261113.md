@@ -1,0 +1,12 @@
+ADVISORY CONTENT REVIEW: NOT a formal mastery audit cycle; does not count toward the 18-cycle budget. You are an independent, read-only reviewer (Codex CLI, sandbox read-only). Read CLAUDE.md.
+- Do NOT modify files. Do NOT read data/user/. No git writes. Never run tools/replace_pbq.py or any tool that writes content. Probes: PYTHONPATH=src, PYTHONDONTWRITEBYTECODE=1, in-memory copies only.
+
+Context: PBQ remediation triage docs/completion/pbq-fixes/README.md. ROUND 4. The round-3 re-review (docs/completion/codex/advisory-pbqfix3-20261113-result.md, finding ADVPF3-01 high) accepted 6 files, now LIVE (staged/applied/). The one file it marked REVISE, PBQ-0037, is STAGED (not live) at docs/completion/pbq-fixes/staged/PBQ-0037.json ("pbq" = full revised record; "changes" with finding ADVPF3-01 for this round; "probes"). The implementer applied your round-3 proposal as written: must_precede gains ["o1","o4"] (existing pairs kept) and the prerequisite_rule gains the sentence "The affected-system list must be established before deploying to all remaining affected systems." Engine feature: order-task "must_precede" + "prerequisite_rule" (src/security_plus_engine/pbq.py).
+
+Review ONLY this staged file:
+1. Is ADVPF3-01 resolved completely and correctly? Is every changed sentence accurate (cite primary sources for any dispute)?
+2. T1 order task: exhaustive permutation check with pbq.grade on the STAGED record. Is the must_precede set complete (no impossible order earns substantial partial credit) and not over-strict (no defensible order scored 0)?
+3. Does the prerequisite_rule disclose the prerequisites without narrating the full reference order (translate the visible note into item IDs; report whether that alone earns full marks)? Does the appended rule read coherently?
+4. Still exactly one defensible keyed answer per item across all tasks, consistent explanations/debrief, no new give-away cue or contradiction with the scenario/constraints/exhibits; the replacement gate (tools/new_pbqs.py check, in memory) passes against the other live PBQs.
+
+Output: "PBQ-0037: ACCEPT | REVISE | REJECT — <one line>"; each issue as "**ADVPF4-NN — <critical|high|medium|low> — OPEN: <title>**" with path, evidence (own probe output for grading claims), source, exact proposed wording; summary count line; final line "**Overall verdict: PASS**" (ACCEPT) or "**Overall verdict: FAIL**". No style findings.

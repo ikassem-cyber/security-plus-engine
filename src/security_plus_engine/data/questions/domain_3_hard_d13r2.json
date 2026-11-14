@@ -1,0 +1,250 @@
+[
+ {
+  "question_id": "Q2384",
+  "domain": "3.0",
+  "objective_id": "3.1",
+  "concept_id": "3.1-C07",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "An advisory describes a Linux kernel flaw that lets a process inside a container gain root privileges on the host. A company runs 200 containers on 12 worker nodes. A developer proposes rebuilding the container images from an updated base image that includes the patched kernel package and then redeploying them. Which response BEST remediates the flaw?",
+  "options": [
+   "Patch the kernel on each worker node, draining its containers and rebooting it in turn",
+   "Rebuild and redeploy the container images from the updated base image, as proposed",
+   "Configure the containers to run as non-root users and drop unneeded Linux capabilities",
+   "Scan the container images for the kernel flaw and block deployment of those that fail"
+  ],
+  "correct_answer": 1,
+  "explanation": "Containers share the host's kernel, so the running kernel belongs to the worker nodes, not the images. Patching and rebooting each node in turn fixes the flaw while draining preserves availability.",
+  "source": "Original Security+ SY0-701 practice question",
+  "option_explanations": [
+   "Correct. The vulnerable kernel runs on the nodes, so the nodes must be patched and rebooted.",
+   "A kernel package inside an image is never used as the running kernel, so the flaw remains on the hosts.",
+   "Hardening reduces exploitability and is a good interim step, but it does not remove the kernel flaw.",
+   "Image scans look at packages in the image, not the host kernel that actually runs the containers."
+  ],
+  "selection_explanation": "Hardening is a reasonable mitigation and the rebuild sounds thorough, but the shared-kernel model means only patching the hosts removes the vulnerability.",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "hard-bank-d13r2",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2385",
+  "domain": "3.0",
+  "objective_id": "3.1",
+  "concept_id": "3.1-C25",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "A ticketing company's on-premises web tier fails when demand jumps to 40 times normal for about two hours during roughly ten major sales a year. Its order database stays below half capacity even at those peaks. Moving the database to the cloud is estimated as a two-year project, and the next major sale is in three months. Which architecture change BEST addresses the failures at reasonable cost?",
+  "options": [
+   "Buy enough on-premises web servers to handle peak demand and keep them on standby",
+   "Upgrade the existing web servers with more processors and memory to absorb the peaks",
+   "Move the web tier to autoscaling cloud instances connected privately to the on-premises database",
+   "Migrate the web tier and the database to the cloud together so both can scale with demand"
+  ],
+  "correct_answer": 3,
+  "explanation": "The bottleneck is the web tier, and the peaks are short and infrequent, which suits elastic cloud capacity paid for only when used. Keeping the database on-premises in a hybrid design avoids the two-year migration and meets the three-month deadline.",
+  "source": "Original Security+ SY0-701 practice question",
+  "option_explanations": [
+   "Peak-sized hardware would sit idle for nearly the whole year, a poor use of money for 20 hours of peak demand.",
+   "Scaling up existing servers is unlikely to absorb a 40-fold jump and still pays for capacity year-round.",
+   "Correct. Elastic web capacity handles short peaks cheaply, and the database, which is not the bottleneck, stays put.",
+   "Moving the database is a two-year project and cannot be ready before the sale in three months."
+  ],
+  "selection_explanation": "A full cloud migration would also scale, but it fails the timeline; on-premises scaling meets the timeline but wastes money. The hybrid option is the only one that fits the bottleneck, timeline and cost together.",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "hard-bank-d13r2",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2386",
+  "domain": "3.0",
+  "objective_id": "3.1",
+  "concept_id": "3.1-C20",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "A data center moved to software-defined networking. In a red-team exercise, testers phished a network engineer, signed in to the SDN controller's web API from a user subnet with the engineer's password, and pushed a flow rule that mirrored finance traffic to a tester's host on each switch at once. The operations team relies on automated changes through that API. Which control would BEST reduce this risk?",
+  "options": [
+   "Encrypt the controller-to-switch channel with mutual TLS so switches accept instructions from the controller",
+   "Alert when switch flow tables gain new traffic-mirroring rules not tied to a change ticket",
+   "Return to configuring each switch manually so one change cannot reach the whole network",
+   "Restrict the controller API to a management network reachable through MFA-protected jump hosts"
+  ],
+  "correct_answer": 4,
+  "explanation": "The attacker used legitimate controller access with a stolen password from an ordinary user network. Restricting the API to a management network behind MFA-protected jump hosts protects the centralized control plane, while automation keeps working from that management network with its own service credentials.",
+  "source": "Original Security+ SY0-701 practice question",
+  "option_explanations": [
+   "Mutual TLS protects the southbound channel, but the malicious rule came through the legitimate controller.",
+   "Detecting rogue mirroring rules is partly right, but the finance traffic is already copied by the time the alert fires, and a phished password still reaches the controller.",
+   "Manual configuration limits blast radius but abandons the automation the operations team relies on.",
+   "Correct. It removes access from user subnets and stops a phished password alone from reaching the controller."
+  ],
+  "selection_explanation": "Mutual TLS on the switch channel, flow-table alerting and manual configuration each address part of SDN risk, but the evidence shows the weak point was who could reach and authenticate to the controller API. Restricting that path prevents the attack and keeps the stated automation.",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "hard-bank-d13r2",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2387",
+  "domain": "3.0",
+  "objective_id": "3.2",
+  "concept_id": "3.2-C21",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "A company serves www.example.com and wants requests whose paths begin with /api sent to a separate server pool. Its regulator requires TLS to stay end to end between clients and application servers, with private keys held on application servers. The current load balancer works at layer 4 and passes TLS through untouched. The API's sole client is the company's own mobile app, which ships an update next month. Which approach BEST meets the requirements?",
+  "options": [
+   "Replace it with a layer 7 load balancer that decrypts, routes by path, and re-encrypts traffic",
+   "Move the API to its own hostname and address, keeping layer 4 TLS passthrough",
+   "Keep passthrough and route by the hostname clients send unencrypted in each TLS handshake",
+   "Let the web servers decrypt requests and forward API calls to the API pool over HTTP"
+  ],
+  "correct_answer": 2,
+  "explanation": "Path-based routing requires decrypting traffic, which would place keys on the load balancer. Because the company controls the API's only client, it can give the API its own hostname and address and keep layer 4 passthrough, so routing needs no decryption.",
+  "source": "Original Security+ SY0-701 practice question",
+  "option_explanations": [
+   "A layer 7 device must hold the private keys to read paths, breaking the end-to-end requirement.",
+   "Correct. Routing by destination address works at layer 4, and the app update can move clients to the new hostname.",
+   "The hostname in the handshake (SNI) is readable without decryption, but every request currently uses www.example.com, so it cannot separate /api traffic from the rest.",
+   "Forwarding API calls in plaintext breaks end-to-end TLS to the API servers."
+  ],
+  "selection_explanation": "A layer 7 load balancer is the usual tool for path routing but would hold private keys, and routing on the handshake hostname fails while both paths share one name. Because the company controls the only client, giving the API its own hostname and address lets layer 4 passthrough route it with keys staying on the application servers.",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "hard-bank-d13r2",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2388",
+  "domain": "3.0",
+  "objective_id": "3.3",
+  "concept_id": "3.3-C19",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "A company sends nightly payroll extracts to a benefits partner over SFTP. Each file then waits for up to three days on the partner's shared transfer server, which several partner operations staff administer, until the partner's benefits system imports it. The contract requires that only the benefits system can read the extracts at each stage. Which control BEST meets this requirement?",
+  "options": [
+   "Require stronger SFTP ciphers and key-based authentication for the nightly transfer to the partner",
+   "Send the extracts through a site-to-site IPsec tunnel that ends at the transfer server",
+   "Encrypt each extract with the end application's public key before it leaves the company",
+   "Require full-disk encryption on the partner's transfer server and audit its administrators"
+  ],
+  "correct_answer": 3,
+  "explanation": "The data passes through two states: in transit and at rest on an intermediate server whose administrators must not read it. Encrypting the file itself with the benefits system's public key keeps it protected in both states until that system decrypts it.",
+  "source": "Original Security+ SY0-701 practice question",
+  "option_explanations": [
+   "Stronger SFTP protects the data in transit, but the file is readable once it lands on the transfer server.",
+   "An IPsec tunnel also protects only transit and ends where the administrators can read the file.",
+   "Correct. File-level encryption to the final recipient application protects the data in transit and while it waits on the shared server.",
+   "Full-disk encryption protects a powered-off disk, but administrators of the running server can still read the files."
+  ],
+  "selection_explanation": "Transport and disk encryption each protect one state, and the disk option is partly right for data at rest. Only encrypting the file for the final recipient covers both states against the intermediate administrators.",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "hard-bank-d13r2",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2389",
+  "domain": "3.0",
+  "objective_id": "3.3",
+  "concept_id": "3.3-C18",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "Export rules allow a company's controlled design files to be accessed only by staff who are physically inside its home country. The design repository blocks connections from foreign IP addresses. Logs show an engineer downloading designs while on a business trip abroad, with each connection arriving from the corporate VPN's domestic egress address. Which control change BEST enforces the rule?",
+  "options": [
+   "Expand the repository's geolocation block to cover foreign hosting providers and anonymizing proxies",
+   "Check the geolocation of each VPN client's originating address before granting repository access",
+   "Encrypt the design files with keys held in an HSM located inside the home country",
+   "Issue a directive that traveling staff must not open controlled designs over the VPN"
+  ],
+  "correct_answer": 2,
+  "explanation": "The VPN replaces the traveler's foreign address with a domestic one, so the repository's check sees only the VPN egress. Evaluating the client's original location at the VPN gateway restores the location signal the rule depends on.",
+  "source": "Original Security+ SY0-701 practice question",
+  "option_explanations": [
+   "The traffic arrives from a domestic VPN address, so a wider foreign block list still lets it through.",
+   "Correct. It evaluates where the user really is before the VPN masks the address.",
+   "Keeping keys in-country addresses where data is stored, not where it is accessed from.",
+   "A directive is partly right but relies on compliance and does not technically enforce the rule."
+  ],
+  "selection_explanation": "The directive and the stronger block list are both reasonable, but only the gateway-side location check addresses the inferred cause: the VPN masks the user's true location.",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "hard-bank-d13r2",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2390",
+  "domain": "3.0",
+  "objective_id": "3.3",
+  "concept_id": "3.3-C24",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "Researchers analyze restricted clinical-trial data on the same workstations they use for email and web browsing. Malware delivered by a phishing email ran under a researcher's account and uploaded trial files the researcher was authorized to read. The files were encrypted at rest, and access was limited to the trial team. Which control would BEST prevent a repeat of this data loss?",
+  "options": [
+   "Replace the at-rest encryption with stronger keys held in a hardware security module",
+   "Apply rights management so trial files open only for authenticated trial team accounts",
+   "Add email attachment sandboxing to stop malware before it reaches researchers' inboxes",
+   "Move trial data into an isolated enclave with no internet egress and controlled export"
+  ],
+  "correct_answer": 4,
+  "explanation": "The malware acted with the researcher's own access, so encryption and permissions worked as designed and still released the data. Segmenting the restricted data into an isolated enclave without internet egress means code on an internet-facing workstation cannot reach or send the files.",
+  "source": "Original Security+ SY0-701 practice question",
+  "option_explanations": [
+   "The malware used the researcher's authorized access, so stronger key storage does not stop decryption.",
+   "Rights management checks the account, and the malware ran as an authorized trial team member, so the files would still open and upload.",
+   "Sandboxing is partly right for this delivery method, but other delivery routes would leave the data exposed.",
+   "Correct. Segmentation separates the restricted data from the internet-facing environment, whatever the malware's entry route."
+  ],
+  "selection_explanation": "Sandboxing would stop this particular phishing vector, but the data loss stemmed from restricted data being reachable from an internet-connected workstation. Segmentation addresses that regardless of how the next malware arrives.",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "hard-bank-d13r2",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2391",
+  "domain": "3.0",
+  "objective_id": "3.4",
+  "concept_id": "3.4-C01",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "A legacy claims application runs on one server and keeps its data in a single file that only one running instance may open at a time; a second instance corrupts it. The business needs service restored within minutes after a server failure, and the application cannot be changed. An engineer proposes two servers behind a load balancer sharing that file on network storage. Which design BEST meets the need?",
+  "options": [
+   "An active-passive failover cluster in which the standby starts the application after a failure",
+   "Two servers behind a load balancer with sticky sessions keeping each user on one server",
+   "Nightly backups of the data file restored onto a spare server when the primary fails",
+   "Two active servers behind a load balancer, each holding a replicated copy of the data file"
+  ],
+  "correct_answer": 1,
+  "explanation": "Load balancing runs instances concurrently, which corrupts this application's single data file. An active-passive cluster runs one instance at a time on shared storage and starts it on the standby after failure, restoring service within minutes without code changes.",
+  "source": "Original Security+ SY0-701 practice question",
+  "option_explanations": [
+   "Correct. Clustering provides failover while guaranteeing a single running instance.",
+   "Sticky sessions still run two instances against the same file at once, risking corruption.",
+   "Restoring from nightly backups takes much longer than minutes and loses the day's data.",
+   "Separate replicated copies would diverge, and the application cannot merge them."
+  ],
+  "selection_explanation": "Load balancing is the common high-availability answer, but the one-instance limit rules out every active-active design; clustering meets the minutes-level recovery target while respecting that limit.",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "hard-bank-d13r2",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ }
+]

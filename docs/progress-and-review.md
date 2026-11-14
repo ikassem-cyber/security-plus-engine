@@ -32,6 +32,7 @@ Details:
 - "Latest" is per question, in stored (append-only, chronological) history order. A later sure, correct answer to the same question clears that weakness.
 - A sure but wrong latest answer is flagged as a likely misconception, and such concepts are listed first.
 - Knowledge checks are lesson material and are excluded, as in quizzes.
+- Only independently reviewed questions (`independent_agent_reviewed` or `human_verified`) build `supported` evidence (final-run CS-02). Answers to unreviewed (`agent_draft`) questions still count as attempts and still schedule their own review, but never make a concept `supported`. New answers to such questions are saved with `provisional: true`.
 - HTTPS 4.1-C01 attempts are counted under 4.5-C01, and 1.2-C15 attempts from other revisions are ignored. These are the same rules as `learning.py`, now shared through `canonical_attempts`.
 - Records with future timestamps or unknown concepts are ignored. Unreadable or malformed history is reported, and nothing is changed.
 - **Supported is not mastery or readiness.** For an objective, it covers only the concepts that have questions. For example, 1.4 shows `0/1` because only one of its 43 concepts has a question.

@@ -3,6 +3,7 @@
 Partial-scope validation is tested on a synthetic partial copy of the module (Part A only),
 because the real module is now complete.
 """
+import os as _os; _os.environ.pop("SPE_DATA_DIR", None)  # CS-03/FV-03: never write into a pre-set learner data dir
 from collections import Counter
 from copy import deepcopy
 from io import StringIO
@@ -72,7 +73,10 @@ class TestCompleteModule(unittest.TestCase):
         unsourced = sorted(c for c, b in basis.items() if b == "official_term_only")
         self.assertIn("1.2-C34", unsourced)
         self.assertNotIn("1.2-C33", unsourced)  # honeypot cites the NIST glossary (CNSSI 4009)
-        self.assertEqual(len(unsourced), 22)
+        c1 = Path(__file__).resolve().parents[1] / "docs" / "phase3" / "c1"
+        upgraded = {c for p in sorted(c1.glob("applied*.json"))  # documented C1 source upgrades
+                    for c in json.loads(p.read_text(encoding="utf-8"))["applied"]["upgraded"] if c.startswith("1.2-")}
+        self.assertEqual(len(unsourced), 22 - len(upgraded))
 
     def test_component_definitions_agree_with_source_semantic_fixture(self):
         sections = {s["concept_id"]: s for s in self.module["concepts"]}
@@ -224,7 +228,8 @@ class TestQuestionBatches(unittest.TestCase):
         for batch in (self.part_a, self.part_b):
             mix = Counter(r["difficulty"] for r in batch)
             self.assertGreaterEqual(mix["medium"], 5, mix)
-            self.assertGreaterEqual(mix["hard"], 5, mix)
+            # A minimum count of "hard" labels was dropped on 2026-11-07: an independent review found most
+            # hard labels were not genuinely hard (docs/qa-audit-2026-11-07.md); labels follow that judgment.
 
     def test_answer_balance_and_option_quality(self):
         for batch in (self.part_a, self.part_b, self.checks):
@@ -298,7 +303,7 @@ class TestExerciseCli(unittest.TestCase):
         args = SimpleNamespace(adaptive=False, limit=None, objective=None, lessons=False, lesson=None,
                                exercise="1.2", coverage=None, study=None)
         with patch("builtins.input", side_effect=replies), patch("sys.stdout", new_callable=StringIO) as out, \
-                patch("security_plus_engine.main.save_history") as save:
+                patch("security_plus_engine.main.save_quiz_attempt") as save:
             self.assertEqual(cli_main(args), 0)
         save.assert_not_called()
         text = out.getvalue()

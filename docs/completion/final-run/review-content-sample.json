@@ -1,0 +1,1797 @@
+{
+ "audit": "Independent read-only content sample audit (AI agent; not SME verification)",
+ "date": "2026-11-08",
+ "selection": {
+  "seed": 701,
+  "rng": "Python random.Random(701), single generator used in this order",
+  "procedure": [
+   "Assessment pool = QUESTIONS with purpose=='assessment', sorted by question_id; knowledge checks likewise; PBQs = pbq.load_pbqs() (sorted by pbq_id)",
+   "For each of the 28 objectives in numeric order: rng.sample(objective pool, 3)",
+   "Risk extras (excluding already chosen): rng.sample(difficulty=='hard', 8); rng.sample(objective in {5.1,5.4}, 8); rng.sample(numeric-reasoning regex match on prompt+options, 6); rng.sample(no content_review record, 10)",
+   "rng.sample(knowledge checks, 5); rng.sample(PBQs, 6)"
+  ],
+  "numeric_regex": "(\\$\\s?\\d|\\d+\\s?%|\\bALE\\b|\\bSLE\\b|\\bARO\\b|\\bRTO\\b|\\bRPO\\b|\\bMTTR\\b|\\bMTBF\\b|\\d+\\s?(hours?|minutes?|days?|bits?|-bit)\\b)",
+  "script": "selection script kept in the auditor's scratchpad; logic reproduced above"
+ },
+ "sample_size": 127,
+ "findings": [
+  {
+   "item_id": "Q2011",
+   "objective": "3.2",
+   "severity": "medium",
+   "issue": "Two distractors are the same answer: 'Layers 1 and 2' and 'The physical and data-link' both name OSI layers 1-2, leaving only three distinct options; a test-wise learner can eliminate both at once.",
+   "evidence": "Options 2 and 4; option-4 explanation 'Those lower layers do not match this' merely restates option 2.",
+   "proposed_fix": "Replace option 4 with 'Layer 3 and Layer 4' and its explanation with 'The port rule is Layer 4, but inspecting HTTP request content is Layer 7, not Layer 3.'",
+   "source": "AI judgement only (OSI layer facts are standard)",
+   "id": "CA-01"
+  },
+  {
+   "item_id": "Q1705",
+   "objective": "5.4",
+   "severity": "medium",
+   "issue": "Distractor explanation is over-precise and conflicts with the curriculum: it states 'A sanction is a non-monetary penalty', while 5.4-C04 defines sanctions as 'non-monetary (or mixed)'. In ordinary legal usage a fine is a kind of sanction, so 'Sanction' is partly defensible unless the stem asks for the most precise term.",
+   "evidence": "Option 2 explanation vs curriculum 5.4-C04 explanation 'Sanctions are non-monetary (or mixed) penalties'.",
+   "proposed_fix": "Stem: 'A regulator orders a company to pay a monetary penalty for a privacy violation. Which term MOST precisely describes this consequence?' Option-2 explanation: 'Sanctions is the broader term for punitive measures such as operating restrictions or mandated remediation; a monetary penalty is most precisely a fine.'",
+   "source": "AI judgement only",
+   "id": "CA-02"
+  },
+  {
+   "item_id": "Q1728",
+   "objective": "5.4",
+   "severity": "medium",
+   "issue": "Unsupported generalisation presented as the key: national law does not 'typically' act as a baseline that local rules extend. Relationships vary by jurisdiction; national law can pre-empt local law, and in the US there is no comprehensive federal privacy law for state laws to extend. Key is also the longest option (length cue).",
+   "evidence": "Key 'National law sets a baseline that local rules extend'; curriculum 5.4-C13 says only 'may set a baseline'.",
+   "proposed_fix": "Key: 'Both can apply at once, depending on the jurisdiction'. Key explanation: 'Correct. An organization must meet every law that applies to it; national law may set a baseline that local rules add to, or may pre-empt them, depending on the jurisdiction.' Main explanation: 'National and local privacy laws can apply at the same time; how they interact depends on the jurisdiction.'",
+   "source": "AI judgement only",
+   "id": "CA-03"
+  },
+  {
+   "item_id": "Q2285",
+   "objective": "2.3",
+   "severity": "medium",
+   "issue": "Concept misalignment: the scenario is DLL search-order hijacking (a planted file loaded by name), mapped to 2.3-C01 Memory injection, which the curriculum defines as writing code into a running process's memory, 'often ... without a file on disk'. Item content is technically correct but credits mastery to the wrong concept.",
+   "evidence": "concept_id 2.3-C01; curriculum definition of 2.3-C01; key 'DLL hijacking; remove user write access and load libraries by full path'.",
+   "proposed_fix": "Remap to 2.4-C24 (Privilege escalation), since the outcome is code running with admin privileges, or keep 2.3 and add to the explanation: 'DLL hijacking is related to, but distinct from, memory injection: the malicious code arrives as a file that the loader maps into memory, rather than being written into a running process.'",
+   "source": "AI judgement only",
+   "id": "CA-04"
+  },
+  {
+   "item_id": "Q0172",
+   "objective": "1.2",
+   "severity": "low",
+   "issue": "Main explanation does not explain the key; it states only a side fact about adding a PIN.",
+   "evidence": "E: 'Adding a PIN to a badge combines two factor types.'",
+   "proposed_fix": "Explanation: 'An access badge is a physical item the user possesses, so it is something you have. Adding a PIN would combine it with something you know.'",
+   "source": "AI judgement only",
+   "id": "CA-05"
+  },
+  {
+   "item_id": "Q1204",
+   "objective": "2.3",
+   "severity": "low",
+   "issue": "Key says 'a strict content policy', which is vague; the control intended is a Content Security Policy (CSP). The explanation calls it 'content security policy' only in passing.",
+   "evidence": "Option 4 text.",
+   "proposed_fix": "Option 4: 'Output encoding and a strict Content Security Policy'. Main explanation: 'Encode untrusted output so it cannot run as script, and use a Content Security Policy to restrict which scripts the browser will execute.'",
+   "source": "OWASP XSS Prevention Cheat Sheet (well known); otherwise AI judgement",
+   "id": "CA-06"
+  },
+  {
+   "item_id": "Q2551",
+   "objective": "5.2",
+   "severity": "low",
+   "issue": "Key states that the saving is 'not enough to justify $15,000' without qualifying that this is a financial view only; remote wipe could also reduce data-breach impact, which is not in the stated loss figure.",
+   "evidence": "Key text; the explanation does say 'on financial grounds'.",
+   "proposed_fix": "Key: 'The ALE is $8,000; halving losses saves about $4,000, not enough to justify $15,000 on these figures'.",
+   "source": "AI judgement only (arithmetic verified: 6/3 = ARO 2; $4,000 x 2 = $8,000)",
+   "id": "CA-07"
+  },
+  {
+   "item_id": "Q2188",
+   "objective": "3.4",
+   "severity": "low",
+   "issue": "Near-duplicate of knowledge check Q2211 (same concept 3.4-C27, same stem idea, same key 'Backups'), so a learner who has done the lesson check gets the assessment item on recall. The replication distractor explanation is also slightly overstated (replicas with point-in-time snapshots or versioning can be restorable).",
+   "evidence": "Q2211: 'Extra copies kept so files can be rebuilt after deletion or ransomware are which?' key Backups; Q2188 same. Token Jaccard 0.50.",
+   "proposed_fix": "Rewrite Q2188 as an applied scenario (e.g., synchronous replica also encrypted by ransomware, choose immutable offline backups). Replication explanation: 'Continuous replication copies deletions, corruption and encryption to the replica as they happen, so on its own it does not give a clean earlier copy to restore.'",
+   "source": "AI judgement only",
+   "id": "CA-08"
+  },
+  {
+   "item_id": "Q2160",
+   "objective": "3.4",
+   "severity": "low",
+   "issue": "Near-duplicate of knowledge check Q2203 (same concept 3.4-C12, same key 'A tabletop exercise', almost identical stem).",
+   "evidence": "Q2203: 'Talking through a response to a scenario without touching live systems is which exercise?' vs Q2160 'A team gathers to talk through how they would respond to a ransomware scenario, touching no live systems.'",
+   "proposed_fix": "Replace Q2160 with an applied item, e.g. a new plan needing a low-risk first test where tabletop must be chosen over simulation or failover for stated reasons.",
+   "source": "AI judgement only",
+   "id": "CA-09"
+  },
+  {
+   "item_id": "MULTIPLE: Q1110, Q1407, Q1265, Q1904, Q2011, Q1987, Q2090, Q2160, Q2188, Q0764, Q0798, Q0983, Q0562, Q1467, Q1479, Q1498, Q1581, Q1682, Q1728, Q1729, Q1787, Q1822, Q1848, Q1841, Q1705, Q1715, Q1438, Q1740, Q1732",
+   "objective": "various (mostly 2.x, 3.x, 5.x)",
+   "severity": "low",
+   "issue": "Systemic: short definition-recall items are labelled difficulty 'medium' and question_type 'scenario' although they contain no scenario, and many have one-line explanations ('Patch and minimize software.', 'Fewer services, less attack surface.'). Difficulty and type labels overstate what these items measure; readiness/mastery that weights 'medium scenario' items may be inflated. Bank-wide, 446 assessment items are 'scenario' + 'medium' with prompts under 100 characters, and 699 assessment items have main explanations under 50 characters (heuristic counts, not individually reviewed).",
+   "evidence": "29 of 101 sampled assessment MCQs fit this pattern; e.g. Q1110 'Which practice MOST reduces the vulnerable-software attack surface?' (medium, scenario).",
+   "proposed_fix": "Relabel these as difficulty 'easy' and question_type 'MCQ' (recall), or rewrite as applied scenarios; expand one-line explanations to state why the key is right in one full sentence.",
+   "source": "AI judgement only",
+   "id": "CA-10"
+  },
+  {
+   "item_id": "MULTIPLE: Q1732, Q1787, Q0018",
+   "objective": "5.4, 5.5, 2.1",
+   "severity": "low",
+   "issue": "Implausible distractors reduce the item to 2 effective options.",
+   "evidence": "Q1732 'Full ownership of the whole company'; Q1787 'Both of them do nothing except write internal documentation'; Q0018 'War'.",
+   "proposed_fix": "Q1732 option 1 -> 'A duty to keep their own data accurate for the organization' (explanation: 'Accuracy duties fall on the organization, not on data subjects; subjects hold rights such as access and erasure.'). Q1787 option 2 -> 'Defensive teams test controls by attacking production systems' (explanation: 'Attacking to test is the offensive role.'). Q0018 option 4 -> 'Espionage' (explanation: 'Selling access to other criminals is a revenue model, not intelligence collection.').",
+   "source": "AI judgement only",
+   "id": "CA-11"
+  },
+  {
+   "item_id": "Q0002",
+   "objective": "1.2",
+   "severity": "low",
+   "issue": "Concept mapping inconsistency: least privilege is credited to 1.2-C06 Authorization, whereas the bank maps the same principle to 2.5-C08 (Q1421, near-duplicate knowledge check).",
+   "evidence": "Q0002 concept 1.2-C06; Q1421 'Granting only the access a task requires...' concept 2.5-C08, same key.",
+   "proposed_fix": "Remap Q0002 to 2.5-C08 (least privilege), or keep it at 1.2-C06 and reword the stem to test authorization: 'After authentication, which process decides what a user is permitted to access?'",
+   "source": "AI judgement only",
+   "id": "CA-12"
+  },
+  {
+   "item_id": "Q2341",
+   "objective": "1.4",
+   "severity": "low",
+   "issue": "Item tests media sanitization (cryptographic erase before resale) but is mapped to 1.4-C04 Full-disk encryption; 4.2-C06 Sanitization is the closer concept. Technical content is correct.",
+   "evidence": "concept_id 1.4-C04; key 'Run a cryptographic erase that replaces each media key'.",
+   "proposed_fix": "Remap to 4.2-C06 (Sanitization) or add a secondary tag; no wording change needed.",
+   "source": "NIST SP 800-88 recognises cryptographic erase as a sanitization technique (Rev. 1, section 2.6)",
+   "id": "CA-13"
+  },
+  {
+   "item_id": "MULTIPLE: Q0021, Q0006, Q0018, Q0007, Q0026",
+   "objective": "2.1",
+   "severity": "low",
+   "issue": "Legacy unreviewed items share one templated selection explanation ('BEST/MOST asks for the strongest match to the stated evidence, without assuming unstated identity, access, skill, or motive...') that is generic rather than item-specific. The 33 legacy items (Q0001-Q0033) have no content_review record at all.",
+   "evidence": "selection_explanation fields of the listed items.",
+   "proposed_fix": "Give the 33 legacy items the same independent review as the rest of the bank and replace the boilerplate with an item-specific sentence naming the deciding detail (e.g. Q0006: 'The stated protest motive decides it; nothing indicates profit, insider access or state sponsorship.').",
+   "source": "AI judgement only",
+   "id": "CA-14"
+  },
+  {
+   "item_id": "Q0040",
+   "objective": "1.1",
+   "severity": "low",
+   "issue": "Length cue: key (40 chars) is clearly the longest and the only option with a concrete physical object plus location.",
+   "evidence": "Option lengths 24/26/40/29.",
+   "proposed_fix": "Option 1 -> 'An acceptable use policy signed by all staff'; option 2 -> 'A web application firewall in front of the site'.",
+   "source": "AI judgement only",
+   "id": "CA-15"
+  },
+  {
+   "item_id": "PBQ-0022",
+   "objective": "3.1/4.5/3.2",
+   "severity": "low",
+   "issue": "Realism: the client VPN pool 10.20.250.0/24 is placed inside the VPC CIDR 10.20.0.0/16. Major providers (e.g. AWS Client VPN) require the client CIDR not to overlap the VPC CIDR. Grading and keys are unaffected; the CR6 narrowing logic still holds.",
+   "evidence": "Exhibit rows 'admin_vpn 10.20.250.0/24' and 'VPC 10.20.0.0/16 (all of the subnets above)'.",
+   "proposed_fix": "Change admin_vpn to 10.99.250.0/24 and the VPC row to '10.20.0.0/16 (all subnets above except admin_vpn)'; update the CR3/CR6 explanations to 'Narrow the peer to 10.99.250.0/24'.",
+   "source": "AWS Client VPN Administrator Guide (client CIDR must not overlap the VPC CIDR), from memory; not re-checked",
+   "id": "CA-16"
+  },
+  {
+   "item_id": "PBQ-0054",
+   "objective": "5.1",
+   "severity": "low",
+   "issue": "DOC-08 'not a defect' relies on treating the 'Incident response lead' as 'the manager of the team that performs' the playbook; the charter wording says 'manager', so a careful learner could flag it. Minor ambiguity in a multi-select scored item.",
+   "evidence": "Charter constraint; T2 explanation doc08.",
+   "proposed_fix": "Change the DOC-08 owner and approver in the register to 'Incident response manager'.",
+   "source": "AI judgement only",
+   "id": "CA-17"
+  }
+ ],
+ "sample": [
+  {
+   "item_id": "Q0051",
+   "stratum": "stratified",
+   "objective": "1.1",
+   "concept_id": "1.1-C09",
+   "difficulty": "hard",
+   "purpose": "assessment",
+   "key": 2,
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q3168",
+   "stratum": "stratified",
+   "objective": "1.1",
+   "concept_id": "1.1-C05",
+   "difficulty": "medium",
+   "purpose": "assessment",
+   "key": 3,
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q0040",
+   "stratum": "stratified",
+   "objective": "1.1",
+   "concept_id": "1.1-C04",
+   "difficulty": "easy",
+   "purpose": "assessment",
+   "key": 3,
+   "result": "pass_with_low_note",
+   "worst_severity": "low",
+   "findings": [
+    "CA-15"
+   ]
+  },
+  {
+   "item_id": "Q0067",
+   "stratum": "stratified",
+   "objective": "1.2",
+   "concept_id": "1.2-C07",
+   "difficulty": "medium",
+   "purpose": "assessment",
+   "key": 4,
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q3056",
+   "stratum": "stratified",
+   "objective": "1.2",
+   "concept_id": "1.2-C16",
+   "difficulty": "hard",
+   "purpose": "assessment",
+   "key": 2,
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q0123",
+   "stratum": "stratified",
+   "objective": "1.2",
+   "concept_id": "1.2-C38",
+   "difficulty": "medium",
+   "purpose": "assessment",
+   "key": 4,
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q0221",
+   "stratum": "stratified",
+   "objective": "1.3",
+   "concept_id": "1.3-C17",
+   "difficulty": "medium",
+   "purpose": "assessment",
+   "key": 1,
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q0199",
+   "stratum": "stratified",
+   "objective": "1.3",
+   "concept_id": "1.3-C07",
+   "difficulty": "easy",
+   "purpose": "assessment",
+   "key": 2,
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q0218",
+   "stratum": "stratified",
+   "objective": "1.3",
+   "concept_id": "1.3-C16",
+   "difficulty": "medium",
+   "purpose": "assessment",
+   "key": 1,
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q0313",
+   "stratum": "stratified",
+   "objective": "1.4",
+   "concept_id": "1.4-C25",
+   "difficulty": "easy",
+   "purpose": "assessment",
+   "key": 4,
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q2341",
+   "stratum": "stratified",
+   "objective": "1.4",
+   "concept_id": "1.4-C04",
+   "difficulty": "medium",
+   "purpose": "assessment",
+   "key": 1,
+   "result": "pass_with_low_note",
+   "worst_severity": "low",
+   "findings": [
+    "CA-13"
+   ]
+  },
+  {
+   "item_id": "Q2371",
+   "stratum": "stratified",
+   "objective": "1.4",
+   "concept_id": "1.4-C30",
+   "difficulty": "medium",
+   "purpose": "assessment",
+   "key": 4,
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q2392",
+   "stratum": "stratified",
+   "objective": "2.1",
+   "concept_id": "2.1-C01",
+   "difficulty": "hard",
+   "purpose": "assessment",
+   "key": 3,
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q0009",
+   "stratum": "stratified",
+   "objective": "2.1",
+   "concept_id": "2.1-C06",
+   "difficulty": "easy",
+   "purpose": "assessment",
+   "key": 2,
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q1044",
+   "stratum": "stratified",
+   "objective": "2.1",
+   "concept_id": "2.1-C04",
+   "difficulty": "medium",
+   "purpose": "assessment",
+   "key": 3,
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q1117",
+   "stratum": "stratified",
+   "objective": "2.2",
+   "concept_id": "2.2-C12",
+   "difficulty": "medium",
+   "purpose": "assessment",
+   "key": 1,
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q2879",
+   "stratum": "stratified",
+   "objective": "2.2",
+   "concept_id": "2.2-C05",
+   "difficulty": "medium",
+   "purpose": "assessment",
+   "key": 4,
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q1110",
+   "stratum": "stratified",
+   "objective": "2.2",
+   "concept_id": "2.2-C08",
+   "difficulty": "medium",
+   "purpose": "assessment",
+   "key": 2,
+   "result": "pass_with_low_note",
+   "worst_severity": "low",
+   "findings": [
+    "CA-10"
+   ]
+  },
+  {
+   "item_id": "Q1204",
+   "stratum": "stratified",
+   "objective": "2.3",
+   "concept_id": "2.3-C10",
+   "difficulty": "medium",
+   "purpose": "assessment",
+   "key": 4,
+   "result": "pass_with_low_note",
+   "worst_severity": "low",
+   "findings": [
+    "CA-06"
+   ]
+  },
+  {
+   "item_id": "Q3078",
+   "stratum": "stratified",
+   "objective": "2.3",
+   "concept_id": "2.3-C09",
+   "difficulty": "hard",
+   "purpose": "assessment",
+   "key": 4,
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q2285",
+   "stratum": "stratified",
+   "objective": "2.3",
+   "concept_id": "2.3-C01",
+   "difficulty": "medium",
+   "purpose": "assessment",
+   "key": 3,
+   "result": "fail",
+   "worst_severity": "medium",
+   "findings": [
+    "CA-04"
+   ]
+  },
+  {
+   "item_id": "Q1265",
+   "stratum": "stratified",
+   "objective": "2.4",
+   "concept_id": "2.4-C06",
+   "difficulty": "medium",
+   "purpose": "assessment",
+   "key": 3,
+   "result": "pass_with_low_note",
+   "worst_severity": "low",
+   "findings": [
+    "CA-10"
+   ]
+  },
+  {
+   "item_id": "Q2252",
+   "stratum": "stratified",
+   "objective": "2.4",
+   "concept_id": "2.4-C31",
+   "difficulty": "easy",
+   "purpose": "assessment",
+   "key": 1,
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q2447",
+   "stratum": "stratified",
+   "objective": "2.4",
+   "concept_id": "2.4-C01",
+   "difficulty": "medium",
+   "purpose": "assessment",
+   "key": 2,
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q2449",
+   "stratum": "stratified",
+   "objective": "2.5",
+   "concept_id": "2.5-C16",
+   "difficulty": "medium",
+   "purpose": "assessment",
+   "key": 4,
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q2426",
+   "stratum": "stratified",
+   "objective": "2.5",
+   "concept_id": "2.5-C03",
+   "difficulty": "hard",
+   "purpose": "assessment",
+   "key": 1,
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q1407",
+   "stratum": "stratified",
+   "objective": "2.5",
+   "concept_id": "2.5-C17",
+   "difficulty": "medium",
+   "purpose": "assessment",
+   "key": 1,
+   "result": "pass_with_low_note",
+   "worst_severity": "low",
+   "findings": [
+    "CA-10"
+   ]
+  },
+  {
+   "item_id": "Q2456",
+   "stratum": "stratified",
+   "objective": "3.1",
+   "concept_id": "3.1-C10",
+   "difficulty": "hard",
+   "purpose": "assessment",
+   "key": 3,
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q1904",
+   "stratum": "stratified",
+   "objective": "3.1",
+   "concept_id": "3.1-C15",
+   "difficulty": "medium",
+   "purpose": "assessment",
+   "key": 3,
+   "result": "pass_with_low_note",
+   "worst_severity": "low",
+   "findings": [
+    "CA-10"
+   ]
+  },
+  {
+   "item_id": "Q2230",
+   "stratum": "stratified",
+   "objective": "3.1",
+   "concept_id": "3.1-C01",
+   "difficulty": "medium",
+   "purpose": "assessment",
+   "key": 1,
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q2011",
+   "stratum": "stratified",
+   "objective": "3.2",
+   "concept_id": "3.2-C21",
+   "difficulty": "medium",
+   "purpose": "assessment",
+   "key": 1,
+   "result": "fail",
+   "worst_severity": "medium",
+   "findings": [
+    "CA-01",
+    "CA-10"
+   ]
+  },
+  {
+   "item_id": "Q1987",
+   "stratum": "stratified",
+   "objective": "3.2",
+   "concept_id": "3.2-C09",
+   "difficulty": "medium",
+   "purpose": "assessment",
+   "key": 4,
+   "result": "pass_with_low_note",
+   "worst_severity": "low",
+   "findings": [
+    "CA-10"
+   ]
+  },
+  {
+   "item_id": "Q2925",
+   "stratum": "stratified",
+   "objective": "3.2",
+   "concept_id": "3.2-C15",
+   "difficulty": "medium",
+   "purpose": "assessment",
+   "key": 4,
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q2472",
+   "stratum": "stratified",
+   "objective": "3.3",
+   "concept_id": "3.3-C16",
+   "difficulty": "medium",
+   "purpose": "assessment",
+   "key": 1,
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q2090",
+   "stratum": "stratified",
+   "objective": "3.3",
+   "concept_id": "3.3-C15",
+   "difficulty": "medium",
+   "purpose": "assessment",
+   "key": 2,
+   "result": "pass_with_low_note",
+   "worst_severity": "low",
+   "findings": [
+    "CA-10"
+   ]
+  },
+  {
+   "item_id": "Q2244",
+   "stratum": "stratified",
+   "objective": "3.3",
+   "concept_id": "3.3-C01",
+   "difficulty": "medium",
+   "purpose": "assessment",
+   "key": 3,
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q2758",
+   "stratum": "stratified",
+   "objective": "3.4",
+   "concept_id": "3.4-C01",
+   "difficulty": "medium",
+   "purpose": "assessment",
+   "key": 1,
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q2160",
+   "stratum": "stratified",
+   "objective": "3.4",
+   "concept_id": "3.4-C12",
+   "difficulty": "medium",
+   "purpose": "assessment",
+   "key": 1,
+   "result": "pass_with_low_note",
+   "worst_severity": "low",
+   "findings": [
+    "CA-09",
+    "CA-10"
+   ]
+  },
+  {
+   "item_id": "Q2188",
+   "stratum": "stratified",
+   "objective": "3.4",
+   "concept_id": "3.4-C27",
+   "difficulty": "medium",
+   "purpose": "assessment",
+   "key": 3,
+   "result": "pass_with_low_note",
+   "worst_severity": "low",
+   "findings": [
+    "CA-08",
+    "CA-10"
+   ]
+  },
+  {
+   "item_id": "Q0855",
+   "stratum": "stratified",
+   "objective": "4.1",
+   "concept_id": "4.1-C13",
+   "difficulty": "medium",
+   "purpose": "assessment",
+   "key": 3,
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q0833",
+   "stratum": "stratified",
+   "objective": "4.1",
+   "concept_id": "4.1-C02",
+   "difficulty": "medium",
+   "purpose": "assessment",
+   "key": 2,
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q0831",
+   "stratum": "stratified",
+   "objective": "4.1",
+   "concept_id": "4.1-C34",
+   "difficulty": "medium",
+   "purpose": "assessment",
+   "key": 4,
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q0562",
+   "stratum": "stratified",
+   "objective": "4.2",
+   "concept_id": "4.2-C09",
+   "difficulty": "medium",
+   "purpose": "assessment",
+   "key": 3,
+   "result": "pass_with_low_note",
+   "worst_severity": "low",
+   "findings": [
+    "CA-10"
+   ]
+  },
+  {
+   "item_id": "Q0561",
+   "stratum": "stratified",
+   "objective": "4.2",
+   "concept_id": "4.2-C09",
+   "difficulty": "medium",
+   "purpose": "assessment",
+   "key": 4,
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q0542",
+   "stratum": "stratified",
+   "objective": "4.2",
+   "concept_id": "4.2-C01",
+   "difficulty": "medium",
+   "purpose": "assessment",
+   "key": 1,
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q3133",
+   "stratum": "stratified",
+   "objective": "4.3",
+   "concept_id": "4.3-C25",
+   "difficulty": "medium",
+   "purpose": "assessment",
+   "key": 2,
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q3136",
+   "stratum": "stratified",
+   "objective": "4.3",
+   "concept_id": "4.3-C28",
+   "difficulty": "hard",
+   "purpose": "assessment",
+   "key": 2,
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q3130",
+   "stratum": "stratified",
+   "objective": "4.3",
+   "concept_id": "4.3-C20",
+   "difficulty": "hard",
+   "purpose": "assessment",
+   "key": 2,
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q2502",
+   "stratum": "stratified",
+   "objective": "4.4",
+   "concept_id": "4.4-C17",
+   "difficulty": "hard",
+   "purpose": "assessment",
+   "key": 1,
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q0499",
+   "stratum": "stratified",
+   "objective": "4.4",
+   "concept_id": "4.4-C11",
+   "difficulty": "medium",
+   "purpose": "assessment",
+   "key": 2,
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q3202",
+   "stratum": "stratified",
+   "objective": "4.4",
+   "concept_id": "4.4-C11",
+   "difficulty": "medium",
+   "purpose": "assessment",
+   "key": 2,
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q0764",
+   "stratum": "stratified",
+   "objective": "4.5",
+   "concept_id": "4.5-C13",
+   "difficulty": "medium",
+   "purpose": "assessment",
+   "key": 4,
+   "result": "pass_with_low_note",
+   "worst_severity": "low",
+   "findings": [
+    "CA-10"
+   ]
+  },
+  {
+   "item_id": "Q3206",
+   "stratum": "stratified",
+   "objective": "4.5",
+   "concept_id": "4.5-C08",
+   "difficulty": "medium",
+   "purpose": "assessment",
+   "key": 2,
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q0798",
+   "stratum": "stratified",
+   "objective": "4.5",
+   "concept_id": "4.5-C28",
+   "difficulty": "medium",
+   "purpose": "assessment",
+   "key": 3,
+   "result": "pass_with_low_note",
+   "worst_severity": "low",
+   "findings": [
+    "CA-10"
+   ]
+  },
+  {
+   "item_id": "Q0983",
+   "stratum": "stratified",
+   "objective": "4.6",
+   "concept_id": "4.6-C27",
+   "difficulty": "medium",
+   "purpose": "assessment",
+   "key": 3,
+   "result": "pass_with_low_note",
+   "worst_severity": "low",
+   "findings": [
+    "CA-10"
+   ]
+  },
+  {
+   "item_id": "Q0986",
+   "stratum": "stratified",
+   "objective": "4.6",
+   "concept_id": "4.6-C29",
+   "difficulty": "medium",
+   "purpose": "assessment",
+   "key": 2,
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q3006",
+   "stratum": "stratified",
+   "objective": "4.6",
+   "concept_id": "4.6-C14",
+   "difficulty": "medium",
+   "purpose": "assessment",
+   "key": 4,
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q0579",
+   "stratum": "stratified",
+   "objective": "4.7",
+   "concept_id": "4.7-C04",
+   "difficulty": "medium",
+   "purpose": "assessment",
+   "key": 1,
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q0574",
+   "stratum": "stratified",
+   "objective": "4.7",
+   "concept_id": "4.7-C01",
+   "difficulty": "medium",
+   "purpose": "assessment",
+   "key": 3,
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q2291",
+   "stratum": "stratified",
+   "objective": "4.7",
+   "concept_id": "4.7-C09",
+   "difficulty": "easy",
+   "purpose": "assessment",
+   "key": 1,
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q3257",
+   "stratum": "stratified",
+   "objective": "4.8",
+   "concept_id": "4.8-C13",
+   "difficulty": "hard",
+   "purpose": "assessment",
+   "key": 4,
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q0394",
+   "stratum": "stratified",
+   "objective": "4.8",
+   "concept_id": "4.8-C04",
+   "difficulty": "medium",
+   "purpose": "assessment",
+   "key": 2,
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q2523",
+   "stratum": "stratified",
+   "objective": "4.8",
+   "concept_id": "4.8-C11",
+   "difficulty": "medium",
+   "purpose": "assessment",
+   "key": 1,
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q0453",
+   "stratum": "stratified",
+   "objective": "4.9",
+   "concept_id": "4.9-C04",
+   "difficulty": "medium",
+   "purpose": "assessment",
+   "key": 3,
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q0449",
+   "stratum": "stratified",
+   "objective": "4.9",
+   "concept_id": "4.9-C02",
+   "difficulty": "medium",
+   "purpose": "assessment",
+   "key": 1,
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q3218",
+   "stratum": "stratified",
+   "objective": "4.9",
+   "concept_id": "4.9-C10",
+   "difficulty": "medium",
+   "purpose": "assessment",
+   "key": 4,
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q1467",
+   "stratum": "stratified",
+   "objective": "5.1",
+   "concept_id": "5.1-C20",
+   "difficulty": "medium",
+   "purpose": "assessment",
+   "key": 4,
+   "result": "pass_with_low_note",
+   "worst_severity": "low",
+   "findings": [
+    "CA-10"
+   ]
+  },
+  {
+   "item_id": "Q1479",
+   "stratum": "stratified",
+   "objective": "5.1",
+   "concept_id": "5.1-C30",
+   "difficulty": "medium",
+   "purpose": "assessment",
+   "key": 3,
+   "result": "pass_with_low_note",
+   "worst_severity": "low",
+   "findings": [
+    "CA-10"
+   ]
+  },
+  {
+   "item_id": "Q1498",
+   "stratum": "stratified",
+   "objective": "5.1",
+   "concept_id": "5.1-C28",
+   "difficulty": "medium",
+   "purpose": "assessment",
+   "key": 1,
+   "result": "pass_with_low_note",
+   "worst_severity": "low",
+   "findings": [
+    "CA-10"
+   ]
+  },
+  {
+   "item_id": "Q2551",
+   "stratum": "stratified",
+   "objective": "5.2",
+   "concept_id": "5.2-C13",
+   "difficulty": "hard",
+   "purpose": "assessment",
+   "key": 1,
+   "result": "pass_with_low_note",
+   "worst_severity": "low",
+   "findings": [
+    "CA-07"
+   ]
+  },
+  {
+   "item_id": "Q1581",
+   "stratum": "stratified",
+   "objective": "5.2",
+   "concept_id": "5.2-C33",
+   "difficulty": "medium",
+   "purpose": "assessment",
+   "key": 1,
+   "result": "pass_with_low_note",
+   "worst_severity": "low",
+   "findings": [
+    "CA-10"
+   ]
+  },
+  {
+   "item_id": "Q2586",
+   "stratum": "stratified",
+   "objective": "5.2",
+   "concept_id": "5.2-C18",
+   "difficulty": "hard",
+   "purpose": "assessment",
+   "key": 4,
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q3156",
+   "stratum": "stratified",
+   "objective": "5.3",
+   "concept_id": "5.3-C14",
+   "difficulty": "medium",
+   "purpose": "assessment",
+   "key": 1,
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q3148",
+   "stratum": "stratified",
+   "objective": "5.3",
+   "concept_id": "5.3-C08",
+   "difficulty": "medium",
+   "purpose": "assessment",
+   "key": 1,
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q1682",
+   "stratum": "stratified",
+   "objective": "5.3",
+   "concept_id": "5.3-C18",
+   "difficulty": "medium",
+   "purpose": "assessment",
+   "key": 2,
+   "result": "pass_with_low_note",
+   "worst_severity": "low",
+   "findings": [
+    "CA-10"
+   ]
+  },
+  {
+   "item_id": "Q1728",
+   "stratum": "stratified",
+   "objective": "5.4",
+   "concept_id": "5.4-C13",
+   "difficulty": "medium",
+   "purpose": "assessment",
+   "key": 3,
+   "result": "fail",
+   "worst_severity": "medium",
+   "findings": [
+    "CA-03",
+    "CA-10"
+   ]
+  },
+  {
+   "item_id": "Q1729",
+   "stratum": "stratified",
+   "objective": "5.4",
+   "concept_id": "5.4-C14",
+   "difficulty": "medium",
+   "purpose": "assessment",
+   "key": 2,
+   "result": "pass_with_low_note",
+   "worst_severity": "low",
+   "findings": [
+    "CA-10"
+   ]
+  },
+  {
+   "item_id": "Q2975",
+   "stratum": "stratified",
+   "objective": "5.4",
+   "concept_id": "5.4-C04",
+   "difficulty": "hard",
+   "purpose": "assessment",
+   "key": 3,
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q1787",
+   "stratum": "stratified",
+   "objective": "5.5",
+   "concept_id": "5.5-C11",
+   "difficulty": "medium",
+   "purpose": "assessment",
+   "key": 4,
+   "result": "pass_with_low_note",
+   "worst_severity": "low",
+   "findings": [
+    "CA-10",
+    "CA-11"
+   ]
+  },
+  {
+   "item_id": "Q3027",
+   "stratum": "stratified",
+   "objective": "5.5",
+   "concept_id": "5.5-C05",
+   "difficulty": "medium",
+   "purpose": "assessment",
+   "key": 3,
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q3040",
+   "stratum": "stratified",
+   "objective": "5.5",
+   "concept_id": "5.5-C15",
+   "difficulty": "medium",
+   "purpose": "assessment",
+   "key": 2,
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q1822",
+   "stratum": "stratified",
+   "objective": "5.6",
+   "concept_id": "5.6-C03",
+   "difficulty": "medium",
+   "purpose": "assessment",
+   "key": 4,
+   "result": "pass_with_low_note",
+   "worst_severity": "low",
+   "findings": [
+    "CA-10"
+   ]
+  },
+  {
+   "item_id": "Q1848",
+   "stratum": "stratified",
+   "objective": "5.6",
+   "concept_id": "5.6-C16",
+   "difficulty": "medium",
+   "purpose": "assessment",
+   "key": 4,
+   "result": "pass_with_low_note",
+   "worst_severity": "low",
+   "findings": [
+    "CA-10"
+   ]
+  },
+  {
+   "item_id": "Q1841",
+   "stratum": "stratified",
+   "objective": "5.6",
+   "concept_id": "5.6-C12",
+   "difficulty": "medium",
+   "purpose": "assessment",
+   "key": 3,
+   "result": "pass_with_low_note",
+   "worst_severity": "low",
+   "findings": [
+    "CA-10"
+   ]
+  },
+  {
+   "item_id": "Q2589",
+   "stratum": "risk:hard",
+   "objective": "5.2",
+   "concept_id": "5.2-C24",
+   "difficulty": "hard",
+   "purpose": "assessment",
+   "key": 4,
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q2387",
+   "stratum": "risk:hard",
+   "objective": "3.2",
+   "concept_id": "3.2-C21",
+   "difficulty": "hard",
+   "purpose": "assessment",
+   "key": 2,
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q2427",
+   "stratum": "risk:hard",
+   "objective": "2.5",
+   "concept_id": "2.5-C10",
+   "difficulty": "hard",
+   "purpose": "assessment",
+   "key": 4,
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q2461",
+   "stratum": "risk:hard",
+   "objective": "3.2",
+   "concept_id": "3.2-C18",
+   "difficulty": "hard",
+   "purpose": "assessment",
+   "key": 1,
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q2364",
+   "stratum": "risk:hard",
+   "objective": "1.4",
+   "concept_id": "1.4-C39",
+   "difficulty": "hard",
+   "purpose": "assessment",
+   "key": 1,
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q3274",
+   "stratum": "risk:hard",
+   "objective": "3.2",
+   "concept_id": "3.2-C29",
+   "difficulty": "hard",
+   "purpose": "assessment",
+   "key": 3,
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q0267",
+   "stratum": "risk:hard",
+   "objective": "1.4",
+   "concept_id": "1.4-C06",
+   "difficulty": "hard",
+   "purpose": "assessment",
+   "key": 2,
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q2567",
+   "stratum": "risk:hard",
+   "objective": "5.4",
+   "concept_id": "5.4-C16",
+   "difficulty": "hard",
+   "purpose": "assessment",
+   "key": 1,
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q2672",
+   "stratum": "risk:legal-regulatory(5.1/5.4)",
+   "objective": "5.1",
+   "concept_id": "5.1-C01",
+   "difficulty": "medium",
+   "purpose": "assessment",
+   "key": 2,
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q1732",
+   "stratum": "risk:legal-regulatory(5.1/5.4)",
+   "objective": "5.4",
+   "concept_id": "5.4-C15",
+   "difficulty": "medium",
+   "purpose": "assessment",
+   "key": 4,
+   "result": "pass_with_low_note",
+   "worst_severity": "low",
+   "findings": [
+    "CA-10",
+    "CA-11"
+   ]
+  },
+  {
+   "item_id": "Q1705",
+   "stratum": "risk:legal-regulatory(5.1/5.4)",
+   "objective": "5.4",
+   "concept_id": "5.4-C03",
+   "difficulty": "medium",
+   "purpose": "assessment",
+   "key": 1,
+   "result": "fail",
+   "worst_severity": "medium",
+   "findings": [
+    "CA-02",
+    "CA-10"
+   ]
+  },
+  {
+   "item_id": "Q2678",
+   "stratum": "risk:legal-regulatory(5.1/5.4)",
+   "objective": "5.1",
+   "concept_id": "5.1-C07",
+   "difficulty": "medium",
+   "purpose": "assessment",
+   "key": 3,
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q1715",
+   "stratum": "risk:legal-regulatory(5.1/5.4)",
+   "objective": "5.4",
+   "concept_id": "5.4-C08",
+   "difficulty": "medium",
+   "purpose": "assessment",
+   "key": 1,
+   "result": "pass_with_low_note",
+   "worst_severity": "low",
+   "findings": [
+    "CA-10"
+   ]
+  },
+  {
+   "item_id": "Q1438",
+   "stratum": "risk:legal-regulatory(5.1/5.4)",
+   "objective": "5.1",
+   "concept_id": "5.1-C03",
+   "difficulty": "medium",
+   "purpose": "assessment",
+   "key": 1,
+   "result": "pass_with_low_note",
+   "worst_severity": "low",
+   "findings": [
+    "CA-10"
+   ]
+  },
+  {
+   "item_id": "Q1740",
+   "stratum": "risk:legal-regulatory(5.1/5.4)",
+   "objective": "5.4",
+   "concept_id": "5.4-C19",
+   "difficulty": "medium",
+   "purpose": "assessment",
+   "key": 4,
+   "result": "pass_with_low_note",
+   "worst_severity": "low",
+   "findings": [
+    "CA-10"
+   ]
+  },
+  {
+   "item_id": "Q2677",
+   "stratum": "risk:legal-regulatory(5.1/5.4)",
+   "objective": "5.1",
+   "concept_id": "5.1-C04",
+   "difficulty": "hard",
+   "purpose": "assessment",
+   "key": 1,
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q2496",
+   "stratum": "risk:numeric",
+   "objective": "4.3",
+   "concept_id": "4.3-C10",
+   "difficulty": "hard",
+   "purpose": "assessment",
+   "key": 2,
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q0971",
+   "stratum": "risk:numeric",
+   "objective": "4.6",
+   "concept_id": "4.6-C21",
+   "difficulty": "medium",
+   "purpose": "assessment",
+   "key": 1,
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q3267",
+   "stratum": "risk:numeric",
+   "objective": "3.1",
+   "concept_id": "3.1-C29",
+   "difficulty": "medium",
+   "purpose": "assessment",
+   "key": 3,
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q2598",
+   "stratum": "risk:numeric",
+   "objective": "5.4",
+   "concept_id": "5.4-C02",
+   "difficulty": "hard",
+   "purpose": "assessment",
+   "key": 1,
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q1592",
+   "stratum": "risk:numeric",
+   "objective": "5.2",
+   "concept_id": "5.2-C38",
+   "difficulty": "medium",
+   "purpose": "assessment",
+   "key": 4,
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q2550",
+   "stratum": "risk:numeric",
+   "objective": "5.2",
+   "concept_id": "5.2-C12",
+   "difficulty": "hard",
+   "purpose": "assessment",
+   "key": 4,
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q0021",
+   "stratum": "risk:legacy-unreviewed",
+   "objective": "2.1",
+   "concept_id": "2.1-C18",
+   "difficulty": "medium",
+   "purpose": "assessment",
+   "key": 4,
+   "result": "pass_with_low_note",
+   "worst_severity": "low",
+   "findings": [
+    "CA-14"
+   ]
+  },
+  {
+   "item_id": "Q0002",
+   "stratum": "risk:legacy-unreviewed",
+   "objective": "1.2",
+   "concept_id": "1.2-C06",
+   "difficulty": "foundational",
+   "purpose": "assessment",
+   "key": 2,
+   "result": "pass_with_low_note",
+   "worst_severity": "low",
+   "findings": [
+    "CA-12"
+   ]
+  },
+  {
+   "item_id": "Q0006",
+   "stratum": "risk:legacy-unreviewed",
+   "objective": "2.1",
+   "concept_id": "2.1-C03",
+   "difficulty": "easy",
+   "purpose": "assessment",
+   "key": 2,
+   "result": "pass_with_low_note",
+   "worst_severity": "low",
+   "findings": [
+    "CA-14"
+   ]
+  },
+  {
+   "item_id": "Q0018",
+   "stratum": "risk:legacy-unreviewed",
+   "objective": "2.1",
+   "concept_id": "2.1-C14",
+   "difficulty": "medium",
+   "purpose": "assessment",
+   "key": 2,
+   "result": "pass_with_low_note",
+   "worst_severity": "low",
+   "findings": [
+    "CA-11",
+    "CA-14"
+   ]
+  },
+  {
+   "item_id": "Q0007",
+   "stratum": "risk:legacy-unreviewed",
+   "objective": "2.1",
+   "concept_id": "2.1-C04",
+   "difficulty": "easy",
+   "purpose": "assessment",
+   "key": 2,
+   "result": "pass_with_low_note",
+   "worst_severity": "low",
+   "findings": [
+    "CA-14"
+   ]
+  },
+  {
+   "item_id": "Q0024",
+   "stratum": "risk:legacy-unreviewed",
+   "objective": "2.1",
+   "concept_id": "2.1-C01",
+   "difficulty": "medium",
+   "purpose": "assessment",
+   "key": 2,
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q0001",
+   "stratum": "risk:legacy-unreviewed",
+   "objective": "4.5",
+   "concept_id": "4.5-C01",
+   "difficulty": "foundational",
+   "purpose": "assessment",
+   "key": 2,
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q0033",
+   "stratum": "risk:legacy-unreviewed",
+   "objective": "2.1",
+   "concept_id": "2.1-C08",
+   "difficulty": "medium",
+   "purpose": "assessment",
+   "key": 1,
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q0026",
+   "stratum": "risk:legacy-unreviewed",
+   "objective": "2.1",
+   "concept_id": "2.1-C07",
+   "difficulty": "medium",
+   "purpose": "assessment",
+   "key": 2,
+   "result": "pass_with_low_note",
+   "worst_severity": "low",
+   "findings": [
+    "CA-14"
+   ]
+  },
+  {
+   "item_id": "Q0003",
+   "stratum": "risk:legacy-unreviewed",
+   "objective": "1.4",
+   "concept_id": "1.4-C11",
+   "difficulty": "foundational",
+   "purpose": "assessment",
+   "key": 3,
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q2205",
+   "stratum": "knowledge_check",
+   "objective": "3.4",
+   "concept_id": "3.4-C14",
+   "difficulty": "foundational",
+   "purpose": "knowledge_check",
+   "key": 3,
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q1253",
+   "stratum": "knowledge_check",
+   "objective": "2.3",
+   "concept_id": "2.3-C23",
+   "difficulty": "foundational",
+   "purpose": "knowledge_check",
+   "key": 2,
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q0425",
+   "stratum": "knowledge_check",
+   "objective": "4.8",
+   "concept_id": "4.8-C01",
+   "difficulty": "foundational",
+   "purpose": "knowledge_check",
+   "key": 3,
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q2050",
+   "stratum": "knowledge_check",
+   "objective": "3.2",
+   "concept_id": "3.2-C19",
+   "difficulty": "foundational",
+   "purpose": "knowledge_check",
+   "key": 3,
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "Q0172",
+   "stratum": "knowledge_check",
+   "objective": "1.2",
+   "concept_id": "1.2-C26",
+   "difficulty": "foundational",
+   "purpose": "knowledge_check",
+   "key": 1,
+   "result": "pass_with_low_note",
+   "worst_severity": "low",
+   "findings": [
+    "CA-05"
+   ]
+  },
+  {
+   "item_id": "PBQ-0054",
+   "stratum": "pbq",
+   "objective": "5.1",
+   "difficulty": "medium",
+   "purpose": "pbq",
+   "result": "pass_with_low_note",
+   "worst_severity": "low",
+   "findings": [
+    "CA-17"
+   ]
+  },
+  {
+   "item_id": "PBQ-0022",
+   "stratum": "pbq",
+   "objective": "3.1/4.5/3.2",
+   "difficulty": "hard",
+   "purpose": "pbq",
+   "result": "pass_with_low_note",
+   "worst_severity": "low",
+   "findings": [
+    "CA-16"
+   ]
+  },
+  {
+   "item_id": "PBQ-0045",
+   "stratum": "pbq",
+   "objective": "5.2/3.4",
+   "difficulty": "hard",
+   "purpose": "pbq",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "PBQ-0011",
+   "stratum": "pbq",
+   "objective": "4.8",
+   "difficulty": "medium",
+   "purpose": "pbq",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "PBQ-0029",
+   "stratum": "pbq",
+   "objective": "3.4/5.2",
+   "difficulty": "medium",
+   "purpose": "pbq",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  },
+  {
+   "item_id": "PBQ-0001",
+   "stratum": "pbq",
+   "objective": "4.5/3.2/2.5",
+   "difficulty": "hard",
+   "purpose": "pbq",
+   "result": "pass",
+   "worst_severity": null,
+   "findings": []
+  }
+ ]
+}

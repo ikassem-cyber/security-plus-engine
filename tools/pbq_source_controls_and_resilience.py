@@ -1,0 +1,227 @@
+import json, sys
+# Refactor V1 (advisory ADV-04): RETIRED stale generator (CLAUDE.md: never re-run). It would overwrite live PBQs with
+# stale definitions and write no content-version rows, so it refuses to run at all.
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from security_plus_engine.content_versions import DATA_ROOT, retired_tool_guard  # noqa: E402
+retired_tool_guard(Path(__file__).stem, [DATA_ROOT])
+REVIEW = {"batch": "pbq-prototypes-v1", "status": "independent_agent_reviewed", "independently_verified": False}
+SRC = "Original Security+ SY0-701 practice PBQ (Claude Code, 2026-11-07); not a CompTIA item"
+def C(i, label): return {"id": i, "label": label}
+
+pbq3 = {
+ "pbq_id": "PBQ-0003", "title": "Secure protocol migration",
+ "objective_ids": ["4.5"], "concept_ids": ["4.5-C01", "4.5-C16", "4.5-C17", "4.5-C18"],
+ "acronym_ids": ["ACR-275", "ACR-253", "ACR-088", "ACR-089", "ACR-105", "ACR-106", "ACR-263", "ACR-137", "ACR-207", "ACR-285", "ACR-294"],
+ "difficulty": "medium", "estimated_minutes": 6, "source": SRC,
+ "scenario": "An audit of a manufacturing company found several management and data services still using cleartext protocols. You must choose a secure replacement for each, then tell the firewall team which inbound ports on the internal firewall can be closed once every migration is finished.",
+ "constraints": ["The file-transfer partner has stated it will accept only an SSH-based transfer through a single port.",
+                 "The admin web console will be HTTPS-only after migration (no redirect listener).",
+                 "Use the standard port for each replacement protocol."],
+ "exhibits": [{"title": "Services found by the audit", "type": "table", "columns": ["Service", "Current protocol", "Port"],
+   "rows": [["Switch CLI administration", "Telnet", "TCP 23"], ["Partner file transfer", "FTP", "TCP 21"],
+            ["Admin web console", "HTTP", "TCP 80"], ["Network device monitoring", "SNMPv2c (community strings)", "UDP 161"],
+            ["Application directory binds", "LDAP simple bind", "TCP 389"], ["Mail retrieval by clients", "POP3", "TCP 110"]]}],
+ "tasks": [
+  {"task_id": "T1", "kind": "match", "points": 6, "prompt": "Select the secure replacement for each service. A choice may be used more than once or not at all.",
+   "items": [C("telnet", "Switch CLI administration (Telnet)"), C("ftp", "Partner file transfer (FTP)"),
+             C("http", "Admin web console (HTTP)"), C("snmp", "Network device monitoring (SNMPv2c)"),
+             C("ldap", "Application directory binds (LDAP)"), C("pop3", "Mail retrieval (POP3)")],
+   "choices": [C("ssh", "SSH (TCP 22)"), C("sftp", "SFTP (TCP 22)"), C("ftps", "FTPS (TCP 990)"), C("https", "HTTPS (TCP 443)"),
+               C("snmpv3", "SNMPv3 (UDP 161)"), C("ldaps", "LDAPS (TCP 636)"), C("pop3s", "POP3S (TCP 995)"),
+               C("imaps", "IMAPS (TCP 993)"), C("smtps", "SMTPS (TCP 465)")],
+   "solution": {"telnet": "ssh", "ftp": "sftp", "http": "https", "snmp": "snmpv3", "ldap": "ldaps", "pop3": "pop3s"},
+   "explanations": {
+     "telnet": "SSH replaces Telnet for encrypted, authenticated remote command-line sessions.",
+     "ftp": "SFTP is file transfer over SSH on one port, which matches the partner's requirement. FTPS is FTP over TLS, not SSH-based, and uses separate control and data connections.",
+     "http": "HTTPS (HTTP over TLS) encrypts the console session and authenticates the server.",
+     "snmp": "SNMPv3 adds user-based authentication and encryption (authPriv). It still uses UDP 161 for polling.",
+     "ldap": "LDAPS wraps LDAP in TLS on TCP 636 so bind credentials are not sent in clear text. (StartTLS on 389 is another valid approach, but it is not offered here.)",
+     "pop3": "POP3S is POP3 over TLS on TCP 995. IMAPS is a different retrieval protocol; switching protocols was not requested."}},
+  {"task_id": "T2", "kind": "multi_select", "points": 4,
+   "prompt": "After all migrations are complete, which inbound ports on the internal firewall can be CLOSED? Select every port that is no longer needed.",
+   "choices": [C("t23", "TCP 23"), C("t21", "TCP 21"), C("t80", "TCP 80"), C("u161", "UDP 161"), C("t389", "TCP 389"),
+               C("t110", "TCP 110"), C("t22", "TCP 22"), C("t443", "TCP 443"), C("t636", "TCP 636")],
+   "solution": ["t23", "t21", "t80", "t389", "t110"],
+   "explanations": {
+     "t23": "Telnet is replaced by SSH.", "t21": "FTP is replaced by SFTP on 22.",
+     "t80": "The console is HTTPS-only with no redirect listener.",
+     "u161": "Must remain open: SNMPv3 polling still uses UDP 161. The security gain comes from authentication and encryption, not a new port.",
+     "t389": "Directory binds now use LDAPS on 636.", "t110": "POP3 is replaced by POP3S on 995.",
+     "t22": "Must remain open: SSH and SFTP both use TCP 22.", "t443": "Must remain open: HTTPS for the console.",
+     "t636": "Must remain open: LDAPS."}}],
+ "debrief": "Secure protocol selection means choosing the protocol that adds encryption and authentication for the same job, then cutting the old listener. Watch the traps: SFTP (SSH-based) and FTPS (FTP over TLS) are different protocols; SNMPv3 keeps port 161; and SSH and SFTP share port 22.",
+ "content_review": REVIEW}
+
+pbq4 = {
+ "pbq_id": "PBQ-0004", "title": "Wireless and AAA configuration",
+ "objective_ids": ["4.1", "3.2"], "concept_ids": ["4.1-C22", "4.1-C24", "4.1-C25", "4.1-C26", "4.1-C27", "3.2-C16", "3.2-C17"],
+ "acronym_ids": ["ACR-320", "ACR-237", "ACR-211", "ACR-284", "ACR-316", "ACR-073", "ACR-218", "ACR-280", "ACR-321", "ACR-307", "ACR-001", "ACR-137"],
+ "difficulty": "medium", "estimated_minutes": 7, "source": SRC,
+ "scenario": "A clinic is replacing its wireless network and tightening administrator access to network equipment. Staff must authenticate individually so that a departing employee's access can be revoked without changing anything for others. Visitors in the waiting room receive a passphrase printed on a card that changes daily. All access points and controllers support WPA3.",
+ "constraints": ["Do not choose any option that relies on a deprecated or broken protocol."],
+ "exhibits": [],
+ "tasks": [
+  {"task_id": "T1", "kind": "match", "points": 2, "prompt": "Select the wireless security configuration for each SSID.",
+   "items": [C("staff", "CLINIC-STAFF (employees)"), C("guest", "CLINIC-GUEST (visitors)")],
+   "choices": [C("wpa3e", "WPA3-Enterprise (802.1X/EAP)"), C("wpa3p", "WPA3-Personal (SAE passphrase)"),
+               C("wpa2tkip", "WPA2-Personal with TKIP"), C("wep", "WEP with a 128-bit key"), C("open", "Open network, no encryption")],
+   "solution": {"staff": "wpa3e", "guest": "wpa3p"},
+   "explanations": {
+     "staff": "Per-user credentials checked by RADIUS through 802.1X let you disable one person without touching anyone else.",
+     "guest": "A shared, daily passphrase fits WPA3-Personal; SAE also resists offline guessing of that passphrase. WPA2 with TKIP and WEP are deprecated or broken; an open network gives no encryption."}},
+  {"task_id": "T2", "kind": "match", "points": 3, "prompt": "Select the protocol that BEST meets each access requirement.",
+   "items": [C("netadmin", "Engineers log in to switches and routers; every command must be authorized and logged, and the whole AAA payload must be encrypted"),
+             C("wifi", "The wireless controller checks staff credentials during 802.1X authentication"),
+             C("dir", "The clinic's scheduling application looks up a user's group membership in the directory over an encrypted connection")],
+   "choices": [C("tacacs", "TACACS+"), C("radius", "RADIUS"), C("ldaps", "LDAPS"), C("pap", "PAP"), C("snmp", "SNMPv3")],
+   "solution": {"netadmin": "tacacs", "wifi": "radius", "dir": "ldaps"},
+   "explanations": {
+     "netadmin": "TACACS+ (TCP 49) separates authentication, authorization and accounting, supports per-command authorization and protects (obfuscates) the entire packet body. RADIUS protects only the password attribute.",
+     "wifi": "RADIUS is the standard 802.1X authentication server for wireless and VPN network access.",
+     "dir": "LDAP over TLS queries directory attributes such as group membership. PAP sends passwords in the clear and is not a directory protocol."}},
+  {"task_id": "T3", "kind": "multi_select", "points": 3, "prompt": "Select every additional setting that should be applied.",
+   "choices": [C("wps", "Disable Wi-Fi Protected Setup (WPS)"), C("pmf", "Set protected management frames (802.11w) to Required, not Optional, on every SSID"),
+               C("vlan", "Place CLINIC-GUEST on its own VLAN with internet-only access"),
+               C("hide", "Hide the staff SSID so outsiders cannot find the network"),
+               C("macf", "Rely on MAC address filtering to admit staff devices"),
+               C("tkip", "Allow TKIP as a fallback for older devices")],
+   "solution": ["wps", "pmf", "vlan"],
+   "explanations": {
+     "wps": "WPS PIN setup has well-known brute-force weaknesses and is not needed.",
+     "pmf": "Protected management frames resist forged deauthentication frames. WPA3 requires them, but transition-mode SSIDs often leave PMF optional; setting Required closes that gap.",
+     "vlan": "Segmenting guests keeps visitor devices away from clinical systems.",
+     "hide": "Hidden SSIDs are still discoverable from probe traffic; this is obscurity, not access control.",
+     "macf": "MAC addresses are easily spoofed; MAC filtering cannot replace per-user authentication.",
+     "tkip": "TKIP is deprecated; allowing it weakens the network for everyone."}}],
+ "debrief": "Use enterprise (802.1X with RADIUS) when users need individual credentials and revocation, and personal (SAE) for shared passphrases. TACACS+ suits device administration (per-command authorization, full-body encryption), RADIUS suits network access, and LDAPS suits directory lookups. Hardening means removing weak setup and fallback features (WPS, TKIP), requiring PMF and segmenting guests. Hiding SSIDs and MAC filtering are not real controls.",
+ "content_review": REVIEW}
+
+pbq5 = {
+ "pbq_id": "PBQ-0005", "title": "Certificate and PKI decisions",
+ "objective_ids": ["1.4"], "concept_ids": ["1.4-C43", "1.4-C36", "1.4-C31", "1.4-C30", "1.4-C32", "1.4-C39", "1.4-C35", "1.4-C29", "1.4-C37", "1.4-C38"],
+ "acronym_ids": ["ACR-026", "ACR-047", "ACR-176", "ACR-044", "ACR-240", "ACR-206", "ACR-285"],
+ "difficulty": "medium", "estimated_minutes": 6, "source": SRC,
+ "scenario": "You manage certificates for a company that runs www.example.com, api.example.com and a separate brand site, shop.example.net, plus several internal tools and a mobile app.",
+ "constraints": [], "exhibits": [],
+ "tasks": [
+  {"task_id": "T1", "kind": "match", "points": 6, "prompt": "Select the certificate type or PKI mechanism that BEST meets each requirement.",
+   "items": [C("multi", "One certificate must cover www.example.com, api.example.com and shop.example.net"),
+             C("wild", "One certificate must cover any single-level subdomain of example.com, including names not yet created"),
+             C("staple", "Clients should get fresh revocation status during the TLS handshake without each client contacting the CA"),
+             C("pin", "The mobile app must reject a certificate for its API even if a trusted CA was tricked into issuing it"),
+             C("csr", "The web server needs a new certificate from a public CA while its private key never leaves the server"),
+             C("self", "A disconnected lab appliance used by one engineer for a week; the engineer will trust the certificate manually")],
+   "choices": [C("san", "Certificate with several subject alternative names (SAN)"), C("wildcard", "Wildcard certificate (*.example.com)"),
+               C("ocspstaple", "OCSP stapling"), C("crl", "Clients download the CA's CRL"),
+               C("pinning", "Certificate pinning"), C("csrc", "Certificate signing request (CSR)"),
+               C("selfsigned", "Self-signed certificate"), C("escrow", "Key escrow")],
+   "solution": {"multi": "san", "wild": "wildcard", "staple": "ocspstaple", "pin": "pinning", "csr": "csrc", "self": "selfsigned"},
+   "explanations": {
+     "multi": "SAN entries can list different domains. A wildcard for *.example.com cannot cover example.net.",
+     "wild": "A wildcard matches any one label at that position, including future names. It does not match deeper names such as a.b.example.com, or the bare domain example.com.",
+     "staple": "With stapling, the server attaches a CA-signed OCSP response, so clients do not each query the CA. A CRL download is larger and less current.",
+     "pin": "Pinning makes the app accept only an expected certificate or public key, defeating misissued but otherwise valid certificates.",
+     "csr": "The server generates the key pair and sends a CSR containing only the public key and identity details. Key escrow would hand a copy of the private key to a third party.",
+     "self": "No public trust is needed and the single user trusts it manually. For anything shared or longer-lived, use an internal or public CA."}},
+  {"task_id": "T2", "kind": "order", "points": 3, "prompt": "Put the steps for obtaining and deploying a public TLS certificate in order, using traditional CA enrollment (the CSR is submitted with the order). Automated ACME enrollment validates the domain before the CSR is finalized.",
+   "items": [C("k", "Generate a key pair on the server"), C("r", "Create a CSR with the public key and the names"),
+             C("v", "The CA validates control of the domain"), C("i", "The CA issues the signed certificate"),
+             C("d", "Install the certificate with its intermediate chain"), C("m", "Monitor expiration and renew before it lapses")],
+   "solution": ["k", "r", "v", "i", "d", "m"],
+   "explanation": "The key pair comes first because the CSR carries the public key. The CA validates before it signs. Deployment must include the intermediate certificates so clients can build the chain to a trusted root, and expiry monitoring prevents outages."}],
+ "debrief": "Match the certificate to its coverage (SAN for a named list across domains, wildcard for one level of one domain), the revocation method to performance and privacy (stapling), and pinning to the misissued-certificate threat. A CSR moves only the public key; escrow is about recovering private keys. Self-signed certificates are fine only where no one else needs to trust them.",
+ "content_review": REVIEW}
+
+pbq6 = {
+ "pbq_id": "PBQ-0006", "title": "Risk calculation and recovery design",
+ "objective_ids": ["5.2", "3.4"], "concept_ids": ["5.2-C11", "5.2-C12", "5.2-C13", "5.2-C16", "5.2-C30", "3.4-C06", "3.4-C07", "3.4-C08", "3.4-C20", "3.4-C23", "3.4-C24"],
+ "acronym_ids": ["ACR-259", "ACR-008", "ACR-012", "ACR-232", "ACR-229", "ACR-219", "ACR-297", "ACR-196"],
+ "difficulty": "hard", "estimated_minutes": 9, "source": SRC,
+ "scenario": "An online retailer is reviewing ransomware risk to its order-processing platform and redesigning recovery for three systems. The platform is valued at $400,000. Analysts estimate that a successful ransomware attack would destroy 30% of that value, and they expect one such attack every two years. A managed detection service costing $45,000 per year would cut the expected rate to once every ten years.",
+ "constraints": ["Enter whole-dollar amounts. Commas and a $ sign are accepted."], "exhibits": [],
+ "tasks": [
+  {"task_id": "T1", "kind": "numeric", "points": 4, "prompt": "Calculate the following values.",
+   "fields": [
+     {"id": "sle", "label": "Single loss expectancy (SLE)", "unit": "$", "answer": 120000, "tolerance": 0,
+      "explanation": "SLE = asset value x exposure factor = $400,000 x 0.30 = $120,000."},
+     {"id": "ale", "label": "Annualized loss expectancy (ALE) today", "unit": "$", "answer": 60000, "tolerance": 0,
+      "explanation": "ARO = 1 / 2 years = 0.5. ALE = SLE x ARO = $120,000 x 0.5 = $60,000."},
+     {"id": "ale2", "label": "ALE with the managed detection service", "unit": "$", "answer": 12000, "tolerance": 0,
+      "explanation": "New ARO = 1 / 10 = 0.1. ALE = $120,000 x 0.1 = $12,000."},
+     {"id": "net", "label": "Net annual benefit of the service (ALE reduction minus annual cost)", "unit": "$", "answer": 3000, "tolerance": 0,
+      "explanation": "($60,000 - $12,000) - $45,000 = $3,000 per year, a small positive return. Qualitative factors (reputation, recovery effort) may still matter."}]},
+  {"task_id": "T2", "kind": "match", "points": 3, "prompt": "Select the recovery site that BEST balances cost and each system's recovery time objective (RTO).",
+   "items": [C("pay", "Payment processing: RTO 15 minutes, RPO near zero"), C("rep", "Sales reporting: RTO 48 hours"),
+             C("wiki", "Internal wiki: RTO 2 weeks")],
+   "choices": [C("hot", "Hot site"), C("warm", "Warm site"), C("cold", "Cold site")],
+   "solution": {"pay": "hot", "rep": "warm", "wiki": "cold"},
+   "explanations": {
+     "pay": "Minutes of downtime and almost no data loss need a running, continuously replicated hot site.",
+     "rep": "A day or two allows a warm site with hardware in place and recent backups, at far lower cost than hot.",
+     "wiki": "A two-week RTO tolerates provisioning equipment into a cold site; paying for more is wasteful."}},
+  {"task_id": "T3", "kind": "match", "points": 4, "prompt": "Select the RAID level that BEST meets each storage requirement.",
+   "items": [C("cap", "Four-drive file server: survive any single drive failure while keeping the most usable capacity"),
+             C("two", "Archive array: must survive any two simultaneous drive failures"),
+             C("boot", "Two-drive boot volume: an exact copy on the second drive"),
+             C("scratch", "Temporary render cache: maximum speed and capacity; data loss is acceptable")],
+   "choices": [C("r0", "RAID 0 (striping)"), C("r1", "RAID 1 (mirroring)"), C("r5", "RAID 5 (striping with single parity)"),
+               C("r6", "RAID 6 (striping with double parity)"), C("r10", "RAID 10 (striped mirrors)")],
+   "solution": {"cap": "r5", "two": "r6", "boot": "r1", "scratch": "r0"},
+   "explanations": {
+     "cap": "With four drives, RAID 5 gives three drives of capacity and tolerates one failure. RAID 6 and RAID 10 give only two drives of capacity.",
+     "two": "Double parity tolerates any two failures. RAID 10 survives two failures only if they are in different mirror pairs.",
+     "boot": "Mirroring keeps an identical copy, so either drive can boot the system.",
+     "scratch": "Striping without parity is fastest and uses all capacity, but one failure loses everything. That is acceptable only for disposable data."}},
+  {"task_id": "T4", "kind": "match", "points": 2, "prompt": "Select the power component for each need.",
+   "items": [C("bridge", "Keep servers running through a 20-second outage and until on-site generation takes over"), C("long", "Run the data center through a three-day utility outage")],
+   "choices": [C("ups", "Uninterruptible power supply (UPS)"), C("gen", "Generator"), C("pdu", "Power distribution unit (PDU)")],
+   "solution": {"bridge": "ups", "long": "gen"},
+   "explanations": {
+     "bridge": "A UPS supplies battery power instantly, covering short outages and the generator's start-up time.",
+     "long": "Only a fueled generator sustains power for days. A PDU distributes power to equipment but does not generate or store it."}}],
+ "debrief": "Quantitative risk: SLE = AV x EF; ARO is events per year (once every two years = 0.5); ALE = SLE x ARO. A control is cost-justified when the ALE reduction exceeds its annual cost. Recovery design matches cost to RTO and RPO: hot for minutes, warm for hours to days, cold for weeks. RAID trades capacity for fault tolerance and is not a backup. A UPS bridges power gaps; a generator sustains power.",
+ "content_review": REVIEW}
+
+findings = [["V1", "VPN appliance (internet-facing)", "9.8", "Yes - listed in CISA Known Exploited Vulnerabilities", "Vendor patch available"],
+            ["V2", "Legacy imaging device (clinical VLAN)", "8.8", "No public exploit", "Vendor end-of-life; no patch will be released"],
+            ["V3", "Customer portal (internet-facing)", "7.5 (SQL injection)", "Public exploit code", "Code fix available"],
+            ["V4", "Intranet wiki (internal)", "5.3 (information disclosure)", "No", "Patch in next release"],
+            ["V5", "Test server (decommissioned last month)", "9.0", "No", "Result carried over from an old scan; the host is gone and its IP address is confirmed unassigned"]]
+pbq7 = {
+ "pbq_id": "PBQ-0007", "title": "Vulnerability triage and response",
+ "objective_ids": ["4.3"], "concept_ids": ["4.3-C16", "4.3-C17", "4.3-C21", "4.3-C24", "4.3-C26", "4.3-C27", "4.3-C28", "4.3-C14", "4.3-C29"],
+ "acronym_ids": ["ACR-053", "ACR-052", "ACR-272", "ACR-312"],
+ "difficulty": "hard", "estimated_minutes": 7, "source": SRC,
+ "scenario": "The monthly scan report has five findings. You must assign each a response and then decide how to confirm that remediation worked. Policy: a finding is an emergency (fix within 48 hours) if it is internet-facing with a known or public exploit, or is listed in the CISA Known Exploited Vulnerabilities catalog. Everything else that can be patched is fixed in the monthly cycle.",
+ "constraints": [],
+ "exhibits": [{"title": "Scan findings", "type": "table", "columns": ["ID", "Asset", "CVSS base", "Exploitation", "Fix status"], "rows": findings}],
+ "tasks": [
+  {"task_id": "T1", "kind": "match", "points": 5, "prompt": "Select the BEST response for each finding.",
+   "items": [C(r[0], f"{r[0]}: {r[1]}") for r in findings],
+   "choices": [C("emerg", "Emergency patch or fix (within 48 hours)"), C("cycle", "Remediate in the normal monthly cycle"),
+               C("comp", "Compensating controls (isolate and monitor) with a documented exception"),
+               C("fp", "Invalid / stale finding: close it and correct the asset inventory")],
+   "solution": {"V1": "emerg", "V2": "comp", "V3": "emerg", "V4": "cycle", "V5": "fp"},
+   "explanations": {
+     "V1": "Critical severity, internet-exposed and known to be exploited in the wild: the highest priority.",
+     "V2": "No patch will ever exist, so reduce exposure (tight segmentation, allow only required traffic, monitoring) and record a formal exception with an owner and a review date.",
+     "V3": "A lower CVSS score than V2, but internet-facing with public exploit code: real-world exploitability and exposure raise its priority above the base score.",
+     "V4": "Moderate, internal, no exploitation: the normal cycle is appropriate.",
+     "V5": "The host is gone and its address unassigned, so the result is stale, not a live risk (strictly this is not a false positive). Close it and fix the inventory and scan data that carried it forward. If the IP had been reused, the finding would need re-validation instead."}},
+  {"task_id": "T2", "kind": "multi_select", "points": 3, "prompt": "Which actions validly confirm that V3 has been remediated? Select every valid action.",
+   "choices": [C("rescan", "Rescan the portal with the same checks that found V3"),
+               C("retest", "Have a tester retry the SQL injection against the fixed parameter"),
+               C("ticket", "Close the finding when the developer marks the ticket resolved"),
+               C("cvss", "Recalculate the CVSS base score after the fix"),
+               C("waf", "Confirm that a WAF rule blocking the injection payload was deployed")],
+   "solution": ["rescan", "retest"],
+   "explanations": {
+     "rescan": "Rescanning verifies that the finding no longer appears.",
+     "retest": "A targeted retest proves the exploit path is actually closed.",
+     "ticket": "A ticket status is a claim, not verification.",
+     "cvss": "The base score describes the vulnerability itself; it does not show whether your fix works.",
+     "waf": "A WAF rule may be a useful compensating control, but without testing you have not verified the application fix."}}],
+ "debrief": "Prioritize with context, not base score alone: exploitation in the wild, internet exposure and asset value can move a 7.5 above an 8.8. When you cannot patch, use compensating controls and a documented exception. Validate findings (stale asset data produces invalid findings) and verify fixes by rescanning or retesting, not by trusting ticket status.",
+ "content_review": REVIEW}
+json.dump([pbq3, pbq4, pbq5, pbq6, pbq7], open(sys.argv[1], "w"), indent=1)

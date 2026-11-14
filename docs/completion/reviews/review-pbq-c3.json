@@ -1,0 +1,128 @@
+{
+ "reviewer": "independent AI agent (not human/SME)",
+ "batch": "pbq-c3",
+ "items": [
+  {
+   "pbq_id": "PBQ-0022",
+   "verdict": "approve_with_minor_edits",
+   "issues": [
+    "Technically sound and provider-neutral. Constraint 1 states statefulness as a scenario premise (true of the common providers' security groups); the debrief and CR4 explanation correctly say subnet network ACLs are 'typically' stateless and rule-number ordered, so return ports must be allowed there. No provider-specific claims.",
+    "T1 has one defensible answer per row: CR1 keep, CR2 remove (no HTTP listener), CR3 narrow to 10.20.250.0/24, CR4/CR8 'stateful' (the requester's need is real but already met statefully, which is more specific than 'remove'), CR5 keep, CR6 narrow to the VPN pool (CR5 already covers sg-app), CR7 remove (tier skip). Explanations are correct.",
+    "T2 simulation: validate_pbq clean; reference 10/10 (partial and all-or-nothing); undetected_extra_allows() = []; allow-all = 0. Misconceptions: 'allow any web ssh' = 0 (internet->web critical); 'allow any db postgres' = 0; 'allow internet any https' = 0; 'allow web db postgres' = 0; 'allow app internet https' = 0; 'allow internet alb any' = 5.56; 'allow alb web any' = 5.56; 'allow admin_vpn web any' = 5.56; return-traffic rule web->alb https = 5.91; missing admin_vpn->db postgres = 5.14. All directionally right.",
+    "'allow admin_vpn any ssh' scores 0 via admin_vpn->internet. This is disclosed in critical_rule (shown before submission) but the constraints only say 'split tunnel'; one edit below makes the constraint itself say admin_vpn must not reach the internet through the VPC, consistent with the PBQ-0013 precedent that critical pairs be stated in the constraints too.",
+    "Exhibit consistency: the VPN pool 10.20.250.0/24 sits inside the 10.20.0.0/16 VPC range, which the exhibit states explicitly and which makes CR6's '10.20.0.0/16' include the admin pool; internally consistent (some providers forbid a client-VPN pool overlapping the VPC CIDR, but the item is provider-neutral and says the pool is its own subnet). Not blocking.",
+    "Mapping: concepts (cloud, logical segmentation, firewall, firewall rules, ACLs, ports/protocols, security zones, attack surface) and acronyms (ACL, VPC, HTTPS, SSH, RDP, TLS, VPN) fit; subskills reference own concept_ids."
+   ],
+   "edits": [
+    {
+     "path": "constraints[4]",
+     "from": "Staff internet traffic does not pass through the VPN (split tunnel).",
+     "to": "Staff internet traffic does not pass through the VPN (split tunnel), so nothing, including admin_vpn, needs to open connections to the internet through the VPC."
+    }
+   ]
+  },
+  {
+   "pbq_id": "PBQ-0023",
+   "verdict": "approve_with_minor_edits",
+   "issues": [
+    "Classifications are correct and each cluster has one best answer: A MFA fatigue (password_ok then a burst of denied pushes, approval, new authenticator registered); B password spraying (one source, 214 accounts, one try each, below lockout); C brute force (one account, many rapid tries, lockout); D benign (198.51.100.14 is in the VPN egress /26, same compliant laptop); E impossible travel with concurrent session token reuse (198.51.100.130 is the office egress, correctly outside 198.51.100.0/26, a nice trap); F benign stale ActiveSync password; G service-account misuse with self-escalation. T2 (l.chen, r.okafor, svc-report) is right; select-all = 0; adding one wrong account costs 0.2 of hit-rate.",
+    "DEFECT (exhibit inconsistency): constraint 2 says accounts lock after 10 failures in 15 minutes, but L13 shows 52 failures before the lock at L14. The account should have locked at the 10th failure. Edits below reduce the aggregate to 10 failures ending in the lock and update explanation C.",
+    "DEFECT (arithmetic): L20 says 31 failures 'about one every 5 min since Mon 17:45'. From Mon 17:45 to ~09:15 Tue is ~930 minutes, which at 5-minute intervals is ~186 failures; 31 failures matches one every ~30 minutes. Edits change '5 min' to '30 min' in L20 and in explanation F (still below the lockout threshold, so the reasoning is unchanged).",
+    "Mapping: application logs, SIEM, spraying, brute force, account lockout, concurrent session usage, impossible travel, MFA, SSO all exercised; acronyms SIEM/MFA/IdP/SSO/VPN/IP fit."
+   ],
+   "edits": [
+    {
+     "path": "exhibits[1].lines[12].text",
+     "from": "52 failures 05:44:10-05:45:50, 0 successes",
+     "to": "10 failures 05:44:10-05:44:31, 0 successes"
+    },
+    {
+     "path": "exhibits[1].lines[13].text",
+     "from": "05:45:52 user=adm.hwalsh",
+     "to": "05:44:31 user=adm.hwalsh"
+    },
+    {
+     "path": "tasks[0].explanations.C",
+     "from": "Fifty-two guesses against a single privileged account in under two minutes from one address, ending in a lockout: brute force.",
+     "to": "Ten rapid guesses against a single privileged account in about 20 seconds from one address, reaching the 10-failure threshold and locking it: brute force."
+    },
+    {
+     "path": "exhibits[1].lines[19].text",
+     "from": "about one every 5 min since Mon 17:45",
+     "to": "about one every 30 min since Mon 17:45"
+    },
+    {
+     "path": "tasks[0].explanations.F",
+     "from": "Regular failures about every five minutes since",
+     "to": "Regular failures about every 30 minutes since"
+    }
+   ]
+  },
+  {
+   "pbq_id": "PBQ-0024",
+   "verdict": "approve_with_minor_edits",
+   "issues": [
+    "T1 order is defensible and unique: document the scene (photographs, time, people present) before touching the device, then RAM (most volatile; may hold the FDE volume key), then shutdown and write-blocked acquisition, hash verification, analysis on a verified copy, report. Shutting down is safe here because the FDE recovery key is escrowed, which the scenario states. Reversed order = 0 (gate). Minor realism note (not blocking): the screen is locked, so RAM capture implies investigators can sign in (e.g. an IT admin account) or use another capture method; acceptable for a medium item.",
+    "T2 defects are correct: CoC-2 (unnamed/unsigned receiver), CoC-3 (no exact time), CoC-4 (desk drawer), CoC-7 (original handed to help desk to browse), CoC-9 (hash mismatch ignored). The deliberate CoC-6 reseal (who, when, why, new seal number, locker) is correctly sound, as are CoC-1, CoC-5 and CoC-8. Select-all = 0.",
+    "Small internal inconsistency: CoC-2 sends the laptop to the lab 'for imaging' on 11-02, yet CoC-5 records seal A0417 intact on 11-03 and imaging happens then. A careful learner may flag CoC-5 as suspicious ('how is the seal intact after imaging?'). Edits below state in CoC-3 that it was returned unimaged, in both the exhibit and the T2 choice label, so CoC-5 stays clearly sound.",
+    "T3 matches are distinct and correct (legal hold, e-discovery, hashing, preservation, acquisition, reporting, chain of custody; RCA and retention are fair distractors). Mapping to 4.8 concepts and SHA/IR acronyms is right."
+   ],
+   "edits": [
+    {
+     "path": "exhibits[0].lines[2].text",
+     "from": "Purpose: return to storage",
+     "to": "Purpose: return to storage, not imaged (lab backlog)"
+    },
+    {
+     "path": "tasks[1].choices[2].label",
+     "from": "Purpose: return to storage",
+     "to": "Purpose: return to storage, not imaged (lab backlog)"
+    }
+   ]
+  },
+  {
+   "pbq_id": "PBQ-0025",
+   "verdict": "approve",
+   "issues": [
+    "Every message re-evaluated against RFC 7489 (from knowledge of the RFC; it was not fetched in this review): sec. 3.1.1/3.1.2 alignment (adkim=r relaxed, aspf=s strict), sec. 6.3 sp= for subdomains, sec. 6.6.3 policy discovery (no record at _dmarc.hr.example.com, so the receiver queries the organizational domain example.com and applies sp=). M1 deliver (SPF 192.0.2.10 in /27, identical domain; DKIM aligned). M2 deliver (SPF passes for unaligned vendor domain; aligned DKIM). M3 quarantine (203.0.113.88 outside both ranges, -all; no DKIM; p=quarantine). M4 quarantine (SPF/DKIM pass only for mailer.example.org). M5 quarantine (SPF pass for lists.example.edu 203.0.113.140 in .128/26, unaligned; DKIM body hash fail). M6 reject (SPF pass for example.com but aspf=s vs hr.example.com fails alignment; no DKIM; sp=reject). M7 deliver (DKIM d=example.com aligns relaxed with hr.example.com). M8 deliver (SPF fail but aligned DKIM pass). All eight answers and explanations are correct; 'monitor' is an unused, fair distractor.",
+    "T2 statements are correct; 'spfpass' explanation correctly cites M4, M5, M6 as SPF-pass/DMARC-fail. Select-all = 0.",
+    "Advisory only: the IETF DMARCbis revision drops pct= and changes organizational-domain discovery; the item (and SY0-701) follows RFC 7489, which the constraints effectively define. Consider a future note 'as defined in RFC 7489' if DMARCbis is published."
+   ],
+   "edits": []
+  },
+  {
+   "pbq_id": "PBQ-0026",
+   "verdict": "approve",
+   "issues": [
+    "Policy evaluation is correct under the stated illustrative model (explicit Deny > Allow > implicit deny): A1 (storage:* on * includes bucket-policy changes, stated in the constraints), A3 (S4 IAM escalation), A4 (secrets:::*), A5 (table:* includes table deletion), A8 (compute:*) are possible; A2 blocked by S9's explicit Deny; A6 (key-scoped kms:Decrypt), A7 (own log group only), A9 (GetSecretValue only) are implicitly denied. Select-all = 0.",
+    "T2 fixes are unique: S2 'both' (only storage:PutObject on invoices-archive/* is still needed, so 'remove' would break the workload), S3 'action', S6 'resource', S4/S8 'remove', S1/S5/S7/S9 'keep'. The MFA distractor is well explained (workload roles use temporary credentials).",
+    "Advisory realism note, not blocking: on real providers writing an object encrypted with a customer-managed key usually also needs a key-generation permission; the constraint 'the function needs nothing else' and the illustrative syntax make the item self-consistent.",
+    "Mapping (cloud, serverless, least privilege, permission assignments; IAM/API/MFA) fits."
+   ],
+   "edits": []
+  },
+  {
+   "pbq_id": "PBQ-0027",
+   "verdict": "approve_with_minor_edits",
+   "issues": [
+    "Numeric answers recomputed from P1-P6: intervals 298, 303, 298, 301, 302 s; total 1,502 s / 5 = 300.4 s (answer 300 +/-5 correct); 86,400/300 = 288 (+/-3; 86,400/300.4 = 287.6 also accepted); largest single deviation 3 s at 303 (+/-0 correct).",
+    "Classifications are correct and unique: O1 HTTPS beacon (regular, uniform small sizes, IE7/Windows 7 user agent on a Windows 11 Edge estate), O2 DGA (NXDOMAIN storm then one resolution), O3 DNS tunnelling (long base32 labels, TXT, one domain, constant tiny answers), O4 sanctioned EDR (matches the documented 300 s interval and agent UA), O5 browsing. Containment set is correct; reimage-first, block-EDR, block-all-443 and rely-on-seen-DGA-names are fair distractors. Select-all = 0.",
+    "DEFECT (exhibit realism, can mislead): the 'normal' browser in P8 has user agent 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Edge/130.0'. Chromium-based Edge sends '... Chrome/130.0.0.0 Safari/537.36 Edg/130.0.0.0'; an 'Edge/130.0' token never occurs (legacy EdgeHTML used Edge/12-18). Because the item teaches UA anomaly spotting, a sharp learner could flag O5 as anomalous. Edit below uses a realistic Edge string.",
+    "Minor: explanation O2 says 'Hundreds of random-looking names' but D4 reports 1,312. Edit below.",
+    "Mapping (DNS attacks, malicious code, network logs, metadata, threat hunting, containment, DNS filtering; DNS/IoC/HTTPS/EDR/DDoS/SOC) fits."
+   ],
+   "edits": [
+    {
+     "path": "exhibits[0].lines[7].text",
+     "from": "Win64; x64) Edge/130.0",
+     "to": "Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36 Edg/130.0.0.0"
+    },
+    {
+     "path": "tasks[0].explanations.O2",
+     "from": "Hundreds of random-looking names",
+     "to": "More than a thousand random-looking names"
+    }
+   ]
+  }
+ ]
+}

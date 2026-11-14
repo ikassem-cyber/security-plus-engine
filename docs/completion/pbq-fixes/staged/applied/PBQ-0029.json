@@ -1,0 +1,421 @@
+{
+ "pbq": {
+  "pbq_id": "PBQ-0029",
+  "title": "Disaster recovery site selection and test planning",
+  "competency": "bcdr_resilience",
+  "objective_ids": [
+   "3.4",
+   "5.2"
+  ],
+  "concept_ids": [
+   "3.4-C05",
+   "3.4-C06",
+   "3.4-C07",
+   "3.4-C08",
+   "3.4-C02",
+   "3.4-C21",
+   "3.4-C27",
+   "3.4-C12",
+   "3.4-C13",
+   "3.4-C14",
+   "3.4-C15",
+   "5.2-C30",
+   "5.2-C31"
+  ],
+  "acronym_ids": [
+   "ACR-232",
+   "ACR-229",
+   "ACR-070"
+  ],
+  "difficulty": "medium",
+  "estimated_minutes": 10,
+  "source": "Original Security+ SY0-701 practice PBQ (Claude Code, 2026-11-08); not a CompTIA item",
+  "scenario": "A contract research laboratory is rewriting its disaster recovery plan after a near miss in which a cooling failure almost took its only data centre offline. Procurement has priced four recovery options. You must place each system in the cheapest option that meets its recovery objectives, lay out the first live failover test, and choose the kind of exercise that fits each testing goal on the new test calendar.",
+  "constraints": [
+   "Place each system in the lowest-cost option whose achievable recovery time and recovery point both meet (are equal to or better than) the system's RTO and RPO.",
+   "Systems marked on-premises only cannot run in a public cloud (they depend on physical interface cards or a hardware licence dongle). Any other system may use any option.",
+   "The cloud option's figures assume the cloud region is reachable; this is accepted for the plan."
+  ],
+  "exhibits": [
+   {
+    "title": "Recovery options (priced per system per year)",
+    "type": "table",
+    "columns": [
+     "Option",
+     "What is provided",
+     "Achievable recovery time",
+     "Achievable recovery point",
+     "Annual cost"
+    ],
+    "rows": [
+     [
+      "Hot site",
+      "Second company data centre 250 km away with running servers; replication every 5 minutes",
+      "30 minutes",
+      "5 minutes",
+      "$90,000"
+     ],
+     [
+      "Cloud recovery",
+      "Replicated server images in a public cloud region; servers are launched only when a disaster is declared",
+      "4 hours",
+      "15 minutes",
+      "$15,000"
+     ],
+     [
+      "Warm site",
+      "Leased colocation cage with racked, powered servers and network; restored from the nightly backup",
+      "24 hours",
+      "24 hours",
+      "$35,000"
+     ],
+     [
+      "Cold site",
+      "Contracted empty space with power and cooling; hardware is delivered after a disaster is declared, then restored from the nightly offsite backup",
+      "7 days",
+      "24 hours",
+      "$4,000"
+     ]
+    ]
+   },
+   {
+    "title": "Systems and recovery objectives (from the business impact analysis)",
+    "type": "table",
+    "columns": [
+     "System",
+     "RTO",
+     "RPO",
+     "Hosting restriction"
+    ],
+    "rows": [
+     [
+      "S1 Customer ordering portal",
+      "6 hours",
+      "1 hour",
+      "None"
+     ],
+     [
+      "S2 Payment gateway",
+      "1 hour",
+      "5 minutes",
+      "None"
+     ],
+     [
+      "S3 Instrument control servers",
+      "48 hours",
+      "36 hours",
+      "On-premises only"
+     ],
+     [
+      "S4 Archived study records",
+      "10 days",
+      "48 hours",
+      "None"
+     ],
+     [
+      "S5 Analytics data warehouse",
+      "12 hours",
+      "4 hours",
+      "None"
+     ],
+     [
+      "S6 Laboratory information management system (LIMS)",
+      "2 hours",
+      "15 minutes",
+      "On-premises only"
+     ]
+    ]
+   }
+  ],
+  "tasks": [
+   {
+    "task_id": "T1",
+    "kind": "match",
+    "points": 6,
+    "prompt": "Select the recovery option for each system. A choice may be used more than once.",
+    "items": [
+     {
+      "id": "S1",
+      "label": "S1 Customer ordering portal"
+     },
+     {
+      "id": "S2",
+      "label": "S2 Payment gateway"
+     },
+     {
+      "id": "S3",
+      "label": "S3 Instrument control servers"
+     },
+     {
+      "id": "S4",
+      "label": "S4 Archived study records"
+     },
+     {
+      "id": "S5",
+      "label": "S5 Analytics data warehouse"
+     },
+     {
+      "id": "S6",
+      "label": "S6 LIMS"
+     }
+    ],
+    "choices": [
+     {
+      "id": "hot",
+      "label": "Hot site"
+     },
+     {
+      "id": "cloud",
+      "label": "Cloud recovery"
+     },
+     {
+      "id": "warm",
+      "label": "Warm site"
+     },
+     {
+      "id": "cold",
+      "label": "Cold site"
+     }
+    ],
+    "solution": {
+     "S1": "cloud",
+     "S2": "hot",
+     "S3": "warm",
+     "S4": "cold",
+     "S5": "cloud",
+     "S6": "hot"
+    },
+    "explanations": {
+     "S1": "Cloud recovery (4 hours, 15 minutes) meets RTO 6 h and RPO 1 h for $15,000. The cold and warm sites are too slow; the hot site works but costs six times as much.",
+     "S2": "Only the hot site recovers within 1 hour and loses no more than 5 minutes of data. Cloud recovery takes 4 hours, so it misses the RTO even though its cost is attractive.",
+     "S3": "The servers cannot run in the cloud. The cold site's 7-day recovery misses the 48-hour RTO; the warm site (24 hours, 24 hours) meets RTO 48 h and RPO 36 h at $35,000, far cheaper than hot.",
+     "S4": "The cold site recovers within 7 days and to the nightly backup, inside RTO 10 days and RPO 48 h, for $4,000: the cheapest option that meets the objectives.",
+     "S5": "Cloud recovery meets RTO 12 h and RPO 4 h. The warm site is both dearer and too slow (24 hours), and its nightly backup misses the 4-hour RPO.",
+     "S6": "The LIMS cannot run in the cloud, and the warm and cold sites are far too slow for RTO 2 h and RPO 15 minutes. Only the hot site qualifies."
+    }
+   },
+   {
+    "task_id": "T2",
+    "kind": "order",
+    "points": 3,
+    "prompt": "The first live failover test will move the customer ordering portal (S1) to cloud recovery. Put the test plan's steps in order.",
+    "items": [
+     {
+      "id": "plan",
+      "label": "Get change approval, agree the scope and success criteria (the 6-hour RTO and 1-hour RPO) and notify stakeholders and customers of the maintenance window"
+     },
+     {
+      "id": "prep",
+      "label": "Confirm that replication to the cloud region is current and take a fresh backup of production"
+     },
+     {
+      "id": "switch",
+      "label": "Start the test clock and fail the portal over to the cloud region"
+     },
+     {
+      "id": "validate",
+      "label": "Validate that the portal works at the recovery site and measure the actual recovery time and data loss against the criteria"
+     },
+     {
+      "id": "failback",
+      "label": "Fail back to the primary data centre and confirm normal operation"
+     },
+     {
+      "id": "report",
+      "label": "Document results and gaps, and update the disaster recovery plan"
+     }
+    ],
+    "solution": [
+     "plan",
+     "prep",
+     "switch",
+     "validate",
+     "failback",
+     "report"
+    ],
+    "explanation": "A live test changes production, so it is approved, scoped and announced first, with the success criteria fixed before anyone measures. Replication health and a fresh backup are checked next so the test cannot make a real loss worse. Only then is the failover started and timed; the recovered service is validated against the RTO and RPO while it runs at the recovery site; operations return to the primary; and the results and gaps are documented and fed back into the plan.",
+    "must_precede": [
+     [
+      "plan",
+      "switch"
+     ],
+     [
+      "prep",
+      "switch"
+     ],
+     [
+      "switch",
+      "validate"
+     ],
+     [
+      "validate",
+      "failback"
+     ]
+    ],
+    "prerequisite_rule": "A live failover changes production, so it starts only after change approval and only after replication has been confirmed and a fresh backup taken; the recovered service can only be validated after the failover, and it must be validated at the recovery site before failing back. Breaking any of these dependencies scores 0 for the task; other ordering errors still earn partial credit."
+   },
+   {
+    "task_id": "T3",
+    "kind": "match",
+    "points": 5,
+    "prompt": "Select the type of exercise that BEST fits each goal on the test calendar.",
+    "items": [
+     {
+      "id": "G1",
+      "label": "First exercise of the newly written plan: department heads talk through a three-day data centre outage in a meeting room to find gaps in roles and steps. No systems are touched."
+     },
+     {
+      "id": "G2",
+      "label": "Run the LIMS at the hot site on a copy of today's sample data while production keeps running at the primary, then compare the results, without interrupting the lab."
+     },
+     {
+      "id": "G3",
+      "label": "During a Sunday maintenance window, move the ordering portal's live customer traffic to the cloud region and run from it for four hours."
+     },
+     {
+      "id": "G4",
+      "label": "A facilitator injects mock monitoring alerts and a staged 'server room flooded' announcement, and the IT recovery team carries out its recovery steps on test systems while being timed. Production is not touched."
+     },
+     {
+      "id": "G5",
+      "label": "Cut the payment gateway's primary network link and confirm that payments are then processed from the hot site."
+     }
+    ],
+    "choices": [
+     {
+      "id": "tabletop",
+      "label": "Tabletop exercise"
+     },
+     {
+      "id": "simulation",
+      "label": "Simulation"
+     },
+     {
+      "id": "parallel",
+      "label": "Parallel processing"
+     },
+     {
+      "id": "failover",
+      "label": "Failover test"
+     }
+    ],
+    "solution": {
+     "G1": "tabletop",
+     "G2": "parallel",
+     "G3": "failover",
+     "G4": "simulation",
+     "G5": "failover"
+    },
+    "explanations": {
+     "G1": "A discussion-based walk-through of the plan, with no systems involved, is a tabletop exercise: cheap, low risk and the right first step for a new plan.",
+     "G2": "Running the recovery site on the same workload alongside production and comparing outputs is parallel processing: it proves the site works without moving production.",
+     "G3": "Actually moving live traffic to the recovery site is a failover test. It gives the strongest evidence, which is why it needs a maintenance window.",
+     "G4": "Acting out a staged scenario with injected events on test systems is a simulation: more realistic than a tabletop, but production never moves.",
+     "G5": "Breaking the primary path and confirming that the service really switches to the hot site is a failover test."
+    }
+   }
+  ],
+  "debrief": "Recovery sites trade cost for speed: hot sites recover in minutes at high cost, warm sites in about a day, cold sites in days for very little, and cloud recovery can be fast and cheap where the system is allowed to run there. SY0-701 names hot, warm and cold sites; 'cloud recovery' here is the exhibit's own option (replicated images launched on demand), not a separate exam category. Choose the cheapest option that meets BOTH the RTO and the RPO and respects hosting limits. Tests rise in realism and risk from tabletop (talk-through) to simulation (acted-out scenario), parallel processing (recovery site runs alongside production) and failover (production actually moves); a live test is approved and backed up before it starts and ends with documented results that update the plan.",
+  "content_review": {
+   "batch": "pbq-c4",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ "subskills": {
+  "T1": [
+   "3.4-C05",
+   "3.4-C06",
+   "3.4-C07",
+   "3.4-C08",
+   "3.4-C02",
+   "3.4-C21",
+   "3.4-C27",
+   "5.2-C30",
+   "5.2-C31"
+  ],
+  "T2": [
+   "3.4-C13",
+   "3.4-C21",
+   "3.4-C27",
+   "5.2-C30",
+   "5.2-C31"
+  ],
+  "T3": [
+   "3.4-C12",
+   "3.4-C13",
+   "3.4-C14",
+   "3.4-C15"
+  ]
+ },
+ "reason": "Enforce every mandatory order dependency in T2 (ADVP1-01, ADVPF-01).",
+ "invalidates_prior_evidence": true,
+ "findings": [
+  "ADVP1-01",
+  "ADVPF-01"
+ ],
+ "changes": [
+  {
+   "path": "tasks[T2].must_precede",
+   "before": null,
+   "after": [
+    [
+     "plan",
+     "switch"
+    ],
+    [
+     "prep",
+     "switch"
+    ],
+    [
+     "switch",
+     "validate"
+    ],
+    [
+     "validate",
+     "failback"
+    ]
+   ],
+   "finding": "ADVP1-01",
+   "source": "NIST SP 800-34r1 §3.5 (test plans approved; tests must not put production at risk); NIST SP 800-53r5 CM-3"
+  },
+  {
+   "path": "tasks[T2].prerequisite_rule",
+   "before": null,
+   "after": "A live failover changes production, so it starts only after change approval and only after replication has been confirmed and a fresh backup taken; the recovered service can only be validated after the failover, and it must be validated at the recovery site before failing back. Breaking any of these dependencies scores 0 for the task; other ordering errors still earn partial credit.",
+   "finding": "ADVPF-01",
+   "source": "NIST SP 800-34r1 §3.5 (test plans approved; tests must not put production at risk); NIST SP 800-53r5 CM-3"
+  }
+ ],
+ "probes": [
+  {
+   "task": "T2",
+   "response": [
+    "plan",
+    "switch",
+    "prep",
+    "validate",
+    "failback",
+    "report"
+   ],
+   "partial": true,
+   "expect": "zero",
+   "why": "ADVP1-01: failover before readiness checks (live 2.6/3)."
+  },
+  {
+   "task": "T2",
+   "response": [
+    "prep",
+    "switch",
+    "plan",
+    "validate",
+    "failback",
+    "report"
+   ],
+   "partial": true,
+   "expect": "zero",
+   "why": "ADVPF-01 (Codex round-2 probe): failover before change approval (live 2.2/3)."
+  }
+ ],
+ "round": 2
+}

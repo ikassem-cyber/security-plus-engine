@@ -1,0 +1,1780 @@
+[
+ {
+  "pbq_id": "PBQ-0063",
+  "title": "Placing network appliances and choosing their failure modes",
+  "competency": "segmentation_architecture",
+  "objective_ids": [
+   "3.2"
+  ],
+  "concept_ids": [
+   "3.2-C01",
+   "3.2-C05",
+   "3.2-C07",
+   "3.2-C08",
+   "3.2-C09",
+   "3.2-C10",
+   "3.2-C11",
+   "3.2-C12",
+   "3.2-C13",
+   "3.2-C14",
+   "3.2-C15",
+   "3.2-C16",
+   "3.2-C30"
+  ],
+  "acronym_ids": [
+   "ACR-116",
+   "ACR-124",
+   "ACR-141",
+   "ACR-218"
+  ],
+  "difficulty": "medium",
+  "estimated_minutes": 12,
+  "source": "Original Security+ SY0-701 practice PBQ (Claude Code, 2026-11-08); not a CompTIA item",
+  "scenario": "Harbourline Tickets, an online event-ticketing company, is adding appliances to its data centre and head office before the festival season. The architecture team has written down what each location needs. Choose the device each requirement calls for, decide how each intrusion sensor is connected and how it behaves if it fails, and check the statements in the team's design notes.",
+  "constraints": [
+   "Payment processor contract: no device may sit in the forwarding path of the payment segment, because nothing that could drop or delay a payment transaction is allowed there. Copies of the traffic may be analysed.",
+   "Web sales policy: if an inspection device on the internet link to the ticket-sales web servers fails, ticket sales must stop rather than continue without inspection.",
+   "Call-centre policy: phone calls (VoIP) must keep working if a security device on the call-centre uplink fails. A short period of uninspected traffic is an accepted risk.",
+   "The security operations centre (SOC) wants east-west traffic in the data-centre core analysed for anomalies without adding any device to the forwarding path."
+  ],
+  "exhibits": [
+   {
+    "title": "Requirements for new devices",
+    "type": "table",
+    "columns": [
+     "Req",
+     "Requirement"
+    ],
+    "rows": [
+     [
+      "R1",
+      "Database administrators must reach the servers in the restricted payment zone only through one hardened, monitored host, so the firewall can allow administration from that host alone."
+     ],
+     [
+      "R2",
+      "Ticket-sale traffic must be spread across six identical web servers, and a server that stops responding must be taken out of rotation automatically."
+     ],
+     [
+      "R3",
+      "Head-office staff web browsing must pass through one intermediary that makes the requests on the users' behalf, filters them and logs them."
+     ],
+     [
+      "R4",
+      "Only company laptops that prove their identity with a device certificate may join the network at head-office wall ports. Any other device gets no network access."
+     ],
+     [
+      "R5",
+      "The lobby ticket kiosk cannot run an authentication client. Its switch port must accept only that kiosk's MAC address and shut down if a different device is plugged in."
+     ]
+    ]
+   },
+   {
+    "title": "Intrusion sensors to be deployed",
+    "type": "table",
+    "columns": [
+     "Sensor",
+     "Location",
+     "Goal"
+    ],
+    "rows": [
+     [
+      "S1",
+      "Payment segment uplink",
+      "Inspect every packet entering the payment segment and raise alerts on attacks"
+     ],
+     [
+      "S2",
+      "Internet link to the ticket-sales web servers",
+      "Stop known exploit traffic before it reaches the web servers"
+     ],
+     [
+      "S3",
+      "Call-centre VoIP uplink",
+      "Block known attacks against the phone system"
+     ],
+     [
+      "S4",
+      "Data-centre core switch",
+      "Detect anomalies in east-west traffic between servers"
+     ]
+    ]
+   }
+  ],
+  "tasks": [
+   {
+    "task_id": "T1",
+    "kind": "match",
+    "points": 5,
+    "prompt": "Choose the device or control that meets each requirement R1 to R5. A choice may be used more than once or not at all.",
+    "items": [
+     {
+      "id": "R1",
+      "label": "R1"
+     },
+     {
+      "id": "R2",
+      "label": "R2"
+     },
+     {
+      "id": "R3",
+      "label": "R3"
+     },
+     {
+      "id": "R4",
+      "label": "R4"
+     },
+     {
+      "id": "R5",
+      "label": "R5"
+     }
+    ],
+    "choices": [
+     {
+      "id": "jump",
+      "label": "Jump server"
+     },
+     {
+      "id": "lb",
+      "label": "Load balancer"
+     },
+     {
+      "id": "proxy",
+      "label": "Forward proxy server"
+     },
+     {
+      "id": "dot1x",
+      "label": "802.1X port-based authentication"
+     },
+     {
+      "id": "portsec",
+      "label": "Port security (MAC address limiting)"
+     },
+     {
+      "id": "waf",
+      "label": "Web application firewall"
+     },
+     {
+      "id": "s2s",
+      "label": "Site-to-site VPN"
+     },
+     {
+      "id": "tap",
+      "label": "Network tap"
+     }
+    ],
+    "solution": {
+     "R1": "jump",
+     "R2": "lb",
+     "R3": "proxy",
+     "R4": "dot1x",
+     "R5": "portsec"
+    },
+    "explanations": {
+     "R1": "Jump server: a hardened intermediary that administrators connect to first, so the restricted zone accepts administration from that one monitored host only. A site-to-site VPN joins networks; it does not concentrate and control administrative sessions.",
+     "R2": "Load balancer: it spreads requests across the pool and uses health checks to take a failed server out of rotation. A web application firewall inspects requests but does not distribute them.",
+     "R3": "Forward proxy server: clients send their web requests to the proxy, which fetches the content on their behalf and can filter and log every request. A web application firewall protects a web application from inbound attacks; it does not broker staff browsing.",
+     "R4": "802.1X: port-based network access control that authenticates the device (here with its certificate) before the port grants access. Port security only checks a MAC address, which proves nothing about identity and can be spoofed.",
+     "R5": "Port security: the port accepts only the learned or configured MAC address and shuts down on a violation. 802.1X would need an authentication client (supplicant), which the kiosk cannot run."
+    }
+   },
+   {
+    "task_id": "T2",
+    "kind": "match",
+    "points": 4,
+    "prompt": "Choose how each sensor S1 to S4 is connected and how it behaves if it fails, so that every constraint is met. A choice may be used more than once or not at all.",
+    "items": [
+     {
+      "id": "S1",
+      "label": "S1"
+     },
+     {
+      "id": "S2",
+      "label": "S2"
+     },
+     {
+      "id": "S3",
+      "label": "S3"
+     },
+     {
+      "id": "S4",
+      "label": "S4"
+     }
+    ],
+    "choices": [
+     {
+      "id": "inline_closed",
+      "label": "Inline IPS (active), configured to fail closed"
+     },
+     {
+      "id": "inline_open",
+      "label": "Inline IPS (active), configured to fail open"
+     },
+     {
+      "id": "passive",
+      "label": "IDS on a network tap or monitor (SPAN) port (passive)"
+     },
+     {
+      "id": "tap_ips",
+      "label": "IPS on a network tap or monitor port, configured to fail closed"
+     },
+     {
+      "id": "inline_ids",
+      "label": "Inline IDS that only raises alerts, configured to fail closed"
+     }
+    ],
+    "solution": {
+     "S1": "passive",
+     "S2": "inline_closed",
+     "S3": "inline_open",
+     "S4": "passive"
+    },
+    "explanations": {
+     "S1": "Tap or monitor port (passive IDS): the contract forbids any device in the payment segment's forwarding path. A copy of the traffic still lets the sensor inspect every packet and alert. Any inline device, even one that only alerts or fails open, sits in the path and could delay or drop payments.",
+     "S2": "Inline IPS, fail closed: only an inline (active) device can stop exploit traffic before it reaches the servers, and the web sales policy chooses security over availability, so a failure must block traffic.",
+     "S3": "Inline IPS, fail open: blocking requires an inline device, but the call-centre policy puts availability first, so on failure traffic must keep flowing (uninspected).",
+     "S4": "Tap or monitor port (passive IDS): anomaly detection needs only a copy of the traffic, and the SOC does not want a device added to the forwarding path."
+    }
+   },
+   {
+    "task_id": "T3",
+    "kind": "multi_select",
+    "points": 4,
+    "prompt": "Select EVERY statement in the team's design notes that is correct.",
+    "choices": [
+     {
+      "id": "n1",
+      "label": "When an inline device that fails open stops working, traffic keeps flowing but is no longer inspected."
+     },
+     {
+      "id": "n2",
+      "label": "A device that fails closed favours availability over security."
+     },
+     {
+      "id": "n3",
+      "label": "A sensor attached to a tap can drop an attack's packets if it is configured as an IPS."
+     },
+     {
+      "id": "n4",
+      "label": "With 802.1X, the switch acts as the authenticator and relays the device's credentials to an authentication server, commonly a RADIUS server."
+     },
+     {
+      "id": "n5",
+      "label": "Port security based on MAC addresses authenticates the user who is signed in to the device."
+     },
+     {
+      "id": "n6",
+      "label": "A load balancer's health checks confirm whether each back-end server is responding; they do not inspect client traffic for exploit attempts."
+     },
+     {
+      "id": "n7",
+      "label": "The jump server should accept administrative connections only from the administrators' network, and the restricted zone should accept administration only from the jump server."
+     },
+     {
+      "id": "n8",
+      "label": "Placing the jump server in the internet-facing screened subnet and allowing administration to it from anywhere is acceptable if it uses strong passwords."
+     }
+    ],
+    "solution": [
+     "n1",
+     "n4",
+     "n6",
+     "n7"
+    ],
+    "explanations": {
+     "n1": "Correct: fail-open favours availability. The link stays up, but nothing is inspected until the device is repaired.",
+     "n2": "Incorrect: fail-closed blocks traffic when the device fails, which favours security over availability.",
+     "n3": "Incorrect: a tap delivers only a copy of the traffic. The real packets never pass through the sensor, so it cannot drop them; at most it can alert and try to reset the session.",
+     "n4": "Correct: 802.1X has three roles: the supplicant (the laptop), the authenticator (the switch or access point) and the authentication server, usually RADIUS.",
+     "n5": "Incorrect: port security checks only the device's MAC address. It knows nothing about the user, and a MAC address can be copied by another device.",
+     "n6": "Correct: health checks test whether each server responds. Blocking exploits is the job of an IPS or a web application firewall.",
+     "n7": "Correct: restricting both sides is what makes the jump server a single, controlled and monitored path into the protected zone.",
+     "n8": "Incorrect: exposing the administrative entry point to the whole internet enlarges the attack surface. Strong passwords do not make up for that; access should come only from the administrators' network."
+    }
+   }
+  ],
+  "debrief": "Choose a device by the job it does: a jump server concentrates administrative access, a load balancer spreads load and removes failed servers, a forward proxy brokers and filters user requests, 802.1X authenticates devices before granting a port, and port security limits a port to known MAC addresses. For sensors, inline placement is needed to block, and a tap or monitor port is used when nothing may sit in the forwarding path. Choose fail-closed where security matters more than uptime and fail-open where availability matters more.",
+  "content_review": {
+   "batch": "pbq-f1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "pbq_id": "PBQ-0064",
+  "title": "Zero trust access decisions and deception for an engineering firm",
+  "competency": "segmentation_architecture",
+  "objective_ids": [
+   "1.2"
+  ],
+  "concept_ids": [
+   "1.2-C10",
+   "1.2-C11",
+   "1.2-C16",
+   "1.2-C18",
+   "1.2-C19",
+   "1.2-C20",
+   "1.2-C12",
+   "1.2-C13",
+   "1.2-C14",
+   "1.2-C15",
+   "1.2-C17",
+   "1.2-C38",
+   "1.2-C33",
+   "1.2-C34",
+   "1.2-C35",
+   "1.2-C36"
+  ],
+  "acronym_ids": [
+   "ACR-148",
+   "ACR-078",
+   "ACR-106"
+  ],
+  "difficulty": "medium",
+  "estimated_minutes": 12,
+  "source": "Original Security+ SY0-701 practice PBQ (Claude Code, 2026-11-08); not a CompTIA item",
+  "scenario": "Kestrel Civil Engineering is retiring its remote-access VPN and putting its project-files application behind a zero trust access service: a gateway in front of the application enforces each decision, and a cloud policy service decides and sets up each session. During the pilot you must sort the captured messages by plane, apply the written access policy to sample requests, and choose decoys for the detection goals of the security team.",
+  "constraints": [
+   "Access policy P1: requests from devices that the company does not manage are denied.",
+   "Access policy P2: a managed device whose endpoint detection and response (EDR) agent reports active malware is denied, whatever the user's credentials.",
+   "Access policy P3: a healthy managed device whose user completed multifactor authentication (MFA) within the last 8 hours is allowed, unless P4 or P5 applies.",
+   "Access policy P4: if the user's MFA is older than 8 hours, or the request comes from a country where the user has never signed in before, the user must complete MFA again (step-up) before access is allowed.",
+   "Access policy P5: contractors are allowed read-only access to their own project folder only, whatever they request.",
+   "Being on the office network does not grant or change access under any policy."
+  ],
+  "exhibits": [
+   {
+    "title": "Messages captured during the pilot",
+    "type": "table",
+    "columns": [
+     "Msg",
+     "Message"
+    ],
+    "rows": [
+     [
+      "M1",
+      "The gateway in front of the project-files app forwards j.lee's new access request from laptop L-221 to the policy service for a decision."
+     ],
+     [
+      "M2",
+      "The policy service's administrator component tells the gateway to open a session for j.lee to the project-files app."
+     ],
+     [
+      "M3",
+      "j.lee's laptop uploads a 40 MB drawing to the project-files app through the gateway."
+     ],
+     [
+      "M4",
+      "The project-files app reads the drawing's metadata from its database server."
+     ],
+     [
+      "M5",
+      "The administrator component tells the gateway to end j.lee's session, because the policy engine revoked access after the EDR agent reported malware on L-221."
+     ],
+     [
+      "M6",
+      "j.lee's browser downloads the project index page from the app over HTTPS."
+     ],
+     [
+      "M7",
+      "The administrator component sends the gateway the session-specific token that L-221 must present for the new session."
+     ],
+     [
+      "M8",
+      "The nightly job copies the project database to backup storage."
+     ]
+    ]
+   },
+   {
+    "title": "Sample access requests to the project-files app",
+    "type": "table",
+    "columns": [
+     "Req",
+     "Who",
+     "Device",
+     "Context"
+    ],
+    "rows": [
+     [
+      "Q1",
+      "Employee",
+      "Managed laptop, EDR healthy",
+      "MFA 2 hours ago; usual home city"
+     ],
+     [
+      "Q2",
+      "Employee",
+      "Personal tablet (not managed)",
+      "MFA 5 minutes ago; connected to the office Wi-Fi"
+     ],
+     [
+      "Q3",
+      "Employee",
+      "Managed laptop, EDR healthy",
+      "MFA 1 hour ago; first ever sign-in from this country"
+     ],
+     [
+      "Q4",
+      "Employee",
+      "Managed laptop, EDR reports active malware",
+      "MFA 10 minutes ago; office network"
+     ],
+     [
+      "Q5",
+      "Contractor",
+      "Managed laptop, EDR healthy",
+      "MFA 30 minutes ago; asks to edit files in their own project folder"
+     ],
+     [
+      "Q6",
+      "Employee",
+      "Managed laptop, EDR healthy",
+      "MFA 11 hours ago; office network"
+     ]
+    ]
+   },
+   {
+    "title": "Detection goals of the security team",
+    "type": "table",
+    "columns": [
+     "Goal",
+     "Description"
+    ],
+    "rows": [
+     [
+      "D1",
+      "Raise an alert if anyone tries to sign in with the credentials of a fake service account written into an old deployment script on the file server."
+     ],
+     [
+      "D2",
+      "Raise an alert when anyone opens or copies a document named Bid_pricing_2027_FINAL.xlsx that no one uses, placed in the bids share."
+     ],
+     [
+      "D3",
+      "Raise an alert when anything connects to a single decoy server that imitates the retired licence server."
+     ],
+     [
+      "D4",
+      "Watch how an intruder moves between several decoy servers that imitate the file server, the drawings database and a domain controller on a decoy segment."
+     ],
+     [
+      "D5",
+      "Raise an alert if any message is sent to the unique email addresses of fake client contacts added to the customer database."
+     ]
+    ]
+   }
+  ],
+  "tasks": [
+   {
+    "task_id": "T1",
+    "kind": "multi_select",
+    "points": 4,
+    "prompt": "Select EVERY captured message that travels on the control plane.",
+    "choices": [
+     {
+      "id": "M1",
+      "label": "M1"
+     },
+     {
+      "id": "M2",
+      "label": "M2"
+     },
+     {
+      "id": "M3",
+      "label": "M3"
+     },
+     {
+      "id": "M4",
+      "label": "M4"
+     },
+     {
+      "id": "M5",
+      "label": "M5"
+     },
+     {
+      "id": "M6",
+      "label": "M6"
+     },
+     {
+      "id": "M7",
+      "label": "M7"
+     },
+     {
+      "id": "M8",
+      "label": "M8"
+     }
+    ],
+    "solution": [
+     "M1",
+     "M2",
+     "M5",
+     "M7"
+    ],
+    "explanations": {
+     "M1": "Control plane: the enforcement point (the gateway) passing a request to the decision components is control traffic, not application data.",
+     "M2": "Control plane: the policy administrator commanding the enforcement point to set up the path is how a decision is carried out.",
+     "M3": "Data plane: the drawing is application data moving between the subject and the resource through the enforcement point.",
+     "M4": "Data plane: application data between the app and its database. No access decision is made or communicated.",
+     "M5": "Control plane: ending a session after the policy engine revokes access is a command from the policy administrator to the enforcement point.",
+     "M6": "Data plane: the page is application content delivered to the user over HTTPS.",
+     "M7": "Control plane: the policy administrator sends session credentials or tokens to the enforcement point as part of setting up the path (NIST SP 800-207).",
+     "M8": "Data plane: copying business data to backup storage carries data; it does not decide or enforce access."
+    }
+   },
+   {
+    "task_id": "T2",
+    "kind": "match",
+    "points": 6,
+    "prompt": "Apply the access policy P1 to P5 to each sample request. A choice may be used more than once or not at all.",
+    "items": [
+     {
+      "id": "Q1",
+      "label": "Q1"
+     },
+     {
+      "id": "Q2",
+      "label": "Q2"
+     },
+     {
+      "id": "Q3",
+      "label": "Q3"
+     },
+     {
+      "id": "Q4",
+      "label": "Q4"
+     },
+     {
+      "id": "Q5",
+      "label": "Q5"
+     },
+     {
+      "id": "Q6",
+      "label": "Q6"
+     }
+    ],
+    "choices": [
+     {
+      "id": "allow",
+      "label": "Allow"
+     },
+     {
+      "id": "stepup",
+      "label": "Require step-up MFA, then allow"
+     },
+     {
+      "id": "deny",
+      "label": "Deny"
+     },
+     {
+      "id": "readonly",
+      "label": "Allow read-only access to the requester's own project folder only"
+     },
+     {
+      "id": "office",
+      "label": "Allow without further checks, because the request comes from the office network"
+     }
+    ],
+    "solution": {
+     "Q1": "allow",
+     "Q2": "deny",
+     "Q3": "stepup",
+     "Q4": "deny",
+     "Q5": "readonly",
+     "Q6": "stepup"
+    },
+    "explanations": {
+     "Q1": "Allow (P3): managed, healthy device, MFA well within 8 hours, and nothing unusual about the location.",
+     "Q2": "Deny (P1): the tablet is not managed. Fresh MFA and being on the office Wi-Fi do not change that; zero trust gives no implicit trust to the office network.",
+     "Q3": "Step-up MFA (P4): the device and MFA are fine, but a first sign-in from a new country raises the risk, so adaptive identity asks for verification again.",
+     "Q4": "Deny (P2): the EDR agent reports active malware. Recent MFA and the office location cannot outweigh a compromised device.",
+     "Q5": "Read-only, own folder only (P5): the contractor's request to edit is narrowed to what the policy allows. Limiting each subject's reach is threat scope reduction.",
+     "Q6": "Step-up MFA (P4): MFA is older than 8 hours. The office network does not exempt the user."
+    }
+   },
+   {
+    "task_id": "T3",
+    "kind": "match",
+    "points": 5,
+    "prompt": "Choose the decoy that most directly meets each detection goal D1 to D5. A choice may be used more than once or not at all.",
+    "items": [
+     {
+      "id": "D1",
+      "label": "D1"
+     },
+     {
+      "id": "D2",
+      "label": "D2"
+     },
+     {
+      "id": "D3",
+      "label": "D3"
+     },
+     {
+      "id": "D4",
+      "label": "D4"
+     },
+     {
+      "id": "D5",
+      "label": "D5"
+     }
+    ],
+    "choices": [
+     {
+      "id": "pot",
+      "label": "Honeypot"
+     },
+     {
+      "id": "net",
+      "label": "Honeynet"
+     },
+     {
+      "id": "file",
+      "label": "Honeyfile"
+     },
+     {
+      "id": "token",
+      "label": "Honeytoken"
+     },
+     {
+      "id": "fim",
+      "label": "File integrity monitoring"
+     },
+     {
+      "id": "itz",
+      "label": "Implicit trust zone"
+     }
+    ],
+    "solution": {
+     "D1": "token",
+     "D2": "file",
+     "D3": "pot",
+     "D4": "net",
+     "D5": "token"
+    },
+    "explanations": {
+     "D1": "Honeytoken: a fake credential that has no legitimate use. Any attempt to use it is an alert.",
+     "D2": "Honeyfile: a decoy file with a tempting name that alerts when it is opened or copied. File integrity monitoring detects changes to files, not someone reading them.",
+     "D3": "Honeypot: a single decoy system made to look like a real target.",
+     "D4": "Honeynet: several decoy systems on a decoy network, so defenders can watch an intruder move between them.",
+     "D5": "Honeytoken: fake records and email addresses that have no legitimate use. A message sent to them shows the data has been taken and used."
+    }
+   }
+  ],
+  "debrief": "In zero trust, the control plane is where access is decided and communicated: the policy engine decides, the policy administrator carries the decision out, and both talk to the policy enforcement point. Application data, including data between back-end servers, travels on the data plane. Each request is evaluated against policy using identity, device state and context; network location may inform risk, but being on the office network does not itself grant trust, and scope is limited to what the subject needs. Deception adds decoys that have no legitimate use: a honeypot is one system, a honeynet is several, a honeyfile is a file, and a honeytoken is a piece of data such as a credential or record.",
+  "content_review": {
+   "batch": "pbq-f1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "pbq_id": "PBQ-0065",
+  "title": "Hardening a new catalogue server before go-live",
+  "competency": "firewall_acl",
+  "objective_ids": [
+   "2.5",
+   "4.1"
+  ],
+  "concept_ids": [
+   "2.5-C15",
+   "2.5-C17",
+   "2.5-C18",
+   "2.5-C19",
+   "2.5-C13",
+   "2.5-C16",
+   "2.5-C14",
+   "2.5-C06",
+   "2.5-C20",
+   "2.5-C08",
+   "4.1-C10"
+  ],
+  "acronym_ids": [
+   "ACR-263",
+   "ACR-285",
+   "ACR-275",
+   "ACR-106",
+   "ACR-100",
+   "ACR-078"
+  ],
+  "difficulty": "medium",
+  "estimated_minutes": 12,
+  "source": "Original Security+ SY0-701 practice PBQ (Claude Code, 2026-11-08); not a CompTIA item",
+  "scenario": "A regional library consortium has built cat-01, a new Linux server for its public catalogue website, from a general-purpose image. It is hosted in a colocation facility. Before go-live you must write the server's own host firewall rules and fix the findings of the pre-go-live review against the consortium's server build standard.",
+  "constraints": [
+   "Zones in the rule table: internet (patrons and staff, who all use the public site), jump_host (the administrators' jump host), cat01 (this server), db_srv (the catalogue database server) and repo (the internal package repository).",
+   "cat-01's host firewall is stateful: replies to a permitted connection are allowed automatically. Rules are evaluated top to bottom, first match wins, and anything unmatched is dropped, inbound and outbound.",
+   "Every rule must name cat01 itself (not 'any') as its source or its destination. A host firewall sees only its own server's traffic; traffic between other systems is handled by the data-centre firewall and must not appear in this host's rule set.",
+   "The catalogue is offered over HTTPS only; there is no plain-HTTP listener.",
+   "Administrators manage cat-01 over SSH, and only from the jump host.",
+   "cat-01 queries db_srv over PostgreSQL (TCP 5432) and installs updates from repo over HTTPS. Name resolution and time synchronisation are outside the scope of this task.",
+   "Must never be allowed: the internet reaching cat-01 on anything except HTTPS; cat-01 opening any connection to the internet. No other connection is required. Apply least privilege."
+  ],
+  "exhibits": [
+   {
+    "title": "Pre-go-live review of cat-01",
+    "type": "table",
+    "columns": [
+     "Finding",
+     "Observation"
+    ],
+    "rows": [
+     [
+      "H1",
+      "An SNMP v2c listener (UDP 161) is enabled. It is part of the monitoring agent package, which is still needed to ship logs over HTTPS. Nothing polls the server by SNMP."
+     ],
+     [
+      "H2",
+      "An office suite and an image editor came with the general-purpose image. No one uses them on the server."
+     ],
+     [
+      "H3",
+      "The catalogue application's admin console still accepts the vendor's documented 'admin' account with its factory password."
+     ],
+     [
+      "H4",
+      "The web server offers TLS 1.0 and TLS 1.1 as well as TLS 1.2 and 1.3."
+     ],
+     [
+      "H5",
+      "The data disks hold patron records. Facility staff swap failed drives and return them to the vendor under warranty."
+     ],
+     [
+      "H6",
+      "The SOC needs process, file and network activity from cat-01 in its central console for threat hunting, and must be able to isolate the server remotely during an incident."
+     ],
+     [
+      "H7",
+      "SSH accepts key-based logins only, and root login over SSH is disabled."
+     ]
+    ]
+   }
+  ],
+  "tasks": [
+   {
+    "task_id": "T1",
+    "kind": "rule_table",
+    "points": 6,
+    "max_rules": 6,
+    "default_action": "deny",
+    "prompt": "Write cat-01's host firewall rules (up to 6 rules, evaluated top to bottom, first match wins, unmatched traffic dropped in both directions). The firewall is stateful, so write no rules for replies. Use 'any' only where it does not open more than is needed.",
+    "columns": {
+     "action": [
+      "allow",
+      "deny"
+     ],
+     "source": [
+      "any",
+      "internet",
+      "jump_host",
+      "cat01"
+     ],
+     "destination": [
+      "any",
+      "cat01",
+      "db_srv",
+      "repo",
+      "internet"
+     ],
+     "service": [
+      "any",
+      "https",
+      "http",
+      "ssh",
+      "postgres",
+      "smb"
+     ]
+    },
+    "reference_solution": [
+     {
+      "action": "allow",
+      "source": "internet",
+      "destination": "cat01",
+      "service": "https"
+     },
+     {
+      "action": "allow",
+      "source": "jump_host",
+      "destination": "cat01",
+      "service": "ssh"
+     },
+     {
+      "action": "allow",
+      "source": "cat01",
+      "destination": "db_srv",
+      "service": "postgres"
+     },
+     {
+      "action": "allow",
+      "source": "cat01",
+      "destination": "repo",
+      "service": "https"
+     }
+    ],
+    "test_flows": [
+     {
+      "id": "F01",
+      "source": "internet",
+      "destination": "cat01",
+      "service": "https",
+      "expected": "allow",
+      "explanation": "Required: patrons and staff use the catalogue over HTTPS."
+     },
+     {
+      "id": "F02",
+      "source": "jump_host",
+      "destination": "cat01",
+      "service": "ssh",
+      "expected": "allow",
+      "explanation": "Required: administrators manage cat-01 over SSH from the jump host."
+     },
+     {
+      "id": "F03",
+      "source": "cat01",
+      "destination": "db_srv",
+      "service": "postgres",
+      "expected": "allow",
+      "explanation": "Required: the catalogue application queries its database."
+     },
+     {
+      "id": "F04",
+      "source": "cat01",
+      "destination": "repo",
+      "service": "https",
+      "expected": "allow",
+      "explanation": "Required: cat-01 installs updates from the internal package repository."
+     },
+     {
+      "id": "F05",
+      "source": "internet",
+      "destination": "cat01",
+      "service": "http",
+      "expected": "deny",
+      "explanation": "Critical: the internet may reach cat-01 over HTTPS only. Plain HTTP is not offered, and SSH, SMB and the database port must never be exposed.",
+      "critical": true
+     },
+     {
+      "id": "F06",
+      "source": "internet",
+      "destination": "cat01",
+      "service": "ssh",
+      "expected": "deny",
+      "explanation": "Critical: the internet may reach cat-01 over HTTPS only. Plain HTTP is not offered, and SSH, SMB and the database port must never be exposed.",
+      "critical": true
+     },
+     {
+      "id": "F07",
+      "source": "internet",
+      "destination": "cat01",
+      "service": "smb",
+      "expected": "deny",
+      "explanation": "Critical: the internet may reach cat-01 over HTTPS only. Plain HTTP is not offered, and SSH, SMB and the database port must never be exposed.",
+      "critical": true
+     },
+     {
+      "id": "F08",
+      "source": "internet",
+      "destination": "cat01",
+      "service": "postgres",
+      "expected": "deny",
+      "explanation": "Critical: the internet may reach cat-01 over HTTPS only. Plain HTTP is not offered, and SSH, SMB and the database port must never be exposed.",
+      "critical": true
+     },
+     {
+      "id": "F09",
+      "source": "cat01",
+      "destination": "internet",
+      "service": "https",
+      "expected": "deny",
+      "explanation": "Critical: cat-01 must not open any connection to the internet. Updates come from the internal repository, so outbound internet access would serve only an attacker.",
+      "critical": true
+     },
+     {
+      "id": "F10",
+      "source": "cat01",
+      "destination": "internet",
+      "service": "ssh",
+      "expected": "deny",
+      "explanation": "Critical: cat-01 must not open any connection to the internet. Updates come from the internal repository, so outbound internet access would serve only an attacker.",
+      "critical": true
+     },
+     {
+      "id": "F11",
+      "source": "internet",
+      "destination": "db_srv",
+      "service": "https",
+      "expected": "deny",
+      "explanation": "This rule set runs only in cat-01's host firewall, and every rule must have cat-01 as its source or its destination. Traffic between other systems is handled by the data-centre firewall and must not appear here."
+     },
+     {
+      "id": "F12",
+      "source": "internet",
+      "destination": "db_srv",
+      "service": "http",
+      "expected": "deny",
+      "explanation": "This rule set runs only in cat-01's host firewall, and every rule must have cat-01 as its source or its destination. Traffic between other systems is handled by the data-centre firewall and must not appear here."
+     },
+     {
+      "id": "F13",
+      "source": "internet",
+      "destination": "db_srv",
+      "service": "ssh",
+      "expected": "deny",
+      "explanation": "This rule set runs only in cat-01's host firewall, and every rule must have cat-01 as its source or its destination. Traffic between other systems is handled by the data-centre firewall and must not appear here."
+     },
+     {
+      "id": "F14",
+      "source": "internet",
+      "destination": "db_srv",
+      "service": "postgres",
+      "expected": "deny",
+      "explanation": "This rule set runs only in cat-01's host firewall, and every rule must have cat-01 as its source or its destination. Traffic between other systems is handled by the data-centre firewall and must not appear here."
+     },
+     {
+      "id": "F15",
+      "source": "internet",
+      "destination": "db_srv",
+      "service": "smb",
+      "expected": "deny",
+      "explanation": "This rule set runs only in cat-01's host firewall, and every rule must have cat-01 as its source or its destination. Traffic between other systems is handled by the data-centre firewall and must not appear here."
+     },
+     {
+      "id": "F16",
+      "source": "internet",
+      "destination": "repo",
+      "service": "https",
+      "expected": "deny",
+      "explanation": "This rule set runs only in cat-01's host firewall, and every rule must have cat-01 as its source or its destination. Traffic between other systems is handled by the data-centre firewall and must not appear here."
+     },
+     {
+      "id": "F17",
+      "source": "internet",
+      "destination": "repo",
+      "service": "http",
+      "expected": "deny",
+      "explanation": "This rule set runs only in cat-01's host firewall, and every rule must have cat-01 as its source or its destination. Traffic between other systems is handled by the data-centre firewall and must not appear here."
+     },
+     {
+      "id": "F18",
+      "source": "internet",
+      "destination": "repo",
+      "service": "ssh",
+      "expected": "deny",
+      "explanation": "This rule set runs only in cat-01's host firewall, and every rule must have cat-01 as its source or its destination. Traffic between other systems is handled by the data-centre firewall and must not appear here."
+     },
+     {
+      "id": "F19",
+      "source": "internet",
+      "destination": "repo",
+      "service": "postgres",
+      "expected": "deny",
+      "explanation": "This rule set runs only in cat-01's host firewall, and every rule must have cat-01 as its source or its destination. Traffic between other systems is handled by the data-centre firewall and must not appear here."
+     },
+     {
+      "id": "F20",
+      "source": "internet",
+      "destination": "repo",
+      "service": "smb",
+      "expected": "deny",
+      "explanation": "This rule set runs only in cat-01's host firewall, and every rule must have cat-01 as its source or its destination. Traffic between other systems is handled by the data-centre firewall and must not appear here."
+     },
+     {
+      "id": "F21",
+      "source": "jump_host",
+      "destination": "cat01",
+      "service": "https",
+      "expected": "deny",
+      "explanation": "The jump host is used only for SSH administration of cat-01."
+     },
+     {
+      "id": "F22",
+      "source": "jump_host",
+      "destination": "cat01",
+      "service": "http",
+      "expected": "deny",
+      "explanation": "The jump host is used only for SSH administration of cat-01."
+     },
+     {
+      "id": "F23",
+      "source": "jump_host",
+      "destination": "cat01",
+      "service": "postgres",
+      "expected": "deny",
+      "explanation": "The jump host is used only for SSH administration of cat-01."
+     },
+     {
+      "id": "F24",
+      "source": "jump_host",
+      "destination": "cat01",
+      "service": "smb",
+      "expected": "deny",
+      "explanation": "The jump host is used only for SSH administration of cat-01."
+     },
+     {
+      "id": "F25",
+      "source": "jump_host",
+      "destination": "db_srv",
+      "service": "https",
+      "expected": "deny",
+      "explanation": "This rule set runs only in cat-01's host firewall, and every rule must have cat-01 as its source or its destination. Traffic between other systems is handled by the data-centre firewall and must not appear here."
+     },
+     {
+      "id": "F26",
+      "source": "jump_host",
+      "destination": "db_srv",
+      "service": "http",
+      "expected": "deny",
+      "explanation": "This rule set runs only in cat-01's host firewall, and every rule must have cat-01 as its source or its destination. Traffic between other systems is handled by the data-centre firewall and must not appear here."
+     },
+     {
+      "id": "F27",
+      "source": "jump_host",
+      "destination": "db_srv",
+      "service": "ssh",
+      "expected": "deny",
+      "explanation": "This rule set runs only in cat-01's host firewall, and every rule must have cat-01 as its source or its destination. Traffic between other systems is handled by the data-centre firewall and must not appear here."
+     },
+     {
+      "id": "F28",
+      "source": "jump_host",
+      "destination": "db_srv",
+      "service": "postgres",
+      "expected": "deny",
+      "explanation": "This rule set runs only in cat-01's host firewall, and every rule must have cat-01 as its source or its destination. Traffic between other systems is handled by the data-centre firewall and must not appear here."
+     },
+     {
+      "id": "F29",
+      "source": "jump_host",
+      "destination": "db_srv",
+      "service": "smb",
+      "expected": "deny",
+      "explanation": "This rule set runs only in cat-01's host firewall, and every rule must have cat-01 as its source or its destination. Traffic between other systems is handled by the data-centre firewall and must not appear here."
+     },
+     {
+      "id": "F30",
+      "source": "jump_host",
+      "destination": "repo",
+      "service": "https",
+      "expected": "deny",
+      "explanation": "This rule set runs only in cat-01's host firewall, and every rule must have cat-01 as its source or its destination. Traffic between other systems is handled by the data-centre firewall and must not appear here."
+     },
+     {
+      "id": "F31",
+      "source": "jump_host",
+      "destination": "repo",
+      "service": "http",
+      "expected": "deny",
+      "explanation": "This rule set runs only in cat-01's host firewall, and every rule must have cat-01 as its source or its destination. Traffic between other systems is handled by the data-centre firewall and must not appear here."
+     },
+     {
+      "id": "F32",
+      "source": "jump_host",
+      "destination": "repo",
+      "service": "ssh",
+      "expected": "deny",
+      "explanation": "This rule set runs only in cat-01's host firewall, and every rule must have cat-01 as its source or its destination. Traffic between other systems is handled by the data-centre firewall and must not appear here."
+     },
+     {
+      "id": "F33",
+      "source": "jump_host",
+      "destination": "repo",
+      "service": "postgres",
+      "expected": "deny",
+      "explanation": "This rule set runs only in cat-01's host firewall, and every rule must have cat-01 as its source or its destination. Traffic between other systems is handled by the data-centre firewall and must not appear here."
+     },
+     {
+      "id": "F34",
+      "source": "jump_host",
+      "destination": "repo",
+      "service": "smb",
+      "expected": "deny",
+      "explanation": "This rule set runs only in cat-01's host firewall, and every rule must have cat-01 as its source or its destination. Traffic between other systems is handled by the data-centre firewall and must not appear here."
+     },
+     {
+      "id": "F35",
+      "source": "jump_host",
+      "destination": "internet",
+      "service": "https",
+      "expected": "deny",
+      "explanation": "This rule set runs only in cat-01's host firewall, and every rule must have cat-01 as its source or its destination. Traffic between other systems is handled by the data-centre firewall and must not appear here."
+     },
+     {
+      "id": "F36",
+      "source": "jump_host",
+      "destination": "internet",
+      "service": "http",
+      "expected": "deny",
+      "explanation": "This rule set runs only in cat-01's host firewall, and every rule must have cat-01 as its source or its destination. Traffic between other systems is handled by the data-centre firewall and must not appear here."
+     },
+     {
+      "id": "F37",
+      "source": "jump_host",
+      "destination": "internet",
+      "service": "ssh",
+      "expected": "deny",
+      "explanation": "This rule set runs only in cat-01's host firewall, and every rule must have cat-01 as its source or its destination. Traffic between other systems is handled by the data-centre firewall and must not appear here."
+     },
+     {
+      "id": "F38",
+      "source": "jump_host",
+      "destination": "internet",
+      "service": "postgres",
+      "expected": "deny",
+      "explanation": "This rule set runs only in cat-01's host firewall, and every rule must have cat-01 as its source or its destination. Traffic between other systems is handled by the data-centre firewall and must not appear here."
+     },
+     {
+      "id": "F39",
+      "source": "jump_host",
+      "destination": "internet",
+      "service": "smb",
+      "expected": "deny",
+      "explanation": "This rule set runs only in cat-01's host firewall, and every rule must have cat-01 as its source or its destination. Traffic between other systems is handled by the data-centre firewall and must not appear here."
+     },
+     {
+      "id": "F40",
+      "source": "cat01",
+      "destination": "db_srv",
+      "service": "https",
+      "expected": "deny",
+      "explanation": "cat-01 reaches its database only over PostgreSQL (TCP 5432)."
+     },
+     {
+      "id": "F41",
+      "source": "cat01",
+      "destination": "db_srv",
+      "service": "http",
+      "expected": "deny",
+      "explanation": "cat-01 reaches its database only over PostgreSQL (TCP 5432)."
+     },
+     {
+      "id": "F42",
+      "source": "cat01",
+      "destination": "db_srv",
+      "service": "ssh",
+      "expected": "deny",
+      "explanation": "cat-01 reaches its database only over PostgreSQL (TCP 5432)."
+     },
+     {
+      "id": "F43",
+      "source": "cat01",
+      "destination": "db_srv",
+      "service": "smb",
+      "expected": "deny",
+      "explanation": "cat-01 reaches its database only over PostgreSQL (TCP 5432)."
+     },
+     {
+      "id": "F44",
+      "source": "cat01",
+      "destination": "repo",
+      "service": "http",
+      "expected": "deny",
+      "explanation": "cat-01 installs updates from the package repository over HTTPS only."
+     },
+     {
+      "id": "F45",
+      "source": "cat01",
+      "destination": "repo",
+      "service": "ssh",
+      "expected": "deny",
+      "explanation": "cat-01 installs updates from the package repository over HTTPS only."
+     },
+     {
+      "id": "F46",
+      "source": "cat01",
+      "destination": "repo",
+      "service": "postgres",
+      "expected": "deny",
+      "explanation": "cat-01 installs updates from the package repository over HTTPS only."
+     },
+     {
+      "id": "F47",
+      "source": "cat01",
+      "destination": "repo",
+      "service": "smb",
+      "expected": "deny",
+      "explanation": "cat-01 installs updates from the package repository over HTTPS only."
+     }
+    ],
+    "critical_rule": "Critical security failure (the task scores 0): letting the internet reach cat-01 on anything except HTTPS, or letting cat-01 open any connection to the internet.",
+    "critical_pairs": [
+     [
+      "internet",
+      "cat01"
+     ],
+     [
+      "cat01",
+      "internet"
+     ]
+    ],
+    "required_endpoint": "cat01"
+   },
+   {
+    "task_id": "T2",
+    "kind": "match",
+    "points": 7,
+    "prompt": "For each pre-go-live finding H1 to H7, choose the hardening action that BEST corrects it, or 'No change needed' if it already meets the build standard. A choice may be used more than once or not at all.",
+    "items": [
+     {
+      "id": "H1",
+      "label": "H1"
+     },
+     {
+      "id": "H2",
+      "label": "H2"
+     },
+     {
+      "id": "H3",
+      "label": "H3"
+     },
+     {
+      "id": "H4",
+      "label": "H4"
+     },
+     {
+      "id": "H5",
+      "label": "H5"
+     },
+     {
+      "id": "H6",
+      "label": "H6"
+     },
+     {
+      "id": "H7",
+      "label": "H7"
+     }
+    ],
+    "choices": [
+     {
+      "id": "disable",
+      "label": "Disable the unneeded service, port or protocol"
+     },
+     {
+      "id": "remove",
+      "label": "Uninstall the unnecessary software"
+     },
+     {
+      "id": "changepw",
+      "label": "Change the default credentials to a strong, unique password"
+     },
+     {
+      "id": "crypto",
+      "label": "Disable weak protocol versions and cipher suites"
+     },
+     {
+      "id": "hips",
+      "label": "Install a host-based intrusion prevention system (HIPS)"
+     },
+     {
+      "id": "edr",
+      "label": "Install an endpoint detection and response (EDR) agent"
+     },
+     {
+      "id": "fde",
+      "label": "Encrypt the data at rest on the server's disks"
+     },
+     {
+      "id": "fwrule",
+      "label": "Add a host firewall rule that blocks the port and leave the service as it is"
+     },
+     {
+      "id": "none",
+      "label": "No change needed"
+     }
+    ],
+    "solution": {
+     "H1": "disable",
+     "H2": "remove",
+     "H3": "changepw",
+     "H4": "crypto",
+     "H5": "fde",
+     "H6": "edr",
+     "H7": "none"
+    },
+    "explanations": {
+     "H1": "Disable the protocol: the SNMP listener is unused, but it belongs to a package that is still needed, so the software stays and the service is turned off. A host firewall rule would only hide a service that should not be running.",
+     "H2": "Uninstall the software: the office and image-editing applications have no purpose on a server and only add attack surface and patching work.",
+     "H3": "Change the default credentials: a vendor-documented account with its factory password is one of the first things attackers try.",
+     "H4": "Disable weak protocol versions: TLS 1.0 and 1.1 are deprecated (RFC 8996). Keep only TLS 1.2 and 1.3 with strong cipher suites.",
+     "H5": "Encrypt the data at rest: drives that leave the operator's control (swaps and warranty returns) must be unreadable without the key.",
+     "H6": "Install EDR: it records process, file and network activity, reports it to a central console for hunting, and can isolate the host remotely. A HIPS blocks intrusions on one host but does not give the SOC that central telemetry and response.",
+     "H7": "No change needed: key-only SSH with root login disabled already meets the standard, and the host firewall in T1 limits SSH to the jump host."
+    }
+   }
+  ],
+  "debrief": "A host-based firewall applies least privilege to one server, in both directions: allow only the inbound services the server offers, from the sources that need them, and only the outbound connections it must make. Blocking outbound internet access removes an easy path for command and control and data theft. Then reduce what the server runs and exposes: disable services that are not needed, uninstall unnecessary software, change default credentials, disable weak cryptography, encrypt sensitive data at rest, and add endpoint protection that matches the monitoring need.",
+  "content_review": {
+   "batch": "pbq-f1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "pbq_id": "PBQ-0066",
+  "title": "Hardening control systems and connected devices at a water utility",
+  "competency": "secure_operations",
+  "objective_ids": [
+   "4.1",
+   "3.1"
+  ],
+  "concept_ids": [
+   "4.1-C11",
+   "4.1-C12",
+   "4.1-C13",
+   "4.1-C14",
+   "4.1-C33",
+   "3.1-C09",
+   "3.1-C10",
+   "3.1-C11",
+   "3.1-C12",
+   "3.1-C29",
+   "3.1-C30",
+   "3.1-C31",
+   "3.1-C32",
+   "3.1-C19",
+   "3.1-C16"
+  ],
+  "acronym_ids": [
+   "ACR-112",
+   "ACR-242",
+   "ACR-233",
+   "ACR-122",
+   "ACR-078",
+   "ACR-148",
+   "ACR-116",
+   "ACR-312"
+  ],
+  "difficulty": "medium",
+  "estimated_minutes": 12,
+  "source": "Original Security+ SY0-701 practice PBQ (Claude Code, 2026-11-08); not a CompTIA item",
+  "scenario": "Millbrook Water runs a treatment plant, three pumping stations and a city-wide smart-meter network. A vulnerability review listed devices that cannot be treated like office computers. Choose a hardening action for each device that respects the utility's availability rules, then decide which proposed controls the operations team should adopt.",
+  "constraints": [
+   "Water treatment and pumping must not be interrupted except in planned maintenance windows. Changes to the industrial control system (ICS) are tested before they reach production.",
+   "Telemetry from every pumping station must keep reaching the supervisory control and data acquisition (SCADA) servers at the plant.",
+   "Control traffic between the SCADA servers and the controllers must never be interrupted or blocked by an inline inspection device such as an IPS. Segment firewalls that pass only the required traffic are already in use and approved.",
+   "The plant has a standby human-machine interface (HMI) workstation that is used to test changes."
+  ],
+  "exhibits": [
+   {
+    "title": "Devices from the vulnerability review",
+    "type": "table",
+    "columns": [
+     "Device",
+     "Description",
+     "Constraint"
+    ],
+    "rows": [
+     [
+      "A1",
+      "SCADA HMI workstation (Windows) in the plant control room",
+      "The SCADA vendor supports only the operating system patches it has validated; it publishes a validated list each month."
+     ],
+     [
+      "A2",
+      "Remote terminal unit at pumping station 3",
+      "The vendor has ceased trading, so no firmware update will ever be released. The unit must stay in service until its planned replacement in three years."
+     ],
+     [
+      "A3",
+      "IP cameras on the reservoir fence (IoT)",
+      "Still use the factory admin password, and sit on the same flat network as the SCADA servers."
+     ],
+     [
+      "A4",
+      "Battery-powered smart water meters (IoT) across the city",
+      "Very limited power and compute; they cannot run security agents. The vendor delivers signed firmware over the air."
+     ],
+     [
+      "A5",
+      "Chlorine-dosing controllers running a real-time operating system (RTOS)",
+      "The vendor has released a fixed firmware version. Flashing it stops dosing, which is allowed only in the quarterly maintenance outage."
+     ]
+    ]
+   }
+  ],
+  "tasks": [
+   {
+    "task_id": "T1",
+    "kind": "match",
+    "points": 5,
+    "prompt": "Choose the BEST hardening action for each device A1 to A5. A choice may be used more than once or not at all.",
+    "items": [
+     {
+      "id": "A1",
+      "label": "A1"
+     },
+     {
+      "id": "A2",
+      "label": "A2"
+     },
+     {
+      "id": "A3",
+      "label": "A3"
+     },
+     {
+      "id": "A4",
+      "label": "A4"
+     },
+     {
+      "id": "A5",
+      "label": "A5"
+     }
+    ],
+    "choices": [
+     {
+      "id": "window",
+      "label": "Test the vendor-supported update, then apply it in the next planned maintenance window"
+     },
+     {
+      "id": "now",
+      "label": "Apply the update immediately in production, because the vulnerability is known"
+     },
+     {
+      "id": "compensate",
+      "label": "Treat it as unpatchable: isolate it in its own segment allowing only required SCADA traffic, monitor it passively and keep the replacement plan"
+     },
+     {
+      "id": "iot",
+      "label": "Change the default credentials and move it to a separate segment with no path to the control network"
+     },
+     {
+      "id": "signed",
+      "label": "Deploy only vendor-signed firmware over the air in staged waves, and protect the device network and its head-end"
+     },
+     {
+      "id": "edr",
+      "label": "Install an endpoint detection and response (EDR) agent on the device"
+     },
+     {
+      "id": "airgap",
+      "label": "Disconnect it from every network permanently"
+     }
+    ],
+    "solution": {
+     "A1": "window",
+     "A2": "compensate",
+     "A3": "iot",
+     "A4": "signed",
+     "A5": "window"
+    },
+    "explanations": {
+     "A1": "Test the vendor-validated patches on the standby HMI and apply them in the next maintenance window. Installing unvalidated patches can break the SCADA software, and the constraints require testing before production.",
+     "A2": "Compensating controls: the unit can never be patched, but it must stay in service and keep reporting, so isolate it in its own segment, allow only the SCADA servers' polling traffic, monitor it passively and keep the replacement plan. Disconnecting it would stop the station's telemetry.",
+     "A3": "Change the default credentials and move the cameras to their own segment with no path to the control network. Cameras do not need to share a network with the SCADA servers.",
+     "A4": "Use the vendor's signed over-the-air updates in staged waves and protect the meter network and head-end. The meters' power and compute limits rule out an EDR agent.",
+     "A5": "Test the vendor's fixed firmware and apply it in the next maintenance window (the quarterly outage), because flashing stops dosing. Until then, restrict and monitor access to the controllers."
+    }
+   },
+   {
+    "task_id": "T2",
+    "kind": "multi_select",
+    "points": 4,
+    "prompt": "Select EVERY proposed control that the operations team should adopt under the utility's constraints.",
+    "choices": [
+     {
+      "id": "P1",
+      "label": "Run a fast, aggressive active vulnerability scan across the controller network during normal production."
+     },
+     {
+      "id": "P2",
+      "label": "Connect a passive intrusion detection system (IDS) to a monitor port on the control network."
+     },
+     {
+      "id": "P3",
+      "label": "Put an inline intrusion prevention system that fails closed on the only link between the SCADA servers and the dosing controllers."
+     },
+     {
+      "id": "P4",
+      "label": "Give the SCADA vendor remote support through the jump server with MFA, enabled only on request and with sessions recorded."
+     },
+     {
+      "id": "P5",
+      "label": "Give the SCADA vendor a permanent, always-on VPN connection directly into the control network."
+     },
+     {
+      "id": "P6",
+      "label": "Enforce an application allow list on the HMI workstations."
+     },
+     {
+      "id": "P7",
+      "label": "Let the HMI workstations install updates and restart automatically whenever an update is published."
+     },
+     {
+      "id": "P8",
+      "label": "Disable the services and ports on the HMI workstations that the SCADA vendor's hardening guide marks as not needed."
+     }
+    ],
+    "solution": [
+     "P2",
+     "P4",
+     "P6",
+     "P8"
+    ],
+    "explanations": {
+     "P1": "Reject: active scans can crash or upset fragile controllers (NIST SP 800-82 warns about this), and production must not be interrupted. Scan the standby systems or use passive discovery instead.",
+     "P2": "Adopt: a passive IDS sees a copy of the traffic and cannot interrupt control traffic, which meets the constraint while adding detection.",
+     "P3": "Reject: the constraints forbid any security device that can interrupt or block control traffic, and a fail-closed inline device stops that traffic when it fails.",
+     "P4": "Adopt: vendor access goes through one controlled, monitored path and exists only when it is needed.",
+     "P5": "Reject: a standing third-party connection straight into the control network is a large, unmonitored attack path.",
+     "P6": "Adopt: HMIs run a small, fixed set of programs, so allowing only those programs blocks malware without frequent changes.",
+     "P7": "Reject: unvalidated updates and unplanned restarts break the testing and maintenance-window rules.",
+     "P8": "Adopt: removing unneeded services reduces the attack surface, and following the vendor's guide keeps the SCADA software supported."
+    }
+   }
+  ],
+  "debrief": "Industrial, embedded and IoT devices put availability first and often depend on the vendor for patches. Apply vendor-supported updates after testing, inside planned maintenance windows. When a device can never be patched, isolate and monitor it as a compensating control and plan its replacement. Change default credentials and keep IoT devices off the control network. Where devices are too limited for agents, rely on signed updates and protect the network around them. Prefer passive monitoring and controlled, on-request vendor access over anything that could interrupt control traffic.",
+  "content_review": {
+   "batch": "pbq-f1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "pbq_id": "PBQ-0068",
+  "title": "Choosing encryption levels and key establishment for a property manager",
+  "competency": "crypto_pki",
+  "objective_ids": [
+   "1.4",
+   "3.3"
+  ],
+  "concept_ids": [
+   "1.4-C04",
+   "1.4-C05",
+   "1.4-C06",
+   "1.4-C07",
+   "1.4-C08",
+   "1.4-C09",
+   "1.4-C10",
+   "1.4-C11",
+   "1.4-C12",
+   "1.4-C13",
+   "1.4-C41",
+   "3.3-C13",
+   "3.3-C14",
+   "3.3-C19"
+  ],
+  "acronym_ids": [
+   "ACR-084",
+   "ACR-285",
+   "ACR-125"
+  ],
+  "difficulty": "medium",
+  "estimated_minutes": 10,
+  "source": "Original Security+ SY0-701 practice PBQ (Claude Code, 2026-11-08); not a CompTIA item",
+  "scenario": "Oakridge Property Management holds tenant identities, lease contracts and the bank details used to collect rent. Its new data-protection standard lists what must be encrypted at rest and how data and keys must be protected in transit. Choose the encryption level for each data-at-rest requirement and the method for each in-transit requirement.",
+  "constraints": [
+   "Choose the most specific option that meets the whole requirement without encrypting more than the requirement allows.",
+   "Approved algorithms only; key lengths are set by the standard and are not part of these decisions."
+  ],
+  "exhibits": [
+   {
+    "title": "Data at rest",
+    "type": "table",
+    "columns": [
+     "Req",
+     "Requirement"
+    ],
+    "rows": [
+     [
+      "E1",
+      "Staff laptops can be lost or stolen. Everything on the drive, including the operating system, temporary and swap files, must be unreadable to whoever finds one, starting before the operating system loads."
+     ],
+     [
+      "E2",
+      "The surveyors' laptops have one disk with two partitions. The diagnostics partition must stay unencrypted so the vendor's tools can boot from it; the partition holding client data must be encrypted."
+     ],
+     [
+      "E3",
+      "On the file server, the data volume spans two physical disks and must be encrypted and unlocked as one unit. The separate operating system disk holds no client data."
+     ],
+     [
+      "E4",
+      "Signed lease PDFs that agents copy to USB sticks and cloud shares must stay protected wherever each copy goes."
+     ],
+     [
+      "E5",
+      "The tenant database's data files, transaction logs and the backup files it writes, which go to offsite tape, must be unreadable if media are stolen, with no change to the application."
+     ],
+     [
+      "E6",
+      "Within the tenant database, the bank-account column must stay unreadable to the support staff and report writers who can query all the other columns."
+     ]
+    ]
+   },
+   {
+    "title": "Data and keys in transit",
+    "type": "table",
+    "columns": [
+     "Req",
+     "Requirement"
+    ],
+    "rows": [
+     [
+      "K1",
+      "Database replication between head office and the backup office crosses the internet around the clock. All traffic between the two networks must be protected, without changing the database software."
+     ],
+     [
+      "K2",
+      "An encrypted rent-roll file is emailed to the external auditor, who has published an RSA public-key certificate. The two sides share no secret and never connect directly."
+     ],
+     [
+      "K3",
+      "Pairs of tiny leak sensors and their base stations cannot perform public-key operations. Each pair is provisioned together at the factory."
+     ],
+     [
+      "K4",
+      "In the rent-payment portal's TLS 1.3 handshake, the tenant's browser and the server share no secret in advance, and the session key must never be sent across the network, even in encrypted form."
+     ]
+    ]
+   }
+  ],
+  "tasks": [
+   {
+    "task_id": "T1",
+    "kind": "match",
+    "points": 6,
+    "prompt": "Choose the encryption level that BEST meets each requirement E1 to E6; where two levels give exactly the same protection for a requirement, either is accepted. A choice may be used more than once or not at all.",
+    "items": [
+     {
+      "id": "E1",
+      "label": "E1"
+     },
+     {
+      "id": "E2",
+      "label": "E2"
+     },
+     {
+      "id": "E3",
+      "label": "E3"
+     },
+     {
+      "id": "E4",
+      "label": "E4"
+     },
+     {
+      "id": "E5",
+      "label": "E5"
+     },
+     {
+      "id": "E6",
+      "label": "E6"
+     }
+    ],
+    "choices": [
+     {
+      "id": "fde",
+      "label": "Full-disk encryption (FDE)"
+     },
+     {
+      "id": "partition",
+      "label": "Partition encryption"
+     },
+     {
+      "id": "volume",
+      "label": "Volume encryption"
+     },
+     {
+      "id": "file",
+      "label": "File encryption"
+     },
+     {
+      "id": "database",
+      "label": "Database encryption (whole database)"
+     },
+     {
+      "id": "record",
+      "label": "Record (field-level) encryption"
+     },
+     {
+      "id": "transport",
+      "label": "Transport encryption (TLS)"
+     }
+    ],
+    "solution": {
+     "E1": "fde",
+     "E2": [
+      "partition",
+      "volume"
+     ],
+     "E3": "volume",
+     "E4": "file",
+     "E5": "database",
+     "E6": "record"
+    },
+    "explanations": {
+     "E1": "Full-disk encryption: the whole drive, including the operating system, temporary and swap files, is unreadable without the unlock key, and it is locked before the operating system starts.",
+     "E2": "Partition encryption: only the selected partition of the single disk is encrypted, and the diagnostics partition stays readable as the vendor requires. Because a partition is also a volume, volume encryption of that partition is accepted too. Full-disk encryption would encrypt the diagnostics partition as well.",
+     "E3": "Volume encryption: a logical volume that spans two disks is encrypted and unlocked as one unit. Partition encryption works on the partitions of one disk, and the operating system disk does not need encrypting for this requirement.",
+     "E4": "File encryption: the protection travels with each file, so copies on USB sticks and cloud shares stay encrypted. Disk, partition and volume encryption protect only the storage the file sits on.",
+     "E5": "Database encryption (for example transparent data encryption): the data files, logs and backups the database writes are encrypted without application changes, so copies on stolen media or offsite tapes cannot be read.",
+     "E6": "Record (field-level) encryption: only the bank-account column is encrypted with a separate key, so staff who can query the other columns still cannot read it. Whole-database encryption is transparent to anyone allowed to query."
+    }
+   },
+   {
+    "task_id": "T2",
+    "kind": "match",
+    "points": 4,
+    "prompt": "Choose how the data or keys are protected in transit for each requirement K1 to K4. A choice may be used more than once or not at all.",
+    "items": [
+     {
+      "id": "K1",
+      "label": "K1"
+     },
+     {
+      "id": "K2",
+      "label": "K2"
+     },
+     {
+      "id": "K3",
+      "label": "K3"
+     },
+     {
+      "id": "K4",
+      "label": "K4"
+     }
+    ],
+    "choices": [
+     {
+      "id": "ipsec",
+      "label": "IPsec site-to-site tunnel between the two offices"
+     },
+     {
+      "id": "ssh_tunnel",
+      "label": "SSH tunnel that an administrator opens when needed"
+     },
+     {
+      "id": "dh",
+      "label": "Diffie-Hellman key agreement"
+     },
+     {
+      "id": "transport_key",
+      "label": "Key transport: a symmetric key encrypted with the recipient's public key"
+     },
+     {
+      "id": "psk",
+      "label": "Pre-shared symmetric key provisioned out of band"
+     },
+     {
+      "id": "email_key",
+      "label": "Symmetric key sent in a separate, unencrypted email"
+     }
+    ],
+    "solution": {
+     "K1": "ipsec",
+     "K2": "transport_key",
+     "K3": "psk",
+     "K4": "dh"
+    },
+    "explanations": {
+     "K1": "IPsec site-to-site tunnel: it protects all traffic between the two networks at the network layer, so the database software does not need changing and no one has to start it.",
+     "K2": "Key transport: encrypt the file with a random symmetric key and send that key encrypted with the auditor's public key. Only the auditor's private key can recover it, and no secret has to be shared in advance or online.",
+     "K3": "Pre-shared key: the sensors cannot do public-key operations, and both ends are provisioned together at the factory, so a symmetric key loaded out of band fits.",
+     "K4": "Diffie-Hellman key agreement (ECDHE in TLS 1.3): both sides contribute values and each derives the same session key, which is never sent across the network."
+    }
+   }
+  ],
+  "debrief": "Match the encryption level to what must be protected: the whole drive (FDE) for lost devices, a partition or a volume when only part of the storage qualifies, a file when protection must travel with each copy, the database when its files and backups must be protected without application changes, and a record or field when even authorized database users must not see one value. In transit, choose the channel by scope (IPsec for whole networks), and the way keys are established by the situation: key transport with the recipient's public key for offline exchanges, Diffie-Hellman key agreement for live sessions, and pre-shared keys for securely provisioned pairs such as these sensors (PSKs are also used in protocols and for session resumption when public-key cryptography is available).",
+  "content_review": {
+   "batch": "pbq-f1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ }
+]

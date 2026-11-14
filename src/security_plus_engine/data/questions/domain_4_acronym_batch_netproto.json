@@ -1,0 +1,152 @@
+[
+ {
+  "question_id": "Q2297",
+  "domain": "4.0",
+  "objective_id": "4.1",
+  "concept_id": "4.1-C07",
+  "difficulty": "medium",
+  "prompt": "Switch logs show the spanning-tree root bridge changed to an unknown device plugged into a desk port in an open-plan office, and traffic between floors briefly flowed through that port. The port should only ever connect one workstation. Which configuration would have prevented this?",
+  "options": [
+   "DHCP snooping with the uplink ports marked as trusted",
+   "Port security limiting the port to one MAC address",
+   "BPDU guard to disable the port if it receives a BPDU",
+   "Dynamic ARP inspection on the office VLAN"
+  ],
+  "correct_answer": 3,
+  "explanation": "Root-bridge elections are driven by BPDUs, so BPDU guard on access ports shuts the port as soon as a device sends one.",
+  "option_explanations": [
+   "DHCP snooping protects address assignment; it does not filter spanning-tree messages.",
+   "Port security controls which MAC addresses may use the port but does not inspect BPDUs; a device whose address is accepted, for example one that replaces the workstation, can still send BPDUs and take over as root bridge.",
+   "Correct. A workstation port should never send BPDUs; BPDU guard disables the port when one arrives, blocking the root takeover.",
+   "ARP inspection validates address-resolution replies, not spanning-tree topology messages."
+  ],
+  "question_type": "scenario",
+  "source": "Original Security+ SY0-701 practice question",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "acronym-batch-netproto",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2300",
+  "domain": "4.0",
+  "objective_id": "4.5",
+  "concept_id": "4.5-C04",
+  "difficulty": "easy",
+  "prompt": "A developer says a new telemetry service \"uses TCP/IP, so a firewall rule allowing TCP port 8125 is enough.\" Packet captures show the service sends metrics as UDP datagrams to port 8125, and none arrive. What should the security engineer explain?",
+  "options": [
+   "UDP rides inside TCP connections, so the TCP rule covers it",
+   "TCP/IP is the whole suite, including UDP; allow UDP 8125 instead",
+   "Allow ICMP as well, because UDP errors are returned to port 8125",
+   "TCP/IP means the transport is encrypted, so no rule is needed"
+  ],
+  "correct_answer": 2,
+  "explanation": "TCP/IP names the entire Internet protocol suite, so 'uses TCP/IP' says nothing about whether a service uses TCP or UDP; rules must match the actual transport.",
+  "option_explanations": [
+   "UDP and TCP are separate transports that both run directly over IP.",
+   "Correct. The service uses UDP, which is part of the TCP/IP suite, so the rule must permit UDP 8125.",
+   "ICMP has no ports, and the problem is the missing UDP allow rule, not error messages.",
+   "TCP/IP is a protocol suite, not an encryption method, and traffic still needs a matching rule."
+  ],
+  "question_type": "scenario",
+  "source": "Original Security+ SY0-701 practice question",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "acronym-batch-netproto",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2305",
+  "domain": "4.0",
+  "objective_id": "4.1",
+  "concept_id": "4.1-C08",
+  "difficulty": "medium",
+  "prompt": "For two hours, traffic to a bank's public IP prefix was delivered to an unrelated network abroad after that network's routers announced the same prefix to their upstream providers. The bank's own routers and DNS records were unchanged. Which description and mitigation fit?",
+  "options": [
+   "DNS cache poisoning; sign the bank's zone with DNSSEC",
+   "OSPF route injection; authenticate OSPF neighbours on the LAN",
+   "A BGP hijack; RPKI origin validation and prefix filtering",
+   "ARP poisoning at the edge; enable dynamic ARP inspection"
+  ],
+  "correct_answer": 3,
+  "explanation": "Announcing another organization's prefix is a BGP hijack; providers that validate route origins with RPKI and filter customer prefixes reject the bogus announcement.",
+  "option_explanations": [
+   "DNS records were unchanged; traffic was misrouted at the IP prefix level.",
+   "OSPF runs inside one organization's network; the false route came from another network on the internet.",
+   "Correct. A foreign network originated the bank's prefix in BGP; origin validation and prefix filters let upstreams discard it.",
+   "ARP is local to one segment and cannot redirect traffic across the internet."
+  ],
+  "question_type": "scenario",
+  "source": "Original Security+ SY0-701 practice question",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "acronym-batch-netproto",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2306",
+  "domain": "4.0",
+  "objective_id": "4.1",
+  "concept_id": "4.1-C08",
+  "difficulty": "medium",
+  "prompt": "The core router runs OSPF on every VLAN interface. During a penetration test, a laptop on a user VLAN runs routing software, forms an adjacency with the core and advertises a default route; soon other VLANs' internet traffic flows through the laptop. Which change addresses the root cause?",
+  "options": [
+   "Apply BGP prefix filtering with RPKI validation on the core router",
+   "Enable BPDU guard on each access port in the user VLANs",
+   "Enable PAT on the core router for the user VLANs",
+   "Require OSPF authentication and set user-facing interfaces passive"
+  ],
+  "correct_answer": 4,
+  "explanation": "The core accepted an unauthenticated OSPF neighbour on a user segment; neighbour authentication and passive interfaces stop untrusted devices forming adjacencies.",
+  "option_explanations": [
+   "BGP controls are for routes exchanged with other autonomous systems, not internal OSPF neighbours.",
+   "BPDU guard blocks spanning-tree messages; the laptop injected routing updates.",
+   "Address translation does not control which devices the router accepts routes from.",
+   "Correct. Passive interfaces stop the core forming OSPF adjacencies on user VLANs, and authentication rejects neighbours without the key."
+  ],
+  "question_type": "scenario",
+  "source": "Original Security+ SY0-701 practice question",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "acronym-batch-netproto",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2316",
+  "domain": "4.0",
+  "objective_id": "4.5",
+  "concept_id": "4.5-C16",
+  "difficulty": "medium",
+  "prompt": "A hospital's VoIP system uses SIP over TLS on TCP 5061. During an assessment, a tester on the voice VLAN captures the RTP packets of a call and replays a clinician's conversation. What should be enabled?",
+  "options": [
+   "TCP transport for RTP so packets cannot be captured in sequence",
+   "SRTP for the media streams, keyed via the protected signaling",
+   "PAT on the voice gateway so internal phone addresses are hidden",
+   "A longer TLS key for SIP, because SIP carries the call audio"
+  ],
+  "correct_answer": 2,
+  "explanation": "SIP over TLS protects only signaling; the RTP media needs SRTP for encryption, authentication and replay protection.",
+  "option_explanations": [
+   "Changing the transport does not encrypt the audio, and TCP suits real-time media poorly.",
+   "Correct. SRTP encrypts and authenticates the audio and resists replay, using keys exchanged over the TLS-protected SIP channel.",
+   "Address translation hides nothing from a tester already on the voice VLAN.",
+   "SIP sets up the call; the audio travels separately in RTP, which TLS on SIP does not cover."
+  ],
+  "question_type": "scenario",
+  "source": "Original Security+ SY0-701 practice question",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "acronym-batch-netproto",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ }
+]

@@ -1,0 +1,123 @@
+"""Generate docs/content-backlog.{json,md}: a prioritized, objective-linked backlog of known content gaps.
+
+Read-only over repository content (no learner data). Sources: coverage_matrix.build(), the acronym inventory and lesson
+modules. Nothing here marks a gap resolved; it only measures what exists. Priority per objective = exam domain weight
+(%) x weighted gap score, where the weights reflect how directly a gap limits adaptive mastery:
+  scenario diversity (concepts below 'applied', MEASURED demand)        x3
+  foundational assessment (no recall/understanding-demand assessment)  x1  (knowledge checks give no mastery evidence)
+  hard coverage (no advanced-demand item; candidates only)             x1
+  PBQ coverage (acronym-linked PBQ-family concept, no PBQ) x2
+  unverified definitions (official_term_only)              x1
+  ambiguous/unresolved acronyms linked to the objective    x2
+Every objective additionally carries the standing blocker: no human/SME review of any content.
+Mastery reachability (AC-02, reported, not weighted into priority): concepts whose reviewed, non-retired bank cannot
+demonstrate any core mastery dimension (mastery.reachability(), reason insufficient_reviewed_items), plus
+per-dimension unreachable counts.
+Usage: python tools/content_backlog.py   (tests/test_content_backlog.py checks the committed files are current)
+"""
+from collections import defaultdict
+import json
+from pathlib import Path
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+from security_plus_engine import coverage_matrix, mastery  # noqa: E402
+
+DATA = ROOT / "src" / "security_plus_engine" / "data"
+JSON_PATH = ROOT / "docs" / "content-backlog.json"
+MD_PATH = ROOT / "docs" / "content-backlog.md"
+WEIGHTS = {"1": 12, "2": 22, "3": 18, "4": 28, "5": 20}
+GAP_WEIGHTS = {"scenario_diversity": 3, "foundational_assessment": 1, "hard_coverage": 1, "pbq_coverage": 2,
+               "unverified_definitions": 1, "ambiguous_acronyms": 2}
+
+
+def build():
+    matrix = coverage_matrix.build()
+    acronyms = json.loads((DATA / "sy0_701_acronyms.json").read_text(encoding="utf-8"))["entries"]
+    rows = defaultdict(lambda: {k: [] for k in GAP_WEIGHTS})
+    for c in matrix["concepts"].values():
+        o = rows[c["objective_id"]]
+        if c["level"] in {"none", "thin", "basic"}:
+            o["scenario_diversity"].append(c["concept_id"])
+        # Measured demand (assessment_demand), not labels (Phase 3 B6).
+        if c["demand"]["recall"] + c["demand"]["understanding"] == 0:
+            o["foundational_assessment"].append(c["concept_id"])
+        if c["demand"]["advanced"] == 0:
+            o["hard_coverage"].append(c["concept_id"])
+        if c["pbq_skill_families"] and not c["pbqs"]:
+            o["pbq_coverage"].append(c["concept_id"])
+        if c["definition_basis"] == "official_term_only":
+            o["unverified_definitions"].append(c["concept_id"])
+    for e in acronyms:
+        if e["disposition"] in {"ambiguous", "unresolved"}:
+            objectives = sorted({cid.split("-")[0] for cid in e["concept_ids"]}) or ["unassigned"]
+            for oid in objectives:
+                rows[oid]["ambiguous_acronyms"].append(f"{e['entry_id']} {e['term']} ({e['disposition']})")
+    from security_plus_engine.main import QUESTIONS
+    reach = mastery.reachability(QUESTIONS)
+    reach_summary = mastery.reachability_summary(reach)
+    unreachable = defaultdict(list)
+    for cid in reach_summary["unreachable_concepts"]:
+        unreachable[cid.split("-")[0]].append(cid)
+    backlog = []
+    for oid, gaps in rows.items():
+        weight = WEIGHTS.get(oid.split(".")[0], 0)
+        score = sum(GAP_WEIGHTS[k] * len(v) for k, v in gaps.items())
+        backlog.append({"objective_id": oid, "domain_weight": weight, "priority": weight * score,
+                        "gaps": {k: sorted(v) for k, v in gaps.items()},
+                        "counts": {k: len(v) for k, v in gaps.items()},
+                        "standing_blockers": ["no human/SME review"],
+                        "mastery_unreachable": sorted(unreachable.get(oid, [])),
+                        "mastery_unreachable_by_dimension": {
+                            d: sum(1 for c, r in reach.items() if c.split("-")[0] == oid and not r[d]["reachable"])
+                            for d in mastery.CORE}})
+    backlog.sort(key=lambda r: (-r["priority"], r["objective_id"]))
+    totals = {k: sum(r["counts"][k] for r in backlog) for k in GAP_WEIGHTS}
+    return {"caveat": "Measured gaps only; none of these is resolved by this report. Hard and PBQ gaps are candidates: "
+                      "simple terminology need not have expert-level items or a standalone PBQ.",
+            "totals": totals, "mastery_reachability": reach_summary, "backlog": backlog}
+
+
+def outputs():
+    data = build()
+    js = json.dumps(data, indent=1, ensure_ascii=False) + "\n"
+    t = data["totals"]
+    lines = ["# Content-quality backlog (generated by tools/content_backlog.py)", "", data["caveat"], "",
+             f"Totals: scenario-diversity concepts {t['scenario_diversity']}, foundational-assessment gaps "
+             f"{t['foundational_assessment']}, hard-coverage candidates {t['hard_coverage']}, PBQ gaps {t['pbq_coverage']}, "
+             f"unverified definitions {t['unverified_definitions']}, ambiguous/unresolved acronym links "
+             f"{t['ambiguous_acronyms']}. Standing blocker everywhere: no human/SME review.", "",
+             "| Rank | Objective | Priority | Diversity | Foundational | Hard | PBQ | Unverified defs | Acronyms |",
+             "|---:|---|---:|---:|---:|---:|---:|---:|---:|"]
+    for i, r in enumerate(data["backlog"], 1):
+        c = r["counts"]
+        lines.append(f"| {i} | {r['objective_id']} | {r['priority']} | {c['scenario_diversity']} | "
+                     f"{c['foundational_assessment']} | {c['hard_coverage']} | {c['pbq_coverage']} | "
+                     f"{c['unverified_definitions']} | {c['ambiguous_acronyms']} |")
+    mr = data["mastery_reachability"]
+    lines += ["", f"## Mastery cannot be demonstrated with the current reviewed bank "
+                  f"({len(mr['unreachable_concepts'])} of {mr['concepts']} concepts)", "",
+              "Each listed concept has fewer than 2 independently reviewed, non-retired assessment items in every core "
+              f"mastery dimension (reason `{mr['reason']}`), so a perfect learner stays at no stage there. Adding one "
+              "reviewed item to a single-item dimension fixes a concept. Per-dimension concepts that cannot reach "
+              "`demonstrated`: " + ", ".join(f"{d} {n}" for d, n in mr["unreachable_by_dimension"].items())
+              + " (foundational counts the policy v3 implication).", ""]
+    for r in sorted(data["backlog"], key=lambda r: r["objective_id"]):
+        if r["mastery_unreachable"]:
+            lines.append(f"- {r['objective_id']}: {', '.join(r['mastery_unreachable'])}")
+    lines += ["", "## Top five objectives: concepts needing scenario diversity first", ""]
+    for r in data["backlog"][:5]:
+        lines.append(f"- {r['objective_id']}: {', '.join(r['gaps']['scenario_diversity']) or 'none'}")
+    lines += ["", "## Ambiguous or unresolved acronym rows (verification needed)", ""]
+    for r in data["backlog"]:
+        for a in r["gaps"]["ambiguous_acronyms"]:
+            lines.append(f"- {r['objective_id']}: {a}")
+    return js, "\n".join(lines) + "\n"
+
+
+if __name__ == "__main__":
+    js, md = outputs()
+    JSON_PATH.write_text(js, encoding="utf-8")
+    MD_PATH.write_text(md, encoding="utf-8")
+    print("\n".join(md.splitlines()[:12]))

@@ -1,0 +1,560 @@
+[
+ {
+  "question_id": "Q3318",
+  "domain": "2.0",
+  "objective_id": "2.4",
+  "concept_id": "2.4-C25",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "A web application lets customers paste an image URL, which the server fetches to build a preview. Logs show requests that made the server retrieve temporary credentials from the cloud instance metadata service. The product owner requires the preview feature to stay online and to keep accepting images from any public website. The server's instance role is needed for its own storage access, and the code fix is six weeks away. Testers also showed that the fetcher follows redirects and resolves hostnames, so a malicious request never has to contain the metadata address itself. Which interim control BEST addresses the risk?",
+  "options": [
+   "Add a WAF rule that rejects any URL parameter containing the metadata service's link-local IP address",
+   "Detach the instance role from the server until the code fix is deployed",
+   "Route the fetcher through an egress proxy that refuses internal and link-local addresses",
+   "Limit the fetcher's outbound traffic to an allow list of approved image-hosting domains and CDNs"
+  ],
+  "correct_answer": 3,
+  "explanation": "This is server-side request forgery: the application can be made to fetch internal resources for the attacker. Until the code is fixed, controlling where the server's outbound requests may connect, judged on the real destination address, is the dependable interim mitigation.",
+  "option_explanations": [
+   "The testers showed that redirects and hostnames reach the metadata service without the address ever appearing in the request, so a string match is easily bypassed.",
+   "The server needs its role for its own storage access, so removing it breaks the application.",
+   "Correct. A proxy that checks where each connection actually goes, including after redirects and name resolution, blocks the metadata service and internal hosts while still allowing any public image site.",
+   "The feature must keep accepting images from any public website, which a fixed list of hosts would prevent."
+  ],
+  "selection_explanation": "The redirect and hostname behaviour eliminates the WAF string rule, the storage requirement eliminates removing the role, and the any-public-website requirement eliminates a host allow list. Only blocking internal destinations at an egress proxy satisfies all three.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "adv-d2",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3319",
+  "domain": "2.0",
+  "objective_id": "2.4",
+  "concept_id": "2.4-C21",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "A logistics company's order API accepts XML purchase orders from 40 trading partners, and moving them to another format would take about a year. A penetration test showed that an order containing a document type declaration made the server read a local configuration file and return it in the error response. A WAF signature written for the test payload was bypassed within a day by changing the character encoding. The partners' orders follow a published schema that uses no DTDs, and the fix must be in place this month. Which fix BEST addresses the flaw?",
+  "options": [
+   "Move the partners to JSON orders and retire the XML endpoint",
+   "Configure the XML parser to reject DTDs and external entities",
+   "Expand the WAF signatures to cover each known encoding of the payload",
+   "Suppress detailed error messages so file contents are not returned"
+  ],
+  "correct_answer": 2,
+  "explanation": "XML external entity (XXE) injection works because the parser honours document type declarations that point at files or URLs. Disabling DTD and external entity processing in the parser is the standard fix when the documents do not need them.",
+  "option_explanations": [
+   "Migrating 40 partners would take about a year, but the fix is needed this month.",
+   "Correct. The flaw is XML external entity injection. The orders never need DTDs, so turning off DTD and external entity processing in the parser removes the root cause without changing what partners send.",
+   "The first signature was bypassed within a day; a list of known encodings leaves the parser itself still processing external entities.",
+   "The parser would still read local files and could still send their contents out by other means; hiding errors removes only one way of seeing the result."
+  ],
+  "selection_explanation": "The one-year migration is ruled out by the one-month deadline, the WAF approach has already been bypassed, and hiding errors leaves the file read in place. Only fixing the parser configuration removes the flaw within the deadline.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "adv-d2",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3320",
+  "domain": "2.0",
+  "objective_id": "2.4",
+  "concept_id": "2.4-C17",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "A company's staff Wi-Fi uses WPA2-Personal with one passphrase known to about 600 employees and many former contractors. Twice this quarter, a look-alike access point broadcasting the same network name and passphrase was found in the car park, and laptops that joined it sent their traffic through it. All staff laptops are company-managed. Which change BEST prevents the laptops from joining such access points?",
+  "options": [
+   "Move to WPA3-Personal and send staff a new, longer passphrase by email",
+   "Restrict the staff network to the laptops' registered MAC addresses at every access point",
+   "Rotate the passphrase monthly and send each new one to current staff alone",
+   "Use 802.1X with EAP-TLS and have laptops validate the RADIUS server certificate"
+  ],
+  "correct_answer": 4,
+  "explanation": "An evil twin succeeds against a shared-passphrase network because knowing the passphrase is all a fake access point needs. Certificate-based 802.1X lets each client verify the authentication server, and company-managed laptops make deploying the certificates practical.",
+  "option_explanations": [
+   "WPA3-Personal improves protection of the passphrase, but anyone who knows it, and 600 people would again, can still set up an access point that laptops will join.",
+   "MAC filtering on the real access point does nothing to stop laptops from joining a fake one, and MAC addresses are easily spoofed.",
+   "Rotation shuts out former contractors, but every current holder of a shared passphrase can still impersonate the network.",
+   "Correct. With EAP-TLS, a laptop completes authentication only with a server that presents the expected certificate, so a look-alike access point that knows no shared secret cannot get the laptop to connect."
+  ],
+  "selection_explanation": "The large number of people who know any shared passphrase eliminates WPA3-Personal and rotation, and MAC filtering does not affect which access point a laptop joins. Only server-validated EAP-TLS stops laptops trusting the fake access point.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "adv-d2",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3321",
+  "domain": "2.0",
+  "objective_id": "2.4",
+  "concept_id": "2.4-C36",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "On Monday morning, the one analyst on shift can investigate a single resource alert in depth before noon. The database server holds customer payment records. The build server sits in an isolated development network with no access to customer data, and the web server is running a marketing promotion this week. No backup job is configured to send data to any external storage provider. Which alert should the analyst investigate FIRST?",
+  "options": [
+   "The build server's CPU has stayed near 100 percent for three days with no jobs queued",
+   "The database server sent 40 GB outbound overnight to an unfamiliar cloud storage provider",
+   "The web server's CPU doubled during the promotion, in step with a rise in page requests",
+   "The backup server's disk activity peaked during its scheduled overnight backup window"
+  ],
+  "correct_answer": 2,
+  "explanation": "Resource consumption becomes an indicator when it cannot be explained by expected activity. When several anomalies compete, the analyst should start with the one whose likely cause carries the greatest impact, here possible exfiltration of payment data.",
+  "option_explanations": [
+   "This looks like cryptomining and needs follow-up, but the build server is isolated and holds no customer data, so its impact is lower.",
+   "Correct. Unexplained outbound volume from the server holding payment records, to a destination no backup uses, may be data exfiltration, which carries the highest impact here.",
+   "Load that tracks a known promotion and matching traffic is expected, not an indicator of attack.",
+   "Heavy disk use inside the scheduled backup window is normal for that server."
+  ],
+  "selection_explanation": "The promotion and the backup schedule explain the web and backup server alerts. Of the two unexplained anomalies, the isolated build server holds no customer data, while the database's unexplained outbound transfer could be theft of payment records, so it comes first.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "adv-d2",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3322",
+  "domain": "2.0",
+  "objective_id": "2.4",
+  "concept_id": "2.4-C31",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "An internet-facing SSH bastion host logs about 40,000 failed password logins a day from thousands of addresses, trying common usernames and passwords. Its 12 administrators connect from home connections whose addresses change often, and the bastion must stay reachable from the internet. The administrators already use SSH keys for scripted jobs, though their interactive logins still use passwords. Last year, lockouts triggered by this kind of noise kept administrators out during an incident. Which change BEST stops the guessing from succeeding?",
+  "options": [
+   "Disable password logins on the bastion and require SSH keys",
+   "Allow SSH to the bastion from the administrators' current home addresses alone",
+   "Lock each account for 30 minutes after five failed logins",
+   "Move the SSH service from port 22 to a high, unlisted port"
+  ],
+  "correct_answer": 1,
+  "explanation": "Online brute force against SSH relies on password authentication. Requiring key-based authentication removes the thing being guessed, which is the strongest fix when users can already work with keys.",
+  "option_explanations": [
+   "Correct. With password logins disabled, guessed passwords are useless, the host stays reachable from anywhere, and no lockouts are involved.",
+   "The administrators' home addresses change often, so a fixed source list would keep locking them out.",
+   "Lockouts driven by attack noise have already kept administrators out during an incident.",
+   "Internet scanners find SSH on other ports quickly; this reduces log noise but does not stop guessing."
+  ],
+  "selection_explanation": "Changing home addresses eliminate a source allow list, past incident lockouts eliminate account lockout, and a port change only hides the service. Key-only authentication stops the guessing while keeping the bastion reachable and lockout-free.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "adv-d2",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3323",
+  "domain": "2.0",
+  "objective_id": "2.4",
+  "concept_id": "2.4-C16",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "For three hours, a retailer's customers were sent to a fake storefront after someone signed in to the company's domain registrar account with a reused password and changed the domain's name-server records. The domain was signed with DNSSEC, but the attacker removed its DS record in the same session. The marketing team must keep updating the site's records in the company's DNS hosting service several times a week. Which control BEST prevents a repeat?",
+  "options": [
+   "Enable DNSSEC validation on the company's internal resolvers",
+   "Make the hosted zone read-only except during monthly change windows",
+   "Require MFA for the registrar account and add a registry lock",
+   "Add a second DNS hosting provider so the zone is served from two networks"
+  ],
+  "correct_answer": 3,
+  "explanation": "This was domain hijacking through the registrar. Because an account holder can change both the delegation and the DS record, the fix is to protect the registrar account and lock delegation changes at the registry.",
+  "option_explanations": [
+   "The attacker removed the DS record, so validation would treat the domain as unsigned, and customers use their own resolvers anyway.",
+   "The attack changed the delegation at the registrar, not the hosted zone, and marketing must update records several times a week.",
+   "Correct. MFA protects the account that was abused, and a registry lock makes changes to name servers and DS records require out-of-band verification, while record updates in the hosting service continue as normal.",
+   "Redundant hosting improves availability but does nothing to stop someone with the registrar login from pointing the domain elsewhere."
+  ],
+  "selection_explanation": "The removed DS record and customers' own resolvers eliminate DNSSEC validation, marketing's weekly updates and the attack's location eliminate freezing the hosted zone, and redundant hosting does not address the registrar. Only MFA plus a registry lock blocks the path that was used.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "adv-d2",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3324",
+  "domain": "2.0",
+  "objective_id": "2.4",
+  "concept_id": "2.4-C30",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "An identity provider shows a slow password-spraying campaign: each night, every one of 5,000 accounts receives one attempt with a password such as Winter2026! or Company123. Seven accounts were taken over last month, all with passwords of that kind. MFA for all staff is six months away because shop-floor workers need hardware tokens that are still on order, and the help desk cannot absorb more lockout calls. The attempts come from thousands of residential proxy addresses. Which control BEST reduces successful guesses in the meantime?",
+  "options": [
+   "Block common and breached passwords and make every user choose a new one",
+   "Lower the account lockout threshold from ten failures to three",
+   "Block the source addresses seen in the campaign at the firewall",
+   "Require each password to contain an uppercase letter, a digit and a symbol"
+  ],
+  "correct_answer": 1,
+  "explanation": "Password spraying tries a few popular passwords across many accounts, staying under lockout thresholds. NIST SP 800-63B recommends checking new passwords against lists of commonly used and compromised values, which directly removes the passwords sprayers rely on.",
+  "option_explanations": [
+   "Correct. Spraying works only because some users choose the common passwords being tried. Rejecting those passwords and making everyone choose again removes the guesses that succeed.",
+   "Each account receives one attempt a night, so even a threshold of three would not be reached within a normal counting window, and a lower threshold adds lockout calls the help desk cannot absorb.",
+   "The attempts come from thousands of rotating residential proxies, so the list would never keep up.",
+   "Winter2026! already meets those rules; composition rules lead users to predictable patterns rather than stopping them."
+  ],
+  "selection_explanation": "One attempt per account per night eliminates lockout changes, rotating proxies eliminate address blocking, and composition rules still allow Winter2026!. A banned-password list is the only option that stops the guessed passwords working before MFA arrives.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "adv-d2",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3326",
+  "domain": "2.0",
+  "objective_id": "2.5",
+  "concept_id": "2.5-C10",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "A company is retiring 12 access switches and selling them to a reseller, which requires them to arrive in working order. Each switch's saved configuration holds the SNMPv2c community string, the RADIUS shared secret, a local admin password hash, and the internal addressing plan and ACLs. The same community string and RADIUS secret are set on 300 switches staying in service. Last month two of the 12 were sent to a third-party repair depot with their configurations intact. Which decommissioning plan BEST addresses the risk?",
+  "options": [
+   "Wipe the 12 configurations, then change the shared secrets on all switches",
+   "Erase the 12 switches' configurations before shipping them to the reseller",
+   "Destroy the 12 switches' flash storage and keep the certificates of destruction on file",
+   "Change the shared secrets fleet-wide and ship the 12 switches as they are"
+  ],
+  "correct_answer": 1,
+  "explanation": "Decommissioning includes removing data from the retired asset and dealing with any access it conferred. When secrets are shared across a fleet, a copy leaving the company on any device means those secrets must be changed everywhere they are used.",
+  "option_explanations": [
+   "Correct. Erasing the configurations keeps the addressing plan, ACLs and hashes from leaving with the hardware, and changing the community string and RADIUS secret on the remaining switches neutralises the copies that already left with the repair depot.",
+   "This protects the shipment but ignores the secrets that already left the company with the two switches sent for repair, which still work on 300 switches.",
+   "The reseller requires working units, and destruction does nothing about secrets already exposed at the repair depot.",
+   "Rotation covers the shared secrets, but the shipped configurations would still reveal the addressing plan, ACLs and admin password hash."
+  ],
+  "selection_explanation": "The working-order requirement eliminates destruction, the repair-depot exposure eliminates erasing alone, and the addressing plan and hashes in the configs eliminate shipping unerased. Only erasing plus fleet-wide rotation covers both the shipment and the earlier exposure.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "adv-d2",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3327",
+  "domain": "2.0",
+  "objective_id": "2.5",
+  "concept_id": "2.5-C17",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "A hardening review finds SMBv1 enabled on all 40 Windows file servers. Its only clients are 25 multifunction copiers whose firmware can scan to a folder over SMBv1 or upload over SFTP. Staff must keep scanning into their departmental folders, and a new policy forbids SMBv1 on any domain-joined server. Which plan BEST meets these requirements?",
+  "options": [
+   "Keep SMBv1 on one file server for the copiers and disable it on the other 39",
+   "Block TCP 445 from the internet at the perimeter firewall and leave SMBv1 enabled",
+   "Switch the copiers to SFTP uploads, then disable SMBv1 on the servers",
+   "Disable SMBv1 on the servers now and have staff email scans to themselves"
+  ],
+  "correct_answer": 3,
+  "explanation": "Disabling legacy protocols removes attack surface, but dependent devices must first be moved to a supported alternative so the business function continues.",
+  "option_explanations": [
+   "Policy forbids SMBv1 on any domain-joined server, so even one exception breaches it and leaves that server exposed.",
+   "SMBv1 stays enabled on all 40 servers, which breaches the policy and leaves them exposed to internal attackers and worms.",
+   "Correct. The copiers can deliver scans by SFTP, so SMBv1 can be removed from every server while staff keep scanning into the same folders.",
+   "Staff must keep scanning into their departmental folders, which emailed scans do not do."
+  ],
+  "selection_explanation": "The policy eliminates keeping SMBv1 on any server and the perimeter block, and the folder requirement eliminates emailing scans. Only migrating the copiers to SFTP before disabling SMBv1 meets every requirement.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "adv-d2",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3328",
+  "domain": "2.0",
+  "objective_id": "2.5",
+  "concept_id": "2.5-C03",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "Accounting workstations enforce an application allow list for executables, and their users are not local administrators. An incident review finds that a phishing attachment ran a script through the built-in Windows Script Host, which the allow list permits as a signed operating-system program, and the script then loaded data-theft tools into memory. Accountants run no scripts, while IT runs PowerShell on these machines through its management agent under a dedicated service account. Which change BEST closes the gap?",
+  "options": [
+   "Remove the signed operating-system programs from the accounting workstations' allow list",
+   "Uninstall PowerShell from the accounting workstations",
+   "Switch the allow list rules from file hashes to publisher signatures",
+   "Apply the allow list to scripts too and block script hosts for non-IT accounts"
+  ],
+  "correct_answer": 4,
+  "explanation": "An executable allow list can be bypassed through trusted interpreters that run script files. Extending control to scripts and blocking interpreters that users do not need closes that gap.",
+  "option_explanations": [
+   "Windows itself depends on many signed operating-system programs, so blocking them all would stop the workstations working.",
+   "IT manages these machines with PowerShell, and the script in this incident ran through Windows Script Host, not PowerShell.",
+   "Windows Script Host is signed by Microsoft, so a publisher rule would still allow it.",
+   "Correct. Applying the allow list to scripts and blocking script interpreters for accountants closes the path that was used, while the exemption keeps IT's management agent working."
+  ],
+  "selection_explanation": "The workstations' dependence on signed OS programs eliminates removing them, IT's PowerShell use and the actual script host eliminate uninstalling PowerShell, and the Microsoft signature eliminates publisher rules. Only covering scripts with an exemption for IT fits all the facts.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "adv-d2",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3329",
+  "domain": "2.0",
+  "objective_id": "2.5",
+  "concept_id": "2.5-C06",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "A law firm encrypts each nightly backup on its own servers before copying it to a cloud object store, using a key held in its on-premises key server. Client contracts require that the storage provider's staff must not be able to decrypt the backups, and the recovery plan must still work if the office, including the key server, is destroyed. Where should the firm keep a second copy of the backup key?",
+  "options": [
+   "In a second partition of the same on-premises key server",
+   "In the provider's key management service, under keys the provider manages",
+   "In a separate folder of the same cloud bucket that holds the backups",
+   "Sealed offline at a separate site, with retrieval needing two partners"
+  ],
+  "correct_answer": 4,
+  "explanation": "Encryption keeps data confidential only while its keys are controlled, and it keeps data recoverable only if the keys survive. A backup copy of the key must be independent of both the data's location and the primary key store.",
+  "option_explanations": [
+   "A copy on the same server is destroyed along with it, so the recovery plan would fail.",
+   "The provider would then hold both the backups and a usable key, which the contracts forbid.",
+   "Anyone with access to the bucket, including provider staff, would have both the data and the key.",
+   "Correct. An offline copy at another site survives the loss of the office, it never reaches the provider, and requiring two partners keeps one person from misusing it."
+  ],
+  "selection_explanation": "The destroyed-office scenario eliminates a second copy on the same key server, and the contract requirement eliminates any copy the provider can reach, in its key service or in the bucket. Only an offline copy at a separate site meets both requirements.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "adv-d2",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3330",
+  "domain": "2.0",
+  "objective_id": "2.5",
+  "concept_id": "2.5-C07",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "A company's two SOC analysts can investigate about 20 alerts a day. After an attacker added a stolen account to a privileged group and went unnoticed for a month, the CISO wants privilege changes in the directory detected within an hour. The SIEM already receives domain controller logs, which record about 30,000 failed logons and 40 group-membership changes a day, nearly all of them to non-privileged groups. Which monitoring change BEST meets the goal?",
+  "options": [
+   "Alert in real time on membership changes to the privileged groups",
+   "Alert on every failed logon recorded by the domain controllers",
+   "Send a weekly report of group-membership changes to the directory team",
+   "Alert on every group-membership change recorded in the directory"
+  ],
+  "correct_answer": 1,
+  "explanation": "Effective monitoring targets the events that matter and sizes alerting to the team that must respond. Alerting on changes to privileged groups is a high-signal detection for privilege abuse.",
+  "option_explanations": [
+   "Correct. Changes to privileged groups are rare and high-value, so real-time alerts on them meet the one-hour goal without exceeding what two analysts can handle.",
+   "About 30,000 alerts a day would swamp a team that can investigate 20, and failed logons do not show privilege changes.",
+   "A weekly report cannot meet a one-hour detection goal.",
+   "About 40 alerts a day, nearly all for non-privileged groups, is double the team's capacity and mostly noise."
+  ],
+  "selection_explanation": "The one-hour goal eliminates the weekly report, and the 20-alert capacity eliminates alerting on every failed logon or every group change. Only privileged-group alerts are timely, relevant and within capacity.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "adv-d2",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3331",
+  "domain": "2.0",
+  "objective_id": "2.3",
+  "concept_id": "2.3-C20",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "A company's public website loads images and scripts from a cloud storage bucket that allows anonymous reads. A researcher reports that the same bucket also holds a folder of nightly customer CSV exports, which anyone can download by guessing their date-based file names. The website must keep serving its assets at their current URLs this quarter, and the finance team needs each morning's export. Which change BEST fixes the misconfiguration?",
+  "options": [
+   "Turn on the provider's block-public-access setting for the whole bucket",
+   "Give the export files long random names that nobody outside finance could guess",
+   "Move the exports to a separate private bucket that the finance role can read",
+   "Disable object listing on the bucket while keeping anonymous reads"
+  ],
+  "correct_answer": 3,
+  "explanation": "A cloud misconfiguration here mixes public and confidential data under one anonymous-read policy. Separating confidential data into a private location with role-based access fixes the exposure without breaking the public content.",
+  "option_explanations": [
+   "This would stop the website's images and scripts loading, which must keep working at their current URLs.",
+   "The files would still be publicly readable by anyone who learns or leaks a name; hiding them is not access control.",
+   "Correct. Customer exports no longer sit under an anonymous-read policy, while the website's assets keep their current public URLs.",
+   "The exports are found by guessing date-based names, not by listing, so they stay downloadable."
+  ],
+  "selection_explanation": "The website requirement eliminates blocking public access to the whole bucket, and the guessable names eliminate relying on hidden or unlisted names. Only separating the exports into a private bucket protects them while the site keeps working.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "adv-d2",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3332",
+  "domain": "2.0",
+  "objective_id": "2.3",
+  "concept_id": "2.3-C19",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "A security review of a company's field-service Android app finds that its HTTPS client was set to accept any server certificate during development, and the setting shipped to production. Technicians often use hotel and customer Wi-Fi, and the company has no mobile VPN. The API's certificate comes from a public CA and is replaced every 90 days by automated renewal, and the team does not want app releases tied to certificate renewals. Which fix BEST addresses the flaw?",
+  "options": [
+   "Pin the app to the API server's current leaf certificate and its public key",
+   "Restore the platform's default certificate and hostname validation in the app",
+   "Require technicians to connect through a VPN before they open the app on hotel Wi-Fi",
+   "Move the API to TLS 1.3 with AEAD cipher suites only"
+  ],
+  "correct_answer": 2,
+  "explanation": "Turning off certificate validation is a cryptographic implementation flaw: encryption without server authentication lets an on-path attacker impersonate the server. The fix is to restore proper validation.",
+  "option_explanations": [
+   "The leaf certificate changes every 90 days, so a pin to it would tie app releases to each renewal.",
+   "Correct. Default validation checks the chain to a trusted CA and the hostname, which defeats on-path interception on untrusted Wi-Fi and keeps working through automated renewals.",
+   "The company has no mobile VPN, and the app would still accept any certificate whenever the VPN is not in use.",
+   "A newer protocol version does not help if the client accepts any certificate; an on-path attacker can still present its own."
+  ],
+  "selection_explanation": "The 90-day renewal and no-release-per-renewal requirement eliminate leaf pinning, the absence of a mobile VPN eliminates the VPN option, and TLS version does not affect validation. Only restoring default validation fixes the flaw within the constraints.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "adv-d2",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3333",
+  "domain": "2.0",
+  "objective_id": "2.3",
+  "concept_id": "2.3-C10",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "A support forum lets customers format posts with bold text, lists and links, and it stores the HTML they submit. A tester posted an image tag with an onerror attribute, and script ran in every visitor's browser. The developers' first fix stripped script tags, but attribute-based payloads still work. Product management will not remove formatting, and the forum must keep displaying the 80,000 existing posts. Which fix BEST addresses the flaw?",
+  "options": [
+   "HTML-encode every post on output so that any markup appears to readers as plain text",
+   "Extend the filter to strip more tag names that are known to carry script",
+   "Run new posts through an allow-list HTML sanitizer when they are submitted",
+   "Sanitize every post with an allow-list HTML library each time it is displayed"
+  ],
+  "correct_answer": 4,
+  "explanation": "Stored cross-site scripting in rich-text content is handled by allow-list sanitization rather than full encoding or denylists. Where stored content may already be malicious, the sanitizer must also cover what is already in the database, for example at render time.",
+  "option_explanations": [
+   "Encoding would stop the script, but it would also show customers' formatting as raw tags, and formatting must stay.",
+   "A denylist of tags misses attributes, event handlers and new payload forms, which is how the first fix was bypassed.",
+   "This protects future posts, but any of the 80,000 stored posts that already contain payloads would still run them.",
+   "Correct. An allow-list sanitizer keeps only known-safe tags, attributes and link schemes, and applying it at display time protects the existing posts as well as new ones."
+  ],
+  "selection_explanation": "The formatting requirement eliminates full output encoding, the bypassed first fix eliminates a tag denylist, and the existing posts eliminate sanitizing only at submission. Only sanitizing at display time satisfies all three.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "adv-d2",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3334",
+  "domain": "2.0",
+  "objective_id": "2.2",
+  "concept_id": "2.2-C14",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "An external scan of a public web server shows four open TCP ports: 443 for the customer site, 22 for SSH used by a hosting vendor from two fixed addresses, 3306 for MySQL used by the site's own code on the same host, and 8080 for an admin console that developers left running after testing. The site must stay online and the vendor still needs SSH. Which change BEST reduces the exposed attack surface?",
+  "options": [
+   "Close 22, 3306 and 8080 to the internet, leaving only 443 reachable",
+   "Restrict 22 to the vendor, bind MySQL to localhost and remove the 8080 console",
+   "Restrict 22 and 8080 to the vendor's addresses and close 3306 to the internet",
+   "Restrict 22, 3306 and 8080 to the vendor's two addresses and leave 443 public"
+  ],
+  "correct_answer": 2,
+  "explanation": "Every listening port exposes a service to connection attempts. The aim is to expose each service only as widely as its legitimate users require and to remove services nobody needs.",
+  "option_explanations": [
+   "This also cuts off the hosting vendor, which still needs SSH.",
+   "Correct. Each port is either needed by the public, needed by one known party, used only locally, or not needed at all, and this plan treats each accordingly.",
+   "The leftover admin console is not needed by anyone; restricting it still leaves an unnecessary service running.",
+   "The database is used only by code on the same host, and the console is not needed, so neither should be reachable from the network at all."
+  ],
+  "selection_explanation": "The vendor's SSH need eliminates closing 22; the local-only database and the unneeded console eliminate leaving either reachable, even from vendor addresses. Only the key matches each port to its actual users.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "adv-d2",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3336",
+  "domain": "2.0",
+  "objective_id": "2.3",
+  "concept_id": "2.3-C08",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "To help a software vendor troubleshoot, a cloud engineer shared a VM disk snapshot three days ago by marking it public. The snapshot holds the application's configuration file with a database password and a payment-processor API key, plus a copy of the customer database files. The vendor still needs the snapshot for two more days. Which response BEST addresses the exposure?",
+  "options": [
+   "Restrict the snapshot so the vendor's cloud account alone can read it",
+   "Delete the snapshot and send the vendor a fresh copy by public link",
+   "Share it with the vendor's account alone and rotate both secrets",
+   "Rotate both secrets and leave the snapshot public until the vendor finishes"
+  ],
+  "correct_answer": 3,
+  "explanation": "Cloud-specific misconfigurations such as public sharing of snapshots or storage expose everything the resource contains. The response is to restrict access to the intended party and treat secrets that were exposed as compromised.",
+  "option_explanations": [
+   "This stops new public access but leaves the database password and API key valid after three days of exposure.",
+   "A public link recreates the same exposure.",
+   "Correct. Restricting sharing to the vendor's account stops further public access while the vendor keeps working, and rotating the password and API key neutralises any copies taken during the three days.",
+   "The customer database files would stay readable by anyone for two more days."
+  ],
+  "selection_explanation": "A fresh public link recreates the exposure, the three days of exposure eliminate restricting access without rotation, and the customer data eliminates leaving it public. Only private sharing plus rotation covers all three.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "adv-d2",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3337",
+  "domain": "2.0",
+  "objective_id": "2.2",
+  "concept_id": "2.2-C11",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "A hotel's guest Wi-Fi is an open network with a captive portal. A guest reported that another guest captured her unencrypted traffic, and a penetration test showed that guests' laptops could reach each other over the network. Front-desk staff cannot hand out or rotate passwords, and guests must keep joining without typing one. The access points are current models, but some older guest devices lack WPA3 support. Which change BEST addresses both findings?",
+  "options": [
+   "Switch the guest network to WPA2-Personal with a passphrase printed on room key cards",
+   "Hide the guest network's name and keep the captive portal",
+   "Enable client isolation and keep the open network with its captive portal",
+   "Turn on client isolation and Wi-Fi Enhanced Open (OWE) in transition mode"
+  ],
+  "correct_answer": 4,
+  "explanation": "Open Wi-Fi sends traffic unencrypted, and a captive portal adds no encryption. Opportunistic Wireless Encryption (Wi-Fi Enhanced Open) gives each client an individually encrypted connection without a password, and client isolation blocks guest-to-guest traffic.",
+  "option_explanations": [
+   "Guests must join without typing a password, and everyone who shares one passphrase can still decrypt one another's traffic.",
+   "Hiding the network name provides no encryption and does not separate guests.",
+   "This stops guests reaching each other, but their traffic stays unencrypted over the air.",
+   "Correct. Enhanced Open encrypts each guest's connection without a password, transition mode lets older devices still connect (though without encryption), and client isolation stops guests reaching each other."
+  ],
+  "selection_explanation": "The no-password requirement eliminates WPA2-Personal, and only the options that add encryption address eavesdropping, which eliminates hiding the network name and isolation alone. Enhanced Open with isolation fixes both findings.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "adv-d2",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ }
+]

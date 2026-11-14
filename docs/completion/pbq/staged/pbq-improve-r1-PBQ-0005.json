@@ -1,0 +1,324 @@
+{
+ "pbq": {
+  "pbq_id": "PBQ-0005",
+  "title": "Choosing certificates from an inventory and containing a key exposure",
+  "competency": "crypto_pki",
+  "objective_ids": [
+   "1.4"
+  ],
+  "concept_ids": [
+   "1.4-C43",
+   "1.4-C36",
+   "1.4-C32",
+   "1.4-C29",
+   "1.4-C37",
+   "1.4-C35",
+   "1.4-C38",
+   "1.4-C30",
+   "1.4-C31",
+   "1.4-C39",
+   "1.4-C02"
+  ],
+  "acronym_ids": [
+   "ACR-026",
+   "ACR-047",
+   "ACR-176",
+   "ACR-044",
+   "ACR-240",
+   "ACR-206",
+   "ACR-285",
+   "ACR-103"
+  ],
+  "difficulty": "hard",
+  "estimated_minutes": 10,
+  "source": "Original Security+ SY0-701 practice PBQ (Claude Code; 2026-11-07 prototype, revised 2026-11-09 as r1); not a CompTIA item",
+  "scenario": "You manage certificates for Example Corp, which runs www.example.com, api.example.com, a separate brand site shop.example.net, a payment gateway, lab equipment and a mobile app. On 2026-11-06 a contractor committed the private key of certificate C1 to a public code repository. Using the certificate inventory, decide which existing certificate (if any) can serve each need, plan the replacement, and contain the key exposure without breaking the mobile app.",
+  "constraints": [
+   "Today is 2026-11-09.",
+   "Certificate policy: the payment gateway (pay.example.com) must use a certificate that names only that service. Wildcard certificates are not allowed there, because the same private key would sit on many servers.",
+   "The mobile app connects only to api.example.com."
+  ],
+  "exhibits": [
+   {
+    "title": "Exhibit 1: Certificate inventory",
+    "type": "table",
+    "columns": [
+     "ID",
+     "Subject and SAN names",
+     "Issuer",
+     "Valid",
+     "Extended key usage",
+     "Notes"
+    ],
+    "rows": [
+     [
+      "C1",
+      "CN=www.example.com; SAN: www.example.com, api.example.com, shop.example.net",
+      "Example Public CA G3 (chains to a public root)",
+      "2026-03-01 to 2027-03-31",
+      "TLS server authentication",
+      "On the shared load balancer LB1 with its intermediate; private key exposed 2026-11-06"
+     ],
+     [
+      "C2",
+      "CN=*.example.com; SAN: *.example.com",
+      "Example Public CA G3",
+      "2026-06-01 to 2027-06-30",
+      "TLS server authentication",
+      "Spare; never deployed; key held in the certificate team's vault"
+     ],
+     [
+      "C3",
+      "CN=build.lab; SAN: build.lab",
+      "CN=build.lab (issuer and subject are the same)",
+      "2026-11-01 to 2026-12-01",
+      "TLS server authentication",
+      "Generated on the disconnected lab appliance"
+     ],
+     [
+      "C4",
+      "CN=pay.example.com; SAN: pay.example.com",
+      "Example Public CA G3",
+      "2025-10-15 to 2026-10-31",
+      "TLS server authentication",
+      "On the payment gateway"
+     ],
+     [
+      "C5",
+      "CN=Example Corp Release Signing",
+      "Example Corp Internal Issuing CA",
+      "2026-01-10 to 2028-01-10",
+      "Code signing",
+      "Private key in the build HSM"
+     ]
+    ]
+   },
+   {
+    "title": "Exhibit 2: Mobile app TLS settings (app version 4.2)",
+    "type": "table",
+    "columns": [
+     "Setting",
+     "Value"
+    ],
+    "rows": [
+     [
+      "Pinned key",
+      "SHA-256 hash of C1's public key"
+     ],
+     [
+      "Backup pins",
+      "None"
+     ],
+     [
+      "On pin mismatch",
+      "Refuse the connection"
+     ]
+    ]
+   }
+  ],
+  "tasks": [
+   {
+    "task_id": "T1",
+    "kind": "match",
+    "points": 6,
+    "prompt": "For each need, select the certificate from exhibit 1 that can serve it from today, or 'None' if a new or renewed certificate is required. A certificate may be used more than once.",
+    "items": [
+     {
+      "id": "lb",
+      "label": "Shared load balancer LB1: www.example.com, api.example.com and shop.example.net"
+     },
+     {
+      "id": "promo",
+      "label": "New campaign site promo.example.com, launching next week on its own server"
+     },
+     {
+      "id": "blog",
+      "label": "Company blog blog.example.com on a hosted web server"
+     },
+     {
+      "id": "eu",
+      "label": "New regional API endpoint eu.api.example.com"
+     },
+     {
+      "id": "lab",
+      "label": "The disconnected lab appliance build.lab, used by one engineer for the next two weeks; she trusts its certificate manually"
+     },
+     {
+      "id": "pay",
+      "label": "Payment gateway pay.example.com"
+     },
+     {
+      "id": "sign",
+      "label": "Signing the next release of the desktop installer"
+     }
+    ],
+    "choices": [
+     {
+      "id": "C1",
+      "label": "C1"
+     },
+     {
+      "id": "C2",
+      "label": "C2"
+     },
+     {
+      "id": "C3",
+      "label": "C3"
+     },
+     {
+      "id": "C4",
+      "label": "C4"
+     },
+     {
+      "id": "C5",
+      "label": "C5"
+     },
+     {
+      "id": "none",
+      "label": "None: a new or renewed certificate is required"
+     }
+    ],
+    "solution": {
+     "lb": "none",
+     "promo": "C2",
+     "blog": "C2",
+     "eu": "none",
+     "lab": "C3",
+     "pay": "none",
+     "sign": "C5"
+    },
+    "explanations": {
+     "lb": "None. C1 names all three hosts, but its private key is public, so anyone can impersonate those sites with it. C2 cannot replace it: a wildcard for *.example.com does not cover shop.example.net. LB1 needs a new certificate on a new key.",
+     "promo": "C2. *.example.com matches any single label in that position, including names created after issue, and it is valid until 2027-06-30. C1 does not list promo.example.com (and is compromised).",
+     "blog": "C2. blog.example.com is one label under example.com, and the wildcard restriction applies only to the payment gateway.",
+     "eu": "None. A wildcard matches exactly one label, so *.example.com does not match eu.api.example.com, and C1 lists api.example.com, not eu.api.example.com.",
+     "lab": "C3. It is self-signed (issuer equals subject), so no one else will trust it, but one engineer trusts it manually, the appliance is disconnected, and it is valid until 2026-12-01, past the two-week need.",
+     "pay": "None. C4 expired on 2026-10-31, so it must be renewed. C2 would match the name, but policy forbids a wildcard on the payment gateway.",
+     "sign": "C5. Its extended key usage is code signing. C1 to C4 allow only TLS server authentication, so they cannot sign code."
+    }
+   },
+   {
+    "task_id": "T2",
+    "kind": "order",
+    "points": 3,
+    "prompt": "Put the steps for replacing LB1's certificate with a new public certificate in order. Use traditional enrollment, where the CSR is submitted with the order.",
+    "items": [
+     {
+      "id": "k",
+      "label": "Generate a new key pair on LB1"
+     },
+     {
+      "id": "r",
+      "label": "Create a CSR containing the new public key and the three names"
+     },
+     {
+      "id": "v",
+      "label": "The CA validates control of each domain"
+     },
+     {
+      "id": "i",
+      "label": "The CA issues the signed certificate"
+     },
+     {
+      "id": "d",
+      "label": "Install the certificate with its intermediate chain"
+     },
+     {
+      "id": "m",
+      "label": "Monitor expiration and renew before it lapses"
+     }
+    ],
+    "solution": [
+     "k",
+     "r",
+     "v",
+     "i",
+     "d",
+     "m"
+    ],
+    "explanation": "The key pair comes first because the CSR carries the public key; the private key never leaves LB1. The CA validates domain control before it signs. Deployment must include the intermediate certificate so clients can build the chain to a trusted root, and expiry monitoring prevents the kind of lapse seen on C4."
+   },
+   {
+    "task_id": "T3",
+    "kind": "multi_select",
+    "points": 4,
+    "prompt": "C1's private key was exposed on 2026-11-06. Select EVERY action required to contain the exposure without breaking the mobile app (exhibit 2).",
+    "choices": [
+     {
+      "id": "rev",
+      "label": "Revoke C1 at Example Public CA so that clients checking revocation (CRL or OCSP) reject it"
+     },
+     {
+      "id": "newkey",
+      "label": "Request the replacement certificate from a CSR built on a newly generated key pair"
+     },
+     {
+      "id": "pin",
+      "label": "Release an app update that pins the replacement public key and adds a backup pin, and coordinate the switch on LB1 with that release"
+     },
+     {
+      "id": "samecsr",
+      "label": "Ask the CA to reissue C1 from its original CSR, which saves generating a new key"
+     },
+     {
+      "id": "wild",
+      "label": "Install C2 on LB1 as the replacement, because it is already issued"
+     },
+     {
+      "id": "remove",
+      "label": "Remove C1 from LB1; revocation is unnecessary once the certificate is no longer served"
+     },
+     {
+      "id": "extend",
+      "label": "Ask the CA to extend C1's validity so the replacement can wait for the planned March renewal"
+     }
+    ],
+    "solution": [
+     "rev",
+     "newkey",
+     "pin"
+    ],
+    "explanations": {
+     "rev": "Required. Until C1 is revoked, an attacker holding its key can present a certificate that validates. Revocation is published by CRL and OCSP, so clients that check will reject it.",
+     "newkey": "Required. The replacement must use a new key pair; any certificate on the exposed key is compromised from the start.",
+     "pin": "Required. Version 4.2 pins C1's public key with no backup pin and refuses mismatches, so a new key would lock every user out. The pin must change with the key, and a backup pin avoids the same outage next time.",
+     "samecsr": "Wrong. The original CSR carries the exposed public key, so the reissued certificate would pair with the leaked private key.",
+     "wild": "Wrong. C2 does not cover shop.example.net, and the app pins C1's key, so C2 would also fail the pin check.",
+     "remove": "Wrong. Removing C1 from LB1 does not stop an attacker from using the stolen key and the still-valid certificate elsewhere; only revocation does.",
+     "extend": "Wrong. A longer validity extends the attacker's window. The exposure needs action now, not at renewal."
+    }
+   }
+  ],
+  "debrief": "Read certificates as evidence: the SAN list and wildcard position decide which names are covered (one label only), the validity dates decide whether it can be used today, the extended key usage decides what it can do, the issuer shows whether it is self-signed, and local policy can rule out an otherwise valid option. A private-key exposure needs revocation (published by CRL and OCSP) and a new key pair; reusing the old CSR reuses the old key. Certificate pinning defeats misissued certificates, but a pin on a single key with no backup turns every key change into an app release, so plan pins together with certificate replacement.",
+  "content_review": {
+   "batch": "pbq-improve-r1",
+   "status": "agent_draft",
+   "independently_verified": false
+  }
+ },
+ "subskills": {
+  "T1": [
+   "1.4-C43",
+   "1.4-C36",
+   "1.4-C02",
+   "1.4-C32",
+   "1.4-C38"
+  ],
+  "T2": [
+   "1.4-C35",
+   "1.4-C29",
+   "1.4-C37",
+   "1.4-C38"
+  ],
+  "T3": [
+   "1.4-C30",
+   "1.4-C31",
+   "1.4-C35",
+   "1.4-C02",
+   "1.4-C39",
+   "1.4-C36",
+   "1.4-C38"
+  ]
+ },
+ "source": "docs/completion/pbq/staged/pbq-improve-r1.json (split per PBQ for tools/replace_pbq.py)"
+}

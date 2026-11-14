@@ -1,3 +1,4 @@
+import os as _os; _os.environ.pop("SPE_DATA_DIR", None)  # CS-03/FV-03: never write into a pre-set learner data dir
 from copy import deepcopy
 from dataclasses import replace
 import unittest

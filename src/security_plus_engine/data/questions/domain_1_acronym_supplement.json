@@ -1,0 +1,123 @@
+[
+ {
+  "question_id": "Q2225",
+  "domain": "1.0",
+  "objective_id": "1.4",
+  "concept_id": "1.4-C14",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "An analyst views an encrypted medical image and can still make out the outline of the scan, even though it was encrypted with AES-256. What is the MOST likely cause and fix?",
+  "options": [
+   "The 256-bit key is too short; move to a 512-bit AES key",
+   "CBC mode was used with one fixed IV; switch to a random IV per file",
+   "ECB mode was used; re-encrypt with an authenticated mode such as GCM and unique nonces",
+   "Symmetric ciphers leak structure; encrypt the image with RSA instead"
+  ],
+  "correct_answer": 3,
+  "explanation": "ECB encrypts identical blocks identically, so large uniform areas keep their shape in the ciphertext.",
+  "source": "Original Security+ SY0-701 practice question",
+  "option_explanations": [
+   "AES has no 512-bit key size, and key length does not cause pattern leakage.",
+   "A fixed CBC IV only reveals when two files start with identical blocks; chaining still hides patterns inside one image, so it cannot produce an outline.",
+   "Correct. The visible pattern is the classic ECB weakness; GCM with a unique nonce removes it and adds integrity.",
+   "Symmetric ciphers in a proper mode do not leak structure, and RSA is unsuitable for bulk data."
+  ],
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "acronym-supplement-v1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  },
+  "selection_explanation": "MOST likely: the visible outline is the signature of ECB, not of a weak key."
+ },
+ {
+  "question_id": "Q2226",
+  "domain": "1.0",
+  "objective_id": "1.4",
+  "concept_id": "1.4-C14",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "A messaging service must make sure any modification of an encrypted message is detected on receipt, and it wants a single primitive instead of combining encryption with a separate MAC. Which choice fits?",
+  "options": [
+   "AES in CBC mode with a random IV",
+   "AES in GCM mode with a unique nonce",
+   "AES in CTR mode with a counter",
+   "AES in ECB mode with a strong key"
+  ],
+  "correct_answer": 2,
+  "explanation": "GCM is authenticated encryption: it encrypts and produces an authentication tag that detects tampering.",
+  "source": "Original Security+ SY0-701 practice question",
+  "option_explanations": [
+   "CBC provides confidentiality only; tampering needs a separate integrity check.",
+   "Correct. GCM provides confidentiality and integrity in one operation, provided nonces never repeat under one key.",
+   "CTR provides confidentiality only, and bit-flipping in the ciphertext changes the plaintext undetected.",
+   "ECB provides no integrity and leaks patterns."
+  ],
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "acronym-supplement-v1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2227",
+  "domain": "1.0",
+  "objective_id": "1.4",
+  "concept_id": "1.4-C13",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "An attacker recorded a company's TLS 1.2 web traffic for a year, then stole the web server's RSA private key. Which server configuration would have kept the recorded sessions confidential?",
+  "options": [
+   "A 4096-bit RSA key instead of a 2048-bit key",
+   "Cipher suites using ECDHE key exchange",
+   "OCSP stapling for the server certificate",
+   "Certificate pinning in the company's mobile app"
+  ],
+  "correct_answer": 2,
+  "explanation": "Ephemeral (EC)DHE key exchange provides forward secrecy: session keys cannot be recovered from the long-term key.",
+  "source": "Original Security+ SY0-701 practice question",
+  "option_explanations": [
+   "A longer key is harder to factor, but with RSA key transport the stolen key still decrypts every recorded session.",
+   "Correct. With ECDHE each session key comes from ephemeral keys that were discarded, so the stolen private key does not reveal past sessions.",
+   "Stapling speeds up revocation checks; it has nothing to do with decrypting recorded traffic.",
+   "Pinning stops clients from trusting a misissued certificate; it does not protect past sessions after key theft."
+  ],
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "acronym-supplement-v1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2228",
+  "domain": "1.0",
+  "objective_id": "1.4",
+  "concept_id": "1.4-C13",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "A legacy appliance supports only TLS 1.2 and offers two cipher suites: TLS_RSA_WITH_AES_128_GCM_SHA256 and TLS_DHE_RSA_WITH_AES_128_GCM_SHA256. Which suite should be preferred, and why?",
+  "options": [
+   "The DHE suite (with a 2048-bit or larger group), for forward secrecy",
+   "The RSA suite, because RSA keys are longer than DHE keys",
+   "Either suite, because both use AES-GCM and are equally secure",
+   "The RSA suite, because DHE suites cannot authenticate the server"
+  ],
+  "correct_answer": 1,
+  "explanation": "DHE provides forward secrecy; the RSA key-transport suite does not.",
+  "source": "Original Security+ SY0-701 practice question",
+  "option_explanations": [
+   "Correct. The DHE suite derives each session key from ephemeral values, so a later key theft does not expose past sessions.",
+   "Key length is not the deciding factor; the RSA suite's design lacks forward secrecy.",
+   "The bulk cipher is the same, but the key exchange differs and that is what determines forward secrecy.",
+   "DHE_RSA authenticates the server with its RSA certificate by signing the exchange."
+  ],
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "acronym-supplement-v1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ }
+]

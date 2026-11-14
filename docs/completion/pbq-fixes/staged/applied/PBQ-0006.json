@@ -1,0 +1,472 @@
+{
+ "pbq": {
+  "pbq_id": "PBQ-0006",
+  "title": "Identifying vulnerability types from code, device and advisory evidence",
+  "competency": "vulnerability_management",
+  "objective_ids": [
+   "2.3"
+  ],
+  "concept_ids": [
+   "2.3-C02",
+   "2.3-C03",
+   "2.3-C04",
+   "2.3-C05",
+   "2.3-C06",
+   "2.3-C08",
+   "2.3-C09",
+   "2.3-C10",
+   "2.3-C12",
+   "2.3-C14",
+   "2.3-C18",
+   "2.3-C20",
+   "2.3-C22",
+   "2.3-C23"
+  ],
+  "acronym_ids": [
+   "ACR-272",
+   "ACR-271",
+   "ACR-327",
+   "ACR-309",
+   "ACR-147",
+   "ACR-178",
+   "ACR-181"
+  ],
+  "difficulty": "hard",
+  "estimated_minutes": 12,
+  "source": "Original Security+ SY0-701 practice PBQ (Claude Code, 2026-11-09; r1 replacement scenario reusing the ID of a retired prototype); not a CompTIA item",
+  "scenario": "Brackwater Freight, a parcel carrier, runs a public parcel-tracking site, an internal dispatcher console, rugged Android handhelds for its drivers, a virtualization cluster and a warehouse building-management system. Before next month's risk review, the security team gathered the findings below from code review, device management, a cloud posture scan, vendor advisories and the asset inventory. Classify each vulnerability from its evidence, apply the remediation standard, and choose fixes.",
+  "constraints": [
+   "Remediation standard: Priority 1 (fix within 48 hours) applies to a finding that can be exploited from the internet without signing in, or that the vendor reports as actively exploited. All other findings are scheduled by severity.",
+   "Classify each finding by the weakness its evidence shows, not by what an attacker might do afterwards."
+  ],
+  "exhibits": [
+   {
+    "title": "Exhibit 1: Code excerpts from the review",
+    "type": "text",
+    "text": "# track.py  (public parcel-tracking page; no sign-in)\n12  ref = request.args.get(\"ref\", \"\")\n13  sql = \"SELECT ref, status, eta FROM parcels WHERE ref = '\" + ref + \"'\"\n14  row = db.execute(sql).fetchone()\n\n# notes.py  (dispatcher console; internal VLAN; staff sign-in)\n 7  for note in db.driver_notes(route_id):\n 8      # free text typed by drivers in the handheld app\n 9      html += \"<li>\" + note.text + \"</li>\"\n\n# export.py  (nightly job on the file server; runs as root)\n30  if os.stat(path).st_uid == requester_uid:   # check: the file belongs to the requester\n31      time.sleep(2)                              # wait for the NFS cache to settle\n32      shutil.copy(path, \"/exports/\" + name)      # use: the copy runs as root\n\n/* label printer firmware, parse_label() */\n41  char consignee[32];\n42  strcpy(consignee, pkt->consignee);   /* pkt->consignee: up to 255 bytes from the network */"
+   },
+   {
+    "title": "Exhibit 2: Findings worksheet",
+    "type": "table",
+    "columns": [
+     "ID",
+     "Source",
+     "Evidence",
+     "Reachability"
+    ],
+    "rows": [
+     [
+      "V1",
+      "Code review",
+      "track.py line 13 (exhibit 1)",
+      "Public tracking page; no sign-in"
+     ],
+     [
+      "V2",
+      "Code review",
+      "notes.py line 9 (exhibit 1)",
+      "Dispatcher console; internal VLAN; staff sign-in"
+     ],
+     [
+      "V3",
+      "Code review",
+      "export.py lines 30 to 32 (exhibit 1)",
+      "File server; needs a local user account"
+     ],
+     [
+      "V4",
+      "Firmware review",
+      "parse_label() lines 41 to 42 (exhibit 1)",
+      "Label printers on the warehouse VLAN only"
+     ],
+     [
+      "V5",
+      "MDM inventory",
+      "14 handhelds report 'Install from unknown sources: allowed'; 3 run FleetTrack-mod.apk, which is not in the managed app store",
+      "Handhelds on cellular data and depot Wi-Fi"
+     ],
+     [
+      "V6",
+      "MDM inventory",
+      "2 handhelds report 'Integrity check failed: root access detected, bootloader unlocked'",
+      "Handhelds on cellular data and depot Wi-Fi"
+     ],
+     [
+      "V7",
+      "Vendor advisory",
+      "Cluster runs hypervisor build 7.0.1. Advisory: code with administrative rights inside a guest can run code on the host through the virtual USB controller. Fixed in 7.0.3. No known exploitation.",
+      "Internal cluster hosting the dispatch servers"
+     ],
+     [
+      "V8",
+      "Asset inventory",
+      "Building-management controller: the OS vendor ended support in 2024-06; no further security updates will be released",
+      "Isolated OT VLAN; no internet route"
+     ],
+     [
+      "V9",
+      "Cloud posture scan",
+      "Storage bucket bwf-pod-images grants 'AllUsers: Read'; it holds proof-of-delivery photos showing customer signatures",
+      "Reachable from the internet"
+     ],
+     [
+      "V10",
+      "Vendor advisory",
+      "RouteOpt's build server was compromised; its signed update 5.2.1 contains a backdoor and is being actively exploited. Brackwater auto-installed 5.2.1 on 2026-11-02.",
+      "Route-planning servers"
+     ]
+    ]
+   }
+  ],
+  "tasks": [
+   {
+    "task_id": "T1",
+    "kind": "match",
+    "points": 5,
+    "prompt": "Select the vulnerability type that each finding's evidence shows. A choice may be used more than once or not at all.",
+    "items": [
+     {
+      "id": "V1",
+      "label": "V1: track.py line 13"
+     },
+     {
+      "id": "V2",
+      "label": "V2: notes.py line 9"
+     },
+     {
+      "id": "V3",
+      "label": "V3: export.py lines 30 to 32"
+     },
+     {
+      "id": "V4",
+      "label": "V4: parse_label() lines 41 to 42"
+     },
+     {
+      "id": "V5",
+      "label": "V5: handheld app installs"
+     },
+     {
+      "id": "V6",
+      "label": "V6: handheld integrity check"
+     },
+     {
+      "id": "V7",
+      "label": "V7: hypervisor advisory"
+     },
+     {
+      "id": "V8",
+      "label": "V8: building-management controller"
+     },
+     {
+      "id": "V9",
+      "label": "V9: storage bucket bwf-pod-images"
+     },
+     {
+      "id": "V10",
+      "label": "V10: RouteOpt update 5.2.1"
+     }
+    ],
+    "choices": [
+     {
+      "id": "sqli",
+      "label": "SQL injection"
+     },
+     {
+      "id": "xss",
+      "label": "Cross-site scripting (XSS)"
+     },
+     {
+      "id": "race",
+      "label": "Race condition (time-of-check to time-of-use)"
+     },
+     {
+      "id": "bof",
+      "label": "Buffer overflow"
+     },
+     {
+      "id": "meminj",
+      "label": "Memory injection"
+     },
+     {
+      "id": "sideload",
+      "label": "Side loading"
+     },
+     {
+      "id": "jail",
+      "label": "Jailbreaking / rooting"
+     },
+     {
+      "id": "vmesc",
+      "label": "Virtual machine (VM) escape"
+     },
+     {
+      "id": "eol",
+      "label": "End-of-life"
+     },
+     {
+      "id": "legacy",
+      "label": "Legacy (outdated but still supported)"
+     },
+     {
+      "id": "misconf",
+      "label": "Misconfiguration"
+     },
+     {
+      "id": "malupd",
+      "label": "Malicious update"
+     },
+     {
+      "id": "zeroday",
+      "label": "Zero-day"
+     },
+     {
+      "id": "reuse",
+      "label": "Resource reuse"
+     },
+     {
+      "id": "crypto",
+      "label": "Cryptographic"
+     }
+    ],
+    "solution": {
+     "V1": "sqli",
+     "V2": "xss",
+     "V3": "race",
+     "V4": "bof",
+     "V5": "sideload",
+     "V6": "jail",
+     "V7": "vmesc",
+     "V8": "eol",
+     "V9": "misconf",
+     "V10": "malupd"
+    },
+    "explanations": {
+     "V1": "SQL injection: the ref parameter is concatenated into the SQL text, so a value such as ' OR '1'='1 changes the query. Parameterized queries keep data out of the command.",
+     "V2": "Cross-site scripting (stored): driver-typed text is inserted into the page's HTML without encoding, so a script in a note runs in each dispatcher's browser.",
+     "V3": "Race condition (TOCTOU): ownership is checked at line 30 but the file is used at line 32, two seconds later. A local user can swap the path for a link to a root-only file between check and use, and the root copy exports it.",
+     "V4": "Buffer overflow: strcpy copies up to 255 network bytes into a 32-byte buffer with no length check, overwriting adjacent memory. It sits in firmware, but the weakness is the unchecked copy.",
+     "V5": "Side loading: apps are installed from outside the managed store, which bypasses store review and MDM app control.",
+     "V6": "Jailbreaking / rooting: root access and an unlocked bootloader remove the OS security model that MDM relies on.",
+     "V7": "VM escape: code in a guest breaks out to the host, which exposes every VM on it. It is not a zero-day, because the vendor has disclosed it and a fix exists.",
+     "V8": "End-of-life: the vendor has ended support, so no patch will ever come. Legacy describes old technology that may still be supported; here support has ended.",
+     "V9": "Misconfiguration: the bucket's access control grants read access to everyone. The cloud service works as designed; the setting is wrong.",
+     "V10": "Malicious update: a signed update from the real vendor carried a backdoor because the vendor's build was compromised (a software supply-chain weakness). Signing proves origin, not safety."
+    }
+   },
+   {
+    "task_id": "T2",
+    "kind": "multi_select",
+    "points": 3,
+    "select_count": 3,
+    "prompt": "Apply the remediation standard. Select the THREE findings that are Priority 1.",
+    "choices": [
+     {
+      "id": "V1",
+      "label": "V1: Public tracking page; no sign-in"
+     },
+     {
+      "id": "V2",
+      "label": "V2: Dispatcher console; internal VLAN; staff sign-in"
+     },
+     {
+      "id": "V3",
+      "label": "V3: File server; needs a local user account"
+     },
+     {
+      "id": "V4",
+      "label": "V4: Label printers on the warehouse VLAN only"
+     },
+     {
+      "id": "V5",
+      "label": "V5: Handhelds on cellular data and depot Wi-Fi"
+     },
+     {
+      "id": "V6",
+      "label": "V6: Handhelds on cellular data and depot Wi-Fi"
+     },
+     {
+      "id": "V7",
+      "label": "V7: Internal cluster hosting the dispatch servers"
+     },
+     {
+      "id": "V8",
+      "label": "V8: Isolated OT VLAN; no internet route"
+     },
+     {
+      "id": "V9",
+      "label": "V9: Reachable from the internet"
+     },
+     {
+      "id": "V10",
+      "label": "V10: Route-planning servers"
+     }
+    ],
+    "solution": [
+     "V1",
+     "V9",
+     "V10"
+    ],
+    "explanations": {
+     "V1": "Priority 1: anyone on the internet can send a crafted ref value to the tracking page without signing in.",
+     "V2": "Not Priority 1: the console is internal and needs a staff sign-in to view. It is still serious, because the attacker input comes from driver notes, so schedule it by severity.",
+     "V3": "Not Priority 1: exploiting it needs a local account on the file server.",
+     "V4": "Not Priority 1: the printers are reachable only from the warehouse VLAN.",
+     "V5": "Not Priority 1: side-loaded apps raise device risk, but this is not an internet-reachable flaw that is exploitable without signing in, and no active exploitation is reported.",
+     "V6": "Not Priority 1: rooted devices need fixing quickly, but they do not meet either condition of the standard.",
+     "V7": "Not Priority 1: exploitation needs administrative rights inside a guest, the cluster is internal, and there is no known exploitation.",
+     "V8": "Not Priority 1: the controller has no internet route and no exploitation is reported. Because no patch will come, it needs compensating controls instead.",
+     "V9": "Priority 1: the photos can be read by anyone on the internet without credentials.",
+     "V10": "Priority 1: the vendor reports active exploitation, and the backdoored version is already installed."
+    }
+   },
+   {
+    "task_id": "T3",
+    "kind": "match",
+    "points": 4,
+    "prompt": "Select the BEST remediation for each finding.",
+    "items": [
+     {
+      "id": "V1",
+      "label": "V1: track.py query"
+     },
+     {
+      "id": "V5",
+      "label": "V5: unknown-source installs and FleetTrack-mod.apk"
+     },
+     {
+      "id": "V6",
+      "label": "V6: handhelds failing the integrity check"
+     },
+     {
+      "id": "V7",
+      "label": "V7: hypervisor build 7.0.1"
+     },
+     {
+      "id": "V8",
+      "label": "V8: building-management controller"
+     }
+    ],
+    "choices": [
+     {
+      "id": "param",
+      "label": "Rewrite the query as a parameterized statement and validate the reference format"
+     },
+     {
+      "id": "errors",
+      "label": "Hide database error messages on the page"
+     },
+     {
+      "id": "mdm",
+      "label": "Block installs from unknown sources by MDM policy and remove the unapproved app"
+     },
+     {
+      "id": "wipe",
+      "label": "Quarantine the devices, restore a trusted vendor-signed firmware image, re-lock the bootloader where supported, and re-enrol them only after integrity checks pass; make the integrity check a compliance condition"
+     },
+     {
+      "id": "patch",
+      "label": "Upgrade the cluster to build 7.0.3 in a planned maintenance window"
+     },
+     {
+      "id": "isolate",
+      "label": "Keep the controller on its isolated VLAN with strict access rules and monitoring, and fund its replacement"
+     },
+     {
+      "id": "waitpatch",
+      "label": "Install the vendor's next security patch as soon as it is released"
+     },
+     {
+      "id": "encrypt",
+      "label": "Turn on storage encryption on the devices"
+     },
+     {
+      "id": "vmpw",
+      "label": "Rotate the hypervisor administrator passwords"
+     }
+    ],
+    "solution": {
+     "V1": "param",
+     "V5": "mdm",
+     "V6": "wipe",
+     "V7": "patch",
+     "V8": "isolate"
+    },
+    "explanations": {
+     "V1": "Parameterized queries separate data from the SQL command, which removes the injection. Hiding errors only makes blind injection slower.",
+     "V5": "MDM policy closes the side-loading path and removes the app already installed. Storage encryption does not stop untrusted apps from running.",
+     "V6": "A rooted device with an unlocked bootloader cannot be trusted to report its own state, and wiping user data does not replace modified system or boot partitions. Restore a trusted vendor-signed image, re-lock the bootloader, re-enrol only after integrity checks pass, and block non-compliant devices automatically.",
+     "V7": "A vendor fix exists, so patch. Rotating passwords does not stop code in a guest from escaping.",
+     "V8": "An end-of-life system will never get another patch, so waiting for one is not a plan. Isolate and monitor it as a compensating control, and replace it."
+    }
+   }
+  ],
+  "debrief": "Name a vulnerability by the weakness its evidence shows: string-built SQL (injection), unencoded output (XSS), a gap between check and use (race condition/TOCTOU), an unchecked copy into a fixed buffer (overflow), installs from outside the store (side loading), root or an unlocked bootloader (jailbreaking/rooting), guest-to-host code execution (VM escape), ended vendor support (end-of-life), a wrong access setting (misconfiguration) and a trusted vendor update carrying attacker code (malicious update). A disclosed flaw with a fix is not a zero-day. Prioritize by exposure and active exploitation, not by how alarming the name sounds, and where no patch will ever come, use compensating controls and a replacement plan.",
+  "content_review": {
+   "batch": "pbq-improve-r1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ "subskills": {
+  "T1": [
+   "2.3-C09",
+   "2.3-C10",
+   "2.3-C03",
+   "2.3-C04",
+   "2.3-C05",
+   "2.3-C02",
+   "2.3-C22",
+   "2.3-C23",
+   "2.3-C14",
+   "2.3-C12",
+   "2.3-C20",
+   "2.3-C08",
+   "2.3-C06",
+   "2.3-C18"
+  ],
+  "T2": [
+   "2.3-C09",
+   "2.3-C10",
+   "2.3-C03",
+   "2.3-C02",
+   "2.3-C22",
+   "2.3-C23",
+   "2.3-C14",
+   "2.3-C12",
+   "2.3-C20",
+   "2.3-C08",
+   "2.3-C06",
+   "2.3-C18"
+  ],
+  "T3": [
+   "2.3-C09",
+   "2.3-C22",
+   "2.3-C23",
+   "2.3-C14",
+   "2.3-C12"
+  ]
+ },
+ "reason": "Make rooted-device remediation restore trusted firmware, not just wipe data (ADVP1-08).",
+ "invalidates_prior_evidence": true,
+ "findings": [
+  "ADVP1-08"
+ ],
+ "changes": [
+  {
+   "path": "tasks[T3].choices[wipe].label",
+   "before": "Quarantine the devices, wipe and re-enrol them, and make the integrity check a compliance condition",
+   "after": "Quarantine the devices, restore a trusted vendor-signed firmware image, re-lock the bootloader where supported, and re-enrol them only after integrity checks pass; make the integrity check a compliance condition",
+   "finding": "ADVP1-08",
+   "source": "AOSP flashing (https://source.android.com/docs/setup/test/running) and bootloader locking (https://source.android.com/docs/core/architecture/bootloader/locking_unlocking)"
+  },
+  {
+   "path": "tasks[T3].explanations.V6",
+   "before": "A rooted device cannot be trusted to report its own state, so wipe and re-enrol it and block non-compliant devices automatically.",
+   "after": "A rooted device with an unlocked bootloader cannot be trusted to report its own state, and wiping user data does not replace modified system or boot partitions. Restore a trusted vendor-signed image, re-lock the bootloader, re-enrol only after integrity checks pass, and block non-compliant devices automatically.",
+   "finding": "ADVP1-08",
+   "source": "AOSP bootloader documentation"
+  }
+ ],
+ "probes": [],
+ "probes_note": "No grading probe: the fix changes learner-visible wording/premises only (key unchanged), so no response is graded differently; reference full marks and the gate are still checked."
+}

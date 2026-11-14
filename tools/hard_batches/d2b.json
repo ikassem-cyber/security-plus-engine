@@ -1,0 +1,1472 @@
+{
+ "batch": "d2b",
+ "items": [
+  {
+   "draft_id": "d2b-1",
+   "objective_id": "2.4",
+   "concept_id": "2.4-C30",
+   "difficulty": "medium",
+   "prompt": "The identity provider locks an account after five failures within 30 minutes. Overnight logs show a round of attempts every 35 minutes from rotating addresses; in each round, every one of 2,000 accounts receives the same two passwords, a new pair each round, drawn from popular-password lists. Three accounts locked, and their users had also mistyped passwords that night. Hash stores show no access. Which conclusion do the logs BEST support?",
+   "options": [
+    "Online brute force concentrated on the three locked accounts using large password lists",
+    "Password spraying of a few widely used passwords across many accounts below the lockout threshold",
+    "Credential stuffing that replays unique username and password pairs leaked from other sites",
+    "Offline cracking of stolen password hashes followed by validation sign-ins at the login page"
+   ],
+   "correct_answer": 2,
+   "explanation": "A few common passwords tried against thousands of accounts, with rounds spaced beyond the lockout window, is password spraying. The three lockouts came from the users' own mistyped attempts adding to the attacker's two, not from targeted guessing. Treating lockouts alone as the signal would miss the tenant-wide pattern.",
+   "option_explanations": [
+    "Brute force makes many guesses against one account; here each account received two guesses and the locked accounts were tipped over by user typos.",
+    "Correct. The same few passwords tried against thousands of accounts, paced to stay under the per-account threshold, is the defining spraying pattern.",
+    "Credential stuffing uses a different leaked pair per account; the logs show the same two passwords everywhere.",
+    "Offline cracking needs stolen hashes, the hash stores show no access, and validating cracked passwords would produce successful rather than failed sign-ins."
+   ],
+   "selection_explanation": "Brute force is tempting because accounts locked, but the deciding details are the identical passwords across 2,000 accounts and the 35-minute pacing against a 30-minute window, which point to spraying rather than per-account guessing.",
+   "hard_criteria": [
+    {
+     "code": "H4",
+     "why": "The attack must be diagnosed from authentication log patterns."
+    },
+    {
+     "code": "H1",
+     "why": "The lockouts make brute force partly plausible; pacing and password reuse decide."
+    }
+   ],
+   "sources": [
+    "agent knowledge"
+   ],
+   "status": "accepted",
+   "review_a": {
+    "verdict": "revise_hard",
+    "hard_criteria_confirmed": [
+     "H4",
+     "H1"
+    ],
+    "issues": [
+     "Stem incoherent: 'the same two passwords' retried every 35 minutes all night makes little sense (they already failed); reworded as rounds of common passwords.",
+     "Answer cue: key alone echoes the stem phrase 'across the whole tenant' ('across the tenant').",
+     "OE4 strengthened: validated cracked passwords would produce successful, not failed, sign-ins.",
+     "Not a duplicate: existing 2.4-C30 items are recall/definition only."
+    ],
+    "recommended_difficulty": "hard"
+   },
+   "original_difficulty_claim": "hard",
+   "review_b": {
+    "verdict": "relabel",
+    "hard_criteria_confirmed": [
+     "H4"
+    ],
+    "issues": [
+     "Pattern stated almost as the definition (same passwords across 2,000 accounts, paced past the 30-minute window); brute force is the only competitor and the stem itself says the locked users mistyped. One recognition step.",
+     "Answer cue: stem's 'common passwords' was echoed only by the key; replaced in stem and key.",
+     "Stem ambiguity: repeating the same two passwords every round all night is incoherent; clarified as a new pair per round.",
+     "Key correct and unique."
+    ],
+    "recommended_difficulty": "medium"
+   },
+   "hard_confirmed": false,
+   "question_id": "Q2411"
+  },
+  {
+   "draft_id": "d2b-2",
+   "objective_id": "2.4",
+   "concept_id": "2.4-C19",
+   "difficulty": "hard",
+   "prompt": "An employee on approved travel signs in from Frankfurt at 08:00 UTC on her managed laptop, completing phishing-resistant MFA. At 08:25 the same session identifier appears in requests from a residential address in Chicago with a different browser user agent. The identity provider records no new sign-in, password entry or MFA prompt for the Chicago activity. Which explanation is MOST likely?",
+   "options": [
+    "Impossible travel alert caused by the company VPN egressing traffic through a Chicago gateway",
+    "MFA fatigue in which the employee approved a push request sent from the Chicago location",
+    "Password spraying that guessed the employee's password and opened a second interactive session",
+    "Credential replay in which a stolen session token was reused without completing authentication"
+   ],
+   "correct_answer": 4,
+   "explanation": "The Chicago requests reuse an existing session identifier with no authentication event, which means the attacker presented captured authentication material rather than the password or MFA. This is credential replay, commonly of a session cookie stolen by malware or an on-path position. The geographic jump is the indicator, but the missing sign-in event identifies the technique.",
+   "option_explanations": [
+    "A VPN artifact would not change the browser user agent or appear from a residential address, so a benign explanation fits poorly.",
+    "MFA fatigue needs a push prompt, and the identity provider logged no prompt for the Chicago activity.",
+    "A guessed password would produce a new sign-in event and MFA challenge, neither of which was recorded.",
+    "Correct. Reusing the session token skips password and MFA, matching the absence of any new authentication."
+   ],
+   "selection_explanation": "Impossible travel describes what was noticed, and VPN misattribution is a common false positive, but the different user agent and the absence of any authentication event decide that a session token was replayed.",
+   "hard_criteria": [
+    {
+     "code": "H2",
+     "why": "The learner must infer token theft from the lack of an authentication event before naming the attack."
+    },
+    {
+     "code": "H4",
+     "why": "Diagnosis rests on sign-in and session log details."
+    }
+   ],
+   "sources": [
+    "agent knowledge"
+   ],
+   "status": "accepted",
+   "review_a": {
+    "verdict": "pass_hard",
+    "hard_criteria_confirmed": [
+     "H2",
+     "H4"
+    ],
+    "issues": [
+     "Sound: absence of any sign-in or MFA event plus a reused session identifier and a changed user agent separate token replay from VPN false positive, MFA fatigue and spraying.",
+     "Distractors 2 and 3 are fairly weak (explicitly contradicted by the logs) but option 1 is a realistic competing explanation.",
+     "Credential replay is the 2.4 term that fits; session hijacking is not offered, so no competing key."
+    ],
+    "recommended_difficulty": "hard"
+   },
+   "original_difficulty_claim": "hard",
+   "review_b": {
+    "verdict": "pass_hard",
+    "hard_criteria_confirmed": [
+     "H2",
+     "H4"
+    ],
+    "issues": [
+     "Agree with first reviewer. The learner must realise a reused session identifier with no auth event means token replay that bypasses phishing-resistant MFA; VPN egress is a realistic competing explanation.",
+     "Options 2 and 3 are weak (contradicted by logs) but acceptable.",
+     "Key unique; session hijacking not offered."
+    ],
+    "recommended_difficulty": "hard"
+   },
+   "hard_confirmed": true,
+   "question_id": "Q2412"
+  },
+  {
+   "draft_id": "d2b-3",
+   "objective_id": "2.4",
+   "concept_id": "2.4-C14",
+   "difficulty": "hard",
+   "prompt": "A company's public DNS server suddenly saturates its outbound link. Logs show thousands of small queries per second requesting very large record sets, all with the same source address belonging to an unrelated foreign hosting provider. Each reply is roughly fifty times the query size. The server will look up any domain name for any requester on the internet. Which action BEST addresses the root cause on the company's side?",
+   "options": [
+    "Disable recursive lookups for outside clients and apply rate limiting to large responses",
+    "Block the single listed source address at the firewall and keep the resolver configuration as it is",
+    "Enable DNSSEC signing on the company's zones so that forged replies can be detected by resolvers",
+    "Move the DNS server behind a DDoS scrubbing service to absorb the inbound query volume"
+   ],
+   "correct_answer": 1,
+   "explanation": "The source address is spoofed: the foreign provider is the victim, and the company's open resolver is being abused as a reflector and amplifier. Closing open recursion and limiting response rates removes the amplification capability that makes the server useful to attackers.",
+   "option_explanations": [
+    "Correct. Refusing recursion to outside requesters and rate-limiting responses stops the server from acting as an amplifier for spoofed requests.",
+    "Blocking one address helps that victim briefly, but the source is spoofed and the attacker can rotate to a new victim, leaving the open resolver abusable.",
+    "DNSSEC protects record integrity and can enlarge responses; it does not stop reflection.",
+    "The inbound queries are small; the problem is outbound amplified replies, and scrubbing protects the wrong party."
+   ],
+   "selection_explanation": "Blocking the source address is partly right because it stops traffic to the current victim, but the deciding fact is that the address is spoofed, so only removing open recursion fixes the reason the server is being abused.",
+   "hard_criteria": [
+    {
+     "code": "H2",
+     "why": "The learner must infer that the company is the reflector, not the target, before choosing a control."
+    },
+    {
+     "code": "H1",
+     "why": "Blocking the source address is a partly effective competing answer."
+    }
+   ],
+   "sources": [
+    "agent knowledge"
+   ],
+   "status": "accepted",
+   "review_a": {
+    "verdict": "revise_hard",
+    "hard_criteria_confirmed": [
+     "H2",
+     "H1"
+    ],
+    "issues": [
+     "Answer cue: the stem's 'answers recursive queries for anyone' is echoed only by the key's 'recursive resolution'; the key is also flagged longest by characters.",
+     "Key wording 'restrict ... resolution to internal clients' could be read as breaking public authoritative answers for the company's own zones; reworded to disable recursion for external requesters.",
+     "Stem reworded so the learner must recognise open recursion from behaviour rather than read the term."
+    ],
+    "recommended_difficulty": "hard"
+   },
+   "original_difficulty_claim": "hard",
+   "review_b": {
+    "verdict": "revise_hard",
+    "hard_criteria_confirmed": [
+     "H2",
+     "H1"
+    ],
+    "issues": [
+     "Learner must infer the company is the reflector (spoofed victim source) before choosing the control; blocking the source address is a genuine partly-right competitor.",
+     "Minor answer cue: stem 'for any requester' echoed only by the key's 'external requesters'; reworded key.",
+     "Technically sound (agent knowledge): disabling open recursion plus response rate limiting addresses reflection; RRL also covers authoritative-zone abuse."
+    ],
+    "recommended_difficulty": "hard"
+   },
+   "hard_confirmed": true,
+   "question_id": "Q2413"
+  },
+  {
+   "draft_id": "d2b-4",
+   "objective_id": "2.4",
+   "concept_id": "2.4-C09",
+   "difficulty": "medium",
+   "prompt": "Firewall flow records show a workstation opening an encrypted connection to an unknown external host every ten minutes. On the workstation, the process list, network-connection tool and installed antivirus show nothing unusual. When analysts boot the machine from trusted external media and examine the disk offline, they find an unsigned kernel driver configured to load at startup. Which malware type BEST explains these findings?",
+   "options": [
+    "Spyware that gathers browsing data and uploads it to a third-party collection server",
+    "Trojan disguised as a utility that the user installed from an untrusted download site",
+    "Rootkit that subverts the operating system to hide its process and network activity",
+    "Worm that propagates to other hosts by exploiting a vulnerable listening network service"
+   ],
+   "correct_answer": 3,
+   "explanation": "The key indicator is the discrepancy: external flow data shows traffic that the host's own tools cannot see, and offline examination reveals a boot-loaded kernel driver. Concealment by subverting the operating system is the defining behavior of a rootkit, which is why trusted out-of-band inspection was needed to find it.",
+   "option_explanations": [
+    "Spyware explains data sent outward but not why the host's own tools fail to show the connection.",
+    "A trojan may have been the delivery method, but nothing here shows a disguised application, and it does not explain the concealment.",
+    "Correct. Hiding activity from the operating system's own tools, plus a startup kernel driver found offline, points to a rootkit.",
+    "There is no evidence of spreading to other hosts; the activity is a single host beaconing out."
+   ],
+   "selection_explanation": "Spyware and trojan are partly plausible because there is outbound traffic and some installation path, but the deciding detail is that the host's own tools hide the activity that external flow logs reveal.",
+   "hard_criteria": [
+    {
+     "code": "H4",
+     "why": "The answer comes from comparing host-reported and network-observed behavior."
+    },
+    {
+     "code": "H1",
+     "why": "Spyware and trojan each fit part of the evidence."
+    }
+   ],
+   "sources": [
+    "agent knowledge"
+   ],
+   "status": "accepted",
+   "review_a": {
+    "verdict": "relabel",
+    "hard_criteria_confirmed": [
+     "H4"
+    ],
+    "issues": [
+     "Stem effectively defines a rootkit (host tools see nothing, external flows show traffic, kernel driver found offline); one recognition step.",
+     "Distractors are weak: trojan and worm have no supporting evidence, spyware does not explain concealment; no genuine H1 competitor.",
+     "Not a duplicate of existing 2.4-C09 items (MBR/boot-sector and definition items), though near the existing medium 'hides processes, files and connections' item in concept."
+    ],
+    "recommended_difficulty": "medium"
+   },
+   "original_difficulty_claim": "hard",
+   "review_b": {
+    "verdict": "relabel",
+    "hard_criteria_confirmed": [
+     "H4"
+    ],
+    "issues": [
+     "Agree: host-blind but network-visible traffic plus an offline-found kernel driver is the rootkit definition; trojan and worm have no supporting evidence.",
+     "Concept near existing 2.4-C09 recall item ('hard to detect from the infected system'), not a duplicate."
+    ],
+    "recommended_difficulty": "medium"
+   },
+   "hard_confirmed": false,
+   "question_id": "Q2414"
+  },
+  {
+   "draft_id": "d2b-5",
+   "objective_id": "2.4",
+   "concept_id": "2.4-C06",
+   "difficulty": "hard",
+   "prompt": "Infections appear on workstations whose users opened spreadsheets from a shared project folder. Workstations on the same subnet with the same unpatched file-sharing service, whose users never opened those files, remain clean. Analysts find that previously clean spreadsheets in the folder have grown slightly and now contain the same added macro code. Which malware type BEST fits?",
+   "options": [
+    "Worm spreading by exploiting the unpatched file-sharing service on each subnet host",
+    "Logic bomb waiting for a date trigger before damaging the shared project spreadsheets",
+    "Virus infecting host documents and spreading when users open the infected files",
+    "Trojan delivered as a new spreadsheet template that users chose to download and install"
+   ],
+   "correct_answer": 3,
+   "explanation": "Spread requires a host file and a user action: only users who opened the files were infected, and clean files were modified to carry a copy of the code. That is a virus (here a macro virus). The clean unpatched hosts rule out self-propagation through the service.",
+   "option_explanations": [
+    "If a worm used the service, the unpatched hosts whose users opened nothing would also be infected.",
+    "A logic bomb waits for a trigger; this code is actively copying itself into other files.",
+    "Correct. Modifying existing files to include a copy of itself and running when those files are opened is virus behavior.",
+    "The infected files were existing spreadsheets modified in place, not a new disguised program."
+   ],
+   "selection_explanation": "Worm is the tempting answer because a vulnerable service is present, but the deciding constraint is that unpatched hosts stayed clean unless a user opened an infected file.",
+   "hard_criteria": [
+    {
+     "code": "H4",
+     "why": "The type is deduced from the infection pattern across hosts."
+    },
+    {
+     "code": "H1",
+     "why": "The unpatched service makes the worm a credible competing answer that a stated detail rules out."
+    }
+   ],
+   "sources": [
+    "agent knowledge"
+   ],
+   "status": "accepted",
+   "review_a": {
+    "verdict": "revise_hard",
+    "hard_criteria_confirmed": [
+     "H4",
+     "H2"
+    ],
+    "issues": [
+     "Stem gave the virus definition outright ('macro code that copies itself into other spreadsheets when opened'), making the worm control-group reasoning unnecessary; removed so the learner must infer file-infecting, user-triggered spread from the infection pattern.",
+     "Logic bomb and trojan distractors are weak, but the worm competitor is genuine and is ruled out only by the clean unpatched hosts.",
+     "Not a duplicate: existing 2.4-C06 items are definitional."
+    ],
+    "recommended_difficulty": "hard"
+   },
+   "original_difficulty_claim": "hard",
+   "review_b": {
+    "verdict": "pass_hard",
+    "hard_criteria_confirmed": [
+     "H4",
+     "H1"
+    ],
+    "issues": [
+     "Revised stem no longer defines a virus; the worm competitor is credible (unpatched service present) and is ruled out only by inferring from the clean unpatched control hosts and the modified existing files.",
+     "Logic bomb and trojan distractors are weak; one strong competitor is acceptable.",
+     "Key correct (macro virus)."
+    ],
+    "recommended_difficulty": "hard"
+   },
+   "hard_confirmed": true,
+   "question_id": "Q2415"
+  },
+  {
+   "draft_id": "d2b-6",
+   "objective_id": "2.4",
+   "concept_id": "2.4-C36",
+   "difficulty": "medium",
+   "prompt": "A cloud build server's CPU has sat near 100 percent for three days although no builds are queued. Outbound bandwidth is low and steady, with a few long-lived connections to one external host on a nonstandard port. Disk activity is normal, no files have been renamed, and the outbound packet rate is unremarkable. The cloud bill shows a sharp increase in compute charges. Which explanation is MOST likely?",
+   "options": [
+    "Cryptomining malware consuming processing power for an attacker's benefit",
+    "Data exfiltration sending stolen source code to an attacker's storage server",
+    "Ransomware encrypting the build artifacts before presenting a payment demand",
+    "Botnet agent using the server to flood a third-party target with traffic"
+   ],
+   "correct_answer": 1,
+   "explanation": "Sustained CPU use with low bandwidth, normal disk activity and a persistent connection to one host fits cryptojacking: the attacker wants compute, and the small connection carries work and results. Each alternative would leave a different resource footprint.",
+   "option_explanations": [
+    "Correct. High sustained CPU, low bandwidth and a long-lived connection to one external host match cryptomining.",
+    "Exfiltration would show elevated outbound bandwidth, but outbound traffic is low and steady.",
+    "Ransomware would cause heavy disk activity and renamed or encrypted files, which are absent.",
+    "A flooding bot would produce a high outbound packet rate, which the scenario says is unremarkable."
+   ],
+   "selection_explanation": "All four are plausible causes of abnormal resource consumption; the deciding evidence is which resource is elevated (CPU) and which are normal (bandwidth, disk, packet rate).",
+   "hard_criteria": [
+    {
+     "code": "H4",
+     "why": "The cause is diagnosed from a resource-consumption profile."
+    },
+    {
+     "code": "H1",
+     "why": "Each distractor is a real cause of resource anomalies, ruled out by a stated metric."
+    }
+   ],
+   "sources": [
+    "agent knowledge"
+   ],
+   "status": "accepted",
+   "review_a": {
+    "verdict": "relabel",
+    "hard_criteria_confirmed": [
+     "H4"
+    ],
+    "issues": [
+     "Every distractor is eliminated by an explicitly negated metric (bandwidth low, no renamed files, packet rate unremarkable) and the compute bill points straight at cryptomining: checklist elimination, not competing plausible answers.",
+     "Technically accurate; good medium indicator item. Not a duplicate of the existing 2.4-C36 items."
+    ],
+    "recommended_difficulty": "medium"
+   },
+   "original_difficulty_claim": "hard",
+   "review_b": {
+    "verdict": "relabel",
+    "hard_criteria_confirmed": [
+     "H4"
+    ],
+    "issues": [
+     "Agree: each distractor is eliminated by an explicitly normal metric and the compute bill points directly at cryptomining."
+    ],
+    "recommended_difficulty": "medium"
+   },
+   "hard_confirmed": false,
+   "question_id": "Q2416"
+  },
+  {
+   "draft_id": "d2b-7",
+   "objective_id": "2.4",
+   "concept_id": "2.4-C40",
+   "difficulty": "medium",
+   "prompt": "The SIEM stopped receiving security events from a domain controller at 01:10 and resumed at 01:55. Other servers using the same collector forwarded events normally throughout. The domain controller's local security log begins at 01:54 with a single entry recording that the audit log was cleared by a privileged account. No maintenance was scheduled. Which interpretation is BEST supported?",
+   "options": [
+    "The collector suffered an outage that interrupted forwarding from the domain controller",
+    "Routine log rotation replaced the local log when it reached its configured size limit",
+    "A clock synchronization fault shifted the domain controller's event timestamps outside the window",
+    "Someone with privileged access cleared the log to hide activity during the forwarding gap"
+   ],
+   "correct_answer": 4,
+   "explanation": "The SIEM gap affects only this server, no maintenance was scheduled, and the local log restarts at 01:54 with a log-cleared event recorded by a privileged account. Together these indicate deliberate anti-forensic activity: forwarding or auditing was interrupted and the local log was then wiped. The privileged account must be treated as compromised or misused, and the gap itself becomes evidence.",
+   "option_explanations": [
+    "Other servers on the same collector forwarded normally, and a collector outage would not empty the domain controller's local log.",
+    "Rotation archives or overwrites old events; it does not produce an audit-log-cleared event by a named privileged account.",
+    "A time fault would misplace events, not remove them and record a log-clearing action.",
+    "Correct. A gap present locally and centrally, ending with a privileged log-clear event outside maintenance, signals deliberate clearing."
+   ],
+   "selection_explanation": "A collector outage is partly plausible for a SIEM gap, but the deciding details are that other servers on the same collector were unaffected and the local log itself was cleared by a privileged account.",
+   "hard_criteria": [
+    {
+     "code": "H4",
+     "why": "The interpretation is drawn from central and local log evidence."
+    },
+    {
+     "code": "H1",
+     "why": "Collector outage and rotation are realistic benign explanations ruled out by specific details."
+    }
+   ],
+   "sources": [
+    "agent knowledge"
+   ],
+   "status": "accepted",
+   "review_a": {
+    "verdict": "relabel",
+    "hard_criteria_confirmed": [
+     "H4"
+    ],
+    "issues": [
+     "The stem states the deciding fact (log cleared by a privileged account, no maintenance), so the key restates it; collector outage and rotation are ruled out explicitly.",
+     "Explanation inaccuracy: the local log begins at 01:54, so everything before 01:54 is gone locally, not just the gap; the SIEM gap from 01:10 also implies forwarding or auditing was stopped, not only that the log was cleared.",
+     "Explanation overclaims that the gap proves compromise of a privileged account; it could also be insider misuse."
+    ],
+    "recommended_difficulty": "medium"
+   },
+   "original_difficulty_claim": "hard",
+   "review_b": {
+    "verdict": "relabel",
+    "hard_criteria_confirmed": [
+     "H4"
+    ],
+    "issues": [
+     "Agree: the stem states the log-cleared event by a privileged account outside maintenance, so the key restates it.",
+     "Near-duplicate concern: existing 4.9-C03 item (domain_4_objective_4_9.json) uses the same 'logs stop, security log shows log cleared' scenario and conclusion; the SIEM-collector framing differs, but consider whether both are needed.",
+     "Current explanation is accurate after first-reviewer revision."
+    ],
+    "recommended_difficulty": "medium"
+   },
+   "hard_confirmed": false,
+   "patches": [
+    {
+     "label": "length-balance",
+     "issues": [
+      "length balance: key rank shortest -> middle; option 4 (key) 78->89 chars"
+     ]
+    }
+   ],
+   "question_id": "Q2417"
+  },
+  {
+   "draft_id": "d2b-8",
+   "objective_id": "2.4",
+   "concept_id": "2.4-C25",
+   "difficulty": "medium",
+   "prompt": "A web application has a feature that fetches an image from a URL a user supplies and displays a preview. Logs show an unauthenticated request whose URL parameter points to the cloud instance metadata service at an internal link-local address. The application's response contained temporary cloud access credentials. No victim user's browser was involved, and no files on the web server's disk were read. Which attack does this BEST describe?",
+   "options": [
+    "Cross-site request forgery that used a victim's session to submit an unwanted request",
+    "Server-side request forgery that made the application fetch a resource for the attacker",
+    "Directory traversal that used path sequences to read files outside the intended web directory",
+    "Command injection that passed attacker input to the operating system shell for execution"
+   ],
+   "correct_answer": 2,
+   "explanation": "The attacker made the server itself send a request to an internal service it could reach but the attacker could not, and the server returned the result. That is server-side request forgery, a form of forgery that abuses the server's trusted network position.",
+   "option_explanations": [
+    "CSRF abuses a victim's browser and session; the scenario states no victim browser was involved.",
+    "Correct. The application was tricked into requesting an internal metadata service on the attacker's behalf.",
+    "Traversal reads local files through path manipulation, and the scenario states no disk files were read.",
+    "Nothing shows input reaching a shell; the server performed an ordinary web request it was designed to make."
+   ],
+   "selection_explanation": "CSRF is the partly right distractor because it is also forgery, but the deciding details are that the server, not a victim's browser, made the request and that it targeted an internal service.",
+   "hard_criteria": [
+    {
+     "code": "H1",
+     "why": "CSRF and SSRF share the forgery idea; the stated actor decides."
+    },
+    {
+     "code": "H4",
+     "why": "The attack is identified from request and response log details."
+    }
+   ],
+   "sources": [
+    "agent knowledge"
+   ],
+   "status": "accepted",
+   "review_a": {
+    "verdict": "relabel",
+    "hard_criteria_confirmed": [
+     "H4"
+    ],
+    "issues": [
+     "Stem explicitly negates CSRF (no victim browser) and traversal (no files read), and the URL-fetch feature plus metadata address is the textbook SSRF signature; one recognition step.",
+     "Answer cue: key alone echoes the stem word 'internal' and is flagged longest; reworded.",
+     "Concept mapping to 2.4-C25 Forgery is valid (curriculum definition includes SSRF)."
+    ],
+    "recommended_difficulty": "medium"
+   },
+   "original_difficulty_claim": "hard",
+   "review_b": {
+    "verdict": "relabel",
+    "hard_criteria_confirmed": [
+     "H4"
+    ],
+    "issues": [
+     "Agree: CSRF and traversal are explicitly negated and a URL-fetch feature hitting the metadata address is the textbook SSRF signature."
+    ],
+    "recommended_difficulty": "medium"
+   },
+   "hard_confirmed": false,
+   "question_id": "Q2418"
+  },
+  {
+   "draft_id": "d2b-9",
+   "objective_id": "2.4",
+   "concept_id": "2.4-C21",
+   "difficulty": "medium",
+   "prompt": "A network diagnostics page lets staff enter a host name to ping. Web logs show the input field containing a valid IP address followed by a semicolon and a command that downloads and runs a script. Moments later, the web server opened an outbound connection to the script's host. Which fix MOST directly addresses the root cause?",
+   "options": [
+    "Validate the input format and run ping without passing the input to a shell",
+    "Add a web application firewall rule that blocks requests containing download utility names",
+    "Run the web server under a low-privilege account so injected commands have limited reach",
+    "Apply egress filtering on the web server so that it cannot reach unknown external hosts"
+   ],
+   "correct_answer": 1,
+   "explanation": "The appended command after the semicolon ran, which shows the page passes user input to a shell interpreter: command injection. Strict validation plus executing ping with arguments rather than through a shell keeps the input as data, removing the flaw itself.",
+   "option_explanations": [
+    "Correct. Validating the input and running the check without a shell keeps input as data, removing the injection point.",
+    "Keyword blocking is easily bypassed with other commands or encodings and leaves the flaw in place.",
+    "Least privilege reduces damage and is a sound layer, but injected commands still run.",
+    "Egress filtering limits this payload's callback but not commands that need no outbound access."
+   ],
+   "selection_explanation": "Least privilege and egress filtering are good compensating layers, but the question asks for the root cause, which is input reaching a shell; only removing that path fixes it.",
+   "hard_criteria": [
+    {
+     "code": "H2",
+     "why": "The learner must identify command injection from logs before choosing a fix."
+    },
+    {
+     "code": "H1",
+     "why": "Two distractors are valid defense-in-depth measures that lose on the root-cause requirement."
+    }
+   ],
+   "sources": [
+    "agent knowledge"
+   ],
+   "status": "accepted",
+   "review_a": {
+    "verdict": "revise_hard",
+    "hard_criteria_confirmed": [
+     "H2",
+     "H1"
+    ],
+    "issues": [
+     "Stem's last sentence stated the root cause (input concatenated into a shell string), removing the H2 inference; removed. The semicolon followed by an executed command still states the deciding detail.",
+     "Least privilege and egress filtering are genuine partly-right layers that lose on the root-cause requirement.",
+     "Not a duplicate: existing 2.4-C21 items are definitional."
+    ],
+    "recommended_difficulty": "hard"
+   },
+   "original_difficulty_claim": "hard",
+   "review_b": {
+    "verdict": "revise_hard",
+    "hard_criteria_confirmed": [
+     "H2",
+     "H1"
+    ],
+    "issues": [
+     "Least privilege, egress filtering and WAF keyword blocking are genuine partly-right layers that lose on the root-cause requirement; learner must first infer command injection.",
+     "Key defect: 'Validate input as an address' conflicts with the stem, where staff enter a host name; strict address-only validation would break the feature.",
+     "Answer cue: 'ping' appeared in the stem and only the key; reworded."
+    ],
+    "recommended_difficulty": "hard"
+   },
+   "hard_confirmed": false,
+   "patches": [
+    {
+     "label": "length-balance",
+     "issues": [
+      "length balance: key rank shortest -> longest; option 1 (key) 86->98 chars"
+     ]
+    },
+    {
+     "label": "final-verification",
+     "issues": [
+      "Length-balancing left the key the uniquely longest/most qualified option; trimmed key to match distractor length (no meaning change). Also: semicolon-appended command in an input field is a single recognition step (command injection) and the 'root cause' wording rules out the layered mitigations directly; meets at most one hard criterion (H1)."
+     ]
+    }
+   ],
+   "question_id": "Q2419"
+  },
+  {
+   "draft_id": "d2b-10",
+   "objective_id": "2.4",
+   "concept_id": "2.4-C22",
+   "difficulty": "medium",
+   "prompt": "A legacy inventory service crashes repeatedly. Each crash follows a request whose item-name field contains several thousand repeated characters, far more than the documented 64-character limit. The crash dump shows the instruction pointer holding a value made of the same bytes as that repeated input. Request volume is normal, memory use was stable beforehand, and no database errors appear. Which conclusion is BEST supported?",
+   "options": [
+    "SQL injection attempt causing malformed database queries that crash the inventory service",
+    "Resource exhaustion denial of service from an excessive volume of incoming requests",
+    "Directory traversal attempt using long path strings to reach protected files on the server",
+    "Buffer overflow attempt in which the attacker's input overwrote control data in memory"
+   ],
+   "correct_answer": 4,
+   "explanation": "Oversized input followed by an instruction pointer containing the attacker's own bytes shows the input overwrote control data beyond a buffer. That is a buffer overflow, and control of the instruction pointer suggests the attacker is working toward code execution, not just a crash.",
+   "option_explanations": [
+    "No database errors appear, and SQL injection does not place input bytes in the instruction pointer.",
+    "Request volume and memory were normal, so this is not exhaustion through volume, even though service is denied.",
+    "Traversal uses path sequences to reach files, not oversized input that corrupts memory.",
+    "Correct. Input exceeding the buffer and appearing in the instruction pointer is the signature of an overflow."
+   ],
+   "selection_explanation": "Denial of service is partly right because the service is crashing, but the deciding detail is that the instruction pointer contains the attacker's input, showing memory corruption with possible code execution.",
+   "hard_criteria": [
+    {
+     "code": "H4",
+     "why": "The diagnosis comes from crash dump and request evidence."
+    },
+    {
+     "code": "H1",
+     "why": "DoS describes the effect, so it competes with the mechanism-level answer."
+    }
+   ],
+   "sources": [
+    "agent knowledge"
+   ],
+   "status": "rejected",
+   "review_a": {
+    "verdict": "relabel",
+    "hard_criteria_confirmed": [
+     "H4"
+    ],
+    "issues": [
+     "Oversized input with the instruction pointer holding the input bytes is the textbook overflow signature, and SQL injection and volume DoS are each ruled out by an explicitly stated negation; traversal is weak.",
+     "Technically accurate; sound medium item."
+    ],
+    "recommended_difficulty": "medium"
+   },
+   "original_difficulty_claim": "hard",
+   "review_b": {
+    "verdict": "relabel",
+    "hard_criteria_confirmed": [
+     "H4"
+    ],
+    "issues": [
+     "Agree: instruction pointer holding the input bytes is the textbook overflow signature; other options explicitly negated."
+    ],
+    "recommended_difficulty": "medium"
+   },
+   "hard_confirmed": false,
+   "reason": "duplicate review: duplicate of new item d2a-12: Both: over-long input crashes a legacy service, instruction pointer holds the repeated input bytes -> buffer overflow. Same evidence cue and key. d2a-12 has stronger distractors (memory injection, race condition, and input with quotes/script tags handled normally)."
+  },
+  {
+   "draft_id": "d2b-11",
+   "objective_id": "2.4",
+   "concept_id": "2.4-C27",
+   "difficulty": "medium",
+   "prompt": "Clients and a payment server both support current TLS, yet sessions from one branch negotiate an obsolete protocol version with a weak cipher. Handshake captures at the branch show the client's initial offer being altered in transit, and an unmanaged device was found between the branch switch and router. The server still accepts old versions for a few legacy partners. Which server-side change MOST directly prevents the weakened sessions?",
+   "options": [
+    "Replace the server certificate with one using a longer key and a stronger signature",
+    "Disable obsolete protocol versions and weak cipher suites on the payment server",
+    "Publish an HSTS policy so that browsers connect to the payment server using HTTPS",
+    "Enable OCSP stapling so that clients receive fresh certificate revocation status"
+   ],
+   "correct_answer": 2,
+   "explanation": "This is a downgrade attack: an on-path device tampers with negotiation so both sides fall back to a weak version they still support. Removing the weak versions and ciphers from the server leaves nothing weaker to fall back to, even if the device stays in place. The legacy partners must be moved to current TLS or handled separately.",
+   "option_explanations": [
+    "A stronger certificate does not change which protocol versions the server will negotiate.",
+    "Correct. If the server no longer accepts obsolete versions or weak ciphers, a downgrade has nothing to fall back to.",
+    "HSTS forces HTTPS rather than HTTP but does not set the minimum TLS version negotiated.",
+    "OCSP stapling improves revocation checking and does nothing to stop version tampering."
+   ],
+   "selection_explanation": "HSTS is partly right because it blocks one kind of downgrade (HTTPS to HTTP), but the scenario's downgrade is between TLS versions, so removing legacy versions on the server is the change that applies despite the legacy-partner cost.",
+   "hard_criteria": [
+    {
+     "code": "H2",
+     "why": "The learner must infer a downgrade attack from altered handshakes before choosing a control."
+    },
+    {
+     "code": "H3",
+     "why": "Legacy partner dependence is a stated cost the correct control must accept."
+    }
+   ],
+   "sources": [
+    "agent knowledge"
+   ],
+   "status": "accepted",
+   "review_a": {
+    "verdict": "relabel",
+    "hard_criteria_confirmed": [
+     "H1"
+    ],
+    "issues": [
+     "Only HSTS competes; certificate key length and OCSP stapling are obviously unrelated to version negotiation.",
+     "H3 is not genuine: the legacy-partner cost is mentioned but does not rule out any option, and the key simply accepts it. H2 is weak because the stem nearly states downgrade (altered client offer, obsolete version).",
+     "Technical realism note (agent knowledge): TLS 1.3 includes downgrade-protection signalling, so a pure in-transit downgrade between two current-TLS peers is harder than the stem implies; acceptable at Security+ level but explanation should not be extended.",
+     "Key is correct as the server-side change."
+    ],
+    "recommended_difficulty": "medium"
+   },
+   "original_difficulty_claim": "hard",
+   "review_b": {
+    "verdict": "relabel",
+    "hard_criteria_confirmed": [
+     "H1"
+    ],
+    "issues": [
+     "Agree: only HSTS competes; H3 not genuine since the legacy cost rules out no option; stem nearly states downgrade.",
+     "Key correct as the server-side change."
+    ],
+    "recommended_difficulty": "medium"
+   },
+   "hard_confirmed": false,
+   "question_id": "Q2420"
+  },
+  {
+   "draft_id": "d2b-12",
+   "objective_id": "2.4",
+   "concept_id": "2.4-C17",
+   "difficulty": "medium",
+   "prompt": "A wireless survey finds an open network named \"Lab-Guest\" in a conference room. It does not use the corporate network name, and no deauthentication frames were seen. The device broadcasting it is a consumer router plugged into a wall port, and clients joining it receive addresses from the internal corporate DHCP server and can reach internal file shares. Which finding BEST describes this?",
+   "options": [
+    "Evil twin impersonating the corporate network to capture user credentials",
+    "Jamming that disrupts the corporate wireless channels to force reconnections",
+    "Rogue access point providing unauthorized wireless entry into the internal network",
+    "Bluejacking that sends unsolicited messages to nearby devices over a short-range link"
+   ],
+   "correct_answer": 3,
+   "explanation": "An unauthorized access point wired into the internal network creates a new, uncontrolled entry point, which is a rogue access point. It does not impersonate the corporate network, so it is not an evil twin, but its open bridge to internal resources makes it serious.",
+   "option_explanations": [
+    "An evil twin copies a legitimate network's name to lure users, and this network uses a different name.",
+    "Jamming interferes with signals; nothing indicates disruption of the corporate channels.",
+    "Correct. An unapproved access point bridging an open wireless network onto the internal LAN is a rogue access point.",
+    "Bluejacking is unsolicited messaging over a short-range link, unrelated to network access."
+   ],
+   "selection_explanation": "Evil twin is the competing answer because both involve unauthorized access points, but the deciding details are the different network name and the device's connection into the internal network.",
+   "hard_criteria": [
+    {
+     "code": "H1",
+     "why": "Evil twin and rogue AP are closely related; stated details separate them."
+    },
+    {
+     "code": "H4",
+     "why": "The finding is classified from survey and network observations."
+    }
+   ],
+   "sources": [
+    "agent knowledge"
+   ],
+   "status": "accepted",
+   "review_a": {
+    "verdict": "relabel",
+    "hard_criteria_confirmed": [
+     "H4"
+    ],
+    "issues": [
+     "Only evil twin competes, and the stem explicitly states the network does not use the corporate name; jamming and bluejacking are off-topic distractors.",
+     "Not a duplicate: existing 2.4-C17 items cover evil twin/deauthentication."
+    ],
+    "recommended_difficulty": "medium"
+   },
+   "original_difficulty_claim": "hard",
+   "review_b": {
+    "verdict": "relabel",
+    "hard_criteria_confirmed": [
+     "H4"
+    ],
+    "issues": [
+     "Agree: evil twin is negated by the stated different name; jamming and bluejacking are off-topic."
+    ],
+    "recommended_difficulty": "medium"
+   },
+   "hard_confirmed": false,
+   "question_id": "Q2421"
+  },
+  {
+   "draft_id": "d2b-13",
+   "objective_id": "2.4",
+   "concept_id": "2.4-C16",
+   "difficulty": "hard",
+   "prompt": "Users at one office are sent to a fake payroll login page. Their workstations list only the office's internal resolver for DNS, and the payroll domain resolves to an unfamiliar external address with an unusually long time-to-live. Querying that resolver from a server in another building returns the same false address, while the provider's authoritative servers return the correct one. Offices using other resolvers reach the real site. Which cause is MOST likely?",
+   "options": [
+    "Registrar hijacking that changed the payroll domain's authoritative name servers",
+    "Rogue DHCP server that pointed the workstations to an attacker-controlled DNS resolver",
+    "ARP poisoning that placed an attacker between the office users and their gateway",
+    "Cache poisoning of the office resolver with a forged payroll domain record"
+   ],
+   "correct_answer": 4,
+   "explanation": "The false answer comes from the office resolver itself, even when it is queried from another building, while the authoritative servers are correct. That points to a forged record stored in that resolver's cache, and the long time-to-live keeps it there. Local causes such as a rogue DHCP server or LAN interception cannot explain the resolver giving the same answer to a remote host.",
+   "option_explanations": [
+    "A registrar hijack changes the authoritative answer for everyone, but the authoritative servers return the correct address.",
+    "The workstations use the office's own resolver, and that resolver itself returns the false answer to a host elsewhere.",
+    "An attacker on the office LAN could forge DNS replies, but the resolver gives the same false answer to a server in another building, outside that LAN.",
+    "Correct. The resolver itself holds the false record, kept cached by the long TTL, while the authoritative data is correct."
+   ],
+   "selection_explanation": "Registrar hijacking, rogue DHCP and on-path interception all redirect users, but the deciding details are that the resolver returns the false answer even to a host in another building while the authoritative servers remain correct.",
+   "hard_criteria": [
+    {
+     "code": "H4",
+     "why": "The cause is isolated through stated troubleshooting checks."
+    },
+    {
+     "code": "H2",
+     "why": "The learner must infer which component holds the false data from where the fault does and does not appear."
+    }
+   ],
+   "sources": [
+    "agent knowledge"
+   ],
+   "status": "accepted",
+   "review_a": {
+    "verdict": "revise_hard",
+    "hard_criteria_confirmed": [
+     "H4",
+     "H2"
+    ],
+    "issues": [
+     "Key not uniquely defensible as written: ARP poisoning on the office LAN lets an on-path attacker forge DNS replies (with any TTL) to the workstations, producing the same symptoms; OE3's claim that ARP poisoning could not cause a false answer with a long TTL is inaccurate.",
+     "Fixed by stating that the office resolver returns the same false answer to a server in another building (off the office LAN), and that workstations use only that resolver.",
+     "Hosts-file distractor was trivially eliminated ('hosts files are clean'); replaced with a rogue DHCP server, a realistic local cause ruled out by the stated resolver configuration.",
+     "Key flagged longest by characters; shortened."
+    ],
+    "recommended_difficulty": "hard"
+   },
+   "original_difficulty_claim": "hard",
+   "review_b": {
+    "verdict": "pass_hard",
+    "hard_criteria_confirmed": [
+     "H4",
+     "H2"
+    ],
+    "issues": [
+     "ARP-poisoning ambiguity confirmed fixed: option 3 places the attacker between office users and their gateway, which cannot explain the resolver returning the false record to a server in another building; the workstations' resolver configuration also rules out rogue DHCP.",
+     "Registrar hijack is ruled out only by reasoning from the correct authoritative answer; the learner must locate the faulty component from where the fault appears.",
+     "Key unique; no residual competitor offered (e.g. resolver compromise is not an option)."
+    ],
+    "recommended_difficulty": "hard"
+   },
+   "hard_confirmed": true,
+   "question_id": "Q2422"
+  },
+  {
+   "draft_id": "d2b-14",
+   "objective_id": "2.4",
+   "concept_id": "2.4-C23",
+   "difficulty": "hard",
+   "prompt": "A partner payment API authenticates each request with a signature computed over the request body, which contains only the source account, destination account and amount. Logs show one legitimate signed transfer request, then the identical body and signature submitted forty more times from a different address within minutes. Each was executed. The partner's signing key never left its server, and no browser sessions are involved. Which diagnosis and fix BEST fit?",
+   "options": [
+    "Application replay; sign a nonce and timestamp into each request and reject repeats",
+    "Credential replay; rotate the partner's signing key and issue a new key on a regular schedule",
+    "Cross-site request forgery; add anti-forgery tokens to each form that submits a transfer",
+    "Online brute force; rate-limit the API and lock clients after repeated failed signatures"
+   ],
+   "correct_answer": 1,
+   "explanation": "The attacker captured one valid transaction and re-sent it to repeat its effect, which is application replay. Because the signed body holds nothing that changes per request, the server cannot tell a repeat from a new request. Signing a nonce and timestamp and rejecting duplicates fixes the design flaw.",
+   "option_explanations": [
+    "Correct. Re-sending a captured transaction is application replay, and a signed nonce and timestamp let the server detect and reject duplicates.",
+    "Rotation would invalidate this captured request, but new captures could be replayed the same way because the design flaw remains.",
+    "CSRF abuses a victim's browser session, and the scenario states no browser sessions are involved.",
+    "The signatures were valid rather than failed guesses, so lockout and rate limits on failures would not apply."
+   ],
+   "selection_explanation": "Key rotation is partly right because it invalidates this particular captured request, but the deciding fact is that the signed body carries no per-request value, so only nonce and timestamp checks prevent future replays.",
+   "hard_criteria": [
+    {
+     "code": "H2",
+     "why": "The learner must diagnose the attack and then pick a fix that addresses the design flaw."
+    },
+    {
+     "code": "H1",
+     "why": "Credential replay with key rotation is a partly effective competing answer."
+    }
+   ],
+   "sources": [
+    "agent knowledge"
+   ],
+   "status": "accepted",
+   "review_a": {
+    "verdict": "revise_hard",
+    "hard_criteria_confirmed": [
+     "H2",
+     "H1"
+    ],
+    "issues": [
+     "Answer cue: the stem's 'contains no timestamp or unique identifier' is echoed by the key's 'unique nonce and timestamp', handing over the fix; stem reworded so the learner must infer the missing freshness value.",
+     "Key flagged longest by characters; shortened.",
+     "CSRF and brute force are explicitly ruled out, but credential replay with key rotation is a genuine partly-right competitor."
+    ],
+    "recommended_difficulty": "hard"
+   },
+   "original_difficulty_claim": "hard",
+   "review_b": {
+    "verdict": "pass_hard",
+    "hard_criteria_confirmed": [
+     "H2",
+     "H1"
+    ],
+    "issues": [
+     "Learner must infer the missing per-request freshness value from the body contents, then pick the design fix; key rotation is a genuine partly-right competitor.",
+     "CSRF and brute force are explicitly ruled out but one strong competitor suffices. Not a duplicate of the existing recall item on application replay."
+    ],
+    "recommended_difficulty": "hard"
+   },
+   "hard_confirmed": true,
+   "question_id": "Q2423"
+  },
+  {
+   "draft_id": "d2b-15",
+   "objective_id": "2.4",
+   "concept_id": "2.4-C24",
+   "difficulty": "medium",
+   "prompt": "A customer signs in to a banking portal with a standard account. Logs show her changing the statement URL's numeric account parameter and successfully downloading statements belonging to 300 other customers. Her role never changed, she gained no administrative functions, and every request used her own valid session. The parameter values were plain numbers with no path characters. Which attack BEST describes this activity?",
+   "options": [
+    "Vertical privilege escalation that granted administrative functions in the portal",
+    "Horizontal privilege escalation that reached other users' resources at the same level",
+    "Directory traversal that manipulated a file path parameter to escape the web root",
+    "Session hijacking that reused other customers' stolen tokens to access their accounts"
+   ],
+   "correct_answer": 2,
+   "explanation": "She accessed resources belonging to other users at her own privilege level by tampering with an object identifier, while using her own session. That is horizontal privilege escalation, caused by the portal failing to check that the requested account belongs to the requester.",
+   "option_explanations": [
+    "Her role did not change and she gained no administrative functions, so this is not vertical escalation.",
+    "Correct. Reaching peers' data at the same privilege level is horizontal privilege escalation.",
+    "The values were plain numbers without path sequences, so no file path was manipulated.",
+    "Every request used her own valid session rather than other customers' tokens."
+   ],
+   "selection_explanation": "Vertical escalation is tempting because she gained unauthorized access, but the deciding details are her unchanged role and that the data belonged to peers, which defines the horizontal form.",
+   "hard_criteria": [
+    {
+     "code": "H1",
+     "why": "Vertical escalation and traversal are close alternatives ruled out by stated details."
+    },
+    {
+     "code": "H4",
+     "why": "The attack is classified from access-log evidence."
+    }
+   ],
+   "sources": [
+    "agent knowledge"
+   ],
+   "status": "accepted",
+   "review_a": {
+    "verdict": "relabel",
+    "hard_criteria_confirmed": [
+     "H4"
+    ],
+    "issues": [
+     "Every distractor is ruled out by an explicit negation (role unchanged, no admin functions, own session, no path characters); identifying horizontal escalation is then a definition step.",
+     "Technically accurate (IDOR-style horizontal escalation)."
+    ],
+    "recommended_difficulty": "medium"
+   },
+   "original_difficulty_claim": "hard",
+   "review_b": {
+    "verdict": "relabel",
+    "hard_criteria_confirmed": [
+     "H4"
+    ],
+    "issues": [
+     "Agree: every distractor ruled out by an explicit negation; then a definition step."
+    ],
+    "recommended_difficulty": "medium"
+   },
+   "hard_confirmed": false,
+   "question_id": "Q2424"
+  },
+  {
+   "draft_id": "d2b-16",
+   "objective_id": "2.5",
+   "concept_id": "2.5-C01",
+   "difficulty": "hard",
+   "prompt": "A building's HVAC controller sits on the flat corporate network. Its embedded firmware cannot be patched and accepts no security agents, and replacement is not budgeted for two years. It must keep sending telemetry to one building-management server and be reachable by facilities staff from a single jump host. Which mitigation BEST reduces risk under these constraints?",
+   "options": [
+    "Air-gap the controller by removing its connections to other building and corporate systems",
+    "Decommission the controller now and run the building systems manually until replacement",
+    "Place the controller in its own segment with firewall rules permitting the two required flows",
+    "Install a host-based intrusion prevention system on the controller to block exploit attempts against it"
+   ],
+   "correct_answer": 3,
+   "explanation": "Segmentation with tightly scoped rules lets the controller keep its two required connections while blocking everything else, so a compromise elsewhere cannot reach it and a compromise of it cannot spread. It compensates for the inability to patch or install agents.",
+   "option_explanations": [
+    "Full isolation would break the telemetry and remote administration the scenario requires.",
+    "Decommissioning removes needed functionality without a replacement, which the budget constraint rules out.",
+    "Correct. A dedicated segment allowing only the telemetry and jump-host flows contains the unpatchable device.",
+    "The firmware accepts no security agents, so a host-based IPS cannot be installed."
+   ],
+   "selection_explanation": "Isolation is partly right because it gives the strongest separation, but the requirement to keep two specific flows makes controlled segmentation the best fit.",
+   "hard_criteria": [
+    {
+     "code": "H3",
+     "why": "Operational needs, no patching and budget limits rule out technically stronger options."
+    },
+    {
+     "code": "H1",
+     "why": "Isolation is a stronger control that loses only on the stated connectivity requirement."
+    }
+   ],
+   "sources": [
+    "agent knowledge"
+   ],
+   "status": "accepted",
+   "review_a": {
+    "verdict": "pass_hard",
+    "hard_criteria_confirmed": [
+     "H3",
+     "H1"
+    ],
+    "issues": [
+     "Constraints (unpatchable, no agents, no replacement budget, two required flows) genuinely rule out air gap, decommissioning and HIPS; air gap is a stronger control that loses on the connectivity requirement.",
+     "HIPS and decommission distractors are weaker; acceptable.",
+     "Not a duplicate of existing 2.5-C01 items (guest Wi-Fi/medical devices, missing ACL)."
+    ],
+    "recommended_difficulty": "hard"
+   },
+   "original_difficulty_claim": "hard",
+   "review_b": {
+    "verdict": "pass_hard",
+    "hard_criteria_confirmed": [
+     "H3",
+     "H1"
+    ],
+    "issues": [
+     "Constraints (unpatchable, no agents, no budget, two required flows) rule out the technically stronger air gap and replacement; meets H3 and H1 as written.",
+     "Weak point: HIPS and decommission are each eliminated by an explicit statement. Conceptually close to existing 4.1-C11 (SCADA: segment and control access) and 4.3-C26 (legacy controller isolated zone), but those are a recall/term item and a simpler hardening item; this one is constraint-driven, so not a duplicate. Borderline hard."
+    ],
+    "recommended_difficulty": "hard"
+   },
+   "hard_confirmed": true,
+   "question_id": "Q2425"
+  },
+  {
+   "draft_id": "d2b-17",
+   "objective_id": "2.5",
+   "concept_id": "2.5-C03",
+   "difficulty": "hard",
+   "prompt": "Factory operator stations run one vendor control application on an operating system the vendor will not support if updated before recertification. The stations have no internet access, so anti-malware signatures cannot update automatically. Twice this year, malware arrived on contractors' USB drives and ran on the stations. Which control BEST prevents a repeat while respecting these constraints?",
+   "options": [
+    "Application allow list permitting the vendor application and blocking other executables",
+    "Signature-based anti-malware updated by hand from removable media once a month",
+    "Install current operating system patches despite the vendor's support conditions",
+    "Host-based firewall rules restricting the stations' inbound and outbound connections"
+   ],
+   "correct_answer": 1,
+   "explanation": "Fixed-function stations are ideal for allow-listing: anything not approved cannot execute, so unknown malware from USB drives is blocked without needing signature updates or OS patches. It works offline and fits the vendor's support conditions.",
+   "option_explanations": [
+    "Correct. Default-deny execution blocks unapproved code from USB drives and needs no signature updates.",
+    "Monthly manual updates help, but new malware can run before signatures exist, and the update media itself becomes a carrier.",
+    "Patching would void the vendor's support, which the scenario treats as a binding constraint.",
+    "The malware arrives by USB, not over the network, so firewall rules do not stop it from running."
+   ],
+   "selection_explanation": "Manually updated anti-malware is partly right, but the offline stations, fixed workload and inability to patch make default-deny execution the control that fits every stated constraint.",
+   "hard_criteria": [
+    {
+     "code": "H3",
+     "why": "Offline operation and vendor support conditions rule out common controls."
+    },
+    {
+     "code": "H1",
+     "why": "Manual signature updates are a plausible partial answer."
+    }
+   ],
+   "sources": [
+    "agent knowledge"
+   ],
+   "status": "accepted",
+   "review_a": {
+    "verdict": "pass_hard",
+    "hard_criteria_confirmed": [
+     "H3",
+     "H1"
+    ],
+    "issues": [
+     "Mechanical length flag is marginal: options are similar in length and the key's words are not uniquely echoed; not acting as a cue.",
+     "USB device control would be an equally strong answer but is not offered, so the key remains unique.",
+     "Minor: allow-listing may itself need vendor approval on certified stations; built-in OS allow-listing avoids installing new software. Not a key defect."
+    ],
+    "recommended_difficulty": "hard"
+   },
+   "original_difficulty_claim": "hard",
+   "review_b": {
+    "verdict": "pass_hard",
+    "hard_criteria_confirmed": [
+     "H3",
+     "H1"
+    ],
+    "issues": [
+     "Agree: manual signature updates are a workable partial answer that the learner must reason out (signature lag, update media as a carrier); offline/vendor constraints rule out patching.",
+     "USB device control would also be strong but is not offered; key unique."
+    ],
+    "recommended_difficulty": "hard"
+   },
+   "hard_confirmed": true,
+   "question_id": "Q2426"
+  },
+  {
+   "draft_id": "d2b-18",
+   "objective_id": "2.5",
+   "concept_id": "2.5-C10",
+   "difficulty": "hard",
+   "prompt": "A file server has been replaced and its data migrated. It remains powered on, joined to the domain, unpatched for six months and running a backup service account with broad rights. Legal counsel says some project folders on its disks are under a legal hold until a lawsuit ends. Which action BEST fits secure decommissioning under these conditions?",
+   "options": [
+    "Wipe the disks with a sanitization tool now and recycle the hardware through the usual vendor",
+    "Leave the server running but apply missing patches so it is safe until the hold ends",
+    "Physically destroy the drives at once so that no data can be recovered from them",
+    "Disconnect it, disable its accounts and keep its media secured until the hold is released"
+   ],
+   "correct_answer": 4,
+   "explanation": "Removing the server from the network and disabling its accounts eliminates the attack surface of a forgotten, unpatched system, while preserving the media satisfies the legal hold. Sanitization and disposal can complete after counsel releases the hold.",
+   "option_explanations": [
+    "Wiping now would destroy data under legal hold.",
+    "Patching helps, but a retired server left online with a privileged account remains an unmonitored attack surface.",
+    "Destruction would also violate the legal hold.",
+    "Correct. It removes the server's exposure while preserving the held data for later sanitization."
+   ],
+   "selection_explanation": "Sanitizing or destroying the media are normal decommissioning steps, but the legal hold makes them premature; taking the system offline and preserving its media satisfies both security and legal constraints.",
+   "hard_criteria": [
+    {
+     "code": "H3",
+     "why": "Legal hold conflicts with the usual sanitization step."
+    },
+    {
+     "code": "H5",
+     "why": "The learner must order containment before sanitization for a stated reason."
+    }
+   ],
+   "sources": [
+    "agent knowledge"
+   ],
+   "status": "accepted",
+   "review_a": {
+    "verdict": "pass_hard",
+    "hard_criteria_confirmed": [
+     "H3",
+     "H5"
+    ],
+    "issues": [
+     "Legal hold genuinely conflicts with normal sanitization/destruction, and containment-before-sanitization ordering follows from stated reasons.",
+     "Options 1 and 3 fail for the same reason, slightly weakening H1; acceptable.",
+     "Minor: if the backup service account is shared with the replacement server, disabling it could break backups; the stem implies it belongs to the retired server."
+    ],
+    "recommended_difficulty": "hard"
+   },
+   "original_difficulty_claim": "hard",
+   "review_b": {
+    "verdict": "pass_hard",
+    "hard_criteria_confirmed": [
+     "H3",
+     "H5"
+    ],
+    "issues": [
+     "Legal hold rules out normally correct sanitization/destruction (H3), and containment-now, sanitize-later ordering follows from the stated hold (H5).",
+     "Weakness: options 1 and 3 fail for the same single reason. Concept near existing 4.2-C09 (retain records before decommissioning) but the containment of a live unpatched privileged server makes it distinct. Borderline hard."
+    ],
+    "recommended_difficulty": "hard"
+   },
+   "hard_confirmed": true,
+   "question_id": "Q2427"
+  },
+  {
+   "draft_id": "d2b-19",
+   "objective_id": "2.5",
+   "concept_id": "2.5-C05",
+   "difficulty": "medium",
+   "prompt": "A vendor releases a patch for a critical remote-code-execution flaw in the company's internet-facing VPN appliance, and government advisories report active exploitation. Applying it requires a reboot causing about ten minutes of remote-access downtime. The patch has been tested on a lab appliance. The change advisory board's next meeting is in two weeks. Which action is BEST?",
+   "options": [
+    "Wait for the advisory board meeting and apply the patch in the next scheduled window",
+    "Apply the patch through the emergency change process during a short announced outage",
+    "Add stricter monitoring of VPN logs and apply the patch once the board approves it",
+    "Place a web application firewall in front of the appliance and defer the patch"
+   ],
+   "correct_answer": 2,
+   "explanation": "Active exploitation of an internet-facing system makes two weeks of exposure unacceptable, and the patch is tested, so the emergency change process is the right path. A ten-minute announced outage is a small cost compared with compromise of the remote-access gateway.",
+   "option_explanations": [
+    "Two weeks of exposure to an actively exploited, internet-facing flaw is too long.",
+    "Correct. Emergency change keeps governance while removing the flaw quickly at a small availability cost.",
+    "Monitoring may detect exploitation but does not prevent it during the two-week wait.",
+    "A web application firewall may not cover the VPN protocol and leaves the flaw in place."
+   ],
+   "selection_explanation": "Monitoring and compensating filters are reasonable stopgaps, but active exploitation, internet exposure and a tested patch make removing the flaw now outweigh the short outage.",
+   "hard_criteria": [
+    {
+     "code": "H3",
+     "why": "Availability and change-governance costs must be weighed against exploitation risk."
+    },
+    {
+     "code": "H5",
+     "why": "The decision is about timing and priority driven by stated threat conditions."
+    }
+   ],
+   "sources": [
+    "agent knowledge"
+   ],
+   "status": "rejected",
+   "review_a": {
+    "verdict": "relabel",
+    "hard_criteria_confirmed": [
+     "H5"
+    ],
+    "issues": [
+     "Trade-off is lopsided (ten minutes of downtime vs active exploitation of an internet-facing RCE with a tested patch), so H3 is not genuine.",
+     "Options 1 and 3 both simply defer the patch; the WAF option is weak for a VPN appliance. No strong competing answer such as a vendor-documented interim mitigation.",
+     "Technically accurate; good medium item on emergency change."
+    ],
+    "recommended_difficulty": "medium"
+   },
+   "original_difficulty_claim": "hard",
+   "review_b": {
+    "verdict": "relabel",
+    "hard_criteria_confirmed": [
+     "H5"
+    ],
+    "issues": [
+     "Agree: trade-off is lopsided; deferral options all lose to active exploitation of a tested patch."
+    ],
+    "recommended_difficulty": "medium"
+   },
+   "hard_confirmed": false,
+   "reason": "duplicate review: duplicate of bank item Q0185: STRONG: internet-facing VPN appliance, critical flaw under active exploitation, CAB meets later -> emergency change process. Same decision, key and 'wait for CAB' distractor."
+  },
+  {
+   "draft_id": "d2b-20",
+   "objective_id": "2.5",
+   "concept_id": "2.5-C08",
+   "difficulty": "medium",
+   "prompt": "A backup application's service account is a domain administrator because that was simplest during installation. The vendor documents that it needs read access to the file shares being backed up and write access to the backup repository. The account cannot complete interactive MFA because it runs unattended. An audit flags it as a high-value target. Which change BEST reduces the risk?",
+   "options": [
+    "Keep domain administrator rights and send the account's sign-ins to the SIEM for review",
+    "Require MFA on the service account and rotate its password once a month",
+    "Remove domain administrator rights and grant the permissions backups need",
+    "Rename the account to a nondescript name so that attackers are less likely to target it"
+   ],
+   "correct_answer": 3,
+   "explanation": "Least privilege limits the account to the access its documented task needs, so stealing its credentials no longer yields control of the domain. The vendor has stated exactly which rights are needed, so the scope is clear.",
+   "option_explanations": [
+    "Monitoring detects misuse but leaves the account able to take over the domain if compromised.",
+    "Interactive MFA is impossible for an unattended account, and rotation alone leaves excessive rights.",
+    "Correct. Granting the documented share-read and repository-write permissions in place of domain administrator removes domain-wide power.",
+    "Renaming adds obscurity but leaves the excessive rights in place."
+   ],
+   "selection_explanation": "Monitoring and credential rotation are useful layers, but the stated MFA limitation and the documented minimum rights make reducing privileges the change that addresses the risk.",
+   "hard_criteria": [
+    {
+     "code": "H1",
+     "why": "Monitoring and rotation are partly right layers that do not reduce impact."
+    },
+    {
+     "code": "H3",
+     "why": "The unattended account rules out MFA, a control many would choose first."
+    }
+   ],
+   "sources": [
+    "agent knowledge"
+   ],
+   "status": "accepted",
+   "review_a": {
+    "verdict": "relabel",
+    "hard_criteria_confirmed": [
+     "H1"
+    ],
+    "issues": [
+     "Answer cue: the key restates the stem's documented rights ('read ... file shares', 'write ... repository') almost word for word; reworded.",
+     "MFA option is eliminated by an explicit stem statement and renaming is weak; the principle tested is a direct least-privilege recall with one partial competitor (monitoring)."
+    ],
+    "recommended_difficulty": "medium"
+   },
+   "original_difficulty_claim": "hard",
+   "review_b": {
+    "verdict": "relabel",
+    "hard_criteria_confirmed": [
+     "H1"
+    ],
+    "issues": [
+     "Agree: direct least-privilege recall with monitoring as the only partial competitor; MFA explicitly ruled out."
+    ],
+    "recommended_difficulty": "medium"
+   },
+   "hard_confirmed": false,
+   "question_id": "Q2428"
+  },
+  {
+   "draft_id": "d2b-21",
+   "objective_id": "2.5",
+   "concept_id": "2.5-C17",
+   "difficulty": "medium",
+   "prompt": "A hardening review of a database server finds a Telnet service and an FTP service listening, both enabled by the default build and used by no application or administrator. Management uses SSH. The host-based firewall already blocks both ports from the network. The team must reduce attack surface in a way that survives later firewall rule changes. Which action BEST meets this requirement?",
+   "options": [
+    "Keep the services running and add a second network firewall rule blocking both ports",
+    "Change the default credentials on Telnet and FTP to long, unique passwords",
+    "Deploy an intrusion prevention system to inspect traffic to both ports",
+    "Disable and remove the Telnet and FTP services from the server"
+   ],
+   "correct_answer": 4,
+   "explanation": "Unused services are attack surface whether or not a firewall currently blocks them. Disabling and removing them eliminates the exposure at its source, so a later firewall mistake cannot reopen it.",
+   "option_explanations": [
+    "Extra firewall rules still depend on rule configuration, which the requirement says must not be relied on.",
+    "Stronger credentials help but leave unneeded cleartext services running.",
+    "An IPS inspects traffic but leaves the services available if rules change.",
+    "Correct. Removing unused services eliminates their attack surface independently of firewall rules."
+   ],
+   "selection_explanation": "Firewall blocking is partly right because it currently prevents access, but the requirement that protection survive rule changes and the fact that nothing uses the services make removal the best step.",
+   "hard_criteria": [
+    {
+     "code": "H1",
+     "why": "Firewall blocking is effective today and competes with the key."
+    },
+    {
+     "code": "H3",
+     "why": "The stated durability requirement decides between layered and source-level controls."
+    }
+   ],
+   "sources": [
+    "agent knowledge"
+   ],
+   "status": "accepted",
+   "review_a": {
+    "verdict": "relabel",
+    "hard_criteria_confirmed": [
+     "H1"
+    ],
+    "issues": [
+     "The stated requirement ('survives later firewall rule changes') plus 'used by no application' directly selects removal; extra firewall rules are excluded by the requirement, and credentials and IPS are weak.",
+     "Technically accurate; medium."
+    ],
+    "recommended_difficulty": "medium"
+   },
+   "original_difficulty_claim": "hard",
+   "review_b": {
+    "verdict": "relabel",
+    "hard_criteria_confirmed": [
+     "H1"
+    ],
+    "issues": [
+     "Agree: the stated durability requirement plus 'used by no application' directly selects removal."
+    ],
+    "recommended_difficulty": "medium"
+   },
+   "hard_confirmed": false,
+   "question_id": "Q2429"
+  },
+  {
+   "draft_id": "d2b-22",
+   "objective_id": "2.5",
+   "concept_id": "2.5-C04",
+   "difficulty": "medium",
+   "prompt": "EDR alerts that a finance workstation is encrypting files on two network shares and attempting connections to other hosts. The incident team needs the workstation's memory for analysis because it may contain the encryption key. From the EDR console, analysts can cut a single host off from all traffic except its management connection. Which action should be taken FIRST?",
+   "options": [
+    "Isolate the workstation through the EDR console and leave it powered on",
+    "Power off the workstation immediately to stop the encryption process",
+    "Reimage the workstation from a clean build to remove the ransomware",
+    "Apply a VLAN access list that blocks the finance subnet from the file servers"
+   ],
+   "correct_answer": 1,
+   "explanation": "Isolation through EDR containment stops the workstation from reaching shares and other hosts, halting spread and further share encryption, while keeping it running so memory and a possible key are preserved. It is also faster and narrower than changing network rules for a whole subnet.",
+   "option_explanations": [
+    "Correct. Isolating the host stops network spread and share encryption while preserving volatile memory.",
+    "Powering off destroys memory that may hold the encryption key.",
+    "Reimaging destroys evidence and should follow investigation, not precede it.",
+    "A subnet-wide ACL disrupts every finance user and does not stop connections to other hosts on the same subnet."
+   ],
+   "selection_explanation": "Powering off and subnet ACLs both stop some damage, but the need to preserve memory and the narrow, available EDR containment make host isolation the best first step.",
+   "hard_criteria": [
+    {
+     "code": "H5",
+     "why": "The first action is chosen based on the need to stop spread while keeping evidence."
+    },
+    {
+     "code": "H3",
+     "why": "Evidence preservation and business impact rule out options that would stop encryption."
+    }
+   ],
+   "sources": [
+    "agent knowledge"
+   ],
+   "status": "rejected",
+   "review_a": {
+    "verdict": "revise_hard",
+    "hard_criteria_confirmed": [
+     "H5",
+     "H3"
+    ],
+    "issues": [
+     "Answer cue: key echoes the stem's 'EDR ... network containment' wording and is flagged longest by characters; stem and key reworded.",
+     "Power-off and subnet ACL are genuine partly-right competitors; the memory-preservation requirement decides FIRST action."
+    ],
+    "recommended_difficulty": "hard"
+   },
+   "original_difficulty_claim": "hard",
+   "review_b": {
+    "verdict": "relabel",
+    "hard_criteria_confirmed": [
+     "H5"
+    ],
+    "issues": [
+     "Disagree with first reviewer. The stem states the deciding requirement (memory needed, may hold the key) and describes the exact EDR capability the key uses, so power-off and reimage fall immediately; H3 is not genuine because isolation also halts share encryption, so nothing is traded off.",
+     "Near-duplicate: existing 4.4-C10 item (domain_4_objective_4_4.json) has the same core scenario and answer (EDR alert, keep host running for investigation, isolate the host). This version adds the subnet-ACL competitor; keep only as medium.",
+     "Key correct."
+    ],
+    "recommended_difficulty": "medium"
+   },
+   "hard_confirmed": false,
+   "reason": "near-duplicate of the existing 4.4-C10 EDR-isolation item (review B)"
+  },
+  {
+   "draft_id": "d2b-23",
+   "objective_id": "2.5",
+   "concept_id": "2.5-C09",
+   "difficulty": "medium",
+   "prompt": "Servers were hardened against a benchmark when built, but a quarterly audit of 400 servers finds weak TLS cipher suites and an obsolete file-sharing protocol re-enabled on about a third of them, mostly after application installs. Each finding was fixed manually, and the next audit found the same settings re-enabled on different servers. Which approach BEST prevents this recurring problem?",
+   "options": [
+    "Rebuild the affected servers from the hardened image after each quarterly audit",
+    "Use a configuration management tool that enforces the baseline and corrects drift",
+    "Increase the audit frequency from quarterly to monthly with manual remediation",
+    "Apply the latest vendor patches across the server estate to remove the weak settings"
+   ],
+   "correct_answer": 2,
+   "explanation": "The problem is drift after the initial build, not a bad build. Configuration enforcement continuously checks systems against the baseline and automatically corrects changes, so re-enabled settings are reverted without waiting for an audit.",
+   "option_explanations": [
+    "Rebuilding restores the baseline but drift returns after the next install, and it is costly for a third of 400 servers.",
+    "Correct. Continuous enforcement detects and reverts drift between audits.",
+    "More frequent audits shorten exposure but remain manual and reactive.",
+    "Patches fix software flaws; they do not reset configuration choices that installs re-enabled."
+   ],
+   "selection_explanation": "Rebuilding and more frequent audits each reduce the problem, but the recurring drift after installs makes continuous, automatic enforcement the approach that stops it from coming back.",
+   "hard_criteria": [
+    {
+     "code": "H2",
+     "why": "The learner must infer that drift, not the initial build, is the root cause."
+    },
+    {
+     "code": "H1",
+     "why": "Rebuilding and frequent audits are partly effective alternatives."
+    }
+   ],
+   "sources": [
+    "agent knowledge"
+   ],
+   "status": "rejected",
+   "review_a": {
+    "verdict": "revise_hard",
+    "hard_criteria_confirmed": [
+     "H2",
+     "H1"
+    ],
+    "issues": [
+     "Answer cue: the stem's word 'drift' is echoed only by the key ('corrects drift'); stem reworded to describe the behaviour instead.",
+     "Near the existing 2.5-C09 medium item ('keep approved settings and correct drift automatically') in concept, but this is a diagnostic scenario, not a duplicate.",
+     "Rebuild and more frequent audits are genuine partly-right alternatives."
+    ],
+    "recommended_difficulty": "hard"
+   },
+   "original_difficulty_claim": "hard",
+   "review_b": {
+    "verdict": "relabel",
+    "hard_criteria_confirmed": [
+     "H1"
+    ],
+    "issues": [
+     "Disagree with first reviewer. 'Prevents this recurring problem' plus settings repeatedly re-enabled after installs points straight to automated enforcement; rebuild and more audits are both manual/reactive and patching is off-target, so the key is the only preventive option. H2 inference (drift after build) is a single step.",
+     "Same answer as the existing 2.5-C09 medium item ('keep approved settings and correct drift automatically'); scenario differs, so not a duplicate.",
+     "Key correct."
+    ],
+    "recommended_difficulty": "medium"
+   },
+   "hard_confirmed": false,
+   "reason": "duplicate review: duplicate of new item d13r2-1: Both: manual fixes or alerts fail to stop recurring configuration drift -> automated configuration enforcement that reverts drift. Same key idea. d13r2-1 is hard with stronger distractors."
+  }
+ ]
+}

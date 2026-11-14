@@ -1,0 +1,143 @@
+{
+ "reviewer": "independent AI agent (not human/SME)",
+ "batch": "pbq-c7",
+ "items": [
+  {
+   "pbq_id": "PBQ-0046",
+   "verdict": "approve_with_minor_edits",
+   "issues": [
+    "Technically accurate: TLS 1.0 non-compliant; ECDHE-RSA-AES128-SHA fails only AEAD; AES256-SHA256 is RSA key transport (no forward secrecy) and CBC; DHE-GCM fails only on the 1024-bit group; RSA 3072/SHA-256 compliant; leaf-only chain, HSTS 86400 (= 1 day < 31536000), stapling off and the 1024-bit SHA-1 api-int cert are correctly flagged. N02 explanation correctly says 'RSA' in ECDHE-RSA names certificate authentication. Lucky Thirteen correctly cited as a CBC (MAC-then-encrypt) padding/timing attack.",
+    "Exhibit consistency issue (fixed by edit): N07 HSTS is 'server shop:' only, so under the stated config api-int sends no HSTS and breaks rule 5, yet T2 asks for changes 'so that both hosts comply' and no line/choice addresses api-int HSTS. Moving N07 to the http block (no 'server' prefix) makes it apply to both hosts; solution N07=hsts unchanged.",
+    "Ambiguity (fixed by edit): for N09 the distractor 'rsa4096' (new 4096-bit key + new certificate) also fixes the key and, if the CA now signs with SHA-256, the signature; 'reissue' is the better answer but rsa4096 was close to defensible. Relabelled as a false-premise distractor aimed at N05.",
+    "acronym_ids: ACR-200 (PFS) never appears in the text (only 'forward secrecy'); fixed by text edit. Optional additions used in text: ECDSA (ACR-077), HMAC (ACR-101), CA (ACR-026), DNS (ACR-067).",
+    "Minor (non-blocking): N02 configures ECDHE-RSA-AES256-GCM-SHA384 but the scan table does not list it; harmless (compliant suite) but a learner may notice.",
+    "Play-test: full 12/12; T1 select-all 0 and all-wrong 0; choosing ciphrsa/proto13/rsa4096/drop80/samekey loses per-item credit. Overlap with PBQ-0003 (protocol replacement), 0005/0017 (certificate types/errors, OCSP stapling statements) and 0036 (VPN config) is thematic only; the TLS policy-row audit is distinct.",
+    "Mapping OK (1.4 key exchange/length/chain/OCSP/CSR, 4.5 HTTPS/protocol selection, 2.4 downgrade/on-path)."
+   ],
+   "edits": [
+    {
+     "path": "exhibits[1].lines[6].text",
+     "from": "server shop: add_header",
+     "to": "add_header"
+    },
+    {
+     "path": "tasks[1].choices[8].label",
+     "from": "Generate a 4096-bit RSA key pair and obtain a new certificate for it",
+     "to": "Replace the key with a 4096-bit RSA key pair, because 3072-bit keys are below the policy minimum"
+    },
+    {
+     "path": "tasks[2].explanations.R2fs",
+     "from": "(forward secrecy)",
+     "to": "(perfect forward secrecy, PFS)"
+    }
+   ]
+  },
+  {
+   "pbq_id": "PBQ-0047",
+   "verdict": "approve_with_minor_edits",
+   "issues": [
+    "Version-range logic verified for every row: S01 2.17.0 in [2.0.0,2.17.1) transitive; S02 3.2.5 = first fixed; S03 1.9.8 < 2.0.0; S04 1.4.2 < 1.4.3 (no lower bound) transitive; S05 3.1.0 in [3.0.0,3.2.5) direct; S06 0.9.1 >= 0.9.0; S07 2.10.3 in range (semver) transitive; S08 1.5.0 fixed; S09 0.8.7 < 0.9.0 direct; S10 2.9.0 < 3.0.0; S11 no advisory; S12 2.17.2 fixed.",
+    "Priorities verified: PAY-API P1 (KEV), HR-PORTAL P2 (7.5), SHOP-WEB P2 (8.1 < 9.0 even internet-facing), BATCH-ETL P1 (KEV, internal not exempt), MOBILE-BFF P3 (5.3), DOCS-SITE none.",
+    "netscan explanation overstated: credentialed network scans can inspect installed packages; softened by edit (still incorrect because it cannot be relied on to find bundled/transitive libraries in every application).",
+    "acronym_ids: ACR-052 (CVE) never appears in the text; replaced. XML (ACR-324) and WAF (ACR-314) are used. ACR-010 (API) is only used via application names PAY-API (an API) - acceptable but weak.",
+    "Play-test: full 13/13; T3 select-all 0; d_internal/d_upstream/d_close and defer/offline misconceptions lose credit. Overlap with PBQ-0007 (scan-finding responses), 0020 (credentialed scans) and 0037 (patch rings/deadlines) is low; SBOM version-range triage is new.",
+    "Mapping OK (4.3 package monitoring, threat feed, CVSS, environmental variables, patching, compensating controls, exceptions, rescanning; 2.3 software provider)."
+   ],
+   "edits": [
+    {
+     "path": "tasks[2].explanations.netscan",
+     "from": "a network scan sees listening services, not libraries compiled into an application",
+     "to": "a network scan mainly sees listening services (and, if credentialed, some installed packages); it cannot be relied on to find libraries bundled or pulled in transitively inside each application"
+    },
+    {
+     "path": "acronym_ids",
+     "from": "[\"ACR-052\", \"ACR-053\", \"ACR-010\"]",
+     "to": "[\"ACR-053\", \"ACR-010\", \"ACR-324\", \"ACR-314\"]"
+    }
+   ]
+  },
+  {
+   "pbq_id": "PBQ-0048",
+   "verdict": "approve_with_minor_edits",
+   "issues": [
+    "T1 order is a genuine dependency chain (ticket -> extract -> enrich -> verdict -> search -> remove -> notify); no defensible alternative ordering except possibly o1/o2 swapped, which is minor and costs one pair only.",
+    "T2 approval set verified against the standard: purge_rep (irreversible, a), q_all (other mailboxes, b), partner (allow list, c), disable (account action, d). ticket, sandbox, q_rep, proxy and notify are reversible and confined to the reporter's mailbox or team-owned tools. The notify explanation glosses over reversibility (a sent email is not 'undone'); edited to state it lands only in the reporter's mailbox and can be deleted.",
+    "T3 mapping to 4.7 benefits/considerations correct (O4 SPOF, O5 technical debt, O6 complexity, O7 cost); no 'ongoing supportability' choice so O4 has a single answer.",
+    "acronym_ids (SOAR, API, URL) all used. Overlap with PBQ-0009 (user phishing response order) and 0031 (BEC playbook) is low; SOAR guard-rail design is new.",
+    "Play-test: full 11/11; T1 reversed 0; T2 select-all 0 and all-wrong 0."
+   ],
+   "edits": [
+    {
+     "path": "tasks[1].explanations.notify",
+     "from": "Automatic: it is a message to the reporter only.",
+     "to": "Automatic: it adds one message to the reporter's own mailbox, which the reporter can delete, and changes nothing elsewhere."
+    }
+   ]
+  },
+  {
+   "pbq_id": "PBQ-0049",
+   "verdict": "approve",
+   "issues": [
+    "Hash values independently recomputed: MD5('Summer2024') = e90664c0af74160644d29e4d6147969b (H1 = H2); SHA-256(salt+pw) prefixes 9152035c4395031a / aefaf48236b09f67 match the shown salts and differ; PBKDF2-HMAC-SHA256 600,000 iterations salt prefix W348kdKk9g and hash prefix EIX2vkDHmT+J match. (Cosmetic: real passlib $pbkdf2-sha256$ strings use '.' instead of '+'; not worth changing.)",
+    "T1 classifications correct and unique: L01 sequential exhaustive = brute force; L02 one password many accounts = spraying; L03 unique pairs, 61% unknown usernames, 41 successes = credential stuffing; L04 common-word list = dictionary; L05 usual IP, 2 failures then success = normal. Lockout figures consistent (10 failures in < 15 min locks; one-attempt-per-account attacks never lock).",
+    "T2 offline-attack judgements correct: unsalted MD5 -> rainbow tables and identical values reveal shared passwords; salted single SHA-256 -> precomputation defeated but fast guessing (GPU billions/s is accurate); PBKDF2 600k and bcrypt 12 -> key stretching, expensive guessing. decrypt/collide/immune explanations correct.",
+    "T3 solution sound; lock3 and onesalt explanations correct.",
+    "acronym_ids all used. Optional additions used in text: SIEM (ACR-256), VPN (ACR-312), HMAC (ACR-101), ISP (ACR-130).",
+    "Overlap with PBQ-0023 (IdP sign-in clusters) and PBQ-0040 (Windows event log) is low; PBQ-0017 T3 R1 tests key stretching briefly. Play-test: full 13/13; T3 select-all 0."
+   ],
+   "edits": []
+  },
+  {
+   "pbq_id": "PBQ-0050",
+   "verdict": "revise",
+   "issues": [
+    "Weekday arithmetic verified: 2026-10-12 is a Monday, +5 business days = Monday 2026-10-19 (A02 violation on audit date Fri 2026-11-06); 2026-11-03 is a Tuesday, +5 business days = Tuesday 2026-11-10 (A05 not yet a violation). Leaving date 2026-10-23 is a Friday; A09 used 2026-10-30.",
+    "TWO DEFENSIBLE ANSWERS for A08 (frontdesk): Employee ID '(blank)' and no owner in the service-account register, so it breaks the 'every account maps to a current HR record or to an owner in the register' rule as well as the 'never shared' rule. The 'orphan' choice label ('no HR record or registered owner') is literally true for A08, but the solution accepts only 'shared'. Fix (preferred, solution unchanged): give A08 a registered owner in the exhibit and say in the explanation that ownership does not excuse sharing (edits below). Alternative: accept ['shared','orphan'] for A08 and explain both.",
+    "acronym_ids: ACR-110 (IAM) never appears in the text; removed. SSO, IdP and SaaS are used.",
+    "Overlap: T2 F7 (administrators need full rights a few times a month -> JIT) closely repeats PBQ-0008 T3, including the 'a few times a month' wording; non-blocking since F7 is a 'not seen in this audit' item, but consider replacing it. Otherwise distinct from PBQ-0008/0030.",
+    "Play-test: full 10/10; d-style distractors (svc, proof, complex, lockout, purge) lose credit."
+   ],
+   "edits": [
+    {
+     "path": "exhibits[1].rows[7][5]",
+     "from": "Reception; password",
+     "to": "Reception; owner Reception manager in the service-account register; password"
+    },
+    {
+     "path": "tasks[0].explanations.A08",
+     "from": "so no action can be tied to a person.",
+     "to": "so no action can be tied to a person. A named owner in the register does not make it acceptable: the standard requires personal accounts, never shared."
+    },
+    {
+     "path": "acronym_ids",
+     "from": "[\"ACR-277\", \"ACR-115\", \"ACR-110\", \"ACR-236\"]",
+     "to": "[\"ACR-277\", \"ACR-115\", \"ACR-236\"]"
+    }
+   ]
+  },
+  {
+   "pbq_id": "PBQ-0051",
+   "verdict": "approve_with_minor_edits",
+   "issues": [
+    "Numeric answers verified: copies = FS-01 + NAS-1 + NAS-2 = 3 (snapshots counted with the volume); offsite = 1 (NAS-2, branch office); keep = 26 nightly 01:00 backups from 2026-10-12 01:00 (last before the 09:40 intrusion) to 2026-11-06 01:00 inclusive (Oct 12-31 = 20, Nov 1-6 = 6), all existing at the 14:30 encryption; 30-day immutable retention covers it.",
+    "The counting rule does not say whether a replica of a backup counts as a separate copy; a learner could argue NAS-2 mirrors NAS-1 and answer 2. Clarified in the constraint by edit (answer unchanged).",
+    "T1: Q1 correctly accepts both immut and tape; Q2 snap, Q3 sync, Q4 pitr unique. T2 weaknesses correct (w_keep: 14 images all post-date the 2026-10-12 intrusion). Mild cross-task cue: the immut label 'credentials outside the domain' hints that domain credentials are the T2 weakness; acceptable.",
+    "acronym_ids: ACR-229 (RPO) never appears in the text; replaced with acronyms actually used (AES, AES-256, RAID, SQL, VM).",
+    "Overlap: Q3 sync repeats PBQ-0019 R1 (zero RPO -> synchronous replication); acceptable given the different ransomware focus. Distinct from PBQ-0029 (site selection).",
+    "Play-test: full 11/11; T2 select-all 0 and all-wrong 0; repl/raid/folder misconceptions lose credit."
+   ],
+   "edits": [
+    {
+     "path": "constraints[2]",
+     "from": "not as a separate copy.",
+     "to": "not as a separate copy; a replica held on another device counts as its own copy."
+    },
+    {
+     "path": "acronym_ids",
+     "from": "[\"ACR-003\", \"ACR-229\"]",
+     "to": "[\"ACR-003\", \"ACR-004\", \"ACR-219\", \"ACR-271\", \"ACR-309\"]"
+    }
+   ]
+  }
+ ]
+}

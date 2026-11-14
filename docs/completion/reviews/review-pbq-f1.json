@@ -1,0 +1,105 @@
+{
+ "reviewer": "independent AI agent (not human/SME)",
+ "batch": "pbq-f1",
+ "items": [
+  {
+   "pbq_id": "PBQ-0063",
+   "verdict": "approve_with_minor_edits",
+   "edits": [
+    {
+     "path": "tasks[2].choices[5].label",
+     "from": "Health checks let a load balancer take a failed server out of rotation; they do not inspect client traffic for exploit attempts.",
+     "to": "A load balancer's health checks confirm whether each back-end server is responding; they do not inspect client traffic for exploit attempts."
+    }
+   ],
+   "notes": [
+    "T1 keys checked: R1 jump server, R2 load balancer, R3 forward proxy, R4 802.1X (certificate-based device authentication), R5 port security (no supplicant possible). One defensible answer each; WAF, site-to-site VPN and tap are plausible distractors.",
+    "T2 keys checked against 3.2-C05/C07-C10/C13: S1 passive (contract forbids anything in the forwarding path; inline-IDS and fail-open distractors correctly rejected), S2 inline IPS fail-closed, S3 inline IPS fail-open, S4 passive. Constraints make each unique. Fail-open/closed and inline/tap are not tested by any existing PBQ.",
+    "T3 statements correct (n4: supplicant/authenticator/RADIUS roles; n3: a tap-attached sensor cannot drop packets). Edit removes n6's near-verbatim echo of R2 ('taken out of rotation'). n7 still names the jump server, but R1 is definitional, so the residual hint is minor.",
+    "Probes: all-passive T2 2/4, all-inline-closed 1/4; select-all and only-wrong T3 score 0. Acronyms IDS/IPS/MAC/RADIUS visible. Gate passes with the edit.",
+    "Mild in-batch overlap: R3 (forward proxy for staff browsing) repeats PBQ-0067 W2, and PBQ-0066 P2/P3 retests passive vs fail-closed inline. Acceptable because the contexts differ."
+   ]
+  },
+  {
+   "pbq_id": "PBQ-0064",
+   "verdict": "approve",
+   "edits": [],
+   "notes": [
+    "T1 checked against NIST SP 800-207: PEP-to-PA/PE request (M1), PA commands to PEP to set up or tear down a session (M2, M5) and PA-issued session tokens (M7) are control plane; user data, app-to-database, HTTPS content and backups are data plane. M4/M8 are back-end data flows, not control traffic, so leaving them unselected is right.",
+    "T2: P1-P5 decide each request uniquely (Q1 allow, Q2 deny P1, Q3 step-up for a new country, Q4 deny P2, Q5 read-only own folder P5, Q6 step-up for MFA older than 8 h). The 'office network' distractor tests the no-implicit-trust principle.",
+    "T3: D1 honeytoken (fake credential), D2 honeyfile (FIM detects changes, not reads), D3 honeypot, D4 honeynet, D5 honeytoken (fake records/email addresses). Matches the 1.2-C33-C36 definitions. No PBQ in the bank tests deception.",
+    "Overlap: PBQ-0035 T3 names PE/PA/PEP/data plane; this PBQ instead sorts traffic by plane and applies adaptive policy, which is a different decision. The exhibit's 'administrator component' wording is a fair cue, not a leak.",
+    "Select-all and only-wrong T1 score 0. MFA/EDR/HTTPS visible. Gate passes."
+   ]
+  },
+  {
+   "pbq_id": "PBQ-0065",
+   "verdict": "approve_with_minor_edits",
+   "edits": [
+    {
+     "path": "constraints[2]",
+     "from": "Every rule must have cat-01 as its source or its destination. Traffic between other systems",
+     "to": "Every rule must name cat01 itself (not 'any') as its source or its destination. A host firewall sees only its own server's traffic; traffic between other systems"
+    }
+   ],
+   "notes": [
+    "Flagged design (deny test flows for internet->db_srv etc.): a real host firewall never sees traffic between other systems, so such rules would be no-ops, not security holes. The constraint is acceptable only because it is stated explicitly, and the penalty is small: 'allow internet any https' scores 5.72/6 and 'allow jump_host any ssh' 5.58/6. Edit states the reason and that cat01 must be named, not 'any', so the deduction is fair. For later host-firewall items, the cleaner design is permitted_extra_allows with a no-op rationale.",
+    "Grading probes are sensible: reference 6; any outbound internet rule (cat01->any https) or internet->cat01 http is critical and scores 0; allow any/any/any 0; deny-all 0; missing repo or db 4.5; jump_host->cat01 any 5.44; cat01->db_srv any 5.44.",
+    "T2 keys checked: H1 disable (the package is still needed, so disable rather than uninstall; a firewall-only block is correctly rejected), H2 uninstall, H3 change default credentials, H4 disable TLS 1.0/1.1 (RFC 8996), H5 encryption at rest for swapped drives, H6 EDR (central telemetry and remote isolation; HIPS is local), H7 no change. One defensible answer each.",
+    "Partial overlap with PBQ-0016 T2 (block the port vs remove the service). The 2.5 hardening-technique set here is broader and distinct. All six acronyms visible. Gate passes with the edit."
+   ]
+  },
+  {
+   "pbq_id": "PBQ-0066",
+   "verdict": "approve_with_minor_edits",
+   "edits": [
+    {
+     "path": "acronym_ids",
+     "from": "[\"ACR-112\", \"ACR-242\", \"ACR-233\", \"ACR-122\", \"ACR-078\", \"ACR-148\", \"ACR-307\", \"ACR-116\", \"ACR-312\"]",
+     "to": "[\"ACR-112\", \"ACR-242\", \"ACR-233\", \"ACR-122\", \"ACR-078\", \"ACR-148\", \"ACR-116\", \"ACR-312\"]"
+    },
+    {
+     "path": "constraints[2]",
+     "from": "Control traffic between the SCADA servers and the controllers must never be interrupted or blocked by a security device.",
+     "to": "Control traffic between the SCADA servers and the controllers must never be interrupted or blocked by an inline inspection device such as an IPS. Segment firewalls that pass only the required traffic are already in use and approved."
+    }
+   ],
+   "notes": [
+    "ACR-307 (VLAN) does not appear in any learner-visible text, so the edit removes it from acronym_ids, as the brief requires.",
+    "The original constraint banned any security device that could block control traffic, but the A2 key (its own segment allowing only required SCADA traffic) itself relies on a filtering device in that path, so a careful learner could reject it. The edit narrows the ban to inline inspection devices and states that segment firewalls are approved. P3 stays clearly rejected.",
+    "T1 keys checked: A1 test vendor-validated patches and apply them in a window; A2 compensating controls (no firmware ever, must stay in service; disconnecting would stop telemetry); A3 change default creds and separate segment; A4 signed OTA firmware (agent ruled out by power/compute); A5 test and apply in the quarterly outage. Each is unique.",
+    "T2 keys: adopt passive IDS, on-request recorded vendor access through the jump server with MFA, allow-listing on the HMI, and disabling unneeded services according to the vendor guide. Reject aggressive active scans (NIST SP 800-82 cautions about these), fail-closed inline IPS, a standing vendor VPN and auto-updates. Correct for ICS practice.",
+    "A2 repeats the unpatchable-device compensating-control decision of PBQ-0020 T2 and PBQ-0059 T3, but it is one item of five and the PBQ's main decision (ICS patch windows and vendor dependence) is new. Gate passes with the edits."
+   ]
+  },
+  {
+   "pbq_id": "PBQ-0067",
+   "verdict": "revise",
+   "edits": [],
+   "notes": [
+    "T1 keys are correct and unique: W1 agent, W2 centralized proxy, W3 DNS filtering, W4 categorization, W5 reputation, W6 explicit block rule, W7 URL scanning (click-time, before any reputation exists). Approve T1 as is.",
+    "REQUIRED (T2 grading): the scenario's stated goal is outbound traffic 'that cannot bypass the filters', yet the most common wrong approach barely loses marks. Reference + 'allow staff internet https' scores 5.87/6, + 'allow staff internet dns' 5.87/6, and + 'allow iot internet dns' (bypassing the DNS filter W3 depends on) 5.87/6. Add staff->internet as a critical pair, mark F28-F32 and F43 critical, and add 'staff devices reaching the internet directly, or any device other than the resolver sending DNS to the internet' to the 'Must never be allowed' constraint and to critical_rule. Then re-run the gate. Field changes (critical flags, critical_pairs) cannot be made as string edits, hence revise.",
+    "Other probes are sensible: any->resolver dns and iot->any https score 0 (critical); missing proxy http or iot https 5.33; proxy->internet any 5.62; any/any/any 0; empty 0.",
+    "Minor wording to fix in the revision: the prompt calls the table an 'outbound rule list', but it also carries internal flows (staff->proxy, staff->iot IPP). Call it the office firewall's rule list.",
+    "The overlap with PBQ-0027 (DNS filtering during a hunt) is a different decision, so it is acceptable. All acronyms visible."
+   ]
+  },
+  {
+   "pbq_id": "PBQ-0068",
+   "verdict": "approve_with_minor_edits",
+   "edits": [
+    {
+     "path": "exhibits[1].rows[1][1]",
+     "from": "who has published a public-key certificate.",
+     "to": "who has published an RSA public-key certificate."
+    }
+   ],
+   "notes": [
+    "Flagged E2 dual key (Partition or Volume): acceptable. On one disk, an encrypted partition is an encrypted volume (e.g. BitLocker and LUKS encrypt volumes that are partitions), so either answer is defensible. Forcing one would require an artificial distinction. E2 still discriminates against FDE (which would encrypt the diagnostics partition) and against file encryption. E3 (a volume spanning two disks) keeps volume uniquely right. A single dual key matches the precedent of PBQ-0059 K8.",
+    "T1 other keys checked: E1 FDE (pre-boot, swap/temp), E4 file encryption (protection travels with the copy), E5 whole-database/TDE (data files, logs and backups, no app change), E6 record/field-level (users authorised to query cannot read one column). Correct.",
+    "T2: K1 IPsec site-to-site (always on, all traffic, no app change; SSH tunnel rejected), K3 pre-shared key, K4 (EC)DHE in TLS 1.3. K2 key transport is the intended answer, but ephemeral-static ECDH (ECIES / CMS key agreement) also works offline with an EC certificate, so the edit specifies an RSA certificate to leave key transport as the single defensible answer.",
+    "Overlap: K2 resembles PBQ-0017 T3 R5 (session key sent under the recipient's public key). It is one item, and the encryption-level decisions in T1 are new to the PBQ bank. All-FDE T1 scores 1/6; E2 'volume' scores full marks as intended. FDE/TLS/IPsec visible. Gate passes with the edit."
+   ]
+  }
+ ]
+}

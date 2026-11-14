@@ -1,0 +1,859 @@
+{
+ "batch": "archgov",
+ "review_status": "independent_agent_reviewed",
+ "notes": [
+  {
+   "title": "CSP, PaaS, VPC and SWG: cloud responsibility, cloud networks and web gateways",
+   "objective_ids": [
+    "3.1",
+    "3.2",
+    "4.5"
+   ],
+   "concept_ids": [
+    "3.1-C01",
+    "3.1-C14",
+    "3.2-C28",
+    "4.5-C31"
+   ],
+   "acronym_ids": [
+    "ACR-046",
+    "ACR-186",
+    "ACR-311",
+    "ACR-279"
+   ],
+   "explanation": "A CSP (Cloud Service Provider) is the company that owns and operates the cloud infrastructure a customer rents. The letters are overloaded: in web security CSP also means Content Security Policy, an HTTP response header; this row is the cloud-provider sense. Under the shared responsibility model the CSP secures the data centers, hardware and virtualization layer, while the customer secures what it configures and stores. In PaaS (Platform as a Service) the CSP also runs and patches the operating system, runtime and middleware; the customer deploys code and remains responsible for application flaws, identities, access settings and data. A VPC (Virtual Private Cloud) is a logically isolated network the customer defines inside a public cloud, with its own private address ranges, subnets, route tables, gateways and security groups or network ACLs. The isolation is software-defined, not physical: a resource becomes reachable from the internet when the customer attaches an internet gateway route, a public address and permissive rules, so VPC design and misconfiguration are customer responsibilities. A SWG (Secure Web Gateway) sits between users and the web and inspects outbound web traffic: URL categorization and filtering, reputation checks, malware scanning, TLS inspection where policy allows, and sometimes data loss prevention. It can be an on-premises proxy or a cloud service enforced by an endpoint agent; in SASE it is one of the cloud-delivered components alongside zero trust network access, CASB and firewall-as-a-service.",
+   "when_to_use": "Use the CSP/PaaS split to decide who must patch, configure and monitor each layer; design VPC subnets and routes to segment cloud workloads; use a SWG to enforce web-use policy and block web-borne threats for users wherever they connect.",
+   "distinctions": [
+    "PaaS vs IaaS vs SaaS: in IaaS the customer patches the guest OS; in PaaS the CSP patches the OS and runtime; in SaaS the customer mainly manages users, access settings and data.",
+    "VPC vs VPN: a VPC is an isolated cloud network; a VPN is an encrypted tunnel, often used to connect an on-premises site to a VPC.",
+    "SWG vs WAF: a SWG protects users making outbound web requests; a WAF protects a web application from inbound requests.",
+    "SWG vs NGFW: an NGFW filters many protocols at a network boundary; a SWG specializes in web traffic and is often user-aware and cloud-delivered.",
+    "CSP (Cloud Service Provider) vs CSP (Content Security Policy): same letters, unrelated meanings."
+   ],
+   "misconceptions": [
+    "\"The CSP secures everything once workloads move to the cloud.\" Correction: in every service model the customer keeps responsibility for its data, identities and configuration.",
+    "\"Anything placed in a VPC is private.\" Correction: exposure depends on the routes, gateways, public addresses and security rules the customer configures.",
+    "\"A SWG only protects users inside the office.\" Correction: cloud-delivered SWGs with endpoint agents follow users to any network, which is why SWG is a SASE component."
+   ],
+   "sources": [
+    {
+     "citation": "NIST SP 800-145, The NIST Definition of Cloud Computing (service models)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "NIST SP 800-210, General Access Control Guidance for Cloud Systems",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "CompTIA Security+ SY0-701 Exam Objectives v5.0 (acronym list); objectives 3.1, 3.2, 4.5",
+     "basis": "agent_knowledge"
+    }
+   ],
+   "uncertain": [
+    "Default VPC behaviour (for example whether a provider-created default network has an internet route) differs by CSP; the note avoids provider specifics.",
+    "SWG feature sets (DLP, CASB integration, TLS inspection) vary by vendor."
+   ],
+   "note_id": "AN-15",
+   "draft_note_id": "DRAFT-archgov-1"
+  },
+  {
+   "title": "VDI and VDE: centrally hosted virtual desktops",
+   "objective_ids": [
+    "3.1"
+   ],
+   "concept_ids": [
+    "3.1-C08"
+   ],
+   "acronym_ids": [
+    "ACR-306",
+    "ACR-305"
+   ],
+   "explanation": "VDI (Virtual Desktop Infrastructure) is the back-end platform that hosts user desktops as virtual machines or sessions on central servers: hypervisors, a connection broker that assigns users to desktops, image management and storage. The user's device runs only a client or browser that receives screen output and sends keyboard and mouse input over a remote display protocol, so applications and, by design, data stay in the data center or cloud. VDE (Virtual Desktop Environment) is the official SY0-701 expansion for the desktop the user experiences in that model; the term is less standardized than VDI, and vendors use it loosely, sometimes as a synonym for the whole deployment. The security benefits come from centralization. One hardened gold image can be patched once and redeployed; non-persistent desktops revert to a clean state at logoff, discarding malware and stray files; policies can block clipboard, drive mapping and printing so data stays in the environment; and a lost endpoint holds little or no data. Risks shift rather than vanish: the hypervisor and broker become high-value targets, a compromised gold image spreads to every desktop built from it, the gateway and display protocol need strong authentication, and malware on the endpoint can still log keystrokes or capture what is on screen.",
+   "when_to_use": "Use VDI when many users need a consistent, centrally managed desktop from unmanaged or varied devices, or when data must stay centralized (contractors, call centers, BYOD).",
+   "distinctions": [
+    "VDI vs a single VM: VDI adds brokering, pooling and image management to deliver desktops to many users.",
+    "VDI vs VPN: a VPN extends the network to the endpoint, where files can be downloaded; VDI sends mainly screen output to the endpoint.",
+    "Persistent vs non-persistent desktops: persistent desktops keep user changes; non-persistent ones revert to the gold image, limiting malware persistence."
+   ],
+   "misconceptions": [
+    "\"With VDI the endpoint no longer matters for security.\" Correction: keyloggers and screen capture on the endpoint can still steal credentials and displayed data.",
+    "\"Data cannot leave a VDI session.\" Correction: only if clipboard, drive and print redirection are restricted, and screenshots or photos of the screen remain possible."
+   ],
+   "sources": [
+    {
+     "citation": "NIST SP 800-125, Guide to Security for Full Virtualization Technologies",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "NIST SP 800-46 Rev. 2, Guide to Enterprise Telework, Remote Access, and BYOD Security",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "CompTIA Security+ SY0-701 Exam Objectives v5.0 (acronym list)",
+     "basis": "agent_knowledge"
+    }
+   ],
+   "uncertain": [
+    "VDE has no single standard definition; vendors use it interchangeably with VDI or for the user-facing desktop only."
+   ],
+   "note_id": "AN-16",
+   "draft_note_id": "DRAFT-archgov-2"
+  },
+  {
+   "title": "SoC (System on Chip) and OT (Operational Technology)",
+   "objective_ids": [
+    "3.1"
+   ],
+   "concept_ids": [
+    "3.1-C12",
+    "3.1-C10",
+    "3.1-C09"
+   ],
+   "acronym_ids": [
+    "ACR-266",
+    "ACR-181"
+   ],
+   "explanation": "An SoC (System on Chip) integrates most of a computer onto one chip: processor cores, memory controller, often graphics, radios and security blocks such as a secure enclave or crypto engine. Smartphones, IoT devices and many embedded controllers are built on SoCs. Do not confuse it with SOC, the Security Operations Center that monitors and responds to alerts; the official list separates them by capitalization and expansion. Security implications follow from the integration. Firmware and bootloaders are tied to the chip, so updates depend on both the chip vendor and the device maker shipping them; a flaw in the boot ROM or silicon may be unpatchable and require compensating controls or replacement; and an on-chip hardware root of trust can enable secure boot and protected key storage. OT (Operational Technology) is hardware and software that monitors and controls physical processes: PLCs, ICS and SCADA systems, building management and safety systems. IT mostly protects information; OT usually puts safety and availability first, because an outage or unexpected change can damage equipment or hurt people. OT devices often run for decades, use industrial protocols designed without authentication, and cannot be rebooted or aggressively scanned during production. They are protected by segmenting them from the IT network (zones and conduits in ISA/IEC 62443), tightly controlled remote access, passive monitoring and carefully scheduled, vendor-validated patching.",
+   "when_to_use": "Consider SoC constraints when assessing the patchability and hardware trust of phones, IoT and embedded devices; apply OT practices whenever a system controls physical equipment.",
+   "distinctions": [
+    "SoC (System on Chip, a hardware design) vs SOC (Security Operations Center, a team and its processes).",
+    "SoC vs embedded system: an embedded system is a purpose-built device; an SoC is a chip design many such devices use.",
+    "OT vs IT: OT controls physical processes with safety and availability first; IT processes data, with confidentiality often weighted more heavily.",
+    "OT vs ICS/SCADA: ICS and SCADA are kinds of OT; OT is the broader category."
+   ],
+   "misconceptions": [
+    "\"OT can follow the same monthly patch cycle as office PCs.\" Correction: OT patches usually need vendor validation and planned downtime, with segmentation and monitoring compensating meanwhile.",
+    "\"Active vulnerability scanning is harmless on OT networks.\" Correction: some fragile controllers can fail under aggressive scans, so passive monitoring and carefully tuned scans are preferred."
+   ],
+   "sources": [
+    {
+     "citation": "NIST SP 800-82 Rev. 3, Guide to Operational Technology (OT) Security",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "ISA/IEC 62443 series (zones and conduits)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "CompTIA Security+ SY0-701 Exam Objectives v5.0 (acronym list)",
+     "basis": "agent_knowledge"
+    }
+   ],
+   "uncertain": [
+    "Whether a boot ROM flaw in a given SoC can be mitigated depends on the design; some vendors can add mitigations in later boot stages."
+   ],
+   "note_id": "AN-17",
+   "draft_note_id": "DRAFT-archgov-3"
+  },
+  {
+   "title": "PDU and HVAC: power distribution and cooling as availability dependencies",
+   "objective_ids": [
+    "3.1",
+    "3.4",
+    "2.4"
+   ],
+   "concept_ids": [
+    "3.1-C31",
+    "3.4-C11",
+    "2.4-C12"
+   ],
+   "acronym_ids": [
+    "ACR-196",
+    "ACR-107"
+   ],
+   "explanation": "A PDU (Power Distribution Unit) distributes electrical power from an upstream source, such as a UPS or utility circuit, to the equipment in a rack. Basic PDUs are heavy-duty power strips; metered PDUs report current draw so staff avoid overloading a circuit; switched or managed PDUs let administrators power-cycle individual outlets over the network. Resilient designs feed servers that have dual power supplies from two PDUs on separate circuits (A and B feeds), so losing one PDU or circuit does not drop the server. A PDU is not a power source: battery bridging comes from the UPS and long-duration power from a generator. Managed PDUs are network devices, so default credentials or exposed management interfaces could let an attacker switch off outlets; they belong on a management network with strong authentication. HVAC is officially expanded as Heating, Ventilation Air Conditioning (standard usage: heating, ventilation and air conditioning). It keeps temperature and humidity within equipment limits. Loss of cooling can force thermal throttling and shutdowns quickly in a dense room, so cooling capacity is planned alongside power, critical facilities use redundant cooling units, and environmental sensors alert on temperature and humidity. HVAC controls are usually part of a building management system, which is operational technology, and third-party maintenance access to it should be restricted and monitored like any vendor remote access.",
+   "when_to_use": "Plan PDUs (and A/B feeds) when designing rack power redundancy; treat HVAC capacity, monitoring and control-system access as part of availability and physical security planning.",
+   "distinctions": [
+    "PDU vs UPS: a UPS stores energy and bridges outages; a PDU only distributes the power it receives.",
+    "PDU vs generator: a generator produces power for long outages; a PDU delivers power to individual devices.",
+    "HVAC failure vs power failure: both are environmental availability threats; a UPS can keep servers running while cooling fails, so heat can still force shutdowns."
+   ],
+   "misconceptions": [
+    "\"Dual power supplies give redundancy even when both plug into the same PDU.\" Correction: that PDU or its circuit remains a single point of failure.",
+    "\"HVAC is a facilities matter, not a security one.\" Correction: cooling loss is an availability impact, and networked HVAC controls are an attack surface."
+   ],
+   "sources": [
+    {
+     "citation": "ASHRAE TC 9.9, Thermal Guidelines for Data Processing Environments",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "NIST SP 800-82 Rev. 3 (building automation systems as OT)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "CompTIA Security+ SY0-701 Exam Objectives v5.0 (acronym list)",
+     "basis": "agent_knowledge"
+    }
+   ],
+   "uncertain": [
+    "The official expansion 'Heating, Ventilation Air Conditioning' omits 'and'; the note uses the official form once and the standard wording otherwise.",
+    "How fast a room overheats after cooling loss depends heavily on density and design; no specific time is asserted."
+   ],
+   "note_id": "AN-18",
+   "draft_note_id": "DRAFT-archgov-4"
+  },
+  {
+   "title": "CP, BCP, DRP and COOP: how continuity plans nest",
+   "objective_ids": [
+    "3.4",
+    "5.1"
+   ],
+   "concept_ids": [
+    "3.4-C05",
+    "5.1-C05",
+    "5.1-C06"
+   ],
+   "acronym_ids": [
+    "ACR-042",
+    "ACR-019",
+    "ACR-070",
+    "ACR-040"
+   ],
+   "explanation": "CP (Contingency Planning) is the umbrella discipline of preparing in advance for disruptions; NIST SP 800-34 uses it for the set of plans, roles, alternate arrangements and tests that keep an information system and its mission going. BCP (Business Continuity Planning) asks how the organization keeps its critical functions running during and after a disruption: manual workarounds, alternate sites and suppliers, staffing and communication, prioritized by a business impact analysis. The same letters also name IETF 'BCP 38' (Best Current Practice 38, anti-spoofing filtering), which is unrelated. The DRP (Disaster Recovery Plan) is narrower and technical: the steps, roles and order for restoring IT systems, applications and data after a major outage, sized against RTO and RPO and proven through restoration and failover tests. COOP is officially expanded as Continuity of Operation Planning; the usual term is Continuity of Operations. It comes from US government practice and focuses on sustaining essential functions, including orders of succession, delegations of authority and relocation to alternate facilities. The pieces fit together: continuity planning decides what must keep running and how quickly, the DRP restores the technology those functions depend on, and the incident response plan handles a security event itself. A ransomware attack can trigger all three: incident response contains it, the DRP restores servers from backups, and the BCP keeps orders flowing by manual process meanwhile.",
+   "when_to_use": "Use the BCP to decide how critical functions continue, the DRP to restore specific systems and data, COOP for government-style continuity of essential functions and leadership, and CP as the umbrella term that covers them.",
+   "distinctions": [
+    "BCP vs DRP: keeping business functions going vs restoring IT systems and data.",
+    "DRP vs incident response plan: incident response contains and eradicates a security event; the DRP restores systems after a major outage of any cause.",
+    "COOP vs BCP: they overlap; COOP is the government framing that stresses essential functions, succession and alternate facilities.",
+    "BCP (Business Continuity Planning) vs BCP 38 (an IETF anti-spoofing Best Current Practice): unrelated meanings of the same letters."
+   ],
+   "misconceptions": [
+    "\"Disaster recovery and business continuity are the same plan.\" Correction: the DRP restores technology; business continuity keeps the organization's functions going, sometimes without that technology.",
+    "\"A plan is ready once it is written and approved.\" Correction: tabletop exercises, failover tests and restoration tests show whether it works."
+   ],
+   "sources": [
+    {
+     "citation": "NIST SP 800-34 Rev. 1, Contingency Planning Guide for Federal Information Systems",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "ISO 22301, Business continuity management systems",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "FEMA Federal Continuity Directive 1 (continuity of operations)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "IETF BCP 38 / RFC 2827 (network ingress filtering)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "CompTIA Security+ SY0-701 Exam Objectives v5.0 (acronym list)",
+     "basis": "agent_knowledge"
+    }
+   ],
+   "uncertain": [
+    "Plan boundaries differ between organizations; some place the DRP inside the BCP, others keep them as separate documents."
+   ],
+   "note_id": "AN-19",
+   "draft_note_id": "DRAFT-archgov-5"
+  },
+  {
+   "title": "MTTF and ROI: the numbers behind reliability and spending decisions",
+   "objective_ids": [
+    "3.1",
+    "5.2"
+   ],
+   "concept_ids": [
+    "3.1-C23",
+    "5.2-C33",
+    "5.2-C12"
+   ],
+   "acronym_ids": [
+    "ACR-161",
+    "ACR-228"
+   ],
+   "explanation": "MTTF (Mean Time to Failure) is the average operating time before a component fails, used mainly for items that are replaced rather than repaired, such as a disk drive, fan or power supply. MTBF is the corresponding figure for repairable systems, and MTTR is how long a repair takes; together they describe reliability and recoverability. MTTF is a statistical average over a population under stated conditions. A published MTTF of 1,000,000 hours does not mean one drive will last 114 years; it means failures across a large fleet occur at a low average rate, so a big fleet should still expect regular failures. That is why MTTF informs spare-parts stock, replacement schedules and redundancy such as RAID and clustering, rather than promising any single device's lifespan. ROI (Return on Investment) compares the benefit of an investment with its cost, commonly (benefit - cost) / cost. For security, the benefit is usually avoided loss. If a control reduces annualized loss expectancy (ALE) from $200,000 to $50,000 and costs $60,000 a year, the net benefit is $90,000 and ROI is 150%. Because loss estimates rest on uncertain likelihoods, security ROI is an estimate for comparing options and justifying spending, not a precise forecast; some sources call it return on security investment (ROSI).",
+   "when_to_use": "Use MTTF to plan spares, replacement and redundancy for non-repairable components; use ROI to compare security controls or architecture options by the loss they avoid relative to their cost.",
+   "distinctions": [
+    "MTTF vs MTBF: non-repairable items vs repairable systems.",
+    "MTTF vs MTTR: time until failure vs time to restore after failure.",
+    "ROI vs total cost of ownership: TCO counts all costs over time; ROI compares benefit with cost.",
+    "ROI vs ALE: ALE estimates expected yearly loss; the reduction in ALE is the benefit used in a security ROI."
+   ],
+   "misconceptions": [
+    "\"A high MTTF means each unit will run that long before failing.\" Correction: it is a fleet-wide average; individual units fail earlier and later.",
+    "\"The control that removes the most risk has the best ROI.\" Correction: ROI weighs avoided loss against cost, so a cheaper control can return more."
+   ],
+   "sources": [
+    {
+     "citation": "IEC 60050-192, International Electrotechnical Vocabulary: Dependability (MTTF, MTBF)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "ENISA, Introduction to Return on Security Investment (2012)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "CompTIA Security+ SY0-701 Exam Objectives v5.0 (acronym list)",
+     "basis": "agent_knowledge"
+    }
+   ],
+   "uncertain": [
+    "Some sources use MTTF and MTBF interchangeably; the repairable vs non-repairable split is the common reliability-engineering convention.",
+    "Fleet failure estimates from MTTF assume a roughly constant failure rate, which ignores early-life and wear-out failures.",
+    "ROI/ROSI formulas vary between sources."
+   ],
+   "note_id": "AN-20",
+   "draft_note_id": "DRAFT-archgov-6"
+  },
+  {
+   "title": "PII, PHI, DPO and applying the CIA triad to personal data",
+   "objective_ids": [
+    "1.2",
+    "3.3",
+    "5.4"
+   ],
+   "concept_ids": [
+    "1.2-C01",
+    "1.2-C02",
+    "1.2-C03",
+    "3.3-C01",
+    "5.4-C21",
+    "5.4-C16"
+   ],
+   "acronym_ids": [
+    "ACR-203",
+    "ACR-202",
+    "ACR-069",
+    "ACR-036"
+   ],
+   "explanation": "PII (Personally Identifiable Information) is information that can identify a specific person, either alone (name, government ID number, biometric) or combined with other data (birth date plus postal code). PHI is officially expanded as Personal Health Information; in US HIPAA usage it is Protected Health Information: individually identifiable health information held by covered entities and their business associates, such as diagnoses, treatment and insurance records linked to a patient. PHI is a regulated category of personal data with specific safeguard and breach-notification duties. DPO is officially expanded as Data Privacy Officer; the EU GDPR names the role Data Protection Officer. The DPO advises on and monitors data protection compliance, is the contact point for supervisory authorities and data subjects, and must work without conflicts of interest. GDPR requires one in certain cases, including when an organization's core activities involve large-scale processing of special categories such as health data. The CIA triad (Confidentiality, Integrity, Availability) is the lens for classifying what an incident harmed: disclosure of patient records violates confidentiality; an unauthorized change to a medication dose violates integrity; ransomware that locks clinicians out of records violates availability, which in healthcare can endanger patients. One event can hit several properties at once, and privacy duties focus on confidentiality but also cover accuracy and individuals' access to their data.",
+   "when_to_use": "Classify data as PII or PHI to decide which legal controls apply; involve the DPO when personal-data processing changes or a breach occurs; use CIA to describe impact and choose controls (encryption and access control, hashing and signatures, redundancy and backups).",
+   "distinctions": [
+    "PII vs PHI: PHI is health information linked to an individual in a regulated context; much PII has nothing to do with health.",
+    "DPO vs CISO: the DPO oversees personal-data protection compliance independently; the CISO runs the security program.",
+    "DPO vs data controller: the controller is accountable for compliance; the DPO advises and monitors.",
+    "Confidentiality vs privacy: confidentiality protects any data from disclosure; privacy concerns individuals' rights over personal data."
+   ],
+   "misconceptions": [
+    "\"Data with names removed is no longer PII.\" Correction: combinations of quasi-identifiers can re-identify people.",
+    "\"The DPO is personally liable for GDPR compliance.\" Correction: the controller or processor remains accountable; the DPO advises and monitors.",
+    "\"Ransomware is only a confidentiality problem.\" Correction: encryption by attackers is mainly an availability impact; data theft adds a confidentiality impact."
+   ],
+   "sources": [
+    {
+     "citation": "NIST SP 800-122, Guide to Protecting the Confidentiality of PII",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "HIPAA, 45 CFR 160.103 (definition of protected health information)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "EU GDPR (Regulation 2016/679), Articles 37-39 (data protection officer)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "FIPS 199 (confidentiality, integrity, availability impact categories)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "CompTIA Security+ SY0-701 Exam Objectives v5.0 (acronym list)",
+     "basis": "agent_knowledge"
+    }
+   ],
+   "uncertain": [
+    "Official expansions 'Personal Health Information' and 'Data Privacy Officer' differ from HIPAA's 'Protected Health Information' and GDPR's 'Data Protection Officer'; some laws (for example Ontario's PHIPA) do use 'personal health information'.",
+    "Health data held by consumer apps outside HIPAA may still be covered by other laws (for example the US FTC Health Breach Notification Rule or GDPR)."
+   ],
+   "note_id": "AN-21",
+   "draft_note_id": "DRAFT-archgov-7"
+  }
+ ],
+ "questions": [
+  {
+   "question_id": "Q2230",
+   "draft_id": "archgov-Q1",
+   "domain": "3.0",
+   "objective_id": "3.1",
+   "concept_id": "3.1-C01",
+   "difficulty": "medium",
+   "targets": [
+    "ACR-046",
+    "ACR-186"
+   ],
+   "prompt": "A company moves its web API from self-managed IaaS virtual machines to a PaaS offering from its CSP. A month later a critical flaw is announced in the language runtime the platform supplies, and a scan separately finds that the API's own code accepts unauthenticated administrative calls. How is responsibility for the two issues typically divided?",
+   "options": [
+    "The CSP patches the managed runtime; the customer fixes the API's authentication flaw.",
+    "The customer patches the runtime and fixes the API flaw, as it did on the IaaS VMs.",
+    "The CSP patches the runtime and also fixes the API flaw, since the code runs on its platform.",
+    "The CSP blocks the API flaw with its WAF; the customer schedules the runtime update."
+   ],
+   "correct_answer": 1,
+   "explanation": "In PaaS the cloud service provider manages the OS and runtime, while application code, authentication and data stay with the customer.",
+   "option_explanations": [
+    "Correct. PaaS moves runtime patching to the CSP, but the customer's own code is still the customer's responsibility.",
+    "This describes IaaS, where the customer manages the guest OS and runtime; PaaS shifts the runtime to the provider.",
+    "The CSP does not own or fix customer application logic; shared responsibility leaves the code with the customer.",
+    "This reverses the split: the runtime belongs to the CSP, and a provider WAF does not transfer ownership of an application flaw."
+   ]
+  },
+  {
+   "question_id": "Q2231",
+   "draft_id": "archgov-Q2",
+   "domain": "3.0",
+   "objective_id": "3.1",
+   "concept_id": "3.1-C01",
+   "difficulty": "medium",
+   "targets": [
+    "ACR-311"
+   ],
+   "prompt": "A review finds that a company's database instances sit in the same VPC subnet as its public web servers, and that subnet's route table sends 0.0.0.0/0 to an internet gateway. Which change BEST reduces the databases' exposure while keeping the web tier reachable?",
+   "options": [
+    "Add a site-to-site VPN from headquarters into the VPC and keep the existing subnet and route table unchanged.",
+    "Move the databases to a private subnet with no internet route; allow only the web tier's security group.",
+    "Give each database a static public IP address so the network ACL can allowlist them by exact address.",
+    "Send database traffic through a secure web gateway so it is filtered by URL category and reputation."
+   ],
+   "correct_answer": 2,
+   "explanation": "Segmenting the databases into a private VPC subnet without an internet route, reachable only from the web tier, removes their direct exposure.",
+   "option_explanations": [
+    "A VPN adds a private path for administrators but leaves the databases in a subnet routed to the internet.",
+    "Correct. A private subnet removes the internet route, and a security-group rule limits database access to the web tier.",
+    "Public IPs increase exposure; allowlisting by address does not fix the subnet's internet routing.",
+    "A SWG inspects users' outbound web browsing; it is not a segmentation control for inbound database access."
+   ],
+   "selection_explanation": "Several options add controls, but only the private-subnet change addresses the root cause, the shared internet-routed subnet, while leaving the web tier reachable."
+  },
+  {
+   "question_id": "Q2232",
+   "draft_id": "archgov-Q3",
+   "domain": "3.0",
+   "objective_id": "3.2",
+   "concept_id": "3.2-C28",
+   "difficulty": "medium",
+   "targets": [
+    "ACR-279"
+   ],
+   "prompt": "Most of a company's staff now work from home. Laptops on home Wi-Fi are reaching phishing and malware-hosting sites that the head-office proxy would have blocked, because users rarely connect to the corporate VPN. Which control BEST addresses this?",
+   "options": [
+    "A WAF placed in front of the company's public customer portal",
+    "A network IDS sensor on the head-office internet connection",
+    "A cloud-delivered SWG enforced by an agent on each laptop",
+    "Tighter VPC security groups around the cloud application servers"
+   ],
+   "correct_answer": 3,
+   "explanation": "A cloud-delivered secure web gateway inspects and filters users' web traffic wherever the laptop connects, without relying on the VPN.",
+   "option_explanations": [
+    "A WAF protects an application from inbound requests; it does not filter employees' outbound browsing.",
+    "A sensor at head office sees no traffic from laptops that browse directly from home, and an IDS alerts rather than blocks.",
+    "Correct. A cloud SWG with an endpoint agent applies URL, reputation and malware filtering on any network.",
+    "Security groups control traffic to cloud workloads, not users' web access from home."
+   ],
+   "selection_explanation": "The problem is outbound web browsing by off-network users; the SWG is the only option that both filters web traffic and follows the user off the corporate network."
+  },
+  {
+   "question_id": "Q2233",
+   "draft_id": "archgov-Q4",
+   "domain": "3.0",
+   "objective_id": "3.1",
+   "concept_id": "3.1-C08",
+   "difficulty": "medium",
+   "targets": [
+    "ACR-306",
+    "ACR-305"
+   ],
+   "prompt": "A contractor team will use their own unmanaged laptops to work on source code that must not be stored on non-company devices. Security wants the contractors' desktops to pick up patches within a day of release and to be cleared of any malware at the end of each session. Which approach BEST meets these requirements?",
+   "options": [
+    "A full-tunnel VPN with the code repository cloned to each contractor's laptop for offline development work",
+    "MDM enrollment of the contractors' own laptops with remote wipe and a required screen lock",
+    "Persistent virtual desktops that each contractor patches and maintains under a written policy",
+    "Non-persistent VDI desktops (a VDE) from a patched gold image, with drive and clipboard redirection off"
+   ],
+   "correct_answer": 4,
+   "explanation": "Non-persistent VDI keeps the code in the data center, reverts each session to a freshly patched image and, with redirection disabled, keeps files off the laptops.",
+   "option_explanations": [
+    "The clone puts the source code on non-company devices, which the requirement forbids.",
+    "MDM can wipe a device later, but the code would still be stored on non-company laptops in the meantime.",
+    "Persistent desktops keep any malware between sessions and depend on each contractor to patch them.",
+    "Correct. A non-persistent virtual desktop environment resets each session and is patched centrally through the gold image."
+   ],
+   "selection_explanation": "Only the non-persistent VDI option satisfies all three conditions at once: no local storage of code, central patching, and a clean state each session."
+  },
+  {
+   "question_id": "Q2234",
+   "draft_id": "archgov-Q5",
+   "domain": "3.0",
+   "objective_id": "3.1",
+   "concept_id": "3.1-C12",
+   "difficulty": "medium",
+   "targets": [
+    "ACR-266"
+   ],
+   "prompt": "A hospital learns that a flaw in the boot ROM of the System on Chip (SoC) used in its infusion pumps allows code to run before secure boot checks occur. The manufacturer confirms the boot ROM is fixed in silicon and cannot be updated. Which response is MOST appropriate?",
+   "options": [
+    "Isolate the pumps on a restricted segment, limit physical access, and plan hardware replacement",
+    "Ask the security operations center to remotely reimage each chip's boot ROM over the hospital network",
+    "Reflash the pumps' operating system so the vulnerable boot code is overwritten on each device",
+    "Keep the pumps on the clinical network and wait for the vendor's next firmware release"
+   ],
+   "correct_answer": 1,
+   "explanation": "A boot ROM flaw in the SoC cannot be patched, so the realistic response is compensating controls plus planned replacement.",
+   "option_explanations": [
+    "Correct. Segmentation and physical restrictions reduce exposure now, and replacement removes the unpatchable hardware later.",
+    "A SOC (Security Operations Center) monitors and responds; it cannot rewrite a ROM that the manufacturer says is fixed in silicon.",
+    "Reflashing the OS changes later boot stages, but the boot ROM itself is not rewritable and runs first.",
+    "A firmware release cannot change a read-only boot ROM, and leaving the pumps exposed ignores the risk."
+   ],
+   "selection_explanation": "Because the flaw is in unchangeable silicon, every patch-based option fails; compensating controls with a replacement plan is the most appropriate response."
+  },
+  {
+   "question_id": "Q2235",
+   "draft_id": "archgov-Q6",
+   "domain": "3.0",
+   "objective_id": "3.1",
+   "concept_id": "3.1-C10",
+   "difficulty": "medium",
+   "targets": [
+    "ACR-181"
+   ],
+   "prompt": "IT plans to run its weekly authenticated vulnerability scan, with the same aggressive settings used on office servers, against the PLCs on a running production line. What is the MAIN concern an OT security engineer should raise?",
+   "options": [
+    "The scan would reveal the PLC passwords to IT staff, so confidentiality is the first concern.",
+    "The scan could disrupt fragile controllers and stop a physical process, risking safety and output.",
+    "PLCs lack IP addresses, so a network scan cannot reach them and would just waste the scanning window.",
+    "The scan would find too few vulnerabilities on PLCs to justify the scanner's licensing cost."
+   ],
+   "correct_answer": 2,
+   "explanation": "Operational technology prioritizes safety and availability, and aggressive scanning can crash some controllers mid-process.",
+   "option_explanations": [
+    "Authenticated scans use credentials but do not normally disclose them; and confidentiality is not the main OT concern here.",
+    "Correct. Some PLCs fail under heavy scan traffic, which can halt or destabilize the physical process.",
+    "Many modern PLCs are reachable over Ethernet and IP networks; the concern is that the scan reaches them, not that it cannot.",
+    "Cost is not the main issue; OT devices often have serious unpatched vulnerabilities."
+   ],
+   "selection_explanation": "Other options name minor or false issues; the main concern in OT is that the scan itself can cause a safety or availability incident."
+  },
+  {
+   "question_id": "Q2236",
+   "draft_id": "archgov-Q7",
+   "domain": "3.0",
+   "objective_id": "3.1",
+   "concept_id": "3.1-C31",
+   "difficulty": "medium",
+   "targets": [
+    "ACR-196"
+   ],
+   "prompt": "Servers in a rack have dual power supplies, but both cords on each server plug into the same rack PDU. During maintenance that PDU's breaker trips and every server in the rack goes down, although the room UPS stays online. Which change BEST prevents a repeat?",
+   "options": [
+    "Replace the room UPS with a larger unit that offers longer battery runtime",
+    "Install a standby generator with an automatic transfer switch for the room",
+    "Add a second PDU on a separate circuit and move each server's second cord to it",
+    "Upgrade to a switched PDU so staff can power-cycle each individual outlet remotely"
+   ],
+   "correct_answer": 3,
+   "explanation": "The single PDU is the single point of failure, so a second PDU on a separate feed gives the dual power supplies real redundancy.",
+   "option_explanations": [
+    "The UPS stayed online; more battery capacity does not help when the PDU downstream of it fails.",
+    "A generator covers long utility outages, but the failure here was the rack PDU, not utility power.",
+    "Correct. A/B feeds from separate PDUs mean losing one PDU or circuit leaves each server powered.",
+    "Remote outlet control is a management convenience; it is still one PDU and still a single point of failure."
+   ],
+   "selection_explanation": "Each option improves power in some way, but only a second PDU addresses the component that actually failed."
+  },
+  {
+   "question_id": "Q2237",
+   "draft_id": "archgov-Q8",
+   "domain": "2.0",
+   "objective_id": "2.4",
+   "concept_id": "2.4-C12",
+   "difficulty": "medium",
+   "targets": [
+    "ACR-107"
+   ],
+   "prompt": "Overnight, server-room temperature sensors climb steadily while the UPS and generator report normal operation and network traffic is ordinary. Several hosts throttle and then shut down. Logs show the building's HVAC controller was switched to an unoccupied-hours schedule after a contractor logged in remotely. Which description BEST fits this incident?",
+   "options": [
+    "A power failure affecting availability, mitigated by adding UPS capacity to the room",
+    "A confidentiality breach, since the contractor could read stored server data through the HVAC controller",
+    "A network denial-of-service attack, mitigated by rate limiting at the perimeter firewall",
+    "An environmental availability impact via the HVAC controls, needing vendor-access limits and alerts"
+   ],
+   "correct_answer": 4,
+   "explanation": "Loss of cooling through the HVAC control system caused the shutdowns, an environmental threat to availability.",
+   "option_explanations": [
+    "Power systems reported normal; the shutdowns were caused by heat, not loss of power.",
+    "Nothing indicates server data was read; the controller manages building cooling, not the servers' data.",
+    "Network traffic was normal, so there was no traffic flood to rate-limit.",
+    "Correct. Cooling was disrupted through remote HVAC access, so restricting vendor access and alerting on temperature address it."
+   ],
+   "selection_explanation": "The scenario rules out power and network causes; only the environmental (HVAC) explanation matches all the evidence."
+  },
+  {
+   "question_id": "Q2238",
+   "draft_id": "archgov-Q9",
+   "domain": "5.0",
+   "objective_id": "5.1",
+   "concept_id": "5.1-C05",
+   "difficulty": "medium",
+   "targets": [
+    "ACR-019"
+   ],
+   "prompt": "Ransomware encrypts a distributor's order-management servers. The incident team is containing the malware, and IT estimates three days to restore from backups. Sales leadership asks how customer orders will be taken and shipped in the meantime. Which document should answer that question?",
+   "options": [
+    "The BCP, which defines manual workarounds and alternate processes for critical functions",
+    "The incident response plan's containment and eradication procedures for the ransomware strain",
+    "The DRP, which sets the order of server restoration from backups to meet the RTO",
+    "The emergency change procedure that lets IT bypass the normal approval board"
+   ],
+   "correct_answer": 1,
+   "explanation": "Business continuity planning covers how critical business functions continue while systems are unavailable.",
+   "option_explanations": [
+    "Correct. The BCP describes how order taking and shipping continue, for example by manual process, until systems return.",
+    "Incident response deals with the attack itself, not how sales keeps operating meanwhile.",
+    "The DRP restores the servers; it does not say how the business operates during the three days.",
+    "Change procedures govern how IT makes changes, not how the business keeps functioning."
+   ]
+  },
+  {
+   "question_id": "Q2239",
+   "draft_id": "archgov-Q10",
+   "domain": "5.0",
+   "objective_id": "5.1",
+   "concept_id": "5.1-C06",
+   "difficulty": "medium",
+   "targets": [
+    "ACR-070"
+   ],
+   "prompt": "A flood destroys a company's primary server room. The team needs the documented order in which to rebuild systems at the warm site, which backup sets to use, and who performs each step to meet the agreed RTO and RPO. Which plan provides this?",
+   "options": [
+    "The business continuity plan's manual workarounds for each department",
+    "The disaster recovery plan's restoration runbooks, priorities and assigned roles",
+    "The acceptable use policy's rules for employees' use of company systems",
+    "The incident response plan's evidence collection, handling and chain-of-custody steps"
+   ],
+   "correct_answer": 2,
+   "explanation": "A disaster recovery plan (DRP) holds the technical steps, priorities and roles for restoring IT systems and data.",
+   "option_explanations": [
+    "Business continuity covers keeping functions going, not the technical system rebuild order.",
+    "Correct. The DRP sequences restoration and assigns roles so systems meet their RTO and RPO.",
+    "An AUP governs acceptable behaviour, not recovery.",
+    "Evidence handling matters in security incidents; a flood recovery needs restoration steps."
+   ]
+  },
+  {
+   "question_id": "Q2240",
+   "draft_id": "archgov-Q11",
+   "domain": "3.0",
+   "objective_id": "3.4",
+   "concept_id": "3.4-C05",
+   "difficulty": "medium",
+   "targets": [
+    "ACR-040"
+   ],
+   "prompt": "A state agency's headquarters becomes unusable after an earthquake, and the agency director cannot be reached. Staff must keep issuing emergency permits from another building, and someone must be formally authorized to sign them. Which planning element MOST directly covers these needs?",
+   "options": [
+    "The DRP's restoration sequence for the permit database and its supporting servers",
+    "The incident response plan's escalation and communication matrix",
+    "COOP provisions for essential functions, succession and alternate facilities",
+    "A BIA that ranks the permit process by its maximum tolerable downtime"
+   ],
+   "correct_answer": 3,
+   "explanation": "Continuity of operations planning (COOP) covers essential functions, orders of succession and relocation to alternate facilities.",
+   "option_explanations": [
+    "Restoring the database helps, but it does not authorize a signer or relocate staff.",
+    "Escalation contacts do not delegate signing authority or provide an alternate site.",
+    "Correct. COOP plans specify essential functions, who succeeds an unavailable leader and where staff relocate.",
+    "A BIA ranks priorities; it informs the plan but does not provide succession or relocation arrangements."
+   ],
+   "selection_explanation": "Several options are useful inputs, but only COOP directly provides both delegated authority and an alternate facility for essential functions."
+  },
+  {
+   "question_id": "Q2241",
+   "draft_id": "archgov-Q12",
+   "domain": "3.0",
+   "objective_id": "3.4",
+   "concept_id": "3.4-C05",
+   "difficulty": "medium",
+   "targets": [
+    "ACR-042"
+   ],
+   "prompt": "A manager is asked to build a contingency planning (CP) program for a federal system. A colleague says the existing restore-from-backup runbook already satisfies the requirement. Why is the colleague's view incomplete?",
+   "options": [
+    "CP covers insurance and contracts that transfer risk, which a runbook cannot provide.",
+    "CP means change procedures, so the runbook must first be approved by the change board.",
+    "CP requires a hot site, and a runbook cannot substitute for alternate processing capacity.",
+    "CP spans roles, BIA priorities, alternate processing and testing, beyond data restoration."
+   ],
+   "correct_answer": 4,
+   "explanation": "Contingency planning is the umbrella preparation for disruptions; a backup runbook is only one component of it.",
+   "option_explanations": [
+    "Risk transfer is a separate risk-management strategy, not what contingency planning means.",
+    "This confuses CP with change management; the abbreviation here means contingency planning.",
+    "CP does not mandate a hot site; the alternate site type depends on recovery requirements.",
+    "Correct. A CP program includes roles, priorities from the BIA, alternate arrangements and regular testing as well as restoration."
+   ]
+  },
+  {
+   "question_id": "Q2242",
+   "draft_id": "archgov-Q13",
+   "domain": "5.0",
+   "objective_id": "5.2",
+   "concept_id": "5.2-C33",
+   "difficulty": "medium",
+   "targets": [
+    "ACR-161"
+   ],
+   "prompt": "A storage team runs 2,000 identical SSDs that are replaced, not repaired, when they fail. The vendor lists an MTTF of 2,000,000 hours. A manager concludes that no drive replacements need budgeting for the next several years. What is the BEST response?",
+   "options": [
+    "Fleet-wide, around nine drives a year should be expected to fail, so keep spares and redundancy.",
+    "The manager is right, because an MTTF of 2,000,000 hours means each drive should run about 228 years.",
+    "MTTR should be used instead, because it measures how long each drive will keep working.",
+    "The MTTF applies after the warranty ends, so failures before then need no separate budget."
+   ],
+   "correct_answer": 1,
+   "explanation": "MTTF is a fleet average: about 17.5 million drive-hours a year divided by 2,000,000 hours predicts roughly nine failures a year, assuming a roughly constant failure rate (real fleets also see early-life and wear-out failures).",
+   "option_explanations": [
+    "Correct. 2,000 drives x 8,760 hours is about 17.5 million drive-hours a year, or roughly nine expected failures at that MTTF.",
+    "This treats the average as a per-unit lifetime guarantee; it is a fleet average, and many individual drives fail long before it.",
+    "MTTR measures repair time, not time until failure, and these drives are replaced rather than repaired.",
+    "MTTF is not tied to warranty periods; failures during warranty still need spares and handling."
+   ],
+   "selection_explanation": "Only the first option interprets MTTF correctly as a population rate and draws the right planning conclusion."
+  },
+  {
+   "question_id": "Q2243",
+   "draft_id": "archgov-Q14",
+   "domain": "3.0",
+   "objective_id": "3.1",
+   "concept_id": "3.1-C23",
+   "difficulty": "medium",
+   "targets": [
+    "ACR-228"
+   ],
+   "prompt": "Credential-stuffing losses have an estimated ALE of $300,000. Option A, MFA costing $40,000 a year, is expected to cut ALE to $60,000. Option B, a fraud analytics platform costing $150,000 a year, is expected to cut ALE to $30,000. Judged by ROI, which option is better and why?",
+   "options": [
+    "Option B, because it lowers the ALE further than Option A is expected to",
+    "Option A, because its return is about 500% compared with about 80% for B",
+    "Option B, because higher spending better demonstrates due care",
+    "They are equal, because each one avoids more loss than it costs"
+   ],
+   "correct_answer": 2,
+   "explanation": "Return on investment for A is (240,000 - 40,000) / 40,000 = 500%; for B it is (270,000 - 150,000) / 150,000 = 80%.",
+   "option_explanations": [
+    "B removes more risk, but its cost is far higher, so its return per dollar is lower.",
+    "Correct. A's net benefit of $200,000 on $40,000 is about 500%; B's $120,000 on $150,000 is 80%.",
+    "Due care is a legal and governance concept; spending more does not raise ROI.",
+    "Both are positive, but their ROI differs greatly, so they are not equal."
+   ]
+  },
+  {
+   "question_id": "Q2244",
+   "draft_id": "archgov-Q15",
+   "domain": "3.0",
+   "objective_id": "3.3",
+   "concept_id": "3.3-C01",
+   "difficulty": "medium",
+   "targets": [
+    "ACR-203"
+   ],
+   "prompt": "A marketing team wants to share a customer dataset with an analytics vendor. Names and email addresses have been removed, but each row still holds full date of birth, postal code and gender. Why should the privacy team still treat the data as PII?",
+   "options": [
+    "Postal codes are classified as PHI, and PHI is the broader category that contains PII.",
+    "Date of birth on its own is a direct identifier, equivalent to a government ID number.",
+    "Those remaining fields can be combined with public records to re-identify many people.",
+    "Gender is a special category of data that makes each record regulated health data."
+   ],
+   "correct_answer": 3,
+   "explanation": "Personally identifiable information includes data that identifies people in combination; birth date, postal code and gender together are a well-known re-identification set.",
+   "option_explanations": [
+    "Postal codes are not PHI, and PHI is a subset of personal data, not a superset of PII.",
+    "Date of birth is shared by many people; it identifies mainly in combination with other fields.",
+    "Correct. These quasi-identifiers together can single out many individuals when matched against other data.",
+    "Gender is not health data, and it is not what makes this dataset identifiable on its own."
+   ]
+  },
+  {
+   "question_id": "Q2245",
+   "draft_id": "archgov-Q16",
+   "domain": "3.0",
+   "objective_id": "3.3",
+   "concept_id": "3.3-C01",
+   "difficulty": "medium",
+   "targets": [
+    "ACR-202"
+   ],
+   "prompt": "A hospital and a consumer fitness app (not acting for any health plan or provider) both store users' heart-rate histories. A US compliance analyst says only the hospital's copy is PHI in the HIPAA sense. What explains this?",
+   "options": [
+    "Heart-rate data becomes PHI once it has been encrypted and stored at rest.",
+    "The app's data is PII, and one record cannot be both PII and PHI.",
+    "Raw sensor readings are physical measurements, so they cannot count as health information.",
+    "HIPAA PHI is health data held by covered entities or their business associates."
+   ],
+   "correct_answer": 4,
+   "explanation": "Under HIPAA, protected health information is individually identifiable health information held or transmitted by covered entities and their business associates, so the holder decides HIPAA status; consumer health apps outside HIPAA may still fall under other laws such as the FTC Health Breach Notification Rule.",
+   "option_explanations": [
+    "Encryption is a safeguard for PHI; it does not decide whether data is PHI.",
+    "PHI is identifiable health information, so a record can be both PII and PHI.",
+    "Heart-rate readings linked to a person are health information; the holder decides HIPAA status.",
+    "Correct. The hospital is a covered entity; the independent app is not, though other laws may still apply to it."
+   ]
+  },
+  {
+   "question_id": "Q2246",
+   "draft_id": "archgov-Q17",
+   "domain": "5.0",
+   "objective_id": "5.4",
+   "concept_id": "5.4-C21",
+   "difficulty": "medium",
+   "targets": [
+    "ACR-069"
+   ],
+   "prompt": "An EU telehealth company processes patient health data at large scale. It plans to appoint its CISO as DPO (Data Privacy Officer in the CompTIA list; Data Protection Officer under GDPR), although the CISO also decides which patient data the company collects and why. What is the MAIN concern with this plan?",
+   "options": [
+    "The DPO must monitor compliance independently, and setting processing purposes is a conflict.",
+    "A DPO is optional for health data, so the appointment adds cost without benefit.",
+    "The DPO must be an outside law firm, so an employee cannot hold the role.",
+    "The DPO becomes personally liable for GDPR fines, which the CISO's employment contract cannot cover."
+   ],
+   "correct_answer": 1,
+   "explanation": "A data protection officer must be free of conflicts of interest, and someone who determines the purposes of processing would be overseeing their own decisions.",
+   "option_explanations": [
+    "Correct. GDPR expects the DPO to monitor independently; deciding what data is collected and why conflicts with that role.",
+    "When large-scale processing of health data is a core activity, as here, GDPR requires a DPO.",
+    "A DPO can be a staff member or an external service provider.",
+    "Accountability stays with the controller or processor, not the DPO personally."
+   ],
+   "selection_explanation": "Other options rest on false claims about GDPR; the conflict of interest is the real and main problem."
+  },
+  {
+   "question_id": "Q2247",
+   "draft_id": "archgov-Q18",
+   "domain": "1.0",
+   "objective_id": "1.2",
+   "concept_id": "1.2-C02",
+   "difficulty": "medium",
+   "targets": [
+    "ACR-036"
+   ],
+   "prompt": "At a clinic, an attacker alters stored allergy entries in several patient records; nothing is copied out and the system stays online. Separately, a misconfigured backup share exposes scanned insurance cards to the internet. Which pairing of CIA impact and control BEST fits the two events?",
+   "options": [
+    "Availability for the edits, with redundancy; confidentiality for the share, with encryption",
+    "Integrity for the edits, with change logging; confidentiality for the share, with access restrictions",
+    "Confidentiality for both events, with encryption of the patient records and the backup share",
+    "Integrity for both events, with hashing of the stored patient records and the files on the backup share"
+   ],
+   "correct_answer": 2,
+   "explanation": "Unauthorized modification is an integrity impact; public exposure of stored data is a confidentiality impact.",
+   "option_explanations": [
+    "The system stayed online, so availability was not the property harmed by the edits.",
+    "Correct. Altered records are an integrity failure, and an exposed share is a confidentiality failure fixed by restricting access.",
+    "No data was disclosed in the first event; the harm was modification.",
+    "Exposure of the insurance cards is disclosure, a confidentiality impact that hashing would not prevent."
+   ],
+   "selection_explanation": "Each distractor gets at least one event's CIA property wrong; only option 2 matches both events to the correct property and a fitting control."
+  }
+ ],
+ "skipped": [],
+ "reviews": [
+  {
+   "file": "batch_review_archgov.json",
+   "ready": true,
+   "applied": 9,
+   "held": 0,
+   "skipped": 0
+  }
+ ]
+}

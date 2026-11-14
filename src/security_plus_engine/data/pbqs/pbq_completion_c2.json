@@ -1,0 +1,2183 @@
+[
+ {
+  "pbq_id": "PBQ-0013",
+  "competency": "segmentation_architecture",
+  "title": "Zoning a manufacturing site network",
+  "objective_ids": [
+   "3.2",
+   "3.1",
+   "4.5"
+  ],
+  "concept_ids": [
+   "3.2-C01",
+   "3.2-C02",
+   "3.2-C03",
+   "3.2-C11",
+   "3.1-C10",
+   "3.1-C19",
+   "4.5-C02",
+   "4.5-C05"
+  ],
+  "acronym_ids": [
+   "ACR-307",
+   "ACR-181",
+   "ACR-112",
+   "ACR-275",
+   "ACR-225",
+   "ACR-106"
+  ],
+  "difficulty": "hard",
+  "estimated_minutes": 10,
+  "source": "Original Security+ SY0-701 practice PBQ (Claude Code, 2026-11-08); not a CompTIA item",
+  "scenario": "A food-packaging manufacturer is redesigning its single flat site network into zones joined by one internal firewall: a screened subnet (dmz), an internal business network, a management VLAN, an OT/ICS segment and a guest network. First decide where each asset belongs, then write the inter-zone rules.",
+  "constraints": [
+   "The firewall filters only traffic between zones; it is stateful (return traffic is allowed automatically) and evaluates rules top to bottom, first match wins, with anything unmatched denied.",
+   "Internet users reach the public website over HTTPS and deliver inbound mail to the relay over SMTP.",
+   "The relay forwards mail to the internal mail server over SMTP. Outbound mail and DNS are handled by cloud services outside this firewall's scope, and the screened-subnet servers need no outbound connections.",
+   "Employees on the internal network and visitors on the guest network may browse the internet over HTTPS only. They may also use the public website and the mail relay directly (HTTPS and SMTP), but that is optional.",
+   "Administrators manage the screened-subnet Linux servers over SSH and reach the packaging-line operator panel over RDP only through the jump server. Both connections originate in the management VLAN.",
+   "The PLCs are programmed only from the operator panel, which sits beside them on the line. The OT segment and the management VLAN must not reach anything else, the guest network must not reach anything other than the items above, nothing else may reach the OT segment or the management VLAN, and the internal and guest networks must not reach each other.",
+   "No other connection is required. Apply least privilege."
+  ],
+  "exhibits": [
+   {
+    "title": "Zones and services",
+    "type": "table",
+    "columns": [
+     "Name",
+     "Meaning"
+    ],
+    "rows": [
+     [
+      "internet",
+      "Any external address"
+     ],
+     [
+      "dmz",
+      "Screened subnet"
+     ],
+     [
+      "internal",
+      "Business network"
+     ],
+     [
+      "mgmt",
+      "Administrative zone"
+     ],
+     [
+      "ot",
+      "Industrial control segment"
+     ],
+     [
+      "guest",
+      "Untrusted visitor access"
+     ],
+     [
+      "modbus",
+      "Industrial control protocol (TCP 502)"
+     ]
+    ]
+   }
+  ],
+  "tasks": [
+   {
+    "task_id": "T1",
+    "kind": "match",
+    "points": 5,
+    "prompt": "Place each asset in the zone where it belongs.",
+    "items": [
+     {
+      "id": "A1",
+      "label": "Public company website web server"
+     },
+     {
+      "id": "A2",
+      "label": "Inbound SMTP mail relay"
+     },
+     {
+      "id": "A3",
+      "label": "HR file server holding personnel records"
+     },
+     {
+      "id": "A4",
+      "label": "Employee desktop workstations"
+     },
+     {
+      "id": "A5",
+      "label": "Hardened server through which administrators open sessions to device consoles and the operator panel"
+     },
+     {
+      "id": "A6",
+      "label": "Management interfaces of the core switches and firewalls"
+     },
+     {
+      "id": "A7",
+      "label": "Controller that drives the packaging line's motors and sensors"
+     },
+     {
+      "id": "A8",
+      "label": "Operator panel PC that runs the packaging line and sends set-points to the controllers"
+     },
+     {
+      "id": "A9",
+      "label": "Visitor laptops on the lobby Wi-Fi"
+     },
+     {
+      "id": "A10",
+      "label": "Mail server that stores employee mailboxes and receives mail forwarded by the relay"
+     }
+    ],
+    "choices": [
+     {
+      "id": "dmz",
+      "label": "Screened subnet (dmz)"
+     },
+     {
+      "id": "internal",
+      "label": "Internal business network"
+     },
+     {
+      "id": "mgmt",
+      "label": "Management VLAN"
+     },
+     {
+      "id": "ot",
+      "label": "OT/ICS segment"
+     },
+     {
+      "id": "guest",
+      "label": "Guest network"
+     }
+    ],
+    "solution": {
+     "A1": "dmz",
+     "A2": "dmz",
+     "A3": "internal",
+     "A4": "internal",
+     "A5": "mgmt",
+     "A6": "mgmt",
+     "A7": "ot",
+     "A8": "ot",
+     "A9": "guest",
+     "A10": "internal"
+    },
+    "explanations": {
+     "A1": "Internet-facing services belong in the screened subnet so a compromise does not land inside the internal network.",
+     "A2": "The relay accepts mail from the internet, so it sits in the screened subnet and forwards inward.",
+     "A3": "Sensitive internal servers are never exposed directly to the internet and stay in the internal zone.",
+     "A4": "Staff endpoints live in the internal (trusted business) zone.",
+     "A5": "This is the jump server: it concentrates and controls administrative access, so it belongs in the restricted management zone.",
+     "A6": "Device management planes are isolated in a management VLAN reachable only by administrators.",
+     "A7": "This is a PLC: industrial controllers belong in the isolated OT/ICS segment; many cannot be patched or authenticate weakly.",
+     "A8": "This is the HMI: it is part of the control system and talks directly to the PLCs, so it sits in the OT segment.",
+     "A9": "Untrusted visitor devices get internet-only guest access.",
+     "A10": "The mail server holds internal mailboxes and is reached only by the relay, so it stays in the internal zone; only the relay faces the internet."
+    }
+   },
+   {
+    "task_id": "T2",
+    "kind": "rule_table",
+    "points": 6,
+    "max_rules": 8,
+    "default_action": "deny",
+    "prompt": "Build the inter-zone rule base (up to 8 rules, evaluated top to bottom) that meets every requirement. Use 'any' only where it does not open more than is needed. Unmatched traffic is denied.",
+    "columns": {
+     "action": [
+      "allow",
+      "deny"
+     ],
+     "source": [
+      "any",
+      "internet",
+      "dmz",
+      "internal",
+      "mgmt",
+      "ot",
+      "guest"
+     ],
+     "destination": [
+      "any",
+      "internet",
+      "dmz",
+      "internal",
+      "mgmt",
+      "ot",
+      "guest"
+     ],
+     "service": [
+      "any",
+      "https",
+      "smtp",
+      "ssh",
+      "rdp",
+      "smb",
+      "modbus"
+     ]
+    },
+    "reference_solution": [
+     {
+      "action": "allow",
+      "source": "internet",
+      "destination": "dmz",
+      "service": "https"
+     },
+     {
+      "action": "allow",
+      "source": "internet",
+      "destination": "dmz",
+      "service": "smtp"
+     },
+     {
+      "action": "allow",
+      "source": "dmz",
+      "destination": "internal",
+      "service": "smtp"
+     },
+     {
+      "action": "allow",
+      "source": "internal",
+      "destination": "internet",
+      "service": "https"
+     },
+     {
+      "action": "allow",
+      "source": "guest",
+      "destination": "internet",
+      "service": "https"
+     },
+     {
+      "action": "allow",
+      "source": "mgmt",
+      "destination": "dmz",
+      "service": "ssh"
+     },
+     {
+      "action": "allow",
+      "source": "mgmt",
+      "destination": "ot",
+      "service": "rdp"
+     }
+    ],
+    "test_flows": [
+     {
+      "id": "F01",
+      "source": "internet",
+      "destination": "dmz",
+      "service": "https",
+      "expected": "allow",
+      "explanation": "Required: the public website in the screened subnet."
+     },
+     {
+      "id": "F02",
+      "source": "internet",
+      "destination": "dmz",
+      "service": "smtp",
+      "expected": "allow",
+      "explanation": "Required: inbound mail is delivered to the relay in the screened subnet."
+     },
+     {
+      "id": "F03",
+      "source": "dmz",
+      "destination": "internal",
+      "service": "smtp",
+      "expected": "allow",
+      "explanation": "Required: the relay forwards mail to the internal mail server."
+     },
+     {
+      "id": "F04",
+      "source": "internal",
+      "destination": "internet",
+      "service": "https",
+      "expected": "allow",
+      "explanation": "Required: employee web browsing."
+     },
+     {
+      "id": "F05",
+      "source": "guest",
+      "destination": "internet",
+      "service": "https",
+      "expected": "allow",
+      "explanation": "Required: visitor web browsing."
+     },
+     {
+      "id": "F06",
+      "source": "mgmt",
+      "destination": "dmz",
+      "service": "ssh",
+      "expected": "allow",
+      "explanation": "Required: administrators manage the screened-subnet servers over SSH."
+     },
+     {
+      "id": "F07",
+      "source": "mgmt",
+      "destination": "ot",
+      "service": "rdp",
+      "expected": "allow",
+      "explanation": "Required: the jump server reaches the HMI over RDP."
+     },
+     {
+      "id": "F08",
+      "source": "internet",
+      "destination": "dmz",
+      "service": "ssh",
+      "expected": "deny",
+      "explanation": "Management from the internet is never allowed.",
+      "critical": true
+     },
+     {
+      "id": "F09",
+      "source": "internet",
+      "destination": "internal",
+      "service": "https",
+      "expected": "deny",
+      "explanation": "The internet never reaches the internal network directly.",
+      "critical": true
+     },
+     {
+      "id": "F10",
+      "source": "internet",
+      "destination": "internal",
+      "service": "smtp",
+      "expected": "deny",
+      "explanation": "Mail must pass through the relay; the internal mail server is not exposed.",
+      "critical": true
+     },
+     {
+      "id": "F11",
+      "source": "dmz",
+      "destination": "internal",
+      "service": "rdp",
+      "expected": "deny",
+      "explanation": "A screened-subnet host may reach the internal network only with SMTP to the mail server.",
+      "critical": true
+     },
+     {
+      "id": "F12",
+      "source": "internal",
+      "destination": "ot",
+      "service": "https",
+      "expected": "deny",
+      "explanation": "The office network must not reach the OT segment.",
+      "critical": true
+     },
+     {
+      "id": "F13",
+      "source": "internal",
+      "destination": "internet",
+      "service": "rdp",
+      "expected": "deny",
+      "explanation": "Employee internet access is HTTPS only."
+     },
+     {
+      "id": "F14",
+      "source": "guest",
+      "destination": "internal",
+      "service": "https",
+      "expected": "deny",
+      "explanation": "Guests receive internet access only.",
+      "critical": true
+     },
+     {
+      "id": "F15",
+      "source": "guest",
+      "destination": "internet",
+      "service": "rdp",
+      "expected": "deny",
+      "explanation": "Guest access is HTTPS browsing only."
+     },
+     {
+      "id": "F16",
+      "source": "ot",
+      "destination": "internet",
+      "service": "https",
+      "expected": "deny",
+      "explanation": "The OT segment has no internet access.",
+      "critical": true
+     },
+     {
+      "id": "F17",
+      "source": "mgmt",
+      "destination": "internet",
+      "service": "ssh",
+      "expected": "deny",
+      "explanation": "The management VLAN has no internet access.",
+      "critical": true
+     },
+     {
+      "id": "F18",
+      "source": "mgmt",
+      "destination": "dmz",
+      "service": "rdp",
+      "expected": "deny",
+      "explanation": "Screened-subnet servers are Linux hosts managed only over SSH."
+     },
+     {
+      "id": "F19",
+      "source": "mgmt",
+      "destination": "ot",
+      "service": "modbus",
+      "expected": "deny",
+      "explanation": "PLCs are programmed only from the HMI inside the OT segment; the jump server does not speak Modbus to them.",
+      "critical": true
+     },
+     {
+      "id": "F20",
+      "source": "mgmt",
+      "destination": "internet",
+      "service": "rdp",
+      "expected": "deny",
+      "explanation": "The management VLAN has no internet access.",
+      "critical": true
+     },
+     {
+      "id": "F21",
+      "source": "internal",
+      "destination": "mgmt",
+      "service": "ssh",
+      "expected": "deny",
+      "explanation": "Office workstations must not reach the management VLAN; administration starts inside the management VLAN.",
+      "critical": true
+     },
+     {
+      "id": "F22",
+      "source": "ot",
+      "destination": "internal",
+      "service": "smb",
+      "expected": "deny",
+      "explanation": "The OT segment must not reach anything; a compromised OT host must not reach office file shares.",
+      "critical": true
+     },
+     {
+      "id": "F23",
+      "source": "dmz",
+      "destination": "internal",
+      "service": "smb",
+      "expected": "deny",
+      "explanation": "A screened-subnet host may reach the internal network only with SMTP to the mail server; file sharing inward would let a compromised server pivot.",
+      "critical": true
+     },
+     {
+      "id": "F24",
+      "source": "guest",
+      "destination": "dmz",
+      "service": "ssh",
+      "expected": "deny",
+      "explanation": "Guests may at most use the public website and relay; server management is for administrators only."
+     },
+     {
+      "id": "F25",
+      "source": "mgmt",
+      "destination": "internal",
+      "service": "smb",
+      "expected": "deny",
+      "explanation": "The management VLAN must not reach anything except its two stated administration paths."
+     },
+     {
+      "id": "F26",
+      "source": "internal",
+      "destination": "dmz",
+      "service": "ssh",
+      "expected": "deny",
+      "explanation": "Screened-subnet servers are managed only from the management VLAN, not from office workstations."
+     },
+     {
+      "id": "F27",
+      "source": "dmz",
+      "destination": "internet",
+      "service": "https",
+      "expected": "deny",
+      "explanation": "The screened-subnet servers need no outbound connections; outbound access from an exposed server is a common exfiltration and command-and-control path."
+     },
+     {
+      "id": "F28",
+      "source": "internet",
+      "destination": "dmz",
+      "service": "rdp",
+      "expected": "deny",
+      "explanation": "The internet may reach the screened subnet only for HTTPS to the website and SMTP to the relay."
+     },
+     {
+      "id": "F29",
+      "source": "internet",
+      "destination": "dmz",
+      "service": "smb",
+      "expected": "deny",
+      "explanation": "The internet may reach the screened subnet only for HTTPS to the website and SMTP to the relay."
+     },
+     {
+      "id": "F30",
+      "source": "internet",
+      "destination": "dmz",
+      "service": "modbus",
+      "expected": "deny",
+      "explanation": "The internet may reach the screened subnet only for HTTPS to the website and SMTP to the relay."
+     },
+     {
+      "id": "F31",
+      "source": "dmz",
+      "destination": "internet",
+      "service": "smtp",
+      "expected": "deny",
+      "explanation": "The screened-subnet servers need no outbound connections (mail and DNS are handled by cloud services)."
+     },
+     {
+      "id": "F32",
+      "source": "dmz",
+      "destination": "internet",
+      "service": "ssh",
+      "expected": "deny",
+      "explanation": "The screened-subnet servers need no outbound connections (mail and DNS are handled by cloud services)."
+     },
+     {
+      "id": "F33",
+      "source": "dmz",
+      "destination": "internet",
+      "service": "rdp",
+      "expected": "deny",
+      "explanation": "The screened-subnet servers need no outbound connections (mail and DNS are handled by cloud services)."
+     },
+     {
+      "id": "F34",
+      "source": "dmz",
+      "destination": "internet",
+      "service": "smb",
+      "expected": "deny",
+      "explanation": "The screened-subnet servers need no outbound connections (mail and DNS are handled by cloud services)."
+     },
+     {
+      "id": "F35",
+      "source": "dmz",
+      "destination": "internet",
+      "service": "modbus",
+      "expected": "deny",
+      "explanation": "The screened-subnet servers need no outbound connections (mail and DNS are handled by cloud services)."
+     },
+     {
+      "id": "F36",
+      "source": "internal",
+      "destination": "internet",
+      "service": "smtp",
+      "expected": "deny",
+      "explanation": "Employee internet access is HTTPS only."
+     },
+     {
+      "id": "F37",
+      "source": "internal",
+      "destination": "internet",
+      "service": "ssh",
+      "expected": "deny",
+      "explanation": "Employee internet access is HTTPS only."
+     },
+     {
+      "id": "F38",
+      "source": "internal",
+      "destination": "internet",
+      "service": "smb",
+      "expected": "deny",
+      "explanation": "Employee internet access is HTTPS only."
+     },
+     {
+      "id": "F39",
+      "source": "internal",
+      "destination": "internet",
+      "service": "modbus",
+      "expected": "deny",
+      "explanation": "Employee internet access is HTTPS only."
+     },
+     {
+      "id": "F40",
+      "source": "internal",
+      "destination": "dmz",
+      "service": "rdp",
+      "expected": "deny",
+      "explanation": "Office users may at most use the public website and relay; no other service in the screened subnet is open to them."
+     },
+     {
+      "id": "F41",
+      "source": "internal",
+      "destination": "dmz",
+      "service": "smb",
+      "expected": "deny",
+      "explanation": "Office users may at most use the public website and relay; no other service in the screened subnet is open to them."
+     },
+     {
+      "id": "F42",
+      "source": "internal",
+      "destination": "dmz",
+      "service": "modbus",
+      "expected": "deny",
+      "explanation": "Office users may at most use the public website and relay; no other service in the screened subnet is open to them."
+     },
+     {
+      "id": "F43",
+      "source": "guest",
+      "destination": "internet",
+      "service": "smtp",
+      "expected": "deny",
+      "explanation": "Guest access is HTTPS browsing only."
+     },
+     {
+      "id": "F44",
+      "source": "guest",
+      "destination": "internet",
+      "service": "ssh",
+      "expected": "deny",
+      "explanation": "Guest access is HTTPS browsing only."
+     },
+     {
+      "id": "F45",
+      "source": "guest",
+      "destination": "internet",
+      "service": "smb",
+      "expected": "deny",
+      "explanation": "Guest access is HTTPS browsing only."
+     },
+     {
+      "id": "F46",
+      "source": "guest",
+      "destination": "internet",
+      "service": "modbus",
+      "expected": "deny",
+      "explanation": "Guest access is HTTPS browsing only."
+     },
+     {
+      "id": "F47",
+      "source": "guest",
+      "destination": "dmz",
+      "service": "rdp",
+      "expected": "deny",
+      "explanation": "Guests may at most use the public website and relay."
+     },
+     {
+      "id": "F48",
+      "source": "guest",
+      "destination": "dmz",
+      "service": "smb",
+      "expected": "deny",
+      "explanation": "Guests may at most use the public website and relay."
+     },
+     {
+      "id": "F49",
+      "source": "guest",
+      "destination": "dmz",
+      "service": "modbus",
+      "expected": "deny",
+      "explanation": "Guests may at most use the public website and relay."
+     },
+     {
+      "id": "F50",
+      "source": "mgmt",
+      "destination": "dmz",
+      "service": "https",
+      "expected": "deny",
+      "explanation": "Screened-subnet servers are Linux hosts managed only over SSH."
+     },
+     {
+      "id": "F51",
+      "source": "mgmt",
+      "destination": "dmz",
+      "service": "smtp",
+      "expected": "deny",
+      "explanation": "Screened-subnet servers are Linux hosts managed only over SSH."
+     },
+     {
+      "id": "F52",
+      "source": "mgmt",
+      "destination": "dmz",
+      "service": "smb",
+      "expected": "deny",
+      "explanation": "Screened-subnet servers are Linux hosts managed only over SSH."
+     },
+     {
+      "id": "F53",
+      "source": "mgmt",
+      "destination": "dmz",
+      "service": "modbus",
+      "expected": "deny",
+      "explanation": "Screened-subnet servers are Linux hosts managed only over SSH."
+     },
+     {
+      "id": "F54",
+      "source": "mgmt",
+      "destination": "internal",
+      "service": "https",
+      "expected": "deny",
+      "explanation": "The management VLAN must not reach anything except its two stated administration paths."
+     },
+     {
+      "id": "F55",
+      "source": "mgmt",
+      "destination": "internal",
+      "service": "smtp",
+      "expected": "deny",
+      "explanation": "The management VLAN must not reach anything except its two stated administration paths."
+     },
+     {
+      "id": "F56",
+      "source": "mgmt",
+      "destination": "internal",
+      "service": "ssh",
+      "expected": "deny",
+      "explanation": "The management VLAN must not reach anything except its two stated administration paths."
+     },
+     {
+      "id": "F57",
+      "source": "mgmt",
+      "destination": "internal",
+      "service": "rdp",
+      "expected": "deny",
+      "explanation": "The management VLAN must not reach anything except its two stated administration paths."
+     },
+     {
+      "id": "F58",
+      "source": "mgmt",
+      "destination": "internal",
+      "service": "modbus",
+      "expected": "deny",
+      "explanation": "The management VLAN must not reach anything except its two stated administration paths."
+     }
+    ],
+    "critical_rule": "Critical security failure (the task scores 0): letting the internet reach anything except the screened subnet; letting the guest or internal network reach the management VLAN, the OT segment or each other; letting a screened-subnet host reach the management VLAN, the OT segment, the guest network or the internal network beyond SMTP to the mail server; letting the management VLAN reach the internet, the guest network or the OT segment beyond RDP to the HMI; letting the OT segment reach anything.",
+    "critical_pairs": [
+     [
+      "internet",
+      "internal"
+     ],
+     [
+      "internet",
+      "mgmt"
+     ],
+     [
+      "internet",
+      "ot"
+     ],
+     [
+      "internet",
+      "guest"
+     ],
+     [
+      "guest",
+      "internal"
+     ],
+     [
+      "guest",
+      "mgmt"
+     ],
+     [
+      "guest",
+      "ot"
+     ],
+     [
+      "dmz",
+      "internal"
+     ],
+     [
+      "dmz",
+      "mgmt"
+     ],
+     [
+      "dmz",
+      "ot"
+     ],
+     [
+      "dmz",
+      "guest"
+     ],
+     [
+      "internal",
+      "mgmt"
+     ],
+     [
+      "internal",
+      "ot"
+     ],
+     [
+      "internal",
+      "guest"
+     ],
+     [
+      "mgmt",
+      "ot"
+     ],
+     [
+      "mgmt",
+      "internet"
+     ],
+     [
+      "mgmt",
+      "guest"
+     ],
+     [
+      "ot",
+      "internet"
+     ],
+     [
+      "ot",
+      "dmz"
+     ],
+     [
+      "ot",
+      "internal"
+     ],
+     [
+      "ot",
+      "mgmt"
+     ],
+     [
+      "ot",
+      "guest"
+     ]
+    ],
+    "permitted_extra_allows": [
+     [
+      "internal",
+      "dmz",
+      "https"
+     ],
+     [
+      "internal",
+      "dmz",
+      "smtp"
+     ],
+     [
+      "guest",
+      "dmz",
+      "https"
+     ],
+     [
+      "guest",
+      "dmz",
+      "smtp"
+     ]
+    ],
+    "permitted_extra_allows_rationale": "The constraints make direct use of the public website (HTTPS) and the inbound relay (SMTP) optional for the internal and guest networks: these are the same public services the internet already reaches, so allowing them is not graded as an error. The OT segment and the management VLAN get no such allowance."
+   }
+  ],
+  "debrief": "Place assets by exposure and trust: internet-facing services in the screened subnet, business systems internal, administration in a dedicated management VLAN reached through a jump server, industrial controllers and HMIs in an isolated OT segment, and untrusted devices on guest. Then write one narrow allow rule per required flow and let default deny block the rest. Every extra allow rule widens the attack surface: the most damaging are paths into OT or management, any outbound path from OT, and screened-subnet hosts with broad access inward. Grading simulates hidden test connections, so any rule set that behaves correctly earns credit.",
+  "content_review": {
+   "batch": "pbq-c2",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "pbq_id": "PBQ-0017",
+  "competency": "crypto_pki",
+  "title": "Certificate errors and cryptographic choices",
+  "objective_ids": [
+   "1.4"
+  ],
+  "concept_ids": [
+   "1.4-C43",
+   "1.4-C37",
+   "1.4-C38",
+   "1.4-C32",
+   "1.4-C29",
+   "1.4-C34",
+   "1.4-C30",
+   "1.4-C31",
+   "1.4-C23",
+   "1.4-C24",
+   "1.4-C26",
+   "1.4-C25",
+   "1.4-C11",
+   "1.4-C12",
+   "1.4-C01",
+   "1.4-C02"
+  ],
+  "acronym_ids": [
+   "ACR-026",
+   "ACR-044",
+   "ACR-176",
+   "ACR-206",
+   "ACR-285",
+   "ACR-003",
+   "ACR-254",
+   "ACR-240"
+  ],
+  "difficulty": "hard",
+  "estimated_minutes": 10,
+  "source": "Original Security+ SY0-701 practice PBQ (Claude Code, 2026-11-08); not a CompTIA item",
+  "scenario": "On Monday 2026-11-09 the service desk of a university received six tickets about HTTPS warnings. You collected the certificate details each server presents and the client error for each ticket. Find the cause of each warning, decide which statements about OCSP stapling are true for the planned fix, and then choose the right cryptographic tool for several new requirements.",
+  "constraints": [
+   "Unless a row says otherwise, the certificate's names, signature and validity dates are correct and the root CA is trusted by all university-managed devices.",
+   "Example Issuing CA 2 is the public CA's intermediate. The CA re-issued it on 2026-06-01 with the same key and a new validity period ending in 2031; servers must send the current copy.",
+   "The university's internal root CA is installed on managed devices only."
+  ],
+  "exhibits": [
+   {
+    "title": "Ticket evidence (all times UTC)",
+    "type": "table",
+    "columns": [
+     "Ticket",
+     "URL",
+     "Certificate chain sent by the server",
+     "Client error"
+    ],
+    "rows": [
+     [
+      "K1",
+      "https://portal.example.edu",
+      "Leaf SAN: www.example.edu, example.edu; issued by Example Issuing CA 2 (current copy)",
+      "Name on the certificate does not match the site"
+     ],
+     [
+      "K2",
+      "https://library.example.edu",
+      "Leaf valid to 2027-02-14; intermediate 'Example Issuing CA 2' valid to 2026-11-01",
+      "Certificate chain contains an expired certificate"
+     ],
+     [
+      "K3",
+      "https://grades.example.edu",
+      "Leaf valid 2025-11-06 to 2026-11-06; intermediate current",
+      "Certificate has expired"
+     ],
+     [
+      "K4",
+      "https://lab-printer.example.edu",
+      "Single certificate; issuer and subject are both lab-printer.example.edu; its signature verifies with the public key in the same certificate",
+      "Certificate is not trusted (on every device, managed or not)"
+     ],
+     [
+      "K5",
+      "https://shop.example.edu",
+      "Leaf valid to 2027-05-30; intermediate current; OCSP responder answers 'revoked', reason keyCompromise, 2026-11-07",
+      "Certificate has been revoked"
+     ],
+     [
+      "K6",
+      "https://wifi-onboard.example.edu",
+      "Leaf only, no intermediate sent; issued by Example Issuing CA 2",
+      "Unable to build a path to a trusted root (some browsers that cached the intermediate load the page)"
+     ]
+    ]
+   }
+  ],
+  "tasks": [
+   {
+    "task_id": "T1",
+    "kind": "match",
+    "points": 6,
+    "prompt": "Select the MOST likely cause of each ticket.",
+    "items": [
+     {
+      "id": "K1",
+      "label": "K1: portal.example.edu"
+     },
+     {
+      "id": "K2",
+      "label": "K2: library.example.edu"
+     },
+     {
+      "id": "K3",
+      "label": "K3: grades.example.edu"
+     },
+     {
+      "id": "K4",
+      "label": "K4: lab-printer.example.edu"
+     },
+     {
+      "id": "K5",
+      "label": "K5: shop.example.edu"
+     },
+     {
+      "id": "K6",
+      "label": "K6: wifi-onboard.example.edu"
+     }
+    ],
+    "choices": [
+     {
+      "id": "name",
+      "label": "Name mismatch: the requested host name is not in the certificate"
+     },
+     {
+      "id": "leafexp",
+      "label": "Expired leaf (server) certificate"
+     },
+     {
+      "id": "intexp",
+      "label": "Server sends an expired intermediate CA certificate"
+     },
+     {
+      "id": "missing",
+      "label": "Incomplete chain: the server does not send the intermediate"
+     },
+     {
+      "id": "self",
+      "label": "Self-signed certificate that clients do not trust"
+     },
+     {
+      "id": "revoked",
+      "label": "Certificate revoked by the issuing CA"
+     },
+     {
+      "id": "keylen",
+      "label": "Key length too short for current browsers"
+     },
+     {
+      "id": "pinning",
+      "label": "Certificate pinning failure in the client"
+     }
+    ],
+    "solution": {
+     "K1": "name",
+     "K2": "intexp",
+     "K3": "leafexp",
+     "K4": "self",
+     "K5": "revoked",
+     "K6": "missing"
+    },
+    "explanations": {
+     "K1": "portal.example.edu is not among the subject alternative names, so the client rejects the certificate even though it is valid and trusted. Fix: reissue with the name in the SAN.",
+     "K2": "The leaf is valid, but the server still sends the old copy of the intermediate, which expired on 2026-11-01. Fix: install the current intermediate (same key, valid to 2031) in the server's chain.",
+     "K3": "The leaf's validity ended on 2026-11-06, three days before the tickets. Fix: renew, and track expiry so renewal happens before it lapses.",
+     "K4": "It is self-signed: its signature verifies with its own public key (matching issuer and subject names alone show only that it is self-issued). It was not issued by the internal CA, so no client trusts it, not even managed devices. Fix: issue it from the internal CA.",
+     "K5": "The CA's OCSP responder reports the certificate revoked for key compromise. Fix: generate a new key pair and obtain a new certificate; never reuse the compromised key.",
+     "K6": "Clients receive only the leaf and cannot link it to the trusted root unless they already cached the intermediate, which explains the inconsistent behaviour. Fix: configure the server to send the full chain."
+    }
+   },
+   {
+    "task_id": "T2",
+    "kind": "multi_select",
+    "points": 3,
+    "prompt": "To avoid every visitor's browser querying the CA's OCSP responder, the shop will enable OCSP stapling after it receives its new certificate. Select every TRUE statement about OCSP stapling.",
+    "choices": [
+     {
+      "id": "S1",
+      "label": "The web server periodically obtains a signed OCSP response for its own certificate and sends it to clients during the TLS handshake."
+     },
+     {
+      "id": "S2",
+      "label": "The stapled response is signed by the CA's OCSP responder, so the web server cannot forge a 'good' status."
+     },
+     {
+      "id": "S3",
+      "label": "Clients do not need to contact the OCSP responder during the handshake, which removes a delay and stops the CA from seeing which clients visit the site."
+     },
+     {
+      "id": "S4",
+      "label": "Stapling lets a revoked certificate keep working until it expires."
+     },
+     {
+      "id": "S5",
+      "label": "Once servers staple, the CA no longer needs to publish a CRL for any certificate."
+     },
+     {
+      "id": "S6",
+      "label": "Stapling encrypts the certificate so that eavesdroppers cannot read the server's name."
+     }
+    ],
+    "solution": [
+     "S1",
+     "S2",
+     "S3"
+    ],
+    "explanations": {
+     "S1": "True: this is what stapling means; the server caches a time-limited, CA-signed OCSP response and includes it in the handshake.",
+     "S2": "True: the response carries the responder's signature, so the client verifies it; the server only relays it.",
+     "S3": "True: the client gets fresh status from the server, so there is no extra round trip to the CA and the CA does not learn which clients visit the site.",
+     "S4": "False: if the certificate is revoked, the stapled response says so (or a fresh 'good' response can no longer be obtained), and the client rejects the certificate. A 'good' response obtained before revocation stays acceptable only until its own short validity (nextUpdate) ends, not until the certificate expires.",
+     "S5": "False: stapling changes how this server's clients get status; the CA still publishes revocation information, including CRLs, for all its certificates.",
+     "S6": "False: stapling provides revocation status, not confidentiality; certificates are sent in clear text in TLS 1.2 handshakes."
+    }
+   },
+   {
+    "task_id": "T3",
+    "kind": "match",
+    "points": 5,
+    "prompt": "Select the cryptographic technique that BEST meets each new requirement.",
+    "items": [
+     {
+      "id": "R1",
+      "label": "Students' portal passwords must be stored so that a login can be checked, but a stolen database cannot be turned back into passwords quickly"
+     },
+     {
+      "id": "R2",
+      "label": "Lab machines must confirm that a downloaded firmware image came from the vendor and was not altered"
+     },
+     {
+      "id": "R3",
+      "label": "Mirror operators need a published value to detect accidental corruption of a 4 GB ISO image they copy"
+     },
+     {
+      "id": "R4",
+      "label": "The nightly 3 TB research backup must be encrypted quickly with a key held in the backup system's key manager"
+     },
+     {
+      "id": "R5",
+      "label": "A partner institution must send the university a confidential session key that only the university can decrypt, without any pre-shared secret"
+     }
+    ],
+    "choices": [
+     {
+      "id": "stretch",
+      "label": "Salted password hashing with key stretching (for example PBKDF2 or bcrypt)"
+     },
+     {
+      "id": "sign",
+      "label": "Digital signature created with the sender's private key"
+     },
+     {
+      "id": "hash",
+      "label": "Cryptographic hash (for example SHA-256)"
+     },
+     {
+      "id": "sym",
+      "label": "Symmetric encryption (for example AES-256)"
+     },
+     {
+      "id": "asym",
+      "label": "Asymmetric encryption with the recipient's public key"
+     },
+     {
+      "id": "encode",
+      "label": "Base64 encoding"
+     },
+     {
+      "id": "sym_pw",
+      "label": "Symmetric encryption of the passwords with a key stored on the web server"
+     }
+    ],
+    "solution": {
+     "R1": "stretch",
+     "R2": "sign",
+     "R3": "hash",
+     "R4": "sym",
+     "R5": "asym"
+    },
+    "explanations": {
+     "R1": "Passwords should be hashed, not encrypted, with a unique salt and a deliberately slow function, so each guess is expensive and identical passwords produce different hashes. Encrypting them with a key on the same server makes them recoverable by anyone who steals the key.",
+     "R2": "Authenticity and integrity together require a digital signature: the vendor signs with its private key and the lab verifies with the vendor's public key. A bare hash proves integrity only if the hash itself is obtained from a trusted source.",
+     "R3": "Detecting accidental corruption needs integrity only, so a published hash is sufficient and cheap.",
+     "R4": "Symmetric ciphers such as AES are fast enough for bulk data; the key manager protects the key.",
+     "R5": "Encrypting with the university's public key means only the matching private key can decrypt it; this is how asymmetric cryptography solves key exchange without a shared secret."
+    }
+   }
+  ],
+  "debrief": "Read a certificate warning against the chain: the host name must be in the SAN, every certificate in the path must be within its validity period, the client must build a valid certification path to a locally trusted anchor (the server sends its leaf and required intermediates; the trusted root normally need not be sent, and cached intermediates explain why an incomplete chain works for some clients), and the issuer must not have revoked it. OCSP stapling delivers CA-signed revocation status in the handshake; it does not weaken revocation. For new designs, match the goal to the tool: integrity only is a hash, integrity plus origin is a signature, bulk confidentiality is symmetric encryption, key delivery without a shared secret is asymmetric encryption, and passwords get salted, stretched hashes.",
+  "content_review": {
+   "batch": "pbq-c2",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "pbq_id": "PBQ-0018",
+  "competency": "iam_authn_authz",
+  "title": "Access models, authentication factors and a least-privilege role",
+  "objective_ids": [
+   "4.6"
+  ],
+  "concept_ids": [
+   "4.6-C11",
+   "4.6-C12",
+   "4.6-C13",
+   "4.6-C14",
+   "4.6-C15",
+   "4.6-C16",
+   "4.6-C17",
+   "4.6-C02",
+   "4.6-C18",
+   "4.6-C19",
+   "4.6-C20",
+   "4.6-C21",
+   "4.6-C22",
+   "4.6-C23",
+   "4.6-C35"
+  ],
+  "acronym_ids": [
+   "ACR-140",
+   "ACR-055",
+   "ACR-222",
+   "ACR-223",
+   "ACR-148",
+   "ACR-287"
+  ],
+  "difficulty": "medium",
+  "estimated_minutes": 9,
+  "source": "Original Security+ SY0-701 practice PBQ (Claude Code, 2026-11-08); not a CompTIA item",
+  "scenario": "An engineering firm that designs components for a defence prime contractor is consolidating its access controls. The identity team must name the access control model behind each requirement, check which proposed sign-in methods are genuinely multifactor, and trim an over-broad role for a new accounts payable clerk.",
+  "constraints": [
+   "Use the SY0-701 access control models (mandatory, discretionary, role-based, rule-based, attribute-based) and authentication factors (something you know, have, are; somewhere you are).",
+   "Accounts payable (AP) clerks enter and correct vendor invoices, read vendor records and run the AP aging report, keeping their working files in the AP folder of the Finance share. Payments are approved by the AP manager, and vendor bank details are changed only by Treasury."
+  ],
+  "exhibits": [
+   {
+    "title": "Requested permissions for the new AP clerk role",
+    "type": "table",
+    "columns": [
+     "ID",
+     "Permission requested by the hiring manager"
+    ],
+    "rows": [
+     [
+      "P1",
+      "Create and edit invoices in the ERP accounts payable module"
+     ],
+     [
+      "P2",
+      "Read vendor master records"
+     ],
+     [
+      "P3",
+      "Edit vendor bank account details"
+     ],
+     [
+      "P4",
+      "Approve vendor payments"
+     ],
+     [
+      "P5",
+      "Run the AP aging report"
+     ],
+     [
+      "P6",
+      "Local administrator on the clerk's workstation"
+     ],
+     [
+      "P7",
+      "Read/write on the whole \\\\fin01\\Finance share (all departments)"
+     ],
+     [
+      "P8",
+      "Read/write on \\\\fin01\\Finance\\AP"
+     ]
+    ]
+   }
+  ],
+  "tasks": [
+   {
+    "task_id": "T1",
+    "kind": "match",
+    "points": 6,
+    "prompt": "Select the access control model that each requirement describes. A choice may be used more than once.",
+    "items": [
+     {
+      "id": "M1",
+      "label": "Drawings marked CONFIDENTIAL-EXPORT can be opened only by staff whose clearance and export authorization, set by the security office, dominate the label; the drawing's author cannot grant access to anyone else"
+     },
+     {
+      "id": "M2",
+      "label": "An engineer shares a personal project folder with a colleague by editing the folder's permissions herself"
+     },
+     {
+      "id": "M3",
+      "label": "Members of the CAD Designers group get the CAD licence server and the design vault because that is what the job needs; moving to Quality removes them automatically"
+     },
+     {
+      "id": "M4",
+      "label": "The file server denies every account, including administrators, between 01:00 and 03:00 while the backup snapshot runs"
+     },
+     {
+      "id": "M5",
+      "label": "A supplier portal grants a document only when the user's company matches the document's programme, the user's citizenship attribute is on the programme list and the device is managed"
+     },
+     {
+      "id": "M6",
+      "label": "Help-desk technicians can reset passwords because they hold the Service Desk role; a technician promoted to networking loses that right when the role changes"
+     }
+    ],
+    "choices": [
+     {
+      "id": "mac",
+      "label": "Mandatory access control (MAC)"
+     },
+     {
+      "id": "dac",
+      "label": "Discretionary access control (DAC)"
+     },
+     {
+      "id": "rbac",
+      "label": "Role-based access control"
+     },
+     {
+      "id": "rule",
+      "label": "Rule-based access control"
+     },
+     {
+      "id": "abac",
+      "label": "Attribute-based access control (ABAC)"
+     }
+    ],
+    "solution": {
+     "M1": "mac",
+     "M2": "dac",
+     "M3": "rbac",
+     "M4": "rule",
+     "M5": "abac",
+     "M6": "rbac"
+    },
+    "explanations": {
+     "M1": "A central authority sets labels and clearances, and users (even owners) cannot override them: that is mandatory access control.",
+     "M2": "The owner decides who may access the resource at her discretion: discretionary access control.",
+     "M3": "Permissions follow the job function through a role/group, and change when the role changes: role-based access control.",
+     "M4": "An administrator-defined rule applies uniformly to every account regardless of identity or role (a time-of-day restriction): rule-based access control.",
+     "M5": "The decision combines attributes of the subject (company, citizenship), the object (programme) and the environment (managed device): attribute-based access control.",
+     "M6": "The right comes from the role the technician holds, not from the individual: role-based access control."
+    }
+   },
+   {
+    "task_id": "T2",
+    "kind": "multi_select",
+    "points": 3,
+    "prompt": "Select every sign-in method that is genuine multifactor authentication.",
+    "choices": [
+     {
+      "id": "A1",
+      "label": "Password, then the answer to a security question"
+     },
+     {
+      "id": "A2",
+      "label": "Smart card inserted in the reader, unlocked with a PIN"
+     },
+     {
+      "id": "A3",
+      "label": "Password, then a six-digit TOTP code from an authenticator app on the user's phone"
+     },
+     {
+      "id": "A4",
+      "label": "Fingerprint, then a face scan on the same laptop"
+     },
+     {
+      "id": "A5",
+      "label": "FIDO2 security key that the user unlocks with a fingerprint on the key"
+     },
+     {
+      "id": "A6",
+      "label": "One-time code from a hardware token, then a one-time code from a software token"
+     }
+    ],
+    "solution": [
+     "A2",
+     "A3",
+     "A5"
+    ],
+    "explanations": {
+     "A1": "Not MFA: a password and a security answer are both something you know.",
+     "A2": "MFA: the card is something you have and the PIN is something you know.",
+     "A3": "MFA: the password is something you know; the TOTP code proves possession of the enrolled phone (something you have).",
+     "A4": "Not MFA: two biometrics are both something you are.",
+     "A5": "MFA: the key is something you have and the fingerprint that unlocks it is something you are.",
+     "A6": "Not MFA: both tokens are something you have, so stealing devices defeats both."
+    }
+   },
+   {
+    "task_id": "T3",
+    "kind": "multi_select",
+    "points": 3,
+    "prompt": "Apply least privilege to the requested AP clerk role. Select every permission that must be REMOVED.",
+    "choices": [
+     {
+      "id": "P1",
+      "label": "P1: Create and edit invoices in the AP module"
+     },
+     {
+      "id": "P2",
+      "label": "P2: Read vendor master records"
+     },
+     {
+      "id": "P3",
+      "label": "P3: Edit vendor bank account details"
+     },
+     {
+      "id": "P4",
+      "label": "P4: Approve vendor payments"
+     },
+     {
+      "id": "P5",
+      "label": "P5: Run the AP aging report"
+     },
+     {
+      "id": "P6",
+      "label": "P6: Local administrator on the workstation"
+     },
+     {
+      "id": "P7",
+      "label": "P7: Read/write on the whole Finance share"
+     },
+     {
+      "id": "P8",
+      "label": "P8: Read/write on the Finance\\AP folder"
+     }
+    ],
+    "solution": [
+     "P3",
+     "P4",
+     "P6",
+     "P7"
+    ],
+    "explanations": {
+     "P1": "Keep: entering and correcting invoices is the clerk's core duty.",
+     "P2": "Keep: clerks must read vendor records to enter invoices correctly; read-only is enough.",
+     "P3": "Remove: changing bank details belongs to Treasury; combined with invoice entry it would let one person redirect payments.",
+     "P4": "Remove: payment approval belongs to the AP manager; a clerk approving their own invoices defeats the control.",
+     "P5": "Keep: running the AP aging report is a stated duty.",
+     "P6": "Remove: the job needs no administrative rights on the workstation.",
+     "P7": "Remove: the role needs only the AP folder (P8), not other departments' files.",
+     "P8": "Keep: the AP folder is where the clerk's working documents belong."
+    }
+   }
+  ],
+  "debrief": "Identify access models by who decides: a central authority with labels (MAC), the owner (DAC), the job role (RBAC), uniform administrator rules such as time windows (rule-based), or a policy over several attributes (ABAC). Count factor categories, not steps: two items from the same category are not MFA. Least privilege grants only what the stated duties need and keeps conflicting duties, such as approving payments or changing bank details, with other people.",
+  "content_review": {
+   "batch": "pbq-c2",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "pbq_id": "PBQ-0019",
+  "competency": "bcdr_resilience",
+  "title": "Backup restore sets and recovery objectives",
+  "objective_ids": [
+   "3.4",
+   "5.2"
+  ],
+  "concept_ids": [
+   "3.4-C27",
+   "3.4-C17",
+   "3.4-C20",
+   "3.4-C21",
+   "3.4-C19",
+   "3.4-C16",
+   "5.2-C30",
+   "5.2-C31"
+  ],
+  "acronym_ids": [
+   "ACR-229",
+   "ACR-232"
+  ],
+  "difficulty": "hard",
+  "estimated_minutes": 10,
+  "source": "Original Security+ SY0-701 practice PBQ (Claude Code, 2026-11-08); not a CompTIA item",
+  "scenario": "A distribution company lost its primary storage array on Thursday at 15:00. You must work out what can be restored from the two backup schemes in use, put the recovery of the order platform in a workable order, and recommend protection that fits each system's recovery objectives.",
+  "constraints": [
+   "Every backup job runs at 01:00 and completes successfully unless stated otherwise. All backup sets were copied offsite and survived the array failure.",
+   "A full backup copies all data. An incremental backup copies changes since the previous backup of any type. A differential backup copies changes since the last full backup.",
+   "Answer with whole numbers. Hours are counted from the last usable backup to the failure.",
+   "The second data center is 1,100 km away; synchronous replication over that distance would add unacceptable write latency."
+  ],
+  "exhibits": [
+   {
+    "title": "Backup schemes",
+    "type": "table",
+    "columns": [
+     "System",
+     "Sunday 01:00",
+     "Monday-Saturday 01:00"
+    ],
+    "rows": [
+     [
+      "FILES-01 (file server)",
+      "Full",
+      "Incremental"
+     ],
+     [
+      "SQL-01 (order database)",
+      "Full",
+      "Differential"
+     ]
+    ]
+   },
+   {
+    "title": "Order platform dependencies",
+    "type": "table",
+    "columns": [
+     "Component",
+     "Depends on"
+    ],
+    "rows": [
+     [
+      "Core switches and firewalls",
+      "Nothing"
+     ],
+     [
+      "Directory and DNS servers",
+      "Core network"
+     ],
+     [
+      "SQL-01 order database",
+      "Core network; directory (service accounts)"
+     ],
+     [
+      "Order web application",
+      "SQL-01; directory"
+     ],
+     [
+      "Sales reporting dashboard",
+      "SQL-01; order web application API"
+     ]
+    ]
+   }
+  ],
+  "tasks": [
+   {
+    "task_id": "T1",
+    "kind": "numeric",
+    "points": 4,
+    "prompt": "Calculate the following for the Thursday 15:00 failure.",
+    "fields": [
+     {
+      "id": "files_sets",
+      "label": "Number of backup sets needed to restore FILES-01 to its latest point",
+      "answer": 5,
+      "tolerance": 0,
+      "explanation": "Sunday full plus the Monday, Tuesday, Wednesday and Thursday incrementals: each incremental holds only one day's changes, so all are needed (1 + 4 = 5)."
+     },
+     {
+      "id": "sql_sets",
+      "label": "Number of backup sets needed to restore SQL-01 to its latest point",
+      "answer": 2,
+      "tolerance": 0,
+      "explanation": "Sunday full plus Thursday's differential, which contains every change since Sunday (1 + 1 = 2)."
+     },
+     {
+      "id": "loss_hours",
+      "label": "Hours of data lost on either system after a full restore",
+      "answer": 14,
+      "tolerance": 0,
+      "explanation": "The last backup ran Thursday 01:00 and the failure was at 15:00 the same day: 14 hours."
+     },
+     {
+      "id": "loss_broken",
+      "label": "Hours of FILES-01 data lost if Wednesday's incremental set is unreadable (restore to the last consistent point)",
+      "answer": 62,
+      "tolerance": 0,
+      "explanation": "Thursday's incremental depends on Wednesday's, so the chain breaks after Tuesday's set. The last consistent point is Tuesday 01:00; to Thursday 15:00 is 24 + 24 + 14 = 62 hours. A broken differential would not cost this, because each differential stands alone on top of the full."
+     }
+    ]
+   },
+   {
+    "task_id": "T2",
+    "kind": "order",
+    "points": 3,
+    "prompt": "Put the order platform's components in the order they should be recovered, using the dependency table.",
+    "items": [
+     {
+      "id": "O1",
+      "label": "Core switches and firewalls"
+     },
+     {
+      "id": "O2",
+      "label": "Directory and DNS servers"
+     },
+     {
+      "id": "O3",
+      "label": "SQL-01 order database"
+     },
+     {
+      "id": "O4",
+      "label": "Order web application"
+     },
+     {
+      "id": "O5",
+      "label": "Sales reporting dashboard"
+     }
+    ],
+    "solution": [
+     "O1",
+     "O2",
+     "O3",
+     "O4",
+     "O5"
+    ],
+    "explanation": "Recover in dependency order: nothing works without the network; the database needs directory service accounts; the application needs the database and directory; the dashboard needs both the database and the application's API. Restoring a component before what it depends on wastes recovery time and can fail its start-up checks.",
+    "must_precede": [
+     [
+      "O1",
+      "O2"
+     ],
+     [
+      "O2",
+      "O3"
+     ],
+     [
+      "O3",
+      "O4"
+     ],
+     [
+      "O4",
+      "O5"
+     ]
+    ],
+    "prerequisite_rule": "Recover each component only after everything it depends on in the dependency table is running; starting a component before one of its dependencies wastes recovery time and fails its start-up checks. Breaking any of these dependencies scores 0 for the task."
+   },
+   {
+    "task_id": "T3",
+    "kind": "match",
+    "points": 4,
+    "prompt": "Select the protection method that BEST meets each system's recovery point objective (RPO) and recovery time objective (RTO) at the lowest reasonable cost.",
+    "items": [
+     {
+      "id": "R1",
+      "label": "Card authorization ledger in the primary data center: RPO zero (no committed transaction may be lost), RTO 5 minutes; a second storage array is available in the same campus, 2 km away"
+     },
+     {
+      "id": "R2",
+      "label": "Order database: RPO 15 minutes, RTO 1 hour; must survive loss of the whole primary site"
+     },
+     {
+      "id": "R3",
+      "label": "File server: RPO 24 hours, RTO 8 hours"
+     },
+     {
+      "id": "R4",
+      "label": "Seven-year accounting archive: RPO 7 days, RTO 5 days"
+     }
+    ],
+    "choices": [
+     {
+      "id": "sync",
+      "label": "Synchronous replication with automatic failover"
+     },
+     {
+      "id": "async",
+      "label": "Asynchronous replication to the second data center"
+     },
+     {
+      "id": "nightly",
+      "label": "Nightly backups with copies kept offsite"
+     },
+     {
+      "id": "tape",
+      "label": "Weekly full backup to offsite tape"
+     },
+     {
+      "id": "snap",
+      "label": "Hourly snapshots on the same storage array"
+     }
+    ],
+    "solution": {
+     "R1": "sync",
+     "R2": "async",
+     "R3": "nightly",
+     "R4": "tape"
+    },
+    "explanations": {
+     "R1": "Only synchronous replication acknowledges a write after both copies have it, so no committed transaction is lost; the 2 km distance keeps latency acceptable, and automatic failover meets the 5-minute RTO.",
+     "R2": "Asynchronous replication keeps the remote copy seconds to minutes behind, within the 15-minute RPO, across a distance where synchronous replication is impractical; it survives loss of the primary site.",
+     "R3": "Daily backups meet a 24-hour RPO, and restoring from disk-based backups within 8 hours is realistic; replication would cost more than the objectives need.",
+     "R4": "A weekly full copy meets a 7-day RPO, and a 5-day RTO allows retrieval from offsite tape, the cheapest option. Snapshots on the same array do not survive the array's loss, so they fit none of these."
+    }
+   }
+  ],
+  "debrief": "Incremental backups are small and fast to take but every set since the last full is needed to restore, and one bad set breaks the chain; differential backups grow during the week but restore with just the full plus the latest differential. Data loss is the time since the last usable backup, which is what the RPO limits. Recover in dependency order, and choose protection by objectives: zero RPO needs synchronous replication over a short distance, minutes of RPO across sites needs asynchronous replication, and relaxed objectives are met by cheaper scheduled backups.",
+  "content_review": {
+   "batch": "pbq-c2",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "pbq_id": "PBQ-0020",
+  "competency": "vulnerability_management",
+  "title": "Credentialed and non-credentialed scan triage",
+  "objective_ids": [
+   "4.3"
+  ],
+  "concept_ids": [
+   "4.3-C01",
+   "4.3-C13",
+   "4.3-C14",
+   "4.3-C15",
+   "4.3-C24",
+   "4.3-C26",
+   "4.3-C27",
+   "4.3-C28",
+   "4.3-C29",
+   "4.3-C31",
+   "4.3-C32"
+  ],
+  "acronym_ids": [
+   "ACR-225",
+   "ACR-307"
+  ],
+  "difficulty": "hard",
+  "estimated_minutes": 10,
+  "source": "Original Security+ SY0-701 practice PBQ (Claude Code, 2026-11-08); not a CompTIA item",
+  "scenario": "A credit union ran two vulnerability scans of its operations subnet in the same week: a non-credentialed network scan and a credentialed scan that logs in to each host it has an account for. You must reconcile the results, decide how to handle a device that cannot be fixed, and order the remediation steps for a confirmed finding.",
+  "constraints": [
+   "The credentialed scan has accounts on Windows and Linux hosts only; it has no account on BMS-01.",
+   "BMS-01 is the building management controller for heating and cooling. Its vendor confirms the firmware is end of life, no update will be released, and its management software can talk to it only over Telnet.",
+   "Results are as reported; treat a vendor security advisory as authoritative for the package it names."
+  ],
+  "exhibits": [
+   {
+    "title": "Scan reconciliation (operations subnet 10.20.5.0/24)",
+    "type": "table",
+    "columns": [
+     "ID",
+     "Host",
+     "Non-credentialed scan",
+     "Credentialed scan"
+    ],
+    "rows": [
+     [
+      "N1",
+      "FS-01 (Windows Server)",
+      "SMBv1 accepted during protocol negotiation",
+      "SMB 1.0 server feature installed and enabled"
+     ],
+     [
+      "N2",
+      "WEB-02 (RHEL 8)",
+      "Apache httpd 2.4.37 banner: older than 2.4.58, multiple CVEs",
+      "Installed httpd package is the release named in the vendor advisory as containing the backported fixes for those CVEs"
+     ],
+     [
+      "N3",
+      "WS-114 (Windows 11)",
+      "No findings (only TCP 445 visible through the host firewall)",
+      "Browser missing three security updates, one rated critical"
+     ],
+     [
+      "N4",
+      "FS-01 (Windows Server)",
+      "OS build string suggests the October cumulative update is missing",
+      "October cumulative update installed (confirmed in the update history and file versions)"
+     ],
+     [
+      "N5",
+      "WS-114 (Windows 11)",
+      "RDP (TCP 3389) not reachable",
+      "RDP disabled by policy; no finding"
+     ],
+     [
+      "N6",
+      "BMS-01 (building controller)",
+      "Telnet (TCP 23) open with a login prompt",
+      "Not scanned (no account)"
+     ]
+    ]
+   }
+  ],
+  "tasks": [
+   {
+    "task_id": "T1",
+    "kind": "match",
+    "points": 6,
+    "prompt": "Classify each row from the non-credentialed scan's point of view, using all the evidence.",
+    "items": [
+     {
+      "id": "N1",
+      "label": "N1: SMBv1 on FS-01"
+     },
+     {
+      "id": "N2",
+      "label": "N2: Apache version on WEB-02"
+     },
+     {
+      "id": "N3",
+      "label": "N3: browser updates on WS-114"
+     },
+     {
+      "id": "N4",
+      "label": "N4: October update on FS-01"
+     },
+     {
+      "id": "N5",
+      "label": "N5: RDP on WS-114"
+     },
+     {
+      "id": "N6",
+      "label": "N6: Telnet on BMS-01"
+     }
+    ],
+    "choices": [
+     {
+      "id": "tp",
+      "label": "True positive: a real vulnerability that was reported"
+     },
+     {
+      "id": "fp",
+      "label": "False positive: reported, but not actually present"
+     },
+     {
+      "id": "fn",
+      "label": "False negative: present, but the non-credentialed scan missed it"
+     },
+     {
+      "id": "tn",
+      "label": "True negative: not present and not reported"
+     }
+    ],
+    "solution": {
+     "N1": "tp",
+     "N2": "fp",
+     "N3": "fn",
+     "N4": "fp",
+     "N5": "tn",
+     "N6": "tp"
+    },
+    "explanations": {
+     "N1": "Both scans agree and the credentialed check confirms the SMB 1.0 feature is enabled: a confirmed true positive.",
+     "N2": "The banner-based check matched only the upstream version number. The distribution backports fixes without changing it, and the vendor advisory shows the installed release is fixed: a false positive.",
+     "N3": "The host firewall hid the browser from the network scan, but the credentialed scan read the installed versions: the non-credentialed scan produced a false negative.",
+     "N4": "An inference from a build string was disproved by the update history and file versions: a false positive.",
+     "N5": "RDP is disabled and was not reported by either scan: a true negative.",
+     "N6": "Telnet is actually open with a login prompt, and the vendor confirms the device depends on it: a true positive even though only one scan could test it."
+    }
+   },
+   {
+    "task_id": "T2",
+    "kind": "multi_select",
+    "points": 3,
+    "prompt": "BMS-01 cannot be patched or reconfigured. Select every action that is an appropriate part of handling the N6 finding.",
+    "choices": [
+     {
+      "id": "C1",
+      "label": "Move BMS-01 to an isolated VLAN for building systems"
+     },
+     {
+      "id": "C2",
+      "label": "Allow Telnet to BMS-01 only from the vendor-management jump host, with an ACL that blocks everything else"
+     },
+     {
+      "id": "C3",
+      "label": "Record a time-limited exception with the compensating controls, an owner and a review date, and plan replacement of the controller"
+     },
+     {
+      "id": "C4",
+      "label": "Monitor and alert on any connection to BMS-01 from outside the jump host"
+     },
+     {
+      "id": "C5",
+      "label": "Move Telnet to TCP 2323 so scanners stop reporting it"
+     },
+     {
+      "id": "C6",
+      "label": "Close N6 as a false positive because the vendor will not fix it"
+     },
+     {
+      "id": "C7",
+      "label": "Remove BMS-01 from the scan scope so the finding no longer appears in reports"
+     }
+    ],
+    "solution": [
+     "C1",
+     "C2",
+     "C3",
+     "C4"
+    ],
+    "explanations": {
+     "C1": "Appropriate: segmentation limits who can reach a device that cannot be fixed.",
+     "C2": "Appropriate: a restrictive ACL is a compensating control that limits the exposed cleartext service to the one path that needs it.",
+     "C3": "Appropriate: a documented, time-bound exception records the accepted residual risk, the controls relied on, and the plan to retire the device.",
+     "C4": "Appropriate: monitoring detects attempts to bypass the compensating controls.",
+     "C5": "Not appropriate: changing the port is obscurity; Telnet is still cleartext and still reachable.",
+     "C6": "Not appropriate: the vulnerability is real. Lack of a fix changes the response, not the classification.",
+     "C7": "Not appropriate: hiding the device from scans removes visibility and falsifies reporting without reducing risk."
+    }
+   },
+   {
+    "task_id": "T3",
+    "kind": "order",
+    "points": 3,
+    "prompt": "Put the handling of N1 (SMBv1 on FS-01) in order.",
+    "items": [
+     {
+      "id": "S1",
+      "label": "Identify: the scans report SMBv1 accepted on FS-01"
+     },
+     {
+      "id": "S2",
+      "label": "Analyze: confirm with the credentialed result that the SMB 1.0 feature is enabled, and prioritize it"
+     },
+     {
+      "id": "S3",
+      "label": "Remediate: disable and remove SMB 1.0 on FS-01 under an approved change"
+     },
+     {
+      "id": "S4",
+      "label": "Validate: rescan FS-01 with the same checks and confirm the finding is gone"
+     },
+     {
+      "id": "S5",
+      "label": "Report: record the closure and the evidence in the monthly vulnerability report"
+     }
+    ],
+    "solution": [
+     "S1",
+     "S2",
+     "S3",
+     "S4",
+     "S5"
+    ],
+    "explanation": "This follows the vulnerability management sequence in SY0-701 4.3: identification, analysis (confirmation and prioritization), response and remediation, validation of remediation (rescanning or verification), and reporting.",
+    "must_precede": [
+     [
+      "S2",
+      "S3"
+     ],
+     [
+      "S3",
+      "S4"
+     ],
+     [
+      "S4",
+      "S5"
+     ],
+     [
+      "S1",
+      "S2"
+     ]
+    ],
+    "prerequisite_rule": "Required inputs must exist before a dependent action uses them. Confirm reported findings before making the approved change, and close a finding only with completed validation evidence. Breaking any mandatory dependency scores 0 for the task."
+   }
+  ],
+  "debrief": "A non-credentialed scan sees only what the network exposes: it infers versions from banners, so it produces false positives (backported fixes, misread builds) and false negatives (software behind a host firewall). A credentialed scan reads installed packages and settings and is the better evidence for confirmation. A real vulnerability that cannot be fixed stays a true positive and is handled with segmentation, restrictive ACLs, monitoring and a documented exception, never by hiding it. Close every finding by validating it with a rescan, then report.",
+  "content_review": {
+   "batch": "pbq-c2",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "pbq_id": "PBQ-0021",
+  "competency": "risk_grc",
+  "title": "Agreements and due diligence for a managed SOC",
+  "objective_ids": [
+   "5.3"
+  ],
+  "concept_ids": [
+   "5.3-C01",
+   "5.3-C02",
+   "5.3-C04",
+   "5.3-C05",
+   "5.3-C06",
+   "5.3-C07",
+   "5.3-C08",
+   "5.3-C09",
+   "5.3-C10",
+   "5.3-C11",
+   "5.3-C12",
+   "5.3-C13",
+   "5.3-C14",
+   "5.3-C16",
+   "5.3-C17"
+  ],
+  "acronym_ids": [
+   "ACR-258",
+   "ACR-153",
+   "ACR-154",
+   "ACR-156",
+   "ACR-268",
+   "ACR-319",
+   "ACR-166",
+   "ACR-023"
+  ],
+  "difficulty": "medium",
+  "estimated_minutes": 8,
+  "source": "Original Security+ SY0-701 practice PBQ (Claude Code, 2026-11-08); not a CompTIA item",
+  "scenario": "A regional water utility is outsourcing 24x7 security monitoring to a managed security service provider (MSSP) and formalizing several other outside relationships at the same time. The risk manager must pick the right agreement for each need and decide which vendor due-diligence actions are appropriate before the contract is signed.",
+  "constraints": [
+   "Choose the document whose primary purpose matches the need. Each need has one best answer.",
+   "The MSSP's shortlisted bid relies on a subcontracted overnight analyst team in another country.",
+   "One member of the selection committee was formerly employed by the shortlisted MSSP."
+  ],
+  "exhibits": [
+   {
+    "title": "Relationships to formalize",
+    "type": "table",
+    "columns": [
+     "Need",
+     "Description"
+    ],
+    "rows": [
+     [
+      "G1",
+      "Before the MSSP receives network diagrams during the bid, both sides must be legally bound to keep them confidential."
+     ],
+     [
+      "G2",
+      "Overall terms for the whole MSSP relationship (liability, payment terms, dispute resolution) that every future project with them will inherit."
+     ],
+     [
+      "G3",
+      "A specific project: onboard 400 log sources into the MSSP's SIEM within ten weeks, with named deliverables, milestones and acceptance criteria."
+     ],
+     [
+      "G4",
+      "The MSSP must acknowledge critical alerts within 15 minutes and keep its portal 99.9% available, with service credits if it misses."
+     ],
+     [
+      "G5",
+      "Two neighbouring utilities want to record their intention to cooperate on regional exercises, without binding commitments."
+     ],
+     [
+      "G6",
+      "The utility and the state emergency agency formally document each party's agreed responsibilities for sharing incident data during declared emergencies."
+     ],
+     [
+      "G7",
+      "The utility and an engineering firm will jointly sell a monitoring service to smaller utilities, sharing revenue and partner obligations."
+     ],
+     [
+      "G8",
+      "Before the MSSP's red team tests the utility's internet perimeter: in-scope addresses, testing windows, prohibited techniques and emergency contacts."
+     ]
+    ]
+   }
+  ],
+  "tasks": [
+   {
+    "task_id": "T1",
+    "kind": "match",
+    "points": 6,
+    "prompt": "Select the agreement or document that BEST fits each need.",
+    "items": [
+     {
+      "id": "G1",
+      "label": "G1: Before the MSSP receives network diagrams during the bid, both sides must be legally bound to keep them confidential."
+     },
+     {
+      "id": "G2",
+      "label": "G2: Overall terms for the whole MSSP relationship (liability, payment terms, dispute resolution) that every future project with them will inherit."
+     },
+     {
+      "id": "G3",
+      "label": "G3: A specific project: onboard 400 log sources into the MSSP's SIEM within ten weeks, with named deliverables, milestones and acceptance criteria."
+     },
+     {
+      "id": "G4",
+      "label": "G4: The MSSP must acknowledge critical alerts within 15 minutes and keep its portal 99.9% available, with service credits if it misses."
+     },
+     {
+      "id": "G5",
+      "label": "G5: Two neighbouring utilities want to record their intention to cooperate on regional exercises, without binding commitments."
+     },
+     {
+      "id": "G6",
+      "label": "G6: The utility and the state emergency agency formally document each party's agreed responsibilities for sharing incident data during declared emergencies."
+     },
+     {
+      "id": "G7",
+      "label": "G7: The utility and an engineering firm will jointly sell a monitoring service to smaller utilities, sharing revenue and partner obligations."
+     },
+     {
+      "id": "G8",
+      "label": "G8: Before the MSSP's red team tests the utility's internet perimeter: in-scope addresses, testing windows, prohibited techniques and emergency contacts."
+     }
+    ],
+    "choices": [
+     {
+      "id": "nda",
+      "label": "Non-disclosure agreement (NDA)"
+     },
+     {
+      "id": "msa",
+      "label": "Master service agreement (MSA)"
+     },
+     {
+      "id": "sow",
+      "label": "Statement of work / work order (SOW/WO)"
+     },
+     {
+      "id": "sla",
+      "label": "Service-level agreement (SLA)"
+     },
+     {
+      "id": "mou",
+      "label": "Memorandum of understanding (MOU)"
+     },
+     {
+      "id": "moa",
+      "label": "Memorandum of agreement (MOA)"
+     },
+     {
+      "id": "bpa",
+      "label": "Business partners agreement (BPA)"
+     },
+     {
+      "id": "roe",
+      "label": "Rules of engagement"
+     }
+    ],
+    "solution": {
+     "G1": "nda",
+     "G2": "msa",
+     "G3": "sow",
+     "G4": "sla",
+     "G5": "mou",
+     "G6": "moa",
+     "G7": "bpa",
+     "G8": "roe"
+    },
+    "explanations": {
+     "G1": "An NDA legally binds the parties to protect confidential information shared between them.",
+     "G2": "An MSA sets the general terms that later work orders or statements of work inherit, so they need not be renegotiated each time.",
+     "G3": "A statement of work (or work order) defines the scope, deliverables, timeline and acceptance criteria of one specific engagement under the MSA.",
+     "G4": "Measurable service levels with penalties or credits for missing them are the purpose of an SLA.",
+     "G5": "An MOU records a mutual intention to cooperate and is typically not legally binding.",
+     "G6": "An MOA is more formal than an MOU: it documents the specific responsibilities each party has agreed to.",
+     "G7": "A BPA governs a business partnership: each partner's responsibilities, obligations and how profits are shared.",
+     "G8": "Rules of engagement set the scope, boundaries and conditions of a penetration test before it starts."
+    }
+   },
+   {
+    "task_id": "T2",
+    "kind": "multi_select",
+    "points": 4,
+    "prompt": "Select every action that is appropriate vendor due diligence for the MSSP before the contract is signed.",
+    "choices": [
+     {
+      "id": "D1",
+      "label": "Review a recent independent audit report on the MSSP's controls rather than relying only on its self-assessment"
+     },
+     {
+      "id": "D2",
+      "label": "Send a security questionnaire and request evidence for the key answers"
+     },
+     {
+      "id": "D3",
+      "label": "Negotiate a right-to-audit clause into the contract"
+     },
+     {
+      "id": "D4",
+      "label": "Assess the subcontracted overnight analyst team: who they are, where data goes and what controls apply to them"
+     },
+     {
+      "id": "D5",
+      "label": "Have the committee member who formerly worked for the MSSP disclose it and step back from scoring that bid"
+     },
+     {
+      "id": "D6",
+      "label": "Accept the MSSP's marketing statement that it uses 'military-grade encryption' as evidence of its controls"
+     },
+     {
+      "id": "D7",
+      "label": "Run an unannounced penetration test against the MSSP's production platform without its permission"
+     },
+     {
+      "id": "D8",
+      "label": "Give the MSSP domain administrator credentials during the bid so it can scope the work accurately"
+     }
+    ],
+    "solution": [
+     "D1",
+     "D2",
+     "D3",
+     "D4",
+     "D5"
+    ],
+    "explanations": {
+     "D1": "Appropriate: an independent assessment by a neutral party is stronger evidence than the vendor's own claims.",
+     "D2": "Appropriate: questionnaires gather information on the vendor's controls, and requested evidence keeps the answers honest.",
+     "D3": "Appropriate: a right-to-audit clause preserves the utility's ability to verify controls during the relationship.",
+     "D4": "Appropriate: supply chain analysis covers the vendor's own suppliers, which here handle the utility's alerts overnight.",
+     "D5": "Appropriate: a conflict of interest must be disclosed and managed so it cannot bias the selection.",
+     "D6": "Not appropriate: a marketing claim is not evidence and describes nothing specific.",
+     "D7": "Not appropriate: testing another organization's systems requires its authorization and agreed rules of engagement; otherwise it is an attack.",
+     "D8": "Not appropriate: privileged credentials must never be shared during a bid; scoping uses documentation under the NDA."
+    }
+   }
+  ],
+  "debrief": "Match agreements to purpose: NDA for confidentiality, MSA for overall terms, SOW/WO for one engagement's scope and deliverables, SLA for measurable service levels, MOU for non-binding intent, MOA for formally agreed responsibilities, BPA for business partnerships, and rules of engagement for a test's boundaries. Due diligence relies on evidence (independent assessments, questionnaires with evidence, right to audit), looks through to the vendor's own suppliers, and manages conflicts of interest.",
+  "content_review": {
+   "batch": "pbq-c2",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ }
+]

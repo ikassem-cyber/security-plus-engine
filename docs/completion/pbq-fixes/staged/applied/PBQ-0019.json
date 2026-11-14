@@ -1,0 +1,332 @@
+{
+ "pbq": {
+  "pbq_id": "PBQ-0019",
+  "competency": "bcdr_resilience",
+  "title": "Backup restore sets and recovery objectives",
+  "objective_ids": [
+   "3.4",
+   "5.2"
+  ],
+  "concept_ids": [
+   "3.4-C27",
+   "3.4-C17",
+   "3.4-C20",
+   "3.4-C21",
+   "3.4-C19",
+   "3.4-C16",
+   "5.2-C30",
+   "5.2-C31"
+  ],
+  "acronym_ids": [
+   "ACR-229",
+   "ACR-232"
+  ],
+  "difficulty": "hard",
+  "estimated_minutes": 10,
+  "source": "Original Security+ SY0-701 practice PBQ (Claude Code, 2026-11-08); not a CompTIA item",
+  "scenario": "A distribution company lost its primary storage array on Thursday at 15:00. You must work out what can be restored from the two backup schemes in use, put the recovery of the order platform in a workable order, and recommend protection that fits each system's recovery objectives.",
+  "constraints": [
+   "Every backup job runs at 01:00 and completes successfully unless stated otherwise. All backup sets were copied offsite and survived the array failure.",
+   "A full backup copies all data. An incremental backup copies changes since the previous backup of any type. A differential backup copies changes since the last full backup.",
+   "Answer with whole numbers. Hours are counted from the last usable backup to the failure.",
+   "The second data center is 1,100 km away; synchronous replication over that distance would add unacceptable write latency."
+  ],
+  "exhibits": [
+   {
+    "title": "Backup schemes",
+    "type": "table",
+    "columns": [
+     "System",
+     "Sunday 01:00",
+     "Monday-Saturday 01:00"
+    ],
+    "rows": [
+     [
+      "FILES-01 (file server)",
+      "Full",
+      "Incremental"
+     ],
+     [
+      "SQL-01 (order database)",
+      "Full",
+      "Differential"
+     ]
+    ]
+   },
+   {
+    "title": "Order platform dependencies",
+    "type": "table",
+    "columns": [
+     "Component",
+     "Depends on"
+    ],
+    "rows": [
+     [
+      "Core switches and firewalls",
+      "Nothing"
+     ],
+     [
+      "Directory and DNS servers",
+      "Core network"
+     ],
+     [
+      "SQL-01 order database",
+      "Core network; directory (service accounts)"
+     ],
+     [
+      "Order web application",
+      "SQL-01; directory"
+     ],
+     [
+      "Sales reporting dashboard",
+      "SQL-01; order web application API"
+     ]
+    ]
+   }
+  ],
+  "tasks": [
+   {
+    "task_id": "T1",
+    "kind": "numeric",
+    "points": 4,
+    "prompt": "Calculate the following for the Thursday 15:00 failure.",
+    "fields": [
+     {
+      "id": "files_sets",
+      "label": "Number of backup sets needed to restore FILES-01 to its latest point",
+      "answer": 5,
+      "tolerance": 0,
+      "explanation": "Sunday full plus the Monday, Tuesday, Wednesday and Thursday incrementals: each incremental holds only one day's changes, so all are needed (1 + 4 = 5)."
+     },
+     {
+      "id": "sql_sets",
+      "label": "Number of backup sets needed to restore SQL-01 to its latest point",
+      "answer": 2,
+      "tolerance": 0,
+      "explanation": "Sunday full plus Thursday's differential, which contains every change since Sunday (1 + 1 = 2)."
+     },
+     {
+      "id": "loss_hours",
+      "label": "Hours of data lost on either system after a full restore",
+      "answer": 14,
+      "tolerance": 0,
+      "explanation": "The last backup ran Thursday 01:00 and the failure was at 15:00 the same day: 14 hours."
+     },
+     {
+      "id": "loss_broken",
+      "label": "Hours of FILES-01 data lost if Wednesday's incremental set is unreadable (restore to the last consistent point)",
+      "answer": 62,
+      "tolerance": 0,
+      "explanation": "Thursday's incremental depends on Wednesday's, so the chain breaks after Tuesday's set. The last consistent point is Tuesday 01:00; to Thursday 15:00 is 24 + 24 + 14 = 62 hours. A broken differential would not cost this, because each differential stands alone on top of the full."
+     }
+    ]
+   },
+   {
+    "task_id": "T2",
+    "kind": "order",
+    "points": 3,
+    "prompt": "Put the order platform's components in the order they should be recovered, using the dependency table.",
+    "items": [
+     {
+      "id": "O1",
+      "label": "Core switches and firewalls"
+     },
+     {
+      "id": "O2",
+      "label": "Directory and DNS servers"
+     },
+     {
+      "id": "O3",
+      "label": "SQL-01 order database"
+     },
+     {
+      "id": "O4",
+      "label": "Order web application"
+     },
+     {
+      "id": "O5",
+      "label": "Sales reporting dashboard"
+     }
+    ],
+    "solution": [
+     "O1",
+     "O2",
+     "O3",
+     "O4",
+     "O5"
+    ],
+    "explanation": "Recover in dependency order: nothing works without the network; the database needs directory service accounts; the application needs the database and directory; the dashboard needs both the database and the application's API. Restoring a component before what it depends on wastes recovery time and can fail its start-up checks.",
+    "must_precede": [
+     [
+      "O1",
+      "O2"
+     ],
+     [
+      "O2",
+      "O3"
+     ],
+     [
+      "O3",
+      "O4"
+     ],
+     [
+      "O4",
+      "O5"
+     ]
+    ],
+    "prerequisite_rule": "Recover each component only after everything it depends on in the dependency table is running; starting a component before one of its dependencies wastes recovery time and fails its start-up checks. Breaking any of these dependencies scores 0 for the task."
+   },
+   {
+    "task_id": "T3",
+    "kind": "match",
+    "points": 4,
+    "prompt": "Select the protection method that BEST meets each system's recovery point objective (RPO) and recovery time objective (RTO) at the lowest reasonable cost.",
+    "items": [
+     {
+      "id": "R1",
+      "label": "Card authorization ledger in the primary data center: RPO zero (no committed transaction may be lost), RTO 5 minutes; a second storage array is available in the same campus, 2 km away"
+     },
+     {
+      "id": "R2",
+      "label": "Order database: RPO 15 minutes, RTO 1 hour; must survive loss of the whole primary site"
+     },
+     {
+      "id": "R3",
+      "label": "File server: RPO 24 hours, RTO 8 hours"
+     },
+     {
+      "id": "R4",
+      "label": "Seven-year accounting archive: RPO 7 days, RTO 5 days"
+     }
+    ],
+    "choices": [
+     {
+      "id": "sync",
+      "label": "Synchronous replication with automatic failover"
+     },
+     {
+      "id": "async",
+      "label": "Asynchronous replication to the second data center"
+     },
+     {
+      "id": "nightly",
+      "label": "Nightly backups with copies kept offsite"
+     },
+     {
+      "id": "tape",
+      "label": "Weekly full backup to offsite tape"
+     },
+     {
+      "id": "snap",
+      "label": "Hourly snapshots on the same storage array"
+     }
+    ],
+    "solution": {
+     "R1": "sync",
+     "R2": "async",
+     "R3": "nightly",
+     "R4": "tape"
+    },
+    "explanations": {
+     "R1": "Only synchronous replication acknowledges a write after both copies have it, so no committed transaction is lost; the 2 km distance keeps latency acceptable, and automatic failover meets the 5-minute RTO.",
+     "R2": "Asynchronous replication keeps the remote copy seconds to minutes behind, within the 15-minute RPO, across a distance where synchronous replication is impractical; it survives loss of the primary site.",
+     "R3": "Daily backups meet a 24-hour RPO, and restoring from disk-based backups within 8 hours is realistic; replication would cost more than the objectives need.",
+     "R4": "A weekly full copy meets a 7-day RPO, and a 5-day RTO allows retrieval from offsite tape, the cheapest option. Snapshots on the same array do not survive the array's loss, so they fit none of these."
+    }
+   }
+  ],
+  "debrief": "Incremental backups are small and fast to take but every set since the last full is needed to restore, and one bad set breaks the chain; differential backups grow during the week but restore with just the full plus the latest differential. Data loss is the time since the last usable backup, which is what the RPO limits. Recover in dependency order, and choose protection by objectives: zero RPO needs synchronous replication over a short distance, minutes of RPO across sites needs asynchronous replication, and relaxed objectives are met by cheaper scheduled backups.",
+  "content_review": {
+   "batch": "pbq-c2",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ "subskills": {
+  "T1": [
+   "3.4-C27",
+   "3.4-C17",
+   "3.4-C20",
+   "5.2-C31"
+  ],
+  "T2": [
+   "3.4-C20"
+  ],
+  "T3": [
+   "3.4-C21",
+   "3.4-C19",
+   "3.4-C16",
+   "3.4-C27",
+   "5.2-C30",
+   "5.2-C31"
+  ]
+ },
+ "reason": "Enforce every mandatory order dependency in T2 (ADVP1-01, ADVPF-01).",
+ "invalidates_prior_evidence": true,
+ "findings": [
+  "ADVP1-01",
+  "ADVPF-01"
+ ],
+ "changes": [
+  {
+   "path": "tasks[T2].must_precede",
+   "before": null,
+   "after": [
+    [
+     "O1",
+     "O2"
+    ],
+    [
+     "O2",
+     "O3"
+    ],
+    [
+     "O3",
+     "O4"
+    ],
+    [
+     "O4",
+     "O5"
+    ]
+   ],
+   "finding": "ADVP1-01",
+   "source": "PBQ dependency table (every pair is a listed dependency); NIST SP 800-34r1 §4.3.1 (recover in dependency order)"
+  },
+  {
+   "path": "tasks[T2].prerequisite_rule",
+   "before": null,
+   "after": "Recover each component only after everything it depends on in the dependency table is running; starting a component before one of its dependencies wastes recovery time and fails its start-up checks. Breaking any of these dependencies scores 0 for the task.",
+   "finding": "ADVPF-01",
+   "source": "PBQ dependency table (every pair is a listed dependency); NIST SP 800-34r1 §4.3.1 (recover in dependency order)"
+  }
+ ],
+ "probes": [
+  {
+   "task": "T2",
+   "response": [
+    "O1",
+    "O3",
+    "O2",
+    "O4",
+    "O5"
+   ],
+   "partial": true,
+   "expect": "zero",
+   "why": "ADVP1-01: database before directory (live 2.4/3)."
+  },
+  {
+   "task": "T2",
+   "response": [
+    "O1",
+    "O2",
+    "O4",
+    "O3",
+    "O5"
+   ],
+   "partial": true,
+   "expect": "zero",
+   "why": "ADVPF-01 (Codex round-2 probe): application before its database (live 2.4/3)."
+  }
+ ],
+ "round": 2
+}

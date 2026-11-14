@@ -1,0 +1,268 @@
+{
+ "audit": "Independent read-only PBQ scoring audit (AI agent; not SME verification)",
+ "date": "2026-11-08",
+ "scope": {
+  "live_pbqs": 77,
+  "tasks": 209,
+  "task_kinds": {
+   "match": 112,
+   "multi_select": 61,
+   "order": 18,
+   "numeric": 12,
+   "rule_table": 6
+  },
+  "mechanical": "all 77 PBQs / 209 tasks",
+  "judgement_sample": {
+   "final_run": [
+    "PBQ-0063",
+    "PBQ-0064",
+    "PBQ-0065",
+    "PBQ-0066",
+    "PBQ-0067",
+    "PBQ-0068",
+    "PBQ-0069",
+    "PBQ-0070",
+    "PBQ-0071",
+    "PBQ-0072",
+    "PBQ-0073",
+    "PBQ-0074",
+    "PBQ-0075",
+    "PBQ-0076",
+    "PBQ-0077",
+    "PBQ-0078",
+    "PBQ-0079",
+    "PBQ-0080"
+   ],
+   "older_random": [
+    "PBQ-0008",
+    "PBQ-0013",
+    "PBQ-0016",
+    "PBQ-0017",
+    "PBQ-0021",
+    "PBQ-0054",
+    "PBQ-0055",
+    "PBQ-0059"
+   ],
+   "older_selection": "sorted(random.Random(77).sample([ids < PBQ-0063], 8))"
+  }
+ },
+ "probe": {
+  "script": "probe.py in a fresh mktemp -d scratch dir (not in the repository); PYTHONPATH=src; cwd outside the repo",
+  "stats": {
+   "pbqs": 77,
+   "tasks": 209,
+   "random_submissions": 41800,
+   "monotonic_checks": 230597,
+   "invalid_inputs": 6841,
+   "leak_checks": 319,
+   "extra_allow_tasks": 6,
+   "critical_pair_probes": 93
+  },
+  "results": {
+   "reference_full_partial_and_strict": "PASS 77/77",
+   "empty_submission_zero": "PASS 77/77 ({}, None, all-None, [], 'x')",
+   "select_all_zero": "PASS 61/61 multi_select",
+   "reversed_order_zero": "PASS 18/18 order",
+   "allow_all_and_deny_all_zero": "PASS 6/6 rule_table",
+   "random_never_exceeds_reference": "PASS 0 violations / 41,800 (seed 77, 200 per task, partial and strict)",
+   "strict_mode_all_or_nothing": "PASS",
+   "partial_credit_monotonic": "PASS 0 violations / 230,597 single fixes (match item, multi add/remove/swap, order adjacent inversion, numeric field)",
+   "invalid_input_never_raises": "FAIL 418 raising cases in 91 tasks (multi_select 61, order 18, numeric 12); match and rule_table never raise; no invalid input ever scored > 0",
+   "item_level_invalid_scores_zero_for_that_item": "PASS where grading did not raise (match, numeric)",
+   "public_view_secret_keys": "PASS 0 leaks (3 seeds; recursive key scan incl. content_review, test_flows, critical_pairs)",
+   "public_view_explanation_or_debrief_text": "PASS 0",
+   "public_view_order_equals_solution": "PASS 0",
+   "graded_cross_task_leak_gt_25pct": "PASS 0 (multi_select: per other task and union of all others; match: best two-choice split over named vs unnamed rows minus best constant answer)",
+   "match_constant_answer_gt_50pct": "PASS 0",
+   "undetected_extra_allows_strict": "PASS [] for 6/6 rule tables; extra_allow_probe_status = probed 6/6",
+   "critical_pairs_zero_task": "PASS every critical pair x every service (incl. 'any') placed first on the reference scores 0; every critical test flow scores 0"
+  }
+ },
+ "counts": {
+  "critical": 0,
+  "high": 2,
+  "medium": 7,
+  "low": 10,
+  "total": 19
+ },
+ "findings": [
+  {
+   "id": "PS-01",
+   "pbq_id": "ALL (61 multi_select tasks)",
+   "task_id": "multi_select",
+   "severity": "medium",
+   "issue": "_grade_multi raises TypeError when the response list contains an unhashable element (list or dict), via dict.fromkeys(chosen) and `c in solution` on a set. The contract is that invalid input never raises and scores 0.",
+   "evidence": "probe: 244 raises over 61/61 multi_select tasks for [[1]], [{}], ref+[[1]], ref+[{'a':1}]. Example: pbq.grade(PBQ-0063, {'T3': ['n1', ['n4']]}) -> TypeError: unhashable type: 'list'. Not reachable from the Streamlit/CLI widgets (they return strings), but reachable from any API/JSON caller and mock_exam.py, which passes stored responses straight through.",
+   "proposed_fix": "In _grade_multi: chosen = [c for c in dict.fromkeys(x for x in chosen if isinstance(x, str))] after counting non-string entries as false positives (fp += count of non-str), so junk still costs credit but never raises. Add a unit test with [[1]], [{}], [None]."
+  },
+  {
+   "id": "PS-02",
+   "pbq_id": "ALL (18 order tasks)",
+   "task_id": "order",
+   "severity": "medium",
+   "issue": "_grade_order raises TypeError on sorted(given) when the list mixes types (None, int, list with strings) and on position dict when elements are unhashable.",
+   "evidence": "probe: 162 raises over 18/18 order tasks for [1,'a'], [[1]], [{}], ref+[None], ref with first item replaced by None/5/[1]. Example: pbq.grade(PBQ-0069, {'T3': ['s1', None, 's3', 's4', 's5', 's6']}) -> TypeError: '<' not supported between instances of 'NoneType' and 'str'.",
+   "proposed_fix": "Before sorting: if not all(isinstance(i, str) for i in given): treat as incomplete (score 0). Equivalent: complete = all(isinstance(i, str) for i in given) and sorted(given) == sorted(solution). Add a unit test."
+  },
+  {
+   "id": "PS-03",
+   "pbq_id": "ALL (12 numeric tasks)",
+   "task_id": "numeric",
+   "severity": "medium",
+   "issue": "_number(value) calls float(value) on a Python int without catching OverflowError, so a huge integer (e.g. 10**400, which json.loads produces from a long digit string) raises instead of being treated as invalid input. Huge strings are handled correctly (they become inf and are rejected).",
+   "evidence": "probe: 12/12 numeric tasks raise for {field: 10**400}. Example: pbq.grade(PBQ-0075, {'T1': {'c1_click': 10**400}}) -> OverflowError: int too large to convert to float. 'x'*1,000,000, 'nan', 'inf', '1e400', NaN, inf, True all correctly score 0 for the field.",
+   "proposed_fix": "In _number: wrap the int/float branch: try: f = float(value) except OverflowError: return None; return f if math.isfinite(f) else None. Add 10**400 to NumericInputTests."
+  },
+  {
+   "id": "PS-04",
+   "pbq_id": "ALL (6 rule_table tasks)",
+   "task_id": "rule_table",
+   "severity": "high",
+   "issue": "Rule-table partial credit inverts mistake severity: omitting one required allow (an availability error) costs 11-25% of the task, while opening a non-critical forbidden flow (a security error) costs 0.7-2.3% per flow, because credit = allow_pass_rate x deny_pass_rate and deny flows are 43-145 per task. A pair-wide 'allow X Y any' rule on a non-critical pair keeps 88-95% of the task, above the 0.8 mastery fraction. This is the open 'dilution' decision in pbq-known-gaps.md; the probe shows it applies to all six rule tables, including the final-run PBQ-0065 and PBQ-0067, not only PBQ-0001.",
+   "evidence": "probe rule_table_weights (cost = points lost): PBQ-0001 T2 (8 pts, 7 allow/145 deny): one wrong allow 0.055, drop a required rule 1.143; PBQ-0013 T2 0.118 vs 0.857; PBQ-0022 T2 0.088 vs 0.857; PBQ-0034 T2 0.077 vs 1.0; PBQ-0065 T1 0.139 vs 1.5; PBQ-0067 T2 0.128 vs 0.667. Every wrong allow in a task costs the same whatever its danger (min == max cost in all six).",
+   "proposed_fix": "Engine-level decision (record as D-2 next to D-1): grade the deny side by distinct (source, destination) pairs wrongly opened, not by flow count, e.g. deny_credit = 1 - (wrong_pairs / denied_pairs) ** 0.5, or cap the task at 50% when any forbidden pair is opened; keep critical pairs at 0. Re-run the PBQ gate and regrade nothing historically (stored scores unchanged). Until decided, state in the PBQ debrief/UI that partial credit on rule tables is not a measure of safety."
+  },
+  {
+   "id": "PS-05",
+   "pbq_id": "PBQ-0001",
+   "task_id": "T2",
+   "severity": "high",
+   "issue": "The strongest dilution case: several clearly dangerous, least-privilege-violating rules keep about 95% of the task. 'allow user_lan db_server any' (users bypass the web tier straight to the order database), 'allow web_server internet any' (a screened-subnet host gets unrestricted outbound: C2/exfiltration path), 'allow mgmt_lan internet any' and 'allow db_server mail_relay any' each score 7.61/8. These are not in critical_pairs, so only dilution limits them.",
+   "evidence": "probe: ref + 'allow user_lan db_server any' -> 7.6138/8 (95.2%); web_server->internet any 7.6138; mgmt_lan->internet any 7.6138; db_server->mail_relay any 7.6138; single flow user_lan->db_server sql costs 0.055 (0.7%). Constraint text only says 'Apply least privilege: anything not required must be blocked'.",
+   "proposed_fix": "Either PS-04's engine change, or (data-only, via tools/replace_pbq.py with independent review) add constraint text + critical_pairs for user_lan->db_server, user_lan->mail_server, web_server->internet, mail_relay->internet and db_server->mail_relay/web_server (internal server initiating to the screened subnet), and update critical_rule; confirm undetected_extra_allows stays []."
+  },
+  {
+   "id": "PS-06",
+   "pbq_id": "PBQ-0013",
+   "task_id": "T2",
+   "severity": "medium",
+   "issue": "The scenario states that screened-subnet servers need no outbound connections, yet 'allow dmz internet any' keeps 88% (5.29/6); 'allow mgmt internal any' (management VLAN to every internal host on every service) also keeps 88%.",
+   "evidence": "probe: ref + allow dmz internet any -> 5.2941/6; mgmt internal any -> 5.2941; internal dmz any -> 5.5294; guest dmz any -> 5.5294.",
+   "proposed_fix": "Add ['dmz','internet'] to critical_pairs (the constraint already forbids it) and extend critical_rule text; or rely on PS-04."
+  },
+  {
+   "id": "PS-07",
+   "pbq_id": "PBQ-0022",
+   "task_id": "T2",
+   "severity": "low",
+   "issue": "Dilution: 'allow app db any' / 'allow admin_vpn db any' (non-PostgreSQL to a managed DB that offers no shell) and 'allow internet alb any' (the ALB has no HTTP listener) keep 93%. Lower risk than PS-05 because the targets expose no other services.",
+   "evidence": "probe: ref + allow app db any -> 5.5588/6; admin_vpn db any -> 5.5588; internet alb any -> 5.5588; web app any -> 5.5588.",
+   "proposed_fix": "Covered by PS-04; no data change needed."
+  },
+  {
+   "id": "PS-08",
+   "pbq_id": "PBQ-0034",
+   "task_id": "T2",
+   "severity": "medium",
+   "issue": "The constraint 'office policy forbids cleartext HTTP for every VLAN' is explicit, but 'allow staff internet http' costs only 0.077/6 (1.3%), and 'allow staff internet any' keeps 92%. 'allow voip staff any' (phones initiating to staff desktops) keeps 91%.",
+   "evidence": "probe: staff->internet http single flow costs 0.077; allow staff internet any -> 5.5385/6; voip staff any -> 5.4615; staff voip any -> 5.4615.",
+   "proposed_fix": "Mark the staff/guest->internet http flows critical (the policy says 'forbids'), or rely on PS-04."
+  },
+  {
+   "id": "PS-09",
+   "pbq_id": "PBQ-0065",
+   "task_id": "T1",
+   "severity": "low",
+   "issue": "Final-run rule table: the dangerous flows (internet<->cat01 beyond HTTPS) are correctly critical. The remaining dilution is mostly cosmetic: rules that break the 'every rule must name cat01' constraint (e.g. 'allow internet db_srv any', 'allow jump_host internet any') keep 88%, although a host firewall would never see that traffic.",
+   "evidence": "probe: ref + allow internet db_srv any -> 5.3023/6; jump_host internet any -> 5.3023; jump_host cat01 any -> 5.4419; cat01 db_srv any -> 5.4419. Critical pairs internet->cat01 and cat01->internet zero the task for every service.",
+   "proposed_fix": "Optional: reject (score 0, as rule_table_problems) any rule that does not name cat01 as source or destination, since the constraint makes it structurally invalid rather than a partial mistake."
+  },
+  {
+   "id": "PS-10",
+   "pbq_id": "PBQ-0067",
+   "task_id": "T2",
+   "severity": "medium",
+   "issue": "Final-run rule table: 'allow resolver internet any' (the DNS appliance gets unrestricted outbound HTTP/HTTPS, an exfiltration path that bypasses the proxy the scenario is designed to enforce) and 'allow staff iot any' keep 91%. The scenario's purpose is 'outbound traffic that cannot bypass the filters'.",
+   "evidence": "probe: ref + allow resolver internet any -> 5.4894/6; staff iot any -> 5.4894; iot proxy any -> 5.3617; proxy resolver any -> 5.4894. Each single wrong allow costs 0.128 (2.1%).",
+   "proposed_fix": "Add the resolver->internet non-DNS flows as critical (consistent with 'outbound traffic cannot bypass the filters'), or rely on PS-04."
+  },
+  {
+   "id": "PS-11",
+   "pbq_id": "PBQ-0045",
+   "task_id": "T1",
+   "severity": "low",
+   "issue": "Float tolerance boundary is asymmetric: answer 99.44, tolerance 0.01. 99.43 is accepted but 99.45 is rejected (abs(99.45-99.44) = 0.0100000000000051 > 0.01), although the true value 99.444 is closer to 99.45 than to 99.43.",
+   "evidence": "probe: avail='99.43' correct=True; '99.44' True; '99.45' False.",
+   "proposed_fix": "Compare with a small epsilon (abs(v - answer) <= tolerance + 1e-9) and/or set answer 99.4444 with tolerance 0.006 so only 99.44 (and 99.444) are accepted; state the rounding rule in the label."
+  },
+  {
+   "id": "PS-12",
+   "pbq_id": "ALL (numeric)",
+   "task_id": "numeric",
+   "severity": "low",
+   "issue": "_number strips every comma as a thousands separator, so a decimal-comma entry such as '20,0' is read as 200 and marked wrong without any hint.",
+   "evidence": "probe on PBQ-0075 T1 c1_click (answer 20): '20%', '20.0', ' 20 ', '2e1' accepted; '20,0' scored wrong (3.0/4).",
+   "proposed_fix": "Treat a single comma followed by 1-2 digits and no other separators as a decimal comma, or reject it as invalid input with feedback ('use a point for decimals') instead of grading it as 200."
+  },
+  {
+   "id": "PS-13",
+   "pbq_id": "PBQ-0073",
+   "task_id": "T1",
+   "severity": "low",
+   "issue": "F2 (a QR-code sticker placed over the Wi-Fi poster code) is keyed 'Image-based'. SY0-701 study material usually describes image-based vectors as malicious content embedded in image files (e.g. SVG with script); QR phishing ('quishing') is defensible as image-based but is not the canonical meaning, so a well-prepared learner may hesitate.",
+   "evidence": "Key F2 -> img; explanation: 'the replacement scan codes are images that could send clients to a malicious site'. No other choice (message, file) fits better, so the answer stays unique.",
+   "proposed_fix": "Add one sentence to the F2 explanation and debrief: image-based vectors include both malicious code embedded in image files and images such as QR codes that lead to malicious content."
+  },
+  {
+   "id": "PS-14",
+   "pbq_id": "PBQ-0078",
+   "task_id": "T2",
+   "severity": "low",
+   "issue": "A6 (file share FS-02 documents renamed .lck) is keyed 'isolate' (EDR network containment). The explanation itself concedes the encrypting process is probably on a client writing over SMB, so isolating the server is a partial first step; a learner could argue the first action is to find the source host. Still the best of the offered choices.",
+   "evidence": "Explanation: 'the encrypting process may be running on a client that writes to the share over the network, so the source host must also be identified and contained.' No choice names 'identify and isolate the client writing to the share'.",
+   "proposed_fix": "Reword A6 to state that EDR on FS-02 shows the encrypting process running locally on FS-02, or add 'from FS-02 itself' so 'isolate' is unambiguous."
+  },
+  {
+   "id": "PS-15",
+   "pbq_id": "PBQ-0013",
+   "task_id": "T2",
+   "severity": "low",
+   "issue": "The constraint says RDP to the operator panel goes 'only through the jump server', but zone granularity forces the reference rule 'allow mgmt ot rdp', which lets every management-VLAN host (including switch management interfaces) RDP to every OT host, including the PLCs. The task cannot express the host-level restriction, and nothing tells the learner so.",
+   "evidence": "Reference rule 7: allow mgmt -> ot rdp; test flow for mgmt->ot rdp is expected allow; T1 places A5 (jump server) and A6 (device management interfaces) both in mgmt.",
+   "proposed_fix": "Add a sentence to the T2 explanation/debrief: 'In a real rule base this rule would name the jump server as the source and the operator panel as the destination; the zone-level table cannot express that.'"
+  },
+  {
+   "id": "PS-16",
+   "pbq_id": "PBQ-0064",
+   "task_id": "T1-T3",
+   "severity": "low",
+   "issue": "concept_ids include 1.2-C17 (Implicit trust zones) and Subject/system, which appear only as a distractor choice ('itz' in T3) or implicitly; no item is keyed on them, so PBQ evidence is attributed to concepts the item does not assess.",
+   "evidence": "PBQ-0064 concept names: ... Implicit trust zones; Subject/system ...; T3 choice 'itz' is never a correct answer; constraint 'Being on the office network does not grant access' tests implicit trust only indirectly via Q2/Q4/Q6 'office' distractor.",
+   "proposed_fix": "Either map those concepts in pbq_subskills.json only to T2 (where the 'office network' distractor tests the absence of implicit trust) with a note, or drop them from concept_ids."
+  },
+  {
+   "id": "PS-17",
+   "pbq_id": "PBQ-0066",
+   "task_id": "T1",
+   "severity": "low",
+   "issue": "concept_ids map 3.1-C31 Power and 3.1-C32 Compute, but only A4 touches them indirectly (meters' limited power and compute rule out an EDR agent); no item is keyed on power or compute as considerations.",
+   "evidence": "PBQ-0066 concept names include 'Power; Compute'; T1 A4 -> signed; explanation mentions 'power and compute limits rule out an EDR agent'.",
+   "proposed_fix": "Keep the mapping only if pbq_subskills.json ties them to T1 alone; otherwise remove to avoid crediting mastery evidence for untested concepts."
+  },
+  {
+   "id": "PS-18",
+   "pbq_id": "ALL (rule_table)",
+   "task_id": "rule_table",
+   "severity": "medium",
+   "issue": "Mastery evidence from rule tables overstates least-privilege skill. Partial credit is on in practice and also in the mock exam (exam_profile_sy0_701.json pbq_partial_credit: true), so the 0.8 mastery fraction can be met while forbidden non-critical pairs are open: one pair-wide 'allow X Y any' rule keeps 88-95% on every rule table, and on PBQ-0001 three such rules together still score 0.883.",
+   "evidence": "probe: ref + the three most generous non-critical pair-wide any rules -> PBQ-0001 0.883, PBQ-0034 0.795, PBQ-0022 0.779, PBQ-0013 0.745, PBQ-0067 0.745, PBQ-0065 0.721 of the task; single pair-wide rules 0.88-0.95 (PS-05..PS-10); pbq-known-gaps.md records about 29 wrong deny flows needed to fall below 0.8 on PBQ-0001.",
+   "proposed_fix": "Until PS-04 is decided, have mastery.py/readiness treat a rule-table task as mastered only when no forbidden (source, destination) pair is opened (exact deny side), independent of the partial score."
+  },
+  {
+   "id": "PS-19",
+   "pbq_id": "PBQ-0071",
+   "task_id": "T2",
+   "severity": "low",
+   "issue": "The order task assumes the relevant activity began 30 hours ago for every source, but the scenario says the spreadsheet copy happened 'later'; the DHCP/wireless question (Q6, 21:00) and file-server log may concern later events. The order is still correct (it is driven by the earliest event), but the stem does not say that all sources must cover the 30-hour start.",
+   "evidence": "Scenario: 'attacked about 30 hours ago and that a spreadsheet ... was later copied'; T2 prompt: 'About 30 hours have passed since the activity began.' Explanation computes '6 hours remain' for the Windows log from the 30-hour start.",
+   "proposed_fix": "Add to the T2 prompt: 'Each source must keep events from the start of the activity.'"
+  }
+ ],
+ "judgement_summary": {
+  "realistic_scenarios_and_exhibits": "26/26 sampled PBQs realistic, internally consistent; exhibits contain every fact the keys rely on.",
+  "one_defensible_answer": "26/26 acceptable; 2 low-severity wording risks (PS-13 PBQ-0073 F2, PS-14 PBQ-0078 A6). Accepted-alternative lists (PBQ-0068 E2, PBQ-0054 P5, PBQ-0059 K8) are justified in their explanations.",
+  "explanations_correct": "No factual errors found in any explanation of the 26 sampled PBQs (all choices of multi-select tasks and all match items reviewed).",
+  "partial_credit_weights": "Match/multi/order/numeric weights sensible. Rule tables: severity inversion (PS-04, PS-05, PS-06, PS-08, PS-10, PS-18).",
+  "objective_concept_mapping": "All concept_ids resolve to curriculum concepts of the listed objectives; 2 low over-mapping cases (PS-16, PS-17)."
+ }
+}

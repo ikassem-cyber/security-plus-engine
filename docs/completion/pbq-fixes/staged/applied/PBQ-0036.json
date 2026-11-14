@@ -1,0 +1,340 @@
+{
+ "pbq": {
+  "pbq_id": "PBQ-0036",
+  "title": "Site-to-site and remote-access VPN design review",
+  "competency": "secure_protocols",
+  "objective_ids": [
+   "3.2",
+   "4.5"
+  ],
+  "concept_ids": [
+   "3.2-C22",
+   "3.2-C23",
+   "3.2-C24",
+   "3.2-C25",
+   "3.2-C26",
+   "4.5-C16",
+   "4.5-C18"
+  ],
+  "acronym_ids": [
+   "ACR-125",
+   "ACR-118",
+   "ACR-082",
+   "ACR-005",
+   "ACR-096",
+   "ACR-285",
+   "ACR-276",
+   "ACR-312",
+   "ACR-165",
+   "ACR-059",
+   "ACR-145",
+   "ACR-003",
+   "ACR-090",
+   "ACR-200",
+   "ACR-287"
+  ],
+  "difficulty": "medium",
+  "estimated_minutes": 10,
+  "source": "Original Security+ SY0-701 practice PBQ (Claude Code, 2026-11-08); not a CompTIA item",
+  "scenario": "A regional logistics firm is connecting a new warehouse to its head office and replacing its remote-access VPN. The network team has collected the requirements below from the business and drafted a configuration for the new head-office VPN gateway. Choose the right technology for each requirement, then review the draft against the firm's cryptography standard.",
+  "constraints": [
+   "Cryptography standard: no DES, 3DES or MD5; Diffie-Hellman groups must be at least 2048-bit MODP or an elliptic-curve group; TLS 1.2 or later for any TLS-based service.",
+   "The warehouse firewall sits behind the internet provider's NAT device.",
+   "Finance laptops must send all of their traffic, including web browsing, through the head office web filter and DLP. Sales laptops send only internal traffic through the VPN so that video calls to the conferencing provider go straight to the internet.",
+   "Contractors use their own unmanaged laptops and may reach only the timesheet web application."
+  ],
+  "exhibits": [
+   {
+    "title": "Draft head-office VPN gateway configuration (vendor-neutral notation)",
+    "type": "log",
+    "lines": [
+     {
+      "id": "C01",
+      "text": "s2s.warehouse.ike.version      = 2"
+     },
+     {
+      "id": "C02",
+      "text": "s2s.warehouse.ike.auth         = certificate (issued by internal CA)"
+     },
+     {
+      "id": "C03",
+      "text": "s2s.warehouse.ike.encryption   = des"
+     },
+     {
+      "id": "C04",
+      "text": "s2s.warehouse.ike.integrity    = md5"
+     },
+     {
+      "id": "C05",
+      "text": "s2s.warehouse.ike.dh_group     = 2 (1024-bit MODP)"
+     },
+     {
+      "id": "C06",
+      "text": "s2s.warehouse.ipsec.protocol   = esp, mode = tunnel"
+     },
+     {
+      "id": "C07",
+      "text": "s2s.warehouse.ipsec.encryption = aes-256-gcm"
+     },
+     {
+      "id": "C08",
+      "text": "s2s.warehouse.ipsec.pfs        = group 19 (256-bit elliptic curve)"
+     },
+     {
+      "id": "C09",
+      "text": "s2s.warehouse.nat_traversal    = enabled (UDP 4500)"
+     },
+     {
+      "id": "C10",
+      "text": "ra.profile.finance.tunnel      = split (internal subnets only)"
+     },
+     {
+      "id": "C11",
+      "text": "ra.profile.sales.tunnel        = split (internal subnets only)"
+     },
+     {
+      "id": "C12",
+      "text": "ra.tls.min_version             = 1.0"
+     },
+     {
+      "id": "C13",
+      "text": "ra.client.auth (finance, sales) = device certificate + TOTP"
+     },
+     {
+      "id": "C14",
+      "text": "ra.portal.clientless           = enabled, group=contractors, apps=timesheet"
+     }
+    ]
+   }
+  ],
+  "tasks": [
+   {
+    "task_id": "T1",
+    "kind": "match",
+    "points": 8,
+    "prompt": "Choose the technology or setting that best meets each requirement. The IKE stages use the familiar phase 1 and phase 2 names, which also describe IKEv2's IKE SA and child SA setup.",
+    "items": [
+     {
+      "id": "R1",
+      "label": "The head office and warehouse firewalls must join the two sites' networks over the internet so that each packet between the sites, including its original internal addresses, is carried inside a new packet between the two firewalls"
+     },
+     {
+      "id": "R2",
+      "label": "Two database servers in the same head-office data centre must protect their replication traffic end to end between themselves, with no gateway in between"
+     },
+     {
+      "id": "R3",
+      "label": "Before any site traffic flows, the two firewalls authenticate each other and set up a protected channel for further negotiation"
+     },
+     {
+      "id": "R4",
+      "label": "Inside that protected channel, the firewalls agree on the keys and algorithms for the security associations that protect the actual site traffic"
+     },
+     {
+      "id": "R5",
+      "label": "The site-to-site packets must be kept confidential, and the warehouse firewall is behind NAT"
+     },
+     {
+      "id": "R6",
+      "label": "Contractors must reach the timesheet application from their own laptops using only a web browser"
+     },
+     {
+      "id": "R7",
+      "label": "Finance laptops' remote traffic"
+     },
+     {
+      "id": "R8",
+      "label": "Sales laptops' remote traffic"
+     }
+    ],
+    "choices": [
+     {
+      "id": "tunnel",
+      "label": "IPsec tunnel mode"
+     },
+     {
+      "id": "transport",
+      "label": "IPsec transport mode"
+     },
+     {
+      "id": "p1",
+      "label": "IKE phase 1"
+     },
+     {
+      "id": "p2",
+      "label": "IKE phase 2"
+     },
+     {
+      "id": "esp",
+      "label": "Encapsulating Security Payload (ESP)"
+     },
+     {
+      "id": "ah",
+      "label": "Authentication Header (AH)"
+     },
+     {
+      "id": "gre",
+      "label": "GRE tunnel on its own"
+     },
+     {
+      "id": "tls",
+      "label": "Clientless SSL/TLS VPN portal"
+     },
+     {
+      "id": "full",
+      "label": "Full tunnel"
+     },
+     {
+      "id": "split",
+      "label": "Split tunnel"
+     }
+    ],
+    "solution": {
+     "R1": "tunnel",
+     "R2": "transport",
+     "R3": "p1",
+     "R4": "p2",
+     "R5": "esp",
+     "R6": "tls",
+     "R7": "full",
+     "R8": "split"
+    },
+    "explanations": {
+     "R1": "Tunnel mode encapsulates the whole original IP packet, headers included, inside a new packet between the gateways: the usual site-to-site design.",
+     "R2": "Transport mode protects the payload between two hosts that are themselves the endpoints; no gateway needs to wrap the packet.",
+     "R3": "Phase 1 authenticates the peers and builds the IKE security association that protects the rest of the negotiation. (IKEv2 calls these exchanges IKE_SA_INIT and IKE_AUTH and creates the first child SA during IKE_AUTH, but the two logical stages are the same.)",
+     "R4": "Phase 2 negotiates the IPsec security associations (in IKEv2, child SAs) that protect the data.",
+     "R5": "ESP encrypts the payload and works through NAT with NAT traversal. AH gives integrity and authentication only, and because it protects the IP header, NAT breaks it.",
+     "R6": "A clientless TLS VPN portal publishes specific web applications to a browser, with no client to install on an unmanaged device. GRE alone encrypts nothing.",
+     "R7": "A full tunnel sends all traffic, including internet browsing, through the head office, where the web filter and DLP can inspect it.",
+     "R8": "A split tunnel sends only internal traffic through the VPN, so conferencing traffic goes directly to the internet and saves head-office bandwidth."
+    }
+   },
+   {
+    "task_id": "T2",
+    "kind": "multi_select",
+    "points": 5,
+    "prompt": "Select EVERY line of the draft configuration that breaks the cryptography standard or a requirement in the constraints.",
+    "choices": [
+     {
+      "id": "C01",
+      "label": "C01"
+     },
+     {
+      "id": "C02",
+      "label": "C02"
+     },
+     {
+      "id": "C03",
+      "label": "C03"
+     },
+     {
+      "id": "C04",
+      "label": "C04"
+     },
+     {
+      "id": "C05",
+      "label": "C05"
+     },
+     {
+      "id": "C06",
+      "label": "C06"
+     },
+     {
+      "id": "C07",
+      "label": "C07"
+     },
+     {
+      "id": "C08",
+      "label": "C08"
+     },
+     {
+      "id": "C09",
+      "label": "C09"
+     },
+     {
+      "id": "C10",
+      "label": "C10"
+     },
+     {
+      "id": "C11",
+      "label": "C11"
+     },
+     {
+      "id": "C12",
+      "label": "C12"
+     },
+     {
+      "id": "C13",
+      "label": "C13"
+     },
+     {
+      "id": "C14",
+      "label": "C14"
+     }
+    ],
+    "solution": [
+     "C03",
+     "C04",
+     "C05",
+     "C10",
+     "C12"
+    ],
+    "explanations": {
+     "C01": "Acceptable: IKEv2 is the current version.",
+     "C02": "Acceptable: certificate authentication from an internal CA is stronger than a shared secret.",
+     "C03": "Breaks the standard: DES uses a 56-bit key and is obsolete.",
+     "C04": "Breaks the standard: MD5 is deprecated and banned by the standard; choose a SHA-2 option.",
+     "C05": "Breaks the standard: group 2 is 1024-bit MODP, below the 2048-bit minimum.",
+     "C06": "Acceptable: ESP in tunnel mode is the right site-to-site choice.",
+     "C07": "Acceptable: AES-256 in GCM mode gives authenticated encryption.",
+     "C08": "Acceptable: perfect forward secrecy with an elliptic-curve group meets the standard.",
+     "C09": "Acceptable and needed: NAT traversal wraps ESP in UDP 4500 so it passes the warehouse NAT device.",
+     "C10": "Breaks a requirement: finance traffic must be full tunnel so that browsing reaches the web filter and DLP.",
+     "C11": "Acceptable: sales laptops are meant to use a split tunnel.",
+     "C12": "Breaks the standard: TLS 1.0 is deprecated; the minimum is TLS 1.2.",
+     "C13": "Acceptable under the stated cryptography standard. A device certificate plus TOTP does not by itself establish distinct-factor MFA (both show possession); an independently verified knowledge or biometric factor would also be needed. The constraints do not require MFA here, and the contractor portal is configured separately (C14).",
+     "C14": "Acceptable: the clientless portal is limited to the contractor group and the one application they need."
+    }
+   }
+  ],
+  "debrief": "Match the VPN to the job. Site-to-site links between gateways use IPsec tunnel mode; host-to-host protection can use transport mode. IKE first authenticates the peers and protects the negotiation (phase 1), then sets up the security associations that carry data (phase 2). ESP gives confidentiality and passes NAT with NAT traversal; AH gives no confidentiality and breaks with NAT. Clientless TLS VPNs suit browser access to a few web applications from unmanaged devices. Full tunnels send all traffic through corporate inspection; split tunnels save bandwidth but bypass it. Then check every negotiated algorithm against a written standard: legacy options such as DES, MD5, small Diffie-Hellman groups and old TLS versions are common leftovers in draft configurations.",
+  "content_review": {
+   "batch": "pbq-c5",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ "subskills": {
+  "T1": [
+   "3.2-C22",
+   "3.2-C23",
+   "3.2-C24",
+   "3.2-C25",
+   "3.2-C26"
+  ],
+  "T2": [
+   "4.5-C16",
+   "4.5-C18",
+   "3.2-C26",
+   "3.2-C25",
+   "3.2-C23"
+  ]
+ },
+ "reason": "Device certificate plus TOTP is not by itself distinct-factor MFA (ADVP2-02).",
+ "invalidates_prior_evidence": true,
+ "findings": [
+  "ADVP2-02"
+ ],
+ "changes": [
+  {
+   "path": "tasks[T2].explanations.C13",
+   "before": "Acceptable: a device certificate plus a one-time code is multifactor authentication for the managed finance and sales laptops; the contractor portal is configured separately (C14).",
+   "after": "Acceptable under the stated cryptography standard. A device certificate plus TOTP does not by itself establish distinct-factor MFA (both show possession); an independently verified knowledge or biometric factor would also be needed. The constraints do not require MFA here, and the contractor portal is configured separately (C14).",
+   "finding": "ADVP2-02",
+   "source": "NIST SP 800-63-4 authenticators (https://pages.nist.gov/800-63-4/sp800-63.html#authenticators)"
+  }
+ ],
+ "probes": [],
+ "probes_note": "No grading probe: the fix changes learner-visible wording/premises only (key unchanged), so no response is graded differently; reference full marks and the gate are still checked."
+}

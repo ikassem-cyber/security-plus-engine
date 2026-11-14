@@ -1,0 +1,483 @@
+# Frozen audit snapshot snap-advw-20261112
+- created: 2026-11-12T07:36:36
+- HEAD: e2a0ca026d2118c570c9fe14cecf2fab00ce28c9 (working tree uncommitted — porcelain below)
+- copy: /tmp/claude-1000/-home-kassemi-projects-security-plus-engine/1a3c9bed-3e34-42d6-bf58-2645480502c5/scratchpad/snapshots/snap-advw-20261112
+- files: 1703; MANIFEST sha256: d813a8a12986f4e220a3486d989debf68f17fc7fb031e384a627224c8421b092
+- excluded: .git, data/user, .venv*, __pycache__, .claude, docs/references/*.pdf
+```
+ M .gitignore
+ M CLAUDE.md
+ M README.md
+ M docs/acronym-inventory.md
+ M docs/adaptive-learning.md
+ M docs/content-status.json
+ M docs/content-status.md
+ M docs/handoff.md
+ M docs/progress-and-review.md
+ M docs/web-interface.md
+ M src/security_plus_engine/coverage.py
+ M src/security_plus_engine/curriculum.py
+ M src/security_plus_engine/data/curriculum/objective_1_2.json
+ M src/security_plus_engine/data/curriculum/objective_1_3.json
+ M src/security_plus_engine/data/curriculum/objective_1_4.json
+ M src/security_plus_engine/data/curriculum/objective_2_1.json
+ M src/security_plus_engine/data/curriculum/objective_2_2.json
+ M src/security_plus_engine/data/curriculum/objective_2_3.json
+ M src/security_plus_engine/data/curriculum/objective_2_4.json
+ M src/security_plus_engine/data/curriculum/objective_2_5.json
+ M src/security_plus_engine/data/curriculum/objective_3_1.json
+ M src/security_plus_engine/data/curriculum/objective_3_2.json
+ M src/security_plus_engine/data/curriculum/objective_3_3.json
+ M src/security_plus_engine/data/curriculum/objective_3_4.json
+ M src/security_plus_engine/data/curriculum/objective_4_1.json
+ M src/security_plus_engine/data/curriculum/objective_4_2.json
+ M src/security_plus_engine/data/curriculum/objective_4_3.json
+ M src/security_plus_engine/data/curriculum/objective_4_4.json
+ M src/security_plus_engine/data/curriculum/objective_4_5.json
+ M src/security_plus_engine/data/curriculum/objective_4_6.json
+ M src/security_plus_engine/data/curriculum/objective_4_7.json
+ M src/security_plus_engine/data/curriculum/objective_4_8.json
+ M src/security_plus_engine/data/curriculum/objective_4_9.json
+ M src/security_plus_engine/data/curriculum/objective_5_1.json
+ M src/security_plus_engine/data/curriculum/objective_5_2.json
+ M src/security_plus_engine/data/curriculum/objective_5_3.json
+ M src/security_plus_engine/data/curriculum/objective_5_4.json
+ M src/security_plus_engine/data/curriculum/objective_5_5.json
+ M src/security_plus_engine/data/curriculum/objective_5_6.json
+ M src/security_plus_engine/data/questions/domain_1.json
+ M src/security_plus_engine/data/questions/domain_1_objective_1_1.json
+ M src/security_plus_engine/data/questions/domain_1_objective_1_2.json
+ M src/security_plus_engine/data/questions/domain_1_objective_1_2_checks.json
+ M src/security_plus_engine/data/questions/domain_1_objective_1_2_part_b.json
+ M src/security_plus_engine/data/questions/domain_1_objective_1_3.json
+ M src/security_plus_engine/data/questions/domain_1_objective_1_4_part_a.json
+ M src/security_plus_engine/data/questions/domain_1_objective_1_4_part_b.json
+ M src/security_plus_engine/data/questions/domain_1_objective_1_4_part_c.json
+ M src/security_plus_engine/data/questions/domain_2.json
+ M src/security_plus_engine/data/questions/domain_2_objective_2_1.json
+ M src/security_plus_engine/data/questions/domain_2_objective_2_2.json
+ M src/security_plus_engine/data/questions/domain_2_objective_2_3.json
+ M src/security_plus_engine/data/questions/domain_2_objective_2_4.json
+ M src/security_plus_engine/data/questions/domain_2_objective_2_5.json
+ M src/security_plus_engine/data/questions/domain_3_objective_3_1.json
+ M src/security_plus_engine/data/questions/domain_3_objective_3_1_checks.json
+ M src/security_plus_engine/data/questions/domain_3_objective_3_2.json
+ M src/security_plus_engine/data/questions/domain_3_objective_3_2_checks.json
+ M src/security_plus_engine/data/questions/domain_3_objective_3_3.json
+ M src/security_plus_engine/data/questions/domain_3_objective_3_3_checks.json
+ M src/security_plus_engine/data/questions/domain_3_objective_3_4.json
+ M src/security_plus_engine/data/questions/domain_3_objective_3_4_checks.json
+ M src/security_plus_engine/data/questions/domain_4.json
+ M src/security_plus_engine/data/questions/domain_4_objective_4_1.json
+ M src/security_plus_engine/data/questions/domain_4_objective_4_1_checks.json
+ M src/security_plus_engine/data/questions/domain_4_objective_4_2.json
+ M src/security_plus_engine/data/questions/domain_4_objective_4_3.json
+ M src/security_plus_engine/data/questions/domain_4_objective_4_4.json
+ M src/security_plus_engine/data/questions/domain_4_objective_4_5.json
+ M src/security_plus_engine/data/questions/domain_4_objective_4_6.json
+ M src/security_plus_engine/data/questions/domain_4_objective_4_7.json
+ M src/security_plus_engine/data/questions/domain_4_objective_4_8.json
+ M src/security_plus_engine/data/questions/domain_4_objective_4_9.json
+ M src/security_plus_engine/data/questions/domain_5_objective_5_1.json
+ M src/security_plus_engine/data/questions/domain_5_objective_5_1_checks.json
+ M src/security_plus_engine/data/questions/domain_5_objective_5_2.json
+ M src/security_plus_engine/data/questions/domain_5_objective_5_3.json
+ M src/security_plus_engine/data/questions/domain_5_objective_5_4.json
+ M src/security_plus_engine/data/questions/domain_5_objective_5_4_checks.json
+ M src/security_plus_engine/data/questions/domain_5_objective_5_5.json
+ M src/security_plus_engine/data/questions/domain_5_objective_5_5_checks.json
+ M src/security_plus_engine/data/questions/domain_5_objective_5_6.json
+ M src/security_plus_engine/data/questions/domain_5_objective_5_6_checks.json
+ M src/security_plus_engine/data/sy0_701_acronyms.json
+ M src/security_plus_engine/history.py
+ M src/security_plus_engine/learning.py
+ M src/security_plus_engine/main.py
+ M src/security_plus_engine/progress.py
+ M src/security_plus_engine/question_bank.py
+ M src/security_plus_engine/study.py
+ M src/security_plus_engine/web_app.py
+ M src/security_plus_engine/web_service.py
+ M src/security_plus_engine/workflow.py
+ M tests/__init__.py
+ M tests/test_acronym_inventory.py
+ M tests/test_concept_semantics.py
+ M tests/test_content_audit.py
+ M tests/test_content_independence.py
+ M tests/test_coverage.py
+ M tests/test_curriculum.py
+ M tests/test_history.py
+ M tests/test_history_compatibility.py
+ M tests/test_learning.py
+ M tests/test_lesson_overlap_tool.py
+ M tests/test_main.py
+ M tests/test_objective_1_2_coverage.py
+ M tests/test_objective_1_2_curriculum.py
+ M tests/test_objective_1_3_coverage.py
+ M tests/test_objective_1_3_curriculum.py
+ M tests/test_objective_1_4_coverage.py
+ M tests/test_objective_1_4_curriculum.py
+ M tests/test_objective_2_1_coverage.py
+ M tests/test_objective_4_8_curriculum.py
+ M tests/test_objective_modules.py
+ M tests/test_objective_validation.py
+ M tests/test_objectives.py
+ M tests/test_phase2_coverage.py
+ M tests/test_progress.py
+ M tests/test_question_bank.py
+ M tests/test_question_integrity.py
+ M tests/test_question_validation.py
+ M tests/test_web_app.py
+ M tests/test_web_service.py
+ M tests/test_workflow.py
+ M tools/content_audit.py
+?? br02.png
+?? docs/acronym-coverage.json
+?? docs/acronym-coverage.md
+?? docs/adaptive-policy.md
+?? docs/audit-phase2/
+?? docs/completion/
+?? docs/content-backlog.json
+?? docs/content-backlog.md
+?? docs/coverage-matrix.json
+?? docs/coverage-matrix.md
+?? docs/hard-bank-progress.md
+?? docs/learner-simulations.md
+?? docs/mcq-quality-audit.json
+?? docs/mcq-quality-audit.md
+?? docs/overnight/
+?? docs/pbq-framework.md
+?? docs/phase1-architecture.md
+?? docs/phase1-checklist.md
+?? docs/phase3/
+?? docs/pilot/
+?? docs/planner.md
+?? docs/qa-audit-2026-11-07.md
+?? docs/readiness-tracker.md
+?? docs/reviews/
+?? docs/source-verification-2026-11-07.md
+?? src/security_plus_engine/acronym_coverage.py
+?? src/security_plus_engine/adaptive_policy.py
+?? src/security_plus_engine/adaptive_session.py
+?? src/security_plus_engine/assessment_demand.py
+?? src/security_plus_engine/benchmark_log.py
+?? src/security_plus_engine/content_versions.py
+?? src/security_plus_engine/coverage_matrix.py
+?? src/security_plus_engine/data/acronym_notes.json
+?? src/security_plus_engine/data/adaptive_policy_v1.json
+?? src/security_plus_engine/data/content_baseline.json
+?? src/security_plus_engine/data/content_revisions.json
+?? src/security_plus_engine/data/content_revisions_overrides.json
+?? src/security_plus_engine/data/evidence_levels.json
+?? src/security_plus_engine/data/exam_profile_sy0_701.json
+?? src/security_plus_engine/data/mastery_policy_v1.json
+?? src/security_plus_engine/data/pbq_subitems.json
+?? src/security_plus_engine/data/pbq_subskills.json
+?? src/security_plus_engine/data/pbqs/
+?? src/security_plus_engine/data/questions/domain_12_scenario_app1.json
+?? src/security_plus_engine/data/questions/domain_1_acronym_applied_f1.json
+?? src/security_plus_engine/data/questions/domain_1_acronym_batch_archgov.json
+?? src/security_plus_engine/data/questions/domain_1_acronym_batch_crypto.json
+?? src/security_plus_engine/data/questions/domain_1_acronym_batch_identity.json
+?? src/security_plus_engine/data/questions/domain_1_acronym_supplement.json
+?? src/security_plus_engine/data/questions/domain_1_advanced_c1.json
+?? src/security_plus_engine/data/questions/domain_1_easy_f1.json
+?? src/security_plus_engine/data/questions/domain_1_easy_rework_f1.json
+?? src/security_plus_engine/data/questions/domain_1_gapfill_f2.json
+?? src/security_plus_engine/data/questions/domain_1_hard_d1.json
+?? src/security_plus_engine/data/questions/domain_1_hard_d13r2.json
+?? src/security_plus_engine/data/questions/domain_1_mastery_a01.json
+?? src/security_plus_engine/data/questions/domain_1_mastery_a02.json
+?? src/security_plus_engine/data/questions/domain_1_mastery_a09.json
+?? src/security_plus_engine/data/questions/domain_1_mastery_acr3.json
+?? src/security_plus_engine/data/questions/domain_1_mastery_h01.json
+?? src/security_plus_engine/data/questions/domain_1_mastery_h05.json
+?? src/security_plus_engine/data/questions/domain_1_mastery_r01.json
+?? src/security_plus_engine/data/questions/domain_1_mastery_r4.json
+?? src/security_plus_engine/data/questions/domain_1_mastery_u01.json
+?? src/security_plus_engine/data/questions/domain_1_mastery_u02.json
+?? src/security_plus_engine/data/questions/domain_1_scenario_12app1.json
+?? src/security_plus_engine/data/questions/domain_23_scenario_rev1.json
+?? src/security_plus_engine/data/questions/domain_2_acronym_applied_f1.json
+?? src/security_plus_engine/data/questions/domain_2_acronym_batch_archgov.json
+?? src/security_plus_engine/data/questions/domain_2_acronym_batch_identity.json
+?? src/security_plus_engine/data/questions/domain_2_acronym_batch_netproto.json
+?? src/security_plus_engine/data/questions/domain_2_acronym_batch_threatops.json
+?? src/security_plus_engine/data/questions/domain_2_advanced_c1.json
+?? src/security_plus_engine/data/questions/domain_2_easy_f1.json
+?? src/security_plus_engine/data/questions/domain_2_easy_rework_f1.json
+?? src/security_plus_engine/data/questions/domain_2_gapfill_f2.json
+?? src/security_plus_engine/data/questions/domain_2_hard_d2a.json
+?? src/security_plus_engine/data/questions/domain_2_hard_d2b.json
+?? src/security_plus_engine/data/questions/domain_2_hard_d2r2.json
+?? src/security_plus_engine/data/questions/domain_2_mastery_a02.json
+?? src/security_plus_engine/data/questions/domain_2_mastery_a03.json
+?? src/security_plus_engine/data/questions/domain_2_mastery_a04.json
+?? src/security_plus_engine/data/questions/domain_2_mastery_a09.json
+?? src/security_plus_engine/data/questions/domain_2_mastery_acr3.json
+?? src/security_plus_engine/data/questions/domain_2_mastery_acr4.json
+?? src/security_plus_engine/data/questions/domain_2_mastery_h01.json
+?? src/security_plus_engine/data/questions/domain_2_mastery_h02.json
+?? src/security_plus_engine/data/questions/domain_2_mastery_h05.json
+?? src/security_plus_engine/data/questions/domain_2_mastery_r01.json
+?? src/security_plus_engine/data/questions/domain_2_mastery_r4.json
+?? src/security_plus_engine/data/questions/domain_2_mastery_u02.json
+?? src/security_plus_engine/data/questions/domain_2_mastery_u03.json
+?? src/security_plus_engine/data/questions/domain_2_scenario_22app1.json
+?? src/security_plus_engine/data/questions/domain_2_scenario_23app1.json
+?? src/security_plus_engine/data/questions/domain_2_scenario_24app1.json
+?? src/security_plus_engine/data/questions/domain_2_scenario_25app1.json
+?? src/security_plus_engine/data/questions/domain_2_scenario_o1.json
+?? src/security_plus_engine/data/questions/domain_3_acronym_applied_f1.json
+?? src/security_plus_engine/data/questions/domain_3_acronym_applied_f2.json
+?? src/security_plus_engine/data/questions/domain_3_acronym_batch_archgov.json
+?? src/security_plus_engine/data/questions/domain_3_acronym_batch_netproto.json
+?? src/security_plus_engine/data/questions/domain_3_acronym_supplement.json
+?? src/security_plus_engine/data/questions/domain_3_advanced_c1.json
+?? src/security_plus_engine/data/questions/domain_3_easy_f1.json
+?? src/security_plus_engine/data/questions/domain_3_easy_rework_f1.json
+?? src/security_plus_engine/data/questions/domain_3_hard_d13r2.json
+?? src/security_plus_engine/data/questions/domain_3_hard_d3.json
+?? src/security_plus_engine/data/questions/domain_3_mastery_a04.json
+?? src/security_plus_engine/data/questions/domain_3_mastery_a05.json
+?? src/security_plus_engine/data/questions/domain_3_mastery_a09.json
+?? src/security_plus_engine/data/questions/domain_3_mastery_h02.json
+?? src/security_plus_engine/data/questions/domain_3_mastery_h05.json
+?? src/security_plus_engine/data/questions/domain_3_mastery_h06.json
+?? src/security_plus_engine/data/questions/domain_3_mastery_r01.json
+?? src/security_plus_engine/data/questions/domain_3_mastery_r4.json
+?? src/security_plus_engine/data/questions/domain_3_mastery_u03.json
+?? src/security_plus_engine/data/questions/domain_3_mastery_u04.json
+?? src/security_plus_engine/data/questions/domain_3_mastery_u05.json
+?? src/security_plus_engine/data/questions/domain_3_scenario_31app1.json
+?? src/security_plus_engine/data/questions/domain_3_scenario_32app1.json
+?? src/security_plus_engine/data/questions/domain_3_scenario_33app1.json
+?? src/security_plus_engine/data/questions/domain_3_scenario_34app1.json
+?? src/security_plus_engine/data/questions/domain_3_scenario_rev2.json
+?? src/security_plus_engine/data/questions/domain_4_acronym_batch_crypto.json
+?? src/security_plus_engine/data/questions/domain_4_acronym_batch_identity.json
+?? src/security_plus_engine/data/questions/domain_4_acronym_batch_netproto.json
+?? src/security_plus_engine/data/questions/domain_4_acronym_batch_threatops.json
+?? src/security_plus_engine/data/questions/domain_4_acronym_supplement.json
+?? src/security_plus_engine/data/questions/domain_4_advanced_c1.json
+?? src/security_plus_engine/data/questions/domain_4_advanced_f2.json
+?? src/security_plus_engine/data/questions/domain_4_easy_f1a.json
+?? src/security_plus_engine/data/questions/domain_4_easy_f1b.json
+?? src/security_plus_engine/data/questions/domain_4_easy_rework_f1.json
+?? src/security_plus_engine/data/questions/domain_4_gapfill_f2.json
+?? src/security_plus_engine/data/questions/domain_4_hard_d4a.json
+?? src/security_plus_engine/data/questions/domain_4_hard_d4b.json
+?? src/security_plus_engine/data/questions/domain_4_hard_d4r2.json
+?? src/security_plus_engine/data/questions/domain_4_mastery_a05.json
+?? src/security_plus_engine/data/questions/domain_4_mastery_a06.json
+?? src/security_plus_engine/data/questions/domain_4_mastery_a07.json
+?? src/security_plus_engine/data/questions/domain_4_mastery_a09.json
+?? src/security_plus_engine/data/questions/domain_4_mastery_acr3.json
+?? src/security_plus_engine/data/questions/domain_4_mastery_acr4.json
+?? src/security_plus_engine/data/questions/domain_4_mastery_h03.json
+?? src/security_plus_engine/data/questions/domain_4_mastery_h04.json
+?? src/security_plus_engine/data/questions/domain_4_mastery_h06.json
+?? src/security_plus_engine/data/questions/domain_4_mastery_r01.json
+?? src/security_plus_engine/data/questions/domain_4_mastery_r4.json
+?? src/security_plus_engine/data/questions/domain_4_mastery_u05.json
+?? src/security_plus_engine/data/questions/domain_4_mastery_u06.json
+?? src/security_plus_engine/data/questions/domain_4_mastery_u07.json
+?? src/security_plus_engine/data/questions/domain_4_mastery_u08.json
+?? src/security_plus_engine/data/questions/domain_4_scenario_43app1.json
+?? src/security_plus_engine/data/questions/domain_4_scenario_46app1.json
+?? src/security_plus_engine/data/questions/domain_4_scenario_app1.json
+?? src/security_plus_engine/data/questions/domain_5_acronym_batch_archgov.json
+?? src/security_plus_engine/data/questions/domain_5_acronym_batch_threatops.json
+?? src/security_plus_engine/data/questions/domain_5_advanced_c1.json
+?? src/security_plus_engine/data/questions/domain_5_easy_f1.json
+?? src/security_plus_engine/data/questions/domain_5_easy_rework_f1.json
+?? src/security_plus_engine/data/questions/domain_5_gap_c20_r1.json
+?? src/security_plus_engine/data/questions/domain_5_gapfill_f2.json
+?? src/security_plus_engine/data/questions/domain_5_hard_d5.json
+?? src/security_plus_engine/data/questions/domain_5_hard_d5r2.json
+?? src/security_plus_engine/data/questions/domain_5_mastery_a07.json
+?? src/security_plus_engine/data/questions/domain_5_mastery_a08.json
+?? src/security_plus_engine/data/questions/domain_5_mastery_a09.json
+?? src/security_plus_engine/data/questions/domain_5_mastery_h04.json
+?? src/security_plus_engine/data/questions/domain_5_mastery_h06.json
+?? src/security_plus_engine/data/questions/domain_5_mastery_r01.json
+?? src/security_plus_engine/data/questions/domain_5_mastery_r02.json
+?? src/security_plus_engine/data/questions/domain_5_mastery_r4.json
+?? src/security_plus_engine/data/questions/domain_5_mastery_u08.json
+?? src/security_plus_engine/data/questions/domain_5_mastery_u09.json
+?? src/security_plus_engine/data/questions/domain_5_mastery_u10.json
+?? src/security_plus_engine/data/questions/domain_5_scenario_51app1.json
+?? src/security_plus_engine/data/questions/domain_5_scenario_52app1.json
+?? src/security_plus_engine/data/questions/domain_5_scenario_53app1.json
+?? src/security_plus_engine/data/questions/domain_5_scenario_54app1.json
+?? src/security_plus_engine/data/questions/domain_5_scenario_55app1.json
+?? src/security_plus_engine/data/questions/domain_5_scenario_56app1.json
+?? src/security_plus_engine/data/questions/domain_5_scenario_rev1.json
+?? src/security_plus_engine/data/questions/domain_5_scenario_rev2.json
+?? src/security_plus_engine/data/questions/domain_all_gap_d14_r1.json
+?? src/security_plus_engine/data/questions/domain_all_gap_d14_r1_rev2.json
+?? src/security_plus_engine/data/questions/domain_all_gap_d235_p1_r1.json
+?? src/security_plus_engine/data/questions/domain_all_gap_d235_p1_r2.json
+?? src/security_plus_engine/data/questions/domain_all_gap_d235_p1_r3.json
+?? src/security_plus_engine/data/questions/domain_all_gap_d235_p2.json
+?? src/security_plus_engine/data/questions/domain_all_gap_d235_p3.json
+?? src/security_plus_engine/data/questions/domain_all_scenario_rev3.json
+?? src/security_plus_engine/data/questions/domain_all_scenario_rev4.json
+?? src/security_plus_engine/data/scenario_families.json
+?? src/security_plus_engine/data/superseded_sources.json
+?? src/security_plus_engine/data/sy0_701_acronym_competency.json
+?? src/security_plus_engine/evidence.py
+?? src/security_plus_engine/exam_cli.py
+?? src/security_plus_engine/generation.py
+?? src/security_plus_engine/mastery.py
+?? src/security_plus_engine/mastery_v2.py
+?? src/security_plus_engine/mock_exam.py
+?? src/security_plus_engine/pbq.py
+?? src/security_plus_engine/planner.py
+?? src/security_plus_engine/readiness.py
+?? src/security_plus_engine/readiness_tracker.py
+?? src/security_plus_engine/reveal_gate.py
+?? src/security_plus_engine/sourcing.py
+?? src/security_plus_engine/study_plan.py
+?? src/security_plus_engine/study_release.py
+?? src/security_plus_engine/test_sessions.py
+?? tests/evidence_ctx.py
+?? tests/round11_harness.py
+?? tests/round14_support.py
+?? tests/study_release_probe.py
+?? tests/test_acceptance_review_fixes.py
+?? tests/test_acronym_coverage.py
+?? tests/test_adaptive_policy.py
+?? tests/test_adaptive_session.py
+?? tests/test_answer_cues.py
+?? tests/test_apply_revisions.py
+?? tests/test_assessment_demand.py
+?? tests/test_attainability.py
+?? tests/test_audit_loop.py
+?? tests/test_b1_integrity.py
+?? tests/test_b2_adaptive.py
+?? tests/test_b3_readiness.py
+?? tests/test_b4_pbq_integrity.py
+?? tests/test_b5_reliability.py
+?? tests/test_backup_progress.py
+?? tests/test_benchmark_log.py
+?? tests/test_cdx0_evidence.py
+?? tests/test_codex_fixes.py
+?? tests/test_content_backlog.py
+?? tests/test_content_versions.py
+?? tests/test_coverage_matrix.py
+?? tests/test_cyc7_evidence.py
+?? tests/test_cyc8_evidence.py
+?? tests/test_exam_cli.py
+?? tests/test_expert_review_package.py
+?? tests/test_explanation_completeness.py
+?? tests/test_final_audit_fixes.py
+?? tests/test_final_defect_fixes.py
+?? tests/test_final_learner_scenarios.py
+?? tests/test_generation.py
+?? tests/test_hard_bank.py
+?? tests/test_independence_gate.py
+?? tests/test_m9_audit_tools.py
+?? tests/test_mastery.py
+?? tests/test_mastery_v2.py
+?? tests/test_mastery_v5.py
+?? tests/test_mastery_validity.py
+?? tests/test_mock_and_readiness.py
+?? tests/test_modes7_repairs.py
+?? tests/test_modes_repair1.py
+?? tests/test_modes_repair2.py
+?? tests/test_modes_repair3.py
+?? tests/test_modes_repair4.py
+?? tests/test_modes_repair5.py
+?? tests/test_modes_repair6.py
+?? tests/test_new_items.py
+?? tests/test_new_pbqs.py
+?? tests/test_overnight_fixes.py
+?? tests/test_overnight_r1.py
+?? tests/test_pbq.py
+?? tests/test_pbq_scoring_hardening.py
+?? tests/test_phase1_persistence.py
+?? tests/test_pilot_demo.py
+?? tests/test_planner.py
+?? tests/test_question_identity.py
+?? tests/test_readiness_rm.py
+?? tests/test_readiness_tracker.py
+?? tests/test_refactor_s4_ownership.py
+?? tests/test_relabel_difficulty.py
+?? tests/test_retired_and_review_queue.py
+?? tests/test_reveal_gate.py
+?? tests/test_round10_repairs.py
+?? tests/test_round11_workflows.py
+?? tests/test_round12a.py
+?? tests/test_round13.py
+?? tests/test_round13_properties.py
+?? tests/test_round14.py
+?? tests/test_round9_repairs.py
+?? tests/test_simulations.py
+?? tests/test_sourcing.py
+?? tests/test_study_plan.py
+?? tests/test_study_release.py
+?? tests/test_test_sessions.py
+?? tests/test_web_br_fixes.py
+?? tests/test_web_final_fixes.py
+?? tests/test_web_modes.py
+?? tests/test_web_open_showings.py
+?? tests/test_web_overnight.py
+?? tests/test_web_phase1.py
+?? tests/test_web_round14.py
+?? tests/test_web_study_release.py
+?? tests/test_web_tracker.py
+?? tests_e2e/
+?? tools/acceptance_matrix.py
+?? tools/acronym_coverage.py
+?? tools/acronym_supplement_batches/
+?? tools/acronym_supplement_source.py
+?? tools/adaptive_policy_doc.py
+?? tools/application_gap.py
+?? tools/apply_batch_review.py
+?? tools/apply_c1_batch.py
+?? tools/apply_hard_review.py
+?? tools/apply_pbq0001_extension.py
+?? tools/apply_review_changes.py
+?? tools/apply_revisions.py
+?? tools/attainability_sim.py
+?? tools/audit_loop.py
+?? tools/backup_progress.py
+?? tools/completion_metrics.py
+?? tools/content_backlog.py
+?? tools/content_baseline.py
+?? tools/coverage_matrix.py
+?? tools/d1_comparison.py
+?? tools/expert_review_package.py
+?? tools/hard_bank_progress.py
+?? tools/hard_bank_source.py
+?? tools/hard_batch_check.py
+?? tools/hard_batches/
+?? tools/hard_cross_duplicates.py
+?? tools/integrate_acronym_batch.py
+?? tools/item_statistics.py
+?? tools/mastery_validity_sim.py
+?? tools/mcq_quality_audit.py
+?? tools/mr_install.py
+?? tools/new_items.py
+?? tools/new_pbqs.py
+?? tools/pbq_source_controls_and_resilience.py
+?? tools/pbq_source_network_and_incident.py
+?? tools/pilot_demo.py
+?? tools/regenerate_reports.sh
+?? tools/relabel_difficulty.py
+?? tools/replace_pbq.py
+?? tools/revision_key_preserved.py
+?? tools/round11_b27_measure.py
+?? tools/round11_verdict_diff.py
+?? tools/round12a_consumer_diff.py
+?? tools/round14_consumer_diff.py
+?? tools/round14_corpus.tar.gz
+?? tools/round14_oracles.py
+?? tools/run_e2e.sh
+?? tools/run_web.sh
+?? tools/scenario_families.py
+?? tools/seed_content_revisions.py
+?? tools/simulate_learners.py
+?? tools/source_staleness.py
+?? tools/uat_viewports.py
+```

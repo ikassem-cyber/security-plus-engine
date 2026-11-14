@@ -1,0 +1,86 @@
+{
+ "reviewer": "independent AI agent (not human/SME)",
+ "batch": "pbq-rev3",
+ "items": [
+  {
+   "pbq_id": "PBQ-0054",
+   "verdict": "approve",
+   "issues": [
+    "Leak fix confirmed (T1). T2 choice labels now name rows by ID/section ('X2: DOC-01 section 6 ...', 'DOC-02: last approved ...') and T3 items name DOC numbers, not document types, so they no longer file the paragraphs. The register Title/Type column still names types, but T1 now pairs same-topic paragraphs at different levels (P1 policy vs P2 standard on encryption; P3 procedure vs P9 guideline on leavers; P5 playbook vs P8 standard on endpoints/EDR; P4 guideline vs P7 standard on passwords), so topic matching no longer settles the answer. Play-test: a pure topic-matcher (P1->standard, P8->playbook, P9->procedure) scores 2.67/4 on T1, 3.11/4 if it also guesses P1->policy. That is about what basic content knowledge earns, and every paired item needs the level-of-detail judgement. Residual: P4 ('four or more unrelated words') still points at the 'Passphrase guideline' title. Acceptable: P4 is also plainly advisory wording.",
+    "Accuracy: all nine T1 keys are defensible and each has one answer (P5 accepts playbook or procedure, consistent with the charter and the DOC-08 Type). P8 is correctly a standard (measurable, auditable), not a playbook. P9 is correctly a guideline ('where possible', 'should'). Recomputed cadence: DOC-02 due 2026-09-30 (overdue); DOC-06 due 2026-12-01 (not yet); DOC-07 (24 months) due 2027-02-14; the rest are not due. T2 key {x2,x4,x5,x7,doc02,doc03} is complete. The X5 dependence on P7 is now stated in the exhibit title.",
+    "Exhibits are consistent: P3 step 2 (17:00) matches X6; P4's password-manager advice matches DOC-07/E4; X1 is the exception clause used by X4/E5. T3 E5 and the 'rewrite' choice mildly reinforce that X4 is wrong, but X1 already shows that. Not a leak.",
+    "Play-test (pbq.grade): reference 12/12; empty 0; T2 select-all 0; misconceptions (P3=playbook, +x6+doc06, E2=stdboard, E5=rewrite) lose credit, 8.36/12. new_pbqs check passes.",
+    "acronym_ids all present: AUP x4, FDE, TPM, EDR x3, TLS x10, IR, BYOD. Optional unlisted acronyms in text: AES/AES-256 (ACR-003/004), ECDHE (ACR-076), GCM (ACR-090), RSA (ACR-230).",
+    "Mapping good. Adding 5.1-C04 (Information security policies) to the T1 subskills is appropriate for P1."
+   ],
+   "edits": []
+  },
+  {
+   "pbq_id": "PBQ-0055",
+   "verdict": "revise",
+   "issues": [
+    "BLOCKING (residual cross-task leak, needs a solution change, so revise): T3 now lists 9 of the 12 draft rows (the 6 T2 answers plus D09, D10, D12). The rows it omits (D01, D02, D08) are all compliant, so a learner who picks every row named in T3 scores 2.0/4 on T2 with no knowledge (pbq.grade: tp 6/6, fp 3/6). Before, the score was 4/4; select-all still scores 0. The exact-equality gate rule passes, but half of T2's distractors are given away by omission. Fix: add D01, D02 and D08 as T3 items with solution f_none, so T3 covers all 12 rows and the T3 item list carries no information about T2. Suggested explanations: D01 'No change: one VPC across two zones with an attached internet gateway is the required base'; D02 'No change: public subnets must route to the internet gateway'; D08 'No change: the load balancer is the only internet-facing entry point, and port 80 only redirects to HTTPS'. Then the T2 gaming score is 0.",
+    "Minor: the T3 item label 'D05: NAT gateway placement and count' hints at the defect (the other labels are neutral). Shorten it to 'D05: NAT gateway' (edit below).",
+    "Otherwise accurate: CIDRs re-checked (10.40.10.0/23 = app-a+app-b; 10.40.20.0/23 = data-a+data-b; both aligned within 10.40.0.0/16). The stateless-NACL reasoning in D10 is correct. The AWS-style claims (one IGW per VPC; zonal NAT in public subnets; private endpoint with an endpoint-restricted bucket policy) are framed by the constraint. T1 and T2 keys have one defensible answer each. D05 f_nat2 vs f_nat is defensible (f_nat presumes a NAT gateway per zone; D03 fails under f_nat2/f_local); D03=f_nat at the same time as D05=f_nat2 is consistent. f_none for D09/D10/D12 is correct.",
+    "Play-test: reference 12/12; empty 0; T2 select-all 0; misconceptions (obj=appsub, +D10, D05=f_igw2, D10=f_local, D07=f_open) give 9.33/12; D05=f_nat alone gives 11.56. new_pbqs check passes.",
+    "acronym_ids all used (VPC, NAT, ACL, TLS, HTTPS, API, IP). VPN (ACR-312) appears only in a distractor (optional). Mapping 3.1/3.2 is appropriate."
+   ],
+   "edits": [
+    {
+     "path": "tasks[2].items[2].label",
+     "from": "NAT gateway placement and count",
+     "to": "NAT gateway"
+    }
+   ]
+  },
+  {
+   "pbq_id": "PBQ-0016",
+   "verdict": "approve_with_minor_edits",
+   "issues": [
+    "Diff vs live (pbq_completion_rev1.json): T1, T3, scenario, constraints, exhibit, metadata, debrief and subskills are identical. Only T2 changed (prompt; items B2, B7, B9 added; a 'none' choice; matching solution and explanation entries) plus content_review. T2 points stay 6.",
+    "BLOCKING-but-edit-fixable leak: the six T2 item labels carried over from the live record describe the problem ('SSH root login allowed', 'vsftpd listening on TCP 21', 'SELinux permissive', 'no alert on unauthorized web-content changes', 'finance user in the local Administrators group', 'host firewall disabled'). The three added compliant items are neutral ('SSH authentication', 'disk encryption', 'TLS versions'). So the label wording still names T1's answer key: selecting the problem-worded rows scores T1 3/3 (pbq.grade). The edits below neutralise all six labels to the setting name used in T1 (label-only; no solution change).",
+    "Residual B10 (absent from T2): selecting every row named in T2 now scores 0.75/3 on T1 (chance-corrected 1 - 3/4). Only one of four compliant rows is revealed by omission, and T1 still needs the requirement-vs-observed comparison on 9 rows. Judged acceptable. Adding B10 to T2 with 'none' would close it completely if the drafter is touching T2 again.",
+    "Accuracy of the new T2 items: B2 (keys only, passwords off), B7 (TPM+PIN exceeds TPM-only, consistent with constraint 1) and B9 (TLS 1.2/1.3 only) each have one answer, 'none'. 'gpo' for B7 is not defensible as 'best' because nothing needs correcting. Existing keys unchanged and still correct.",
+    "Play-test: reference 11/11; empty 0; T1 select-all 0; T3 reversed 0 (unchanged); misconceptions (B1=rootpw, B3=fwblock, B4=setenforce, B6=manual, B7=gpo, +B7 in T1) give 6.92/11. Gate: validate/grade checks pass; the only failures are 'pbq_id must be new' and 'scenario too similar to PBQ-0016', which are expected for an in-place replacement. new_pbqs.py install cannot install this (it never overwrites a target), so the replacement needs a separate path.",
+    "acronym_ids: ACR-093 (GPO) appears only as the spelled-out 'Group Policy Object'. The edit adds '(GPO)' so the listed acronym appears in the text. SSH, TPM, TLS, EDR and DLP are present. Optional unlisted: FTP (ACR-088), HTTPS (ACR-106), SIEM (ACR-256), VLAN (ACR-307). Mapping (4.1 baselines/hardening; 4.5 FIM, GPO, SELinux) is unchanged and appropriate."
+   ],
+   "edits": [
+    {
+     "path": "tasks[1].items[0].label",
+     "from": "SSH root login allowed on",
+     "to": "SSH root login on"
+    },
+    {
+     "path": "tasks[1].items[2].label",
+     "from": "vsftpd listening on TCP 21 on",
+     "to": "listening services on"
+    },
+    {
+     "path": "tasks[1].items[3].label",
+     "from": "SELinux permissive",
+     "to": "SELinux mode"
+    },
+    {
+     "path": "tasks[1].items[4].label",
+     "from": "no alert on unauthorized web-content changes",
+     "to": "web content integrity"
+    },
+    {
+     "path": "tasks[1].items[5].label",
+     "from": "finance user in the local Administrators group",
+     "to": "local Administrators group"
+    },
+    {
+     "path": "tasks[1].items[7].label",
+     "from": "host firewall disabled",
+     "to": "host firewall"
+    },
+    {
+     "path": "tasks[1].choices[7].label",
+     "from": "Group Policy Object",
+     "to": "Group Policy Object (GPO)"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,386 @@
+{
+ "batch": "pbq-c5b",
+ "target": "pbq_completion_c5b.json",
+ "pbqs": [
+  {
+   "pbq_id": "PBQ-0038",
+   "title": "Change request review for a warehouse system upgrade",
+   "competency": "secure_operations",
+   "objective_ids": [
+    "1.3"
+   ],
+   "concept_ids": [
+    "1.3-C01",
+    "1.3-C02",
+    "1.3-C03",
+    "1.3-C04",
+    "1.3-C05",
+    "1.3-C06",
+    "1.3-C07",
+    "1.3-C08",
+    "1.3-C09",
+    "1.3-C10",
+    "1.3-C11",
+    "1.3-C12",
+    "1.3-C13",
+    "1.3-C14",
+    "1.3-C15",
+    "1.3-C16",
+    "1.3-C17",
+    "1.3-C18"
+   ],
+   "acronym_ids": [],
+   "difficulty": "medium",
+   "estimated_minutes": 11,
+   "source": "Original Security+ SY0-701 practice PBQ (Claude Code, 2026-11-08); not a CompTIA item",
+   "scenario": "A food distributor plans to upgrade its warehouse management system (WMS) from version 8.6 to 9.0, a new major version. The application team has submitted change request CR-4471 to the change advisory board (CAB). As the security analyst on the CAB, review the request against the change policy and the environment notes before Tuesday's CAB meeting.",
+   "constraints": [
+    "Change policy: every normal change needs a named owner; an impact analysis covering dependent systems and users; test results from staging; a backout plan; a slot in an approved maintenance window (warehouse systems: Sundays 01:00-05:00, when no orders ship); a list of the stakeholders who were notified; and CAB approval. The requester cannot approve their own change."
+   ],
+   "exhibits": [
+    {
+     "title": "Change request CR-4471",
+     "type": "table",
+     "columns": [
+      "Field",
+      "Entry"
+     ],
+     "rows": [
+      [
+       "Owner",
+       "J. Alvarez, WMS application team"
+      ],
+      [
+       "Description",
+       "Upgrade wms-app-01 and wms-app-02 from v8.6 to v9.0 (new executables, database schema change, new client protocol); migrate wms-db-01 with the vendor script"
+      ],
+      [
+       "Impact analysis",
+       "Minor update; no impact expected."
+      ],
+      [
+       "Test results",
+       "Staging copy stg-wms-01 upgraded 2026-11-02; 214 of 214 regression tests passed (report attached)"
+      ],
+      [
+       "Backout plan",
+       "Not needed: the vendor says v9 upgrades cannot fail."
+      ],
+      [
+       "Maintenance window",
+       "Wednesday 2026-11-11, 13:00-14:00"
+      ],
+      [
+       "Stakeholders notified",
+       "WMS application team"
+      ],
+      [
+       "Approval",
+       "Approved: J. Alvarez, 2026-11-05"
+      ],
+      [
+       "Procedure",
+       "Follow SOP-WMS-07 (application upgrade runbook), steps 1-23"
+      ],
+      [
+       "Version control",
+       "Upgrade scripts and new configuration committed as tag cr-4471 in the infrastructure repository"
+      ]
+     ]
+    },
+    {
+     "title": "Environment notes (from the CAB's own review)",
+     "type": "table",
+     "columns": [
+      "Note",
+      "Detail"
+     ],
+     "rows": [
+      [
+       "N1",
+       "Endpoint application allow-listing on the WMS servers runs only executables whose hashes are on the approved list."
+      ],
+      [
+       "N2",
+       "The WMS service on wms-app-01/02 must be stopped and started to load v9."
+      ],
+      [
+       "N3",
+       "Dispatch-office staff must close and reopen the desktop WMS client to load the new screens."
+      ],
+      [
+       "N4",
+       "The warehouse handheld scanners run a 2015 client that speaks only the v8 protocol; the vendor no longer updates it."
+      ],
+      [
+       "N5",
+       "The finance reporting server pulls data from wms-db-01 every night using the v8 schema."
+      ],
+      [
+       "N6",
+       "No orders can be picked or shipped for about 40 minutes while the upgrade runs."
+      ],
+      [
+       "N7",
+       "Implementers may not edit production database tables by hand outside the vendor's migration script."
+      ],
+      [
+       "N8",
+       "The network and data-flow diagrams still show v8 ports and server roles."
+      ]
+     ]
+    }
+   ],
+   "tasks": [
+    {
+     "task_id": "T1",
+     "kind": "multi_select",
+     "points": 5,
+     "prompt": "Select EVERY field of CR-4471 that must be corrected before the CAB can approve it.",
+     "choices": [
+      {
+       "id": "owner",
+       "label": "Owner"
+      },
+      {
+       "id": "impact",
+       "label": "Impact analysis"
+      },
+      {
+       "id": "tests",
+       "label": "Test results"
+      },
+      {
+       "id": "backout",
+       "label": "Backout plan"
+      },
+      {
+       "id": "window",
+       "label": "Maintenance window"
+      },
+      {
+       "id": "stake",
+       "label": "Stakeholders notified"
+      },
+      {
+       "id": "approval",
+       "label": "Approval"
+      },
+      {
+       "id": "sop",
+       "label": "Procedure"
+      },
+      {
+       "id": "vcs",
+       "label": "Version control"
+      }
+     ],
+     "solution": [
+      "impact",
+      "backout",
+      "window",
+      "stake",
+      "approval"
+     ],
+     "explanations": {
+      "owner": "Acceptable: a named person and team are accountable.",
+      "impact": "Must be corrected: a major version with a schema change and a new client protocol is not 'minor'. The analysis must cover the scanners, the finance reporting feed, the outage and the allow list (notes N1-N6).",
+      "tests": "Acceptable: staging test results with a report are attached.",
+      "backout": "Must be corrected: every change needs a backout plan, such as restoring the pre-upgrade database backup and server snapshots, whatever the vendor promises.",
+      "window": "Must be corrected: Wednesday 13:00 is during shipping hours; warehouse systems change only on Sundays 01:00-05:00.",
+      "stake": "Must be corrected: warehouse operations, the dispatch office and finance reporting are all affected and must be told.",
+      "approval": "Must be corrected: the requester approved their own change; it needs CAB approval.",
+      "sop": "Acceptable: following a documented runbook keeps the work repeatable.",
+      "vcs": "Acceptable: scripts and configuration under version control give a record of exactly what changed and support rollback."
+     }
+    },
+    {
+     "task_id": "T2",
+     "kind": "order",
+     "points": 3,
+     "prompt": "Once CR-4471 is corrected, put the change process in order.",
+     "items": [
+      {
+       "id": "s1",
+       "label": "Submit the change request with an owner and description"
+      },
+      {
+       "id": "s2",
+       "label": "Complete the impact analysis, staging tests and backout plan"
+      },
+      {
+       "id": "s3",
+       "label": "Obtain CAB approval"
+      },
+      {
+       "id": "s4",
+       "label": "Implement during the approved maintenance window, with the backout plan ready"
+      },
+      {
+       "id": "s5",
+       "label": "Verify that the WMS, scanners and reporting feed work after the upgrade"
+      },
+      {
+       "id": "s6",
+       "label": "Update diagrams, policies and procedures, then close the change"
+      }
+     ],
+     "solution": [
+      "s1",
+      "s2",
+      "s3",
+      "s4",
+      "s5",
+      "s6"
+     ],
+     "explanation": "The request starts the process; analysis and testing give the CAB the evidence it needs; nothing is implemented before approval; work happens in the window; it is verified before anyone declares success; and documentation is updated so the next change starts from an accurate picture."
+    },
+    {
+     "task_id": "T3",
+     "kind": "match",
+     "points": 6,
+     "prompt": "Match each environment note to the change-management consideration it most specifically represents.",
+     "items": [
+      {
+       "id": "N1",
+       "label": "N1"
+      },
+      {
+       "id": "N2",
+       "label": "N2"
+      },
+      {
+       "id": "N3",
+       "label": "N3"
+      },
+      {
+       "id": "N4",
+       "label": "N4"
+      },
+      {
+       "id": "N5",
+       "label": "N5"
+      },
+      {
+       "id": "N6",
+       "label": "N6"
+      },
+      {
+       "id": "N7",
+       "label": "N7"
+      },
+      {
+       "id": "N8",
+       "label": "N8"
+      }
+     ],
+     "choices": [
+      {
+       "id": "allow",
+       "label": "Allow list / deny list"
+      },
+      {
+       "id": "svc",
+       "label": "Service restart"
+      },
+      {
+       "id": "app",
+       "label": "Application restart"
+      },
+      {
+       "id": "legacy",
+       "label": "Legacy application"
+      },
+      {
+       "id": "dep",
+       "label": "Dependency"
+      },
+      {
+       "id": "down",
+       "label": "Downtime"
+      },
+      {
+       "id": "restrict",
+       "label": "Restricted activity"
+      },
+      {
+       "id": "diag",
+       "label": "Updating diagrams"
+      },
+      {
+       "id": "vcs",
+       "label": "Version control"
+      },
+      {
+       "id": "own",
+       "label": "Ownership"
+      }
+     ],
+     "solution": {
+      "N1": "allow",
+      "N2": "svc",
+      "N3": "app",
+      "N4": [
+       "legacy",
+       "dep"
+      ],
+      "N5": "dep",
+      "N6": "down",
+      "N7": "restrict",
+      "N8": "diag"
+     },
+     "explanations": {
+      "N1": "New executables have new hashes; unless the allow list is updated as part of the change, the upgraded WMS will be blocked from running.",
+      "N2": "A background service must be stopped and started, which the plan and window must include.",
+      "N3": "Users must close and reopen a desktop application: an application restart, distinct from the server-side service restart.",
+      "N4": "An old, unsupported client that cannot be upgraded is a legacy application; because the scanners also rely on the WMS's v8 protocol, Dependency is accepted too. Either way, the change may break them, so the plan needs a compatibility check or a replacement.",
+      "N5": "Another system relies on the database's current schema: a downstream dependency that the impact analysis must cover.",
+      "N6": "A period when the service is unavailable is downtime, which is why the work belongs in the Sunday window.",
+      "N7": "Actions the implementer is not permitted to take during the change are restricted activities.",
+      "N8": "Diagrams that no longer match reality must be updated as part of closing the change."
+     }
+    }
+   ],
+   "debrief": "Change management protects availability and security by making changes predictable. A request is ready for the CAB only when it has an owner, a real impact analysis, test results, a backout plan, a scheduled maintenance window and notified stakeholders, and it is approved by someone other than the requester. The technical side matters as much: new binaries may need allow-list updates, services and applications need restarts, legacy clients and dependent systems can break, downtime must be planned, and diagrams, procedures and version-controlled configuration must be updated afterwards.",
+   "content_review": {
+    "batch": "pbq-c5b",
+    "status": "agent_draft",
+    "independently_verified": false
+   }
+  }
+ ],
+ "subskills": {
+  "PBQ-0038": {
+   "T1": [
+    "1.3-C01",
+    "1.3-C02",
+    "1.3-C03",
+    "1.3-C04",
+    "1.3-C05",
+    "1.3-C06",
+    "1.3-C07",
+    "1.3-C08",
+    "1.3-C18"
+   ],
+   "T2": [
+    "1.3-C01",
+    "1.3-C04",
+    "1.3-C05",
+    "1.3-C07",
+    "1.3-C16",
+    "1.3-C17"
+   ],
+   "T3": [
+    "1.3-C09",
+    "1.3-C10",
+    "1.3-C11",
+    "1.3-C12",
+    "1.3-C13",
+    "1.3-C14",
+    "1.3-C15",
+    "1.3-C16"
+   ]
+  }
+ },
+ "note": "PBQ-0038 with the review-pbq-c5 required change applied verbatim by the implementer; needs independent re-check."
+}

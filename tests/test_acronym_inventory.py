@@ -1,4 +1,6 @@
 """Compare inventory rows to a separate official-source transcription, not counts alone."""
+import os as _os; _os.environ.pop("SPE_DATA_DIR", None)  # CS-03/FV-03: never write into a pre-set learner data dir
+import sys as _sys; from pathlib import Path as _Path; _sys.path.insert(0, str(_Path(__file__).resolve().parents[1] / "src"))  # noqa: E702
 from collections import Counter
 from copy import deepcopy
 import csv
@@ -83,6 +85,18 @@ class TestAcronymInventory(unittest.TestCase):
         self.assertEqual(by_term["PPP"]["concept_ids"], by_term["CHAP"]["concept_ids"])
         self.assertEqual(by_term["RACE"]["concept_ids"], by_term["RIPEMD"]["concept_ids"])
         self.assertEqual(by_term["ESN"]["concept_ids"], by_term["SIM"]["concept_ids"])
+
+    def test_semantic_review_remaps_link_the_intended_sense(self):
+        # docs/completion/final-run/review-acronym-semantics.json (AI review, not SME verification).
+        by_id = {r["entry_id"]: r for r in self.inventory["entries"]}
+        self.assertIn("3.2-C30", by_id["ACR-141"]["concept_ids"])  # MAC address: port security
+        self.assertNotIn("3.2-C16", by_id["ACR-141"]["concept_ids"])
+        self.assertNotIn("4.1-C27", by_id["ACR-189"]["concept_ids"])  # wireless EAP is not Linux PAM
+        self.assertNotIn("3.4-C11", by_id["ACR-239"]["concept_ids"])
+        self.assertTrue(any("docs/sources/sy0-701-v5-acronyms.tsv" in n for n in by_id["ACR-162"]["notes"]))
+        notes = json.loads((DATA / "acronym_notes.json").read_text())["notes"]
+        an23 = next(n for n in notes if n["note_id"] == "AN-23")
+        self.assertNotIn("4.6-C36", an23["concept_ids"])  # 4.6-C36 is privileged access management
 
     def test_link_caveats_prevent_known_misconceptions(self):
         by_term = {r["term"]: r for r in self.inventory["entries"]}

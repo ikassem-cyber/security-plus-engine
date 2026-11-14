@@ -1,0 +1,317 @@
+{
+ "pbq": {
+  "pbq_id": "PBQ-0014",
+  "competency": "data_protection",
+  "title": "Protecting data at a subscription pharmacy",
+  "objective_ids": [
+   "3.3",
+   "4.5"
+  ],
+  "concept_ids": [
+   "3.3-C01",
+   "3.3-C02",
+   "3.3-C08",
+   "3.3-C09",
+   "3.3-C10",
+   "3.3-C13",
+   "3.3-C14",
+   "3.3-C19",
+   "3.3-C20",
+   "3.3-C21",
+   "3.3-C22",
+   "4.5-C25"
+  ],
+  "acronym_ids": [
+   "ACR-064",
+   "ACR-285",
+   "ACR-203",
+   "ACR-202",
+   "ACR-010"
+  ],
+  "difficulty": "medium",
+  "estimated_minutes": 8,
+  "source": "Original Security+ SY0-701 practice PBQ (Claude Code, 2026-11-08); not a CompTIA item",
+  "scenario": "An online subscription pharmacy stores customer identities, prescriptions and payment cards, and bills customers monthly. An audit asked the data governance team to label each data set under the company's classification policy and to choose the primary protection method for each data-handling requirement.",
+  "constraints": [
+   "Choose the single method that best meets each requirement as stated; other controls may also exist.",
+   "The classification policy in the exhibit is the company's own scheme.",
+   "The pharmacy uses random, non-cryptographic reference tokens. Only its authenticated billing service can redeem them; analytics systems cannot detokenize them or initiate charges."
+  ],
+  "exhibits": [
+   {
+    "title": "Company data classification policy",
+    "type": "table",
+    "columns": [
+     "Label",
+     "Definition"
+    ],
+    "rows": [
+     [
+      "Public",
+      "Approved for release to anyone"
+     ],
+     [
+      "Internal",
+      "General business information for employees; low harm if disclosed"
+     ],
+     [
+      "Confidential",
+      "Business-sensitive information such as trade secrets and unreleased financial results; need-to-know access"
+     ],
+     [
+      "Restricted",
+      "Regulated data (payment card, health or national ID data); highest protection and legal obligations"
+     ]
+    ]
+   }
+  ],
+  "tasks": [
+   {
+    "task_id": "T1",
+    "kind": "match",
+    "points": 3,
+    "prompt": "Label each data set under the company's policy.",
+    "items": [
+     {
+      "id": "C1",
+      "label": "The published price list on the public website"
+     },
+     {
+      "id": "C2",
+      "label": "Customer prescription histories"
+     },
+     {
+      "id": "C3",
+      "label": "The proprietary formulation of a compounded medication the company is developing"
+     },
+     {
+      "id": "C4",
+      "label": "The staff cafeteria menu and internal phone directory"
+     },
+     {
+      "id": "C5",
+      "label": "Stored payment card numbers for monthly billing"
+     },
+     {
+      "id": "C6",
+      "label": "Next quarter's revenue figures before public release"
+     }
+    ],
+    "choices": [
+     {
+      "id": "public",
+      "label": "Public"
+     },
+     {
+      "id": "internal",
+      "label": "Internal"
+     },
+     {
+      "id": "confidential",
+      "label": "Confidential"
+     },
+     {
+      "id": "restricted",
+      "label": "Restricted"
+     }
+    ],
+    "solution": {
+     "C1": "public",
+     "C2": "restricted",
+     "C3": "confidential",
+     "C4": "internal",
+     "C5": "restricted",
+     "C6": "confidential"
+    },
+    "explanations": {
+     "C1": "Already published and approved for anyone: Public.",
+     "C2": "Health information is regulated data: Restricted.",
+     "C3": "A trade secret is business-sensitive and need-to-know: Confidential (not regulated data).",
+     "C4": "General employee information with low harm if disclosed: Internal.",
+     "C5": "Payment card data is regulated: Restricted.",
+     "C6": "Unreleased financial results are business-sensitive: Confidential."
+    }
+   },
+   {
+    "task_id": "T2",
+    "kind": "match",
+    "points": 4,
+    "prompt": "Choose the primary protection method for each requirement.",
+    "items": [
+     {
+      "id": "P1",
+      "label": "The billing system must charge stored cards every month, but the order-history and analytics databases should never hold real card numbers"
+     },
+     {
+      "id": "P2",
+      "label": "Support agents confirm a caller's identity with the last four digits of the national ID number and must never see the full number on screen"
+     },
+     {
+      "id": "P3",
+      "label": "The web application must verify customer passwords at login without being able to recover them"
+     },
+     {
+      "id": "P4",
+      "label": "Nightly database backups are retained for 90 days in a third party's offsite object storage"
+     },
+     {
+      "id": "P5",
+      "label": "Prescription files are sent from the pharmacy to a partner clinic's API over the internet"
+     },
+     {
+      "id": "P6",
+      "label": "Staff must be stopped from emailing spreadsheets containing national ID numbers to personal addresses"
+     }
+    ],
+    "choices": [
+     {
+      "id": "token",
+      "label": "Tokenization"
+     },
+     {
+      "id": "mask",
+      "label": "Masking"
+     },
+     {
+      "id": "hash",
+      "label": "Salted hashing"
+     },
+     {
+      "id": "rest",
+      "label": "Encryption at rest"
+     },
+     {
+      "id": "transit",
+      "label": "Encryption in transit (TLS)"
+     },
+     {
+      "id": "dlp",
+      "label": "Data loss prevention (DLP)"
+     }
+    ],
+    "solution": {
+     "P1": "token",
+     "P2": "mask",
+     "P3": "hash",
+     "P4": "rest",
+     "P5": "transit",
+     "P6": "dlp"
+    },
+    "explanations": {
+     "P1": "Tokens replace card numbers in downstream systems, while the token vault lets billing map a token back to the card for each charge.",
+     "P2": "Masking hides all but the last four digits on screen while the full value stays protected behind it.",
+     "P3": "A salted one-way hash lets the application compare a submitted password without storing anything that can be reversed.",
+     "P4": "The backups are stored data on someone else's storage, so they must be encrypted at rest.",
+     "P5": "The files are moving across the internet, so they need encryption in transit such as TLS.",
+     "P6": "DLP inspects outbound content for patterns such as national ID numbers and blocks or quarantines the message."
+    }
+   },
+   {
+    "task_id": "T3",
+    "kind": "multi_select",
+    "points": 3,
+    "prompt": "Select EVERY correct statement about these protection choices.",
+    "choices": [
+     {
+      "id": "S1",
+      "label": "Systems that hold only tokens, never real card numbers, carry less exposure if breached because the tokens are worthless without the vault"
+     },
+     {
+      "id": "S2",
+      "label": "A unique salt per password defeats precomputed rainbow-table attacks against the stored hashes"
+     },
+     {
+      "id": "S3",
+      "label": "Storing the backup encryption key in the same bucket as the encrypted backups undermines the protection"
+     },
+     {
+      "id": "S4",
+      "label": "Card numbers that must be charged again later can be stored as hashes, because hashes can be reversed by the billing system"
+     },
+     {
+      "id": "S5",
+      "label": "TLS also protects the prescription files after they are saved on the partner clinic's server"
+     },
+     {
+      "id": "S6",
+      "label": "An agent who sees a masked national ID number can unmask it by copying the field into a text editor"
+     }
+    ],
+    "solution": [
+     "S1",
+     "S2",
+     "S3"
+    ],
+    "explanations": {
+     "S1": "These random reference tokens reduce card-number exposure because the downstream systems have no access to the vault or the redemption service, so stolen tokens alone reveal no card numbers and cannot be used to charge. (Cryptographic tokens also exist; their protection depends on the key.)",
+     "S2": "Salting makes each hash unique, so a precomputed table for the algorithm is useless.",
+     "S3": "Anyone who can read the bucket would get both the ciphertext and the key; keys belong in a separate key management service.",
+     "S4": "Hashing is one-way by design; a value that must be recovered needs tokenization or encryption.",
+     "S5": "TLS protects data only in transit; once stored, the clinic must protect it at rest.",
+     "S6": "Properly implemented masking is applied server-side before display; the hidden digits are not sent to the agent's screen."
+    }
+   }
+  ],
+  "debrief": "Pick the method from the requirement: tokenization when a value must be usable later but kept out of most systems, masking when people need only part of a value, salted hashing when you only need to verify, encryption at rest for stored data and in transit for data on the move, and DLP to stop sensitive content from leaving. Classification follows the company's own policy: regulated data sits at the top, business secrets next, then internal and public information.",
+  "content_review": {
+   "batch": "pbq-c1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ "subskills": {
+  "T1": [
+   "3.3-C01",
+   "3.3-C02",
+   "3.3-C08",
+   "3.3-C09",
+   "3.3-C10"
+  ],
+  "T2": [
+   "3.3-C22",
+   "3.3-C21",
+   "3.3-C20",
+   "3.3-C13",
+   "3.3-C14",
+   "3.3-C19",
+   "4.5-C25"
+  ],
+  "T3": [
+   "3.3-C22",
+   "3.3-C20",
+   "3.3-C19",
+   "3.3-C14",
+   "3.3-C21"
+  ]
+ },
+ "reason": "Specify the token design so the token-security claims hold (ADVP-03).",
+ "invalidates_prior_evidence": true,
+ "findings": [
+  "ADVP-03"
+ ],
+ "changes": [
+  {
+   "path": "constraints",
+   "before": [
+    "Choose the single method that best meets each requirement as stated; other controls may also exist.",
+    "The classification policy in the exhibit is the company's own scheme."
+   ],
+   "after": [
+    "Choose the single method that best meets each requirement as stated; other controls may also exist.",
+    "The classification policy in the exhibit is the company's own scheme.",
+    "The pharmacy uses random, non-cryptographic reference tokens. Only its authenticated billing service can redeem them; analytics systems cannot detokenize them or initiate charges."
+   ],
+   "finding": "ADVP-03",
+   "source": "PCI SSC Tokenization Product Security Guidelines pp. 6-7 (https://listings.pcisecuritystandards.org/documents/Tokenization_Product_Security_Guidelines.pdf)"
+  },
+  {
+   "path": "tasks[T3].explanations.S1",
+   "before": "Tokens have no mathematical relationship to the card number, so stolen tokens alone expose nothing.",
+   "after": "These random reference tokens reduce card-number exposure because the downstream systems have no access to the vault or the redemption service, so stolen tokens alone reveal no card numbers and cannot be used to charge. (Cryptographic tokens also exist; their protection depends on the key.)",
+   "finding": "ADVP-03",
+   "source": "PCI SSC Tokenization Product Security Guidelines"
+  }
+ ],
+ "probes": [],
+ "probes_note": "No grading probe: the fix changes learner-visible wording/premises only (key unchanged), so no response is graded differently; reference full marks and the gate are still checked."
+}

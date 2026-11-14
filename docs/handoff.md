@@ -1,3 +1,115 @@
+# Phase 1 (adaptive mastery engine) final checkpoint (2026-11-07, latest)
+
+Checklist with full review log: `docs/phase1-checklist.md`. Nothing committed or pushed; HEAD `e2a0ca0` untouched;
+`data/user/*` never read or written (hashes unchanged; no new files there).
+
+- A–H implemented, tested and independently reviewed (AI agents; no human/SME review).
+  - F: `adaptive_session.py` (mastery → 18-category decision → sourcing → next step), optional attempt fields
+    (`provisional`, `source`, `adaptive_decision`, `session_id`) on new records only, PBQ task→concept map
+    (`data/pbq_subskills.json`), CLI `--adaptive-session [OBJECTIVE]`; readiness counts validated work only.
+  - G: Streamlit pages Adaptive Session, PBQ Practice, Mock Exam (persisted, resumable, timed), Readiness.
+  - H: `tools/simulate_learners.py` → `docs/learner-simulations.md`; `tests/test_simulations.py`,
+    `tests/test_phase1_persistence.py`. Simulations found two engine defects (review ping-pong; spacing rule using
+    first sightings only), both fixed.
+- Content debt: `tools/content_backlog.py` → `docs/content-backlog.{json,md}` (measured gaps only, none resolved).
+- Tests: 644 OK, 22 skipped (Streamlit cases skip outside `.venv-web`); web suites 19 OK.
+- Open: final fix round not re-reviewed; UX concerns (static timer, mock result not reopenable, shared in-progress
+  file, mock answer cannot be cleared); short mocks count toward the readiness mock gate; no PBQ review-status filter.
+
+---
+
+# Phase 1 (adaptive mastery engine) checkpoint (2026-11-07, latest)
+
+Persistent checklist: `docs/phase1-checklist.md` (baseline, milestone log, review findings). Architecture:
+`docs/phase1-architecture.md`. Nothing committed or pushed; `e2a0ca0` untouched; `data/user/*` never read or
+written (hashes unchanged; no new files there).
+
+- Done and gated (tests + independent review + verification of fixes): A audit/plan; B coverage matrix
+  (`coverage_matrix.py`, `docs/coverage-matrix.*`) + mastery model (`mastery.py`); C adaptive policy, 18 categories
+  + modifiers (`adaptive_policy.py`, `data/adaptive_policy_v1.json`, `docs/adaptive-policy.md`); D sourcing
+  (`sourcing.py`).
+- E optional generation (`generation.py`): gated (review + verification; disabled by default, no provider bundled).
+- Not started: F (MCQ/PBQ outcomes into mastery/sourcing in the live flows), G (Streamlit), H (simulations, final).
+- Tests: `PYTHONPATH=src python3 -m unittest discover -s tests` → 588 OK, 13 skipped; web 10 OK.
+- Behaviour changes to existing modules (deliberate, tested): `learning.learning_state` ignores generated ("G-") and
+  provisional attempts; `readiness.mcq_evidence` counts only validated questions (33 unreviewed bank items excluded).
+- Next step: Milestone F — record `provisional`, `source` and the adaptive `decision` (policy_version) as optional
+  fields on new attempt records via `web_service.record_attempt`/CLI; build an `adaptive_session` service that runs
+  mastery → decide → choose; map PBQ task results to concepts/subskills; then G.
+
+---
+
+# Hard-question bank checkpoint (2026-11-07, latest)
+
+Baseline e2a0ca0 untouched; uncommitted; nothing pushed; `data/user/*` never read or written (hashes unchanged).
+Details: `docs/qa-audit-2026-11-07.md` (last two addenda), progress `docs/hard-bank-progress.md`,
+evidence `docs/reviews/2026-11-07/hard-bank/`, sources `tools/hard_batches/*.json`.
+
+- New bank Q2351–Q2611: 261 items, **136 confirmed hard** (two independent reviews + final verification +
+  duplicate review), 124 medium, 1 easy. Target was 150; shortfall 14 (D2 −5, D3 −6, D4 −6).
+- Tests: 532 OK, 13 skipped; web 10 OK. All 28 objectives complete_reviewed (AI review, not SME).
+- Pipeline: draft → `tools/hard_batch_check.py` → review A → `tools/apply_hard_review.py stage` → review B →
+  `confirm` → `patch` for later fixes → `tools/hard_bank_source.py --assign-ids` → `tools/hard_bank_progress.py`.
+- Debt: ~580 unverified definitions; 34 ambiguous/unresolved acronym rows; no SME review.
+- Not started (by instruction): dynamic AI generation, adaptive-formula changes, PBQ/mock Streamlit integration.
+
+---
+
+# Quality gates pass 2 checkpoint (2026-11-07, latest)
+
+Baseline e2a0ca0 untouched; uncommitted; nothing pushed. `data/user/*` never read or written (hashes unchanged).
+Record: `docs/qa-audit-2026-11-07.md` (addendum), evidence `docs/reviews/2026-11-07/`, sources
+`docs/source-verification-2026-11-07.md`.
+
+- Tests: `PYTHONPATH=src python3 -m unittest discover -s tests` -> 526 OK, 13 skipped; web 10 OK.
+- Bank: 2,350 questions (1,628 assessment, 722 checks), contiguous Q0001-Q2350; 0 answer indices changed.
+- 155 hard items reviewed (0 key problems; 11 hard labels remain); qualifier cues neutral (test_answer_cues);
+  Q2229 passes re-review; 28/28 objectives complete_reviewed (L3 = independent AI review, not SME).
+- Acronyms: 327/327 meet the lexical/mapping gate via 52 notes and Q2217-Q2350 (reviewed batches).
+- 615 edited items re-verified; 7 regressions fixed.
+
+Unresolved: very few genuinely hard items; ~580 AI-written concept definitions not primary-source verified;
+"usually" residual cue (16 options); 34 ambiguous/unresolved inventory rows; no SME review; PBQs/mock not in Streamlit.
+
+Regenerate: `python3 tools/acronym_supplement_source.py; python3 tools/acronym_coverage.py;
+PYTHONPATH=src python3 tools/content_audit.py; python3 tools/mcq_quality_audit.py`
+
+---
+
+# QA + exam-simulation phase checkpoint (2026-11-07, latest)
+
+Baseline commit e2a0ca0 untouched; all work uncommitted, nothing pushed. `data/user/*` never read or written (hashes unchanged). Full record: `docs/qa-audit-2026-11-07.md`.
+
+## Verified vs new
+- **Verified (reported claims):** 476 tests OK/13 skipped (needs `PYTHONPATH=src`), web 10 OK, 2,216 questions, 797/797 official items. **Not true:** no PBQs, mock exams or readiness existed; the acronym appendix had never been a coverage target.
+- **New:** `pbq.py` (5 task kinds, chance-corrected partial credit, least-privilege flow validator, leak-free exam view) + 7 PBQs; `mock_exam.py` + `exam_profile_sy0_701.json` (facts fetched from comptia.org); `readiness.py`; `exam_cli.py` (`--pbq`, `--mock`, `--readiness`, `--acronyms`); `acronym_coverage.py` + competency profile + gate report; 7 acronym study notes + MCQs Q2217-Q2229; `tools/mcq_quality_audit.py`.
+- **Fixed:** 17 stale acronym→concept links; 7 mislabelled/weak hard MCQs (Q1301, Q0590, Q1269, Q1451, Q1549, Q0347, Q0184; IDs/keys/positions unchanged).
+
+## Status
+- Tests: `PYTHONPATH=src python3 -m unittest discover -s tests` → 523 OK, 13 skipped; web 10 OK.
+- Acronyms: 327 inventoried, 313 mapped, 210 taught, 163 applied-MCQ, 47 PBQ, 174 meet their required-depth gate; 59 apply-level gaps listed in `docs/acronym-coverage.md`.
+- Reviews: PBQs independently reviewed twice (all ready); notes + Q2217-Q2228 reviewed, fixes applied; **Q2229 agent_draft** (so 3.4 shows complete_unreviewed).
+
+## Next
+1. Review the other 155 original hard-labelled MCQs (sample: 5/10 not hard) and the absolute-word distractor cue.
+2. Remediate remaining acronym gaps in focused batches; review Q2229.
+3. PBQ/mock pages in the Streamlit UI; multiple-response MCQ schema if wanted.
+4. Decide SY0-701 vs V8 (launch ~2026-11-17; SY0-701 English retires 2027-06-11).
+
+## Resume
+```
+cd /home/kassemi/projects/security-plus-engine
+PYTHONPATH=src python3 -m unittest discover -s tests          # 523 OK, 13 skipped
+.venv-web/bin/python -m unittest tests.test_web_app           # 10 OK
+python3 tools/acronym_coverage.py; PYTHONPATH=src python3 tools/content_audit.py; python3 tools/mcq_quality_audit.py
+python3 tools/acronym_supplement_source.py                    # regenerates notes + Q2217-Q2229
+python3 tools/pbq_source_network_and_incident.py src/security_plus_engine/data/pbqs/pbq_network_and_incident.json
+python3 tools/pbq_source_controls_and_resilience.py src/security_plus_engine/data/pbqs/pbq_controls_and_resilience.json
+PYTHONPATH=src python3 -m security_plus_engine.main --pbq     # then --pbq PBQ-0001, --mock, --readiness, --acronyms TERM
+```
+
+---
+
 # PROJECT COMPLETE: 28/28 objectives at L3 (2026-11-07, latest)
 
 Uncommitted (nothing committed/pushed without authorization). Private progress/history was never read; data/user hashes unchanged.

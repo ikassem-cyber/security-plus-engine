@@ -1,0 +1,542 @@
+[
+ {
+  "question_id": "Q5328",
+  "domain": "3.0",
+  "objective_id": "3.1",
+  "concept_id": "3.1-C02",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "A team stores its Terraform state file in a cloud storage bucket that every developer in the account can read. A review finds that the state file holds database passwords and access keys in plaintext. Which change should the team make?",
+  "options": [
+   "Move state to an encrypted, access-restricted backend and rotate the exposed secrets",
+   "Delete the state file so the secrets are gone, and let Terraform rebuild it from the templates",
+   "Commit the state file to the same Git repository as the templates",
+   "Rename the bucket so developers are less likely to find it"
+  ],
+  "correct_answer": 1,
+  "explanation": "Infrastructure as code produces artifacts, such as state, that must be protected like the infrastructure they describe.",
+  "option_explanations": [
+   "Correct. IaC state can contain secrets, so it needs encryption and tight access control; because the secrets have already been readable by many people, they must also be rotated.",
+   "Deleting state breaks Terraform's tracking of existing resources and does nothing about secrets that were already exposed.",
+   "Committing state to Git spreads the plaintext secrets into history and every clone.",
+   "Renaming does not change who has read access."
+  ],
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "mr-a04-d3",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q5330",
+  "domain": "3.0",
+  "objective_id": "3.1",
+  "concept_id": "3.1-C08",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "A web server VM was badly misconfigured, so an administrator restored it from a snapshot taken four months ago. Since that snapshot, several critical patches have been released for its operating system and web stack. What should the administrator do before returning it to production?",
+  "options": [
+   "Reconnect it at once, since the snapshot came from a working production server",
+   "Delete the snapshot so it is not restored by mistake again",
+   "Apply the missed patches on an isolated network and verify, then reconnect",
+   "Take a new snapshot immediately and reconnect it to production"
+  ],
+  "correct_answer": 3,
+  "explanation": "Virtualization makes rollback easy, but rollback also reverts security state that must be restored.",
+  "option_explanations": [
+   "The snapshot worked four months ago but now lacks critical patches.",
+   "Deleting the snapshot does not fix the outdated VM that is about to go live.",
+   "Correct. A restored snapshot returns the VM to its old patch level, so it must be brought up to date, ideally while isolated, before it is exposed again.",
+   "A new snapshot simply records the unpatched state."
+  ],
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "mr-a04-d3",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q5331",
+  "domain": "3.0",
+  "objective_id": "3.1",
+  "concept_id": "3.1-C08",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "An inventory of a virtualization cluster finds 60 VMs that no one claims. Many are powered on, unpatched and still joined to the domain. Which action should the infrastructure team take?",
+  "options": [
+   "Patch the 60 VMs and leave them running in case someone needs them",
+   "Move the 60 VMs to a separate cluster with the same network access",
+   "Add more hosts to the cluster so the extra VMs stop affecting the performance of the others",
+   "Require owner tags, power off unclaimed VMs and retire them after notice"
+  ],
+  "correct_answer": 4,
+  "explanation": "Virtualization lets VMs be created easily; managing their lifecycle is how sprawl is prevented.",
+  "option_explanations": [
+   "Patching helps now, but ownerless VMs will drift again and still expand the attack surface.",
+   "Moving them changes location but keeps the same exposure.",
+   "Extra capacity treats the cost of sprawl, not its security risk.",
+   "Correct. VM sprawl comes from VMs created without lifecycle control; owner tagging plus retirement of unclaimed VMs removes the risk and prevents recurrence."
+  ],
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "mr-a04-d3",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q5333",
+  "domain": "3.0",
+  "objective_id": "3.1",
+  "concept_id": "3.1-C11",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "Testers found that ticket machines in a train station, which use an RTOS-based controller, expose a serial debug console behind an unlocked service panel. Connecting a laptop gives a privileged shell. Which mitigation should the operator require and apply?",
+  "options": [
+   "A stronger passphrase on the wireless link that the ticket machines use",
+   "Production firmware with the debug console disabled, plus locked, tamper-evident panels",
+   "An antivirus agent installed on each machine's RTOS-based controller",
+   "A warning sign on each service panel stating that tampering is prohibited"
+  ],
+  "correct_answer": 2,
+  "explanation": "Embedded RTOS devices are hardened at the firmware and physical layers, since host security agents rarely fit them.",
+  "option_explanations": [
+   "The attack used a physical serial connection, not the wireless link.",
+   "Correct. Disabling the debug interface in production firmware removes the access path, and locked, tamper-evident panels protect the hardware in a public place.",
+   "RTOS controllers rarely support antivirus agents, and an agent would not close the debug console.",
+   "A sign deters few attackers and leaves the console usable."
+  ],
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "mr-a04-d3",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q5334",
+  "domain": "3.0",
+  "objective_id": "3.1",
+  "concept_id": "3.1-C14",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "A widely used hypervisor flaw is announced. A company runs its servers as IaaS VMs on a major cloud provider. Which action fits the company's side of the shared-responsibility matrix?",
+  "options": [
+   "Patch the provider's hypervisor hosts using the company's own patch tool",
+   "Do nothing, because in IaaS the provider secures the whole stack",
+   "Confirm host remediation in the provider's bulletin and patch affected guest components",
+   "Move each VM to on-premises hardware until the provider confirms that its hosts are fixed"
+  ],
+  "correct_answer": 3,
+  "explanation": "The responsibility matrix tells each party which part of a shared flaw to act on.",
+  "option_explanations": [
+   "Customers have no access to the provider's hypervisor hosts.",
+   "In IaaS the customer is responsible for the guest OS, applications and data.",
+   "Correct. Under IaaS the provider patches the physical hosts and hypervisor, so the company should confirm the provider's status, while still patching any guest OS components it owns that are affected.",
+   "Migrating everything is disproportionate when the provider is responsible for the host fix."
+  ],
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "mr-a04-d3",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q5335",
+  "domain": "3.0",
+  "objective_id": "3.1",
+  "concept_id": "3.1-C16",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "A key SaaS vendor's annual SOC 2 Type II report lists an exception: user access reviews were not performed for two quarters. The vendor holds the company's customer records. What should the vendor risk team do?",
+  "options": [
+   "Terminate the contract immediately and move to another vendor",
+   "Accept the report as is, since it was issued by an independent auditor who reviewed it",
+   "Wait for next year's report to see whether the exception repeats",
+   "Request the vendor's remediation plan, track it and review compensating controls"
+  ],
+  "correct_answer": 4,
+  "explanation": "Third-party risk is managed continuously; reported weaknesses call for follow-up rather than either panic or neglect.",
+  "option_explanations": [
+   "Termination may be warranted for severe or ignored findings, but it is disproportionate as the first response to one exception.",
+   "An auditor-issued report records the exception precisely so customers can act on it.",
+   "Waiting a year leaves a known weakness at a vendor holding customer data unmanaged.",
+   "Correct. An exception is a finding to manage: the company asks how and when the vendor will fix it, checks for compensating controls, and follows up, adjusting the risk rating if needed."
+  ],
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "mr-a04-d3",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q5336",
+  "domain": "3.0",
+  "objective_id": "3.1",
+  "concept_id": "3.1-C20",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "A network engineer's script pushed a flawed flow rule from the SDN controller that dropped traffic to the payment systems on each switch at once. The team wants to keep automating changes through the controller. Which control should the team add?",
+  "options": [
+   "Peer review and validation of policy changes in a test fabric before deployment",
+   "Turn off the SDN controller and configure switches by hand",
+   "Give more engineers write access to the controller so that changes can be made faster",
+   "Increase the logging level on each switch"
+  ],
+  "correct_answer": 1,
+  "explanation": "SDN centralizes control, so changes need controls proportional to their network-wide reach.",
+  "option_explanations": [
+   "Correct. Because one SDN change reaches the whole network instantly, a review and test step before the push stops faulty policy without giving up automation.",
+   "Manual configuration discards the benefit the team wants to keep.",
+   "More write access increases the chance of unreviewed changes.",
+   "Better logs help after an outage but do not prevent the next faulty push."
+  ],
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "mr-a04-d3",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q5337",
+  "domain": "3.0",
+  "objective_id": "3.1",
+  "concept_id": "3.1-C24",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "Uploads to a customer portal now take 20 seconds because each file is scanned for malware before the upload request returns. Security requires that no file be shared until scanned. Which design should the architect choose?",
+  "options": [
+   "Remove malware scanning from the upload path",
+   "Accept, quarantine and scan the file asynchronously before release",
+   "Scan a random 10 percent sample of uploads",
+   "Release files to recipients at once and scan the day's uploads overnight"
+  ],
+  "correct_answer": 2,
+  "explanation": "Responsiveness can often be improved by changing when work happens, without dropping the security control.",
+  "option_explanations": [
+   "Removing scanning breaks the security requirement.",
+   "Correct. Returning quickly and scanning in the background keeps the portal responsive, while quarantine still stops anyone from accessing a file until it passes the scan.",
+   "Sampling lets most files be shared unscanned.",
+   "Overnight scanning lets unscanned files be shared for hours."
+  ],
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "mr-a04-d3",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q5339",
+  "domain": "3.0",
+  "objective_id": "3.1",
+  "concept_id": "3.1-C32",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "Each weekday at 09:00, a VDI host's EDR agents start full scans on all 80 virtual desktops at once. CPU hits 100 percent, sessions freeze and users cancel scans. Which change should the team make?",
+  "options": [
+   "Disable scheduled EDR scans on the virtual desktops and rely on real-time scanning instead",
+   "Move the scans to 09:30 for each desktop",
+   "Allow users to postpone scans indefinitely",
+   "Stagger the scan start times across the desktops and use the agent's VDI-aware settings"
+  ],
+  "correct_answer": 4,
+  "explanation": "Compute is a shared resource; security workloads need to be scheduled within it so they are not abandoned.",
+  "option_explanations": [
+   "Dropping scheduled scans removes a layer of protection to solve a scheduling problem the team can fix another way.",
+   "Moving all scans to one later time causes the same spike.",
+   "Indefinite postponement means scans may never run.",
+   "Correct. Spreading scans over time keeps compute demand within the host's capacity, and VDI-aware options can avoid rescanning shared base-image files, so scanning continues without starving sessions."
+  ],
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "mr-a04-d3",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q5341",
+  "domain": "3.0",
+  "objective_id": "3.2",
+  "concept_id": "3.2-C02",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "Switch, firewall and hypervisor management interfaces are reachable from the general user network. Administrators need to manage them daily. Which zone design should the network architect implement?",
+  "options": [
+   "Leave the interfaces on the user network and require longer admin passwords",
+   "A dedicated management zone reachable from hardened admin jump hosts alone",
+   "Put the management interfaces in the internet-facing screened subnet",
+   "Expose the interfaces on the guest network so contractors can help"
+  ],
+  "correct_answer": 2,
+  "explanation": "Security zones group systems by trust; management interfaces belong in a highly restricted zone of their own.",
+  "option_explanations": [
+   "Stronger passwords help, but any compromised user device can still reach the interfaces.",
+   "Correct. A separate management zone with tightly controlled entry points removes these high-value interfaces from the user network's reach while keeping them usable by administrators.",
+   "The screened subnet is more exposed, not less, and is meant for public services.",
+   "The guest network is the least trusted zone and should not reach management interfaces."
+  ],
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "mr-a04-d3",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q5342",
+  "domain": "3.0",
+  "objective_id": "3.2",
+  "concept_id": "3.2-C03",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "An external discovery scan finds 14 forgotten subdomains pointing at old test servers that are reachable from the internet and unpatched. The company has no record of them. Which action should the team take?",
+  "options": [
+   "Patch the 14 test servers promptly and leave them reachable from the internet for testers",
+   "Block the scanning service's IP addresses at the firewall",
+   "Inventory them, retire or restrict them, and monitor the external footprint",
+   "Rename the subdomains so they are harder to guess"
+  ],
+  "correct_answer": 3,
+  "explanation": "Reducing attack surface starts with knowing what is exposed, then removing what is not needed.",
+  "option_explanations": [
+   "Patching leaves needless systems exposed and they will drift again without an owner.",
+   "Blocking one scanner does not stop attackers from finding the same servers.",
+   "Correct. Unknown internet-facing systems are attack surface the company is not defending; bringing them under inventory, removing or restricting them, and monitoring for new ones shrinks and controls that surface.",
+   "Renaming does not reduce exposure; the servers stay reachable."
+  ],
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "mr-a04-d3",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q5343",
+  "domain": "3.0",
+  "objective_id": "3.2",
+  "concept_id": "3.2-C05",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "An email gateway sends external attachments to a sandbox for analysis. The finance team receives invoices that must arrive the same business day. Policy says that if the sandbox fails, external attachments to finance should not be delivered unanalyzed. Which failure behavior should be configured for finance mail?",
+  "options": [
+   "Deliver the attachments unanalyzed to finance and log each one for later review",
+   "Delete the attachments and notify senders to resend them later",
+   "Strip the attachments and deliver the message body to finance on time",
+   "Quarantine the attachments until the sandbox recovers, and alert"
+  ],
+  "correct_answer": 4,
+  "explanation": "Choosing a failure mode means applying policy to the specific flow: here fail-closed with fast recovery.",
+  "option_explanations": [
+   "Delivering unanalyzed is fail-open, which the policy forbids for finance.",
+   "Deleting attachments loses invoices and relies on senders to act.",
+   "Stripping attachments loses the invoices the team needs.",
+   "Correct. Holding mail is a fail-closed behavior that satisfies the policy, and alerting the team supports a quick recovery so invoices still arrive the same day."
+  ],
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "mr-a04-d3",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q5344",
+  "domain": "3.0",
+  "objective_id": "3.2",
+  "concept_id": "3.2-C07",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "To protect productivity, laptops' secure web gateway agents fail open when the cloud service is unreachable, letting browsing continue uninspected. The security team wants to limit the risk this creates. Which compensating control should it add?",
+  "options": [
+   "Alert on fail-open events and keep EDR and DNS filtering active",
+   "Change the agents to fail closed for each user",
+   "Remove the agents, since they fail open anyway",
+   "Ask users to stop browsing whenever the gateway is unreachable from their laptops"
+  ],
+  "correct_answer": 1,
+  "explanation": "A fail-open choice accepts a security gap during failures, so it should be paired with detection and other layers.",
+  "option_explanations": [
+   "Correct. Monitoring when bypass happens shows how often and for how long laptops browse uninspected, and other layers such as EDR and DNS filtering still provide protection during those periods.",
+   "Fail-closed reverses the business decision to keep users productive.",
+   "The agents protect laptops whenever the service is reachable.",
+   "User self-restriction is unreliable and undermines the choice to fail open."
+  ],
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "mr-a04-d3",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q5346",
+  "domain": "3.0",
+  "objective_id": "3.2",
+  "concept_id": "3.2-C10",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "A team plans to give a passive sensor, fed from a network tap, the web servers' private keys so it can decrypt HTTPS for inspection. The servers negotiate TLS 1.3 with ephemeral key exchange. Which plan should the team adopt instead?",
+  "options": [
+   "Give the sensor the private keys anyway and capture more traffic",
+   "Downgrade the web servers to TLS 1.0 so that the sensor can decrypt the captured traffic",
+   "Feed the sensor from behind the TLS-terminating load balancer, or inspect inline there",
+   "Replace the tap with a SPAN port on the same link"
+  ],
+  "correct_answer": 3,
+  "explanation": "A tap or monitor copy shows traffic as it appears on the wire; with forward secrecy, decryption needs an inline or post-termination position.",
+  "option_explanations": [
+   "The private key does not reveal ephemeral session keys, so passive decryption still fails.",
+   "Downgrading to a deprecated protocol weakens security for every customer.",
+   "Correct. With ephemeral key exchange, the server's private key cannot decrypt captured sessions, so a passive copy stays opaque. Inspection has to happen where traffic is already decrypted, such as behind or at the TLS-terminating device.",
+   "A SPAN port delivers the same encrypted copy as the tap."
+  ],
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "mr-a04-d3",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q5348",
+  "domain": "3.0",
+  "objective_id": "3.2",
+  "concept_id": "3.2-C14",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "An administrator must patch one of four web servers behind a load balancer during business hours. Customers have active shopping sessions on that server, and dropped sessions cause lost orders. Which approach should the administrator use?",
+  "options": [
+   "Set the server to draining on the load balancer, wait for sessions to end, then patch it",
+   "Shut the server down and let the load balancer's health check remove it from the pool",
+   "Patch the four web servers together so the work is finished sooner",
+   "Disable session persistence on the load balancer before starting the patch"
+  ],
+  "correct_answer": 1,
+  "explanation": "Load balancers support maintenance by draining a server, letting patching proceed without disrupting active users.",
+  "option_explanations": [
+   "Correct. Draining stops new sessions from going to the server while letting existing ones finish, so it can be patched without dropping customers.",
+   "Shutting it down drops the active sessions before the health check reacts.",
+   "Patching the four servers together takes the whole site offline.",
+   "Turning off persistence moves users between servers mid-session, which can lose their carts."
+  ],
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "mr-a04-d3",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q5349",
+  "domain": "3.0",
+  "objective_id": "3.2",
+  "concept_id": "3.2-C15",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "A SOC finds that an attacker's early activity on 30 workstations was not recorded. A comparison shows that about 15 percent of assets in the inventory have no EDR sensor reporting to the console. Which action should the team take?",
+  "options": [
+   "Increase the logging detail on the workstations that already report to the EDR console",
+   "Reconcile the asset inventory with the EDR console and fill the gaps",
+   "Add network sensors at the internet edge",
+   "Raise the EDR console's alert thresholds to reduce noise"
+  ],
+  "correct_answer": 2,
+  "explanation": "Sensor coverage must be measured against what exists, so gaps are found and closed.",
+  "option_explanations": [
+   "More detail from covered hosts does nothing for uncovered ones.",
+   "Correct. Systems without a sensor are blind spots; comparing inventory with the reporting sensors finds them, and installing sensors closes the gaps.",
+   "Edge sensors do not see activity on internal workstations.",
+   "Higher thresholds reduce detection further."
+  ],
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "mr-a04-d3",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q5350",
+  "domain": "3.0",
+  "objective_id": "3.2",
+  "concept_id": "3.2-C16",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "Visitors in conference rooms plug laptops into wired ports that use 802.1X. Their devices have no corporate credentials, and the company wants them to get internet access but nothing internal. Which 802.1X configuration fits?",
+  "options": [
+   "Disable 802.1X on conference-room ports",
+   "Give visitors a shared corporate username for 802.1X",
+   "Put devices that fail or skip authentication in a guest VLAN limited to the internet",
+   "Allow failed authentications onto the corporate VLAN for one hour at a time per device"
+  ],
+  "correct_answer": 3,
+  "explanation": "802.1X can still serve unauthenticated users by assigning them to a restricted network.",
+  "option_explanations": [
+   "Disabling 802.1X opens corporate access to anyone who plugs in.",
+   "A shared credential spreads widely and cannot be tied to a person.",
+   "Correct. A guest or authentication-fail VLAN gives unauthenticated devices restricted internet-only access while corporate VLANs stay limited to authenticated devices.",
+   "Corporate access for unauthenticated devices defeats the purpose of 802.1X."
+  ],
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "mr-a04-d3",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q5354",
+  "domain": "3.0",
+  "objective_id": "3.2",
+  "concept_id": "3.2-C21",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "Two data centers replicate database traffic at 9 Gbps over a dedicated link. The firewall between them can inspect application content at 2 Gbps but filter by address and port at 20 Gbps. The replication protocol needs no content inspection. Which rule type should the team use for this traffic?",
+  "options": [
+   "A layer 7 rule inspecting each replication packet",
+   "A rule permitting any protocol between the two data centers",
+   "A layer 4 rule allowing the replication port between the two servers",
+   "A layer 7 rule applied to a 2 Gbps sample of the traffic"
+  ],
+  "correct_answer": 3,
+  "explanation": "Layer 4 filtering is the efficient choice when the decision needs only addresses and ports.",
+  "option_explanations": [
+   "Layer 7 inspection at 2 Gbps would throttle 9 Gbps replication.",
+   "Permitting every protocol between the sites is far broader than needed.",
+   "Correct. A layer 4 rule restricts the traffic to the right hosts and port at full speed, matching the throughput need when content inspection is not required.",
+   "Sampling leaves most traffic uninspected and would not form a valid allow rule."
+  ],
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "mr-a04-d3",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ }
+]

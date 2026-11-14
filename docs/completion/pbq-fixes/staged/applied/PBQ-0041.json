@@ -1,0 +1,398 @@
+{
+ "pbq": {
+  "pbq_id": "PBQ-0041",
+  "title": "Ransomware outbreak: containment scope and recovery",
+  "competency": "incident_response",
+  "objective_ids": [
+   "4.8",
+   "3.4",
+   "2.4"
+  ],
+  "concept_ids": [
+   "4.8-C19",
+   "4.8-C03",
+   "4.8-C04",
+   "4.8-C05",
+   "4.8-C06",
+   "4.8-C13",
+   "4.8-C16",
+   "3.4-C27",
+   "3.4-C20",
+   "2.4-C01"
+  ],
+  "acronym_ids": [
+   "ACR-078",
+   "ACR-126",
+   "ACR-128",
+   "ACR-267",
+   "ACR-225"
+  ],
+  "difficulty": "medium",
+  "estimated_minutes": 11,
+  "source": "Original Security+ SY0-701 practice PBQ (Claude Code, 2026-11-08); not a CompTIA item",
+  "scenario": "At 09:12 on Saturday 2026-11-07 the EDR platform at a regional insurance broker flagged file encryption on a finance laptop. Analysis since then shows that the user j.park opened a malicious attachment on Friday afternoon, that the attacker has been using j.park's domain credentials, and that the malware talks to a command-and-control address, 192.0.2.147. It is now 10:40 and, as the security operations center (SOC) shift lead, you own the containment decision.",
+  "constraints": [
+   "Company IR playbook (policy): isolate a host with EDR network isolation if ANY of these applies: (a) it shows encryption or ransomware activity; (b) it has connected to 192.0.2.147; (c) CORP\\j.park signed in to it at or after 2026-11-06 16:52, when the attacker first used the account.",
+   "The playbook also says: do not isolate hosts that meet none of the criteria, because the finance team must keep working on Monday.",
+   "EDR isolation blocks all traffic except to the EDR console, so analysts can still collect evidence.",
+   "The backup vault is on a separate network that accepts no connections from user or server subnets, and its copies are immutable for 30 days."
+  ],
+  "exhibits": [
+   {
+    "title": "Host status at 10:40, 2026-11-07",
+    "type": "table",
+    "columns": [
+     "Host",
+     "Role",
+     "EDR findings",
+     "Network observations",
+     "Last j.park sign-in"
+    ],
+    "rows": [
+     [
+      "WS-114",
+      "j.park's laptop (finance)",
+      "File-encryption behaviour detected 09:12; files renamed *.lockd; ransom note README_RESTORE.txt",
+      "TLS to 192.0.2.147 every 60 s since 2026-11-06 16:52",
+      "2026-11-07 08:31"
+     ],
+     [
+      "FS-01",
+      "Finance file server",
+      "No malicious process on the server; 3,410 files on share \\\\FS-01\\finance renamed *.lockd over SMB by CORP\\j.park from WS-114 since 09:20",
+      "SMB sessions from WS-114 only",
+      "2026-11-07 09:20"
+     ],
+     [
+      "WS-121",
+      "Accounts-payable workstation",
+      "No alerts",
+      "Outbound TLS to 192.0.2.147 at 10:31, 10:32 and 10:33",
+      "Never"
+     ],
+     [
+      "SQL-02",
+      "Finance reporting database server",
+      "No alerts",
+      "RDP session from WS-114 at 09:48",
+      "2026-11-07 09:48"
+     ],
+     [
+      "WS-087",
+      "Shared finance kiosk PC",
+      "No alerts",
+      "Normal web and email traffic",
+      "2026-11-05 14:03"
+     ],
+     [
+      "WS-090",
+      "Payroll clerk's PC",
+      "Antivirus quarantined a phishing attachment on 2026-11-02; full scan clean since",
+      "Normal web and email traffic",
+      "Never"
+     ],
+     [
+      "WS-133",
+      "HR laptop",
+      "No alerts; high CPU from a Windows Update install, ticket from user",
+      "Windows Update traffic to the vendor's update service",
+      "Never"
+     ]
+    ]
+   }
+  ],
+  "tasks": [
+   {
+    "task_id": "T1",
+    "kind": "multi_select",
+    "points": 4,
+    "prompt": "Select EVERY host the playbook requires you to isolate now.",
+    "choices": [
+     {
+      "id": "WS-114",
+      "label": "WS-114 (j.park's laptop (finance))"
+     },
+     {
+      "id": "FS-01",
+      "label": "FS-01 (Finance file server)"
+     },
+     {
+      "id": "WS-121",
+      "label": "WS-121 (Accounts-payable workstation)"
+     },
+     {
+      "id": "SQL-02",
+      "label": "SQL-02 (Finance reporting database server)"
+     },
+     {
+      "id": "WS-087",
+      "label": "WS-087 (Shared finance kiosk PC)"
+     },
+     {
+      "id": "WS-090",
+      "label": "WS-090 (Payroll clerk's PC)"
+     },
+     {
+      "id": "WS-133",
+      "label": "WS-133 (HR laptop)"
+     }
+    ],
+    "solution": [
+     "WS-114",
+     "FS-01",
+     "WS-121",
+     "SQL-02"
+    ],
+    "explanations": {
+     "WS-114": "Isolate: encryption activity (a), beaconing to the C2 address (b), and j.park's own laptop.",
+     "FS-01": "Isolate: its files are being encrypted over SMB by j.park's account (a and c). Isolating it also stops the damage spreading through the share.",
+     "WS-121": "Isolate: it is beaconing to 192.0.2.147 (b) even though no encryption has started. Hosts that are infected but quiet are the ones most often missed.",
+     "SQL-02": "Isolate: j.park's account opened an RDP session to it from WS-114 at 09:48 (c), a sign of lateral movement.",
+     "WS-087": "Do not isolate: j.park's last sign-in was on 2026-11-05, before the attacker had the credentials, and there is no other indicator.",
+     "WS-090": "Do not isolate: a phishing attachment quarantined five days earlier, with clean scans since and no connection to this incident's indicators.",
+     "WS-133": "Do not isolate: high CPU caused by a Windows Update install is not an indicator of compromise."
+    }
+   },
+   {
+    "task_id": "T2",
+    "kind": "order",
+    "points": 3,
+    "prompt": "After containment, put the eradication and recovery steps for the isolated hosts in order. Each step depends on the one before it.",
+    "items": [
+     {
+      "id": "r1",
+      "label": "Remove the attacker's foothold: rebuild infected hosts from known-good images and reset j.park's and any other exposed credentials"
+     },
+     {
+      "id": "r2",
+      "label": "Confirm eradication: scan the rebuilt hosts and confirm that j.park's old password and sessions no longer work"
+     },
+     {
+      "id": "r3",
+      "label": "Restore data from backup copies taken before the earliest evidence of compromise to the rebuilt systems while they are still isolated"
+     },
+     {
+      "id": "r4",
+      "label": "Scan the restored data and have data owners confirm the files are complete and readable"
+     },
+     {
+      "id": "r5",
+      "label": "Reconnect the systems to the production network"
+     },
+     {
+      "id": "r6",
+      "label": "Watch the reconnected systems closely for signs of reinfection"
+     }
+    ],
+    "solution": [
+     "r1",
+     "r2",
+     "r3",
+     "r4",
+     "r5",
+     "r6"
+    ],
+    "explanation": "Eradication comes first, and is confirmed, before recovery: restoring onto a host that still has the attacker's tools, or while the stolen password still works, invites reinfection. Eradication is confirmed before any data goes back, and the restored backup must predate the compromise so it does not bring the malware back. Verification happens while the systems are still isolated, and only verified systems are reconnected, followed by heightened monitoring.",
+    "must_precede": [
+     [
+      "r1",
+      "r2"
+     ],
+     [
+      "r2",
+      "r3"
+     ],
+     [
+      "r3",
+      "r4"
+     ],
+     [
+      "r4",
+      "r5"
+     ],
+     [
+      "r5",
+      "r6"
+     ]
+    ],
+    "prerequisite_rule": "Each action requires its input and system state to exist. Completed work must be verified before dependent recovery work proceeds. Apply the task’s isolation and production-return requirements. Breaking any mandatory dependency scores 0 for the task."
+   },
+   {
+    "task_id": "T3",
+    "kind": "multi_select",
+    "points": 3,
+    "prompt": "Select EVERY communication or escalation action that is appropriate now.",
+    "choices": [
+     {
+      "id": "ic",
+      "label": "Escalate to the incident response lead and activate the IR plan's escalation path"
+     },
+     {
+      "id": "legal",
+      "label": "Bring in legal counsel to assess breach-notification duties and evidence preservation"
+     },
+     {
+      "id": "oob",
+      "label": "Move incident coordination to an out-of-band channel, such as a phone bridge or a messaging service outside the corporate domain, rather than corporate email"
+     },
+     {
+      "id": "exec",
+      "label": "Brief executives and the communications team so only approved statements are released"
+     },
+     {
+      "id": "allstaff",
+      "label": "Email all staff a copy of the ransom note so they recognise it"
+     },
+     {
+      "id": "negotiate",
+      "label": "Have the help desk contact the attacker through the ransom note to ask for a discount"
+     },
+     {
+      "id": "wait",
+      "label": "Wait until recovery is finished before informing management"
+     },
+     {
+      "id": "user",
+      "label": "Tell j.park to delete the ransom note and carry on working"
+     }
+    ],
+    "solution": [
+     "ic",
+     "legal",
+     "oob",
+     "exec"
+    ],
+    "explanations": {
+     "ic": "Correct: the incident response plan (IRP) defines who is told and who decides; escalation starts that process.",
+     "legal": "Correct: legal counsel decides on regulatory and contractual notifications and on legal holds for evidence.",
+     "oob": "Correct: the attacker holds a domain account and may be reading corporate email, so coordination moves to a channel they cannot see.",
+     "exec": "Correct: executives make business decisions (including any decision about the ransom), and one controlled message avoids contradictory or premature statements.",
+     "allstaff": "Incorrect: spreading the ransom note through a possibly monitored mailbox helps nobody; send a short approved warning instead.",
+     "negotiate": "Incorrect: contact with the attacker is a management and legal decision, never an improvised help-desk action.",
+     "wait": "Incorrect: management must be told early; they own the business impact and the decisions.",
+     "user": "Incorrect: the note and the laptop are evidence, and WS-114 is isolated for investigation."
+    }
+   }
+  ],
+  "debrief": "Containment scope comes from evidence, not from guesswork: isolate every host with ransomware activity, every host talking to the attacker's infrastructure, and every host the stolen credentials touched after the compromise, including quiet hosts with no encryption yet. Leave unrelated hosts running. Recovery follows eradication: remove the foothold and reset credentials, confirm eradication, restore from a backup older than the compromise (immutable, offline copies are what make this possible), verify while still isolated, then reconnect and monitor. Communicate through the IR plan: escalate, involve legal and management early, use out-of-band channels when the attacker may be watching, and never improvise contact with the attacker.",
+  "content_review": {
+   "batch": "pbq-rev2",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ "subskills": {
+  "T1": [
+   "4.8-C03",
+   "4.8-C04",
+   "2.4-C01"
+  ],
+  "T2": [
+   "4.8-C05",
+   "4.8-C06",
+   "3.4-C27",
+   "3.4-C20"
+  ],
+  "T3": [
+   "4.8-C19",
+   "4.8-C13",
+   "4.8-C16"
+  ]
+ },
+ "reason": "Enforce every mandatory order dependency in T2 (ADVP2-01, ADVPF-01). Round 3: ADVPF2-02 (Codex advisory-pbqfix2).",
+ "invalidates_prior_evidence": true,
+ "findings": [
+  "ADVP2-01",
+  "ADVPF-01",
+  "ADVPF2-02"
+ ],
+ "changes": [
+  {
+   "path": "tasks[T2].must_precede",
+   "before": null,
+   "after": [
+    [
+     "r1",
+     "r2"
+    ],
+    [
+     "r2",
+     "r3"
+    ],
+    [
+     "r3",
+     "r4"
+    ],
+    [
+     "r4",
+     "r5"
+    ],
+    [
+     "r5",
+     "r6"
+    ]
+   ],
+   "finding": "ADVP2-01",
+   "source": "Task prompt ('each step depends on the one before it'); NIST SP 800-61r3 RC.RP-05"
+  },
+  {
+   "path": "tasks[T2].prerequisite_rule",
+   "before": null,
+   "after": "Each action requires its input and system state to exist. Completed work must be verified before dependent recovery work proceeds. Apply the task’s isolation and production-return requirements. Breaking any mandatory dependency scores 0 for the task.",
+   "finding": "ADVPF-01",
+   "source": "Task prompt ('each step depends on the one before it'); NIST SP 800-61r3 RC.RP-05"
+  },
+  {
+   "path": "tasks[T2].prerequisite_rule",
+   "before": null,
+   "after": "Each action requires its input and system state to exist. Completed work must be verified before dependent recovery work proceeds. Apply the task’s isolation and production-return requirements. Breaking any mandatory dependency scores 0 for the task.",
+   "finding": "ADVPF2-02",
+   "source": "Codex advisory-pbqfix2 ADVPF2-02 exact proposal: the previous note narrated the complete reference order (public_view shows it before submission); the dependencies themselves are unchanged"
+  }
+ ],
+ "probes": [
+  {
+   "task": "T2",
+   "response": [
+    "r1",
+    "r3",
+    "r2",
+    "r4",
+    "r5",
+    "r6"
+   ],
+   "partial": true,
+   "expect": "zero",
+   "why": "ADVP2-01: restore before confirming eradication (live 2.6/3)."
+  },
+  {
+   "task": "T2",
+   "response": [
+    "r1",
+    "r2",
+    "r3",
+    "r5",
+    "r4",
+    "r6"
+   ],
+   "partial": true,
+   "expect": "zero",
+   "why": "ADVP2-01: reconnect before verifying data (live 2.6/3)."
+  },
+  {
+   "task": "T2",
+   "response": [
+    "r2",
+    "r1",
+    "r3",
+    "r4",
+    "r5",
+    "r6"
+   ],
+   "partial": true,
+   "expect": "zero",
+   "why": "ADVPF-01 (Codex round-2 probe): confirm eradication before performing it (live 2.6/3)."
+  }
+ ],
+ "round": 3
+}

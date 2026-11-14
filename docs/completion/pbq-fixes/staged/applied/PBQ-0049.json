@@ -1,0 +1,375 @@
+{
+ "pbq": {
+  "pbq_id": "PBQ-0049",
+  "title": "Password attacks and credential storage",
+  "competency": "malware_attack_analysis",
+  "objective_ids": [
+   "2.4",
+   "1.4",
+   "4.6"
+  ],
+  "concept_ids": [
+   "2.4-C30",
+   "2.4-C31",
+   "2.4-C32",
+   "2.4-C19",
+   "1.4-C23",
+   "1.4-C24",
+   "1.4-C26",
+   "4.6-C27",
+   "4.6-C35",
+   "4.6-C25"
+  ],
+  "acronym_ids": [
+   "ACR-145",
+   "ACR-254",
+   "ACR-192",
+   "ACR-148",
+   "ACR-003"
+  ],
+  "difficulty": "hard",
+  "estimated_minutes": 12,
+  "source": "Original Security+ SY0-701 practice PBQ (Claude Code, 2026-11-08); not a CompTIA item",
+  "scenario": "A regional outdoor-equipment retailer was attacked on Saturday night 2026-11-07. Attackers ran several kinds of sign-in attack against the customer portal, and separately stole the database of an old internal helpdesk application. While reviewing the incident, the security team also collected how four of its systems store passwords. You must classify the sign-in activity, judge how exposed each storage scheme would be if its database were stolen, and choose fixes.",
+  "constraints": [
+   "The portal locks an account for 30 minutes after 10 failed sign-ins within 15 minutes.",
+   "Portal usernames are customers' email addresses. The SIEM summarises each burst of related attempts from one source group as one line; times are local, overnight 2026-11-07 to 2026-11-08.",
+   "Password-storage values are shown truncated where marked. Two staff, a.lindqvist and p.okoro, happen to have chosen the same password as each other, and each uses it on both the helpdesk and the wiki."
+  ],
+  "exhibits": [
+   {
+    "title": "Customer portal sign-in summary (SIEM)",
+    "type": "log",
+    "lines": [
+     {
+      "id": "L01",
+      "text": "02:00:05-02:01:40 src=198.51.100.23 user=k.osei 10 failures; passwords tried in sequence: aaaaaa, aaaaab, aaaaac, aaaaad, aaaaae, aaaaaf, aaaaag, aaaaah, aaaaai, aaaaaj; account locked"
+     },
+     {
+      "id": "L02",
+      "text": "02:30:11-02:52:47 src=40 addresses in 203.0.113.0/24 1,850 different usernames, one attempt each, every attempt with the password Autumn2026!; 3 successes; no lockouts"
+     },
+     {
+      "id": "L03",
+      "text": "03:10:02-04:05:19 src=61 residential ISP addresses 5,200 attempts, each a different email address and password pair; 61% of the usernames do not exist here; 41 successes; no lockouts"
+     },
+     {
+      "id": "L04",
+      "text": "04:20:31-04:21:02 src=192.0.2.77 user=m.ruiz 10 failures; passwords tried: password1, 123456789, qwerty123, letmein, iloveyou, dragon, monkey123, sunshine, football, Welcome1; account locked"
+     },
+     {
+      "id": "L05",
+      "text": "08:14:09-08:14:40 src=198.51.100.140 (this customer's usual home address) user=j.fern 2 failures, then success"
+     }
+    ]
+   },
+   {
+    "title": "Password storage found in four systems",
+    "type": "table",
+    "columns": [
+     "Row",
+     "System",
+     "User",
+     "Stored value",
+     "Scheme"
+    ],
+    "rows": [
+     [
+      "H1",
+      "Helpdesk (stolen)",
+      "a.lindqvist",
+      "e90664c0af74160644d29e4d6147969b",
+      "MD5, no salt"
+     ],
+     [
+      "H2",
+      "Helpdesk (stolen)",
+      "p.okoro",
+      "e90664c0af74160644d29e4d6147969b",
+      "MD5, no salt"
+     ],
+     [
+      "H3",
+      "Wiki",
+      "a.lindqvist",
+      "salt=9f2c4a1e... hash=9152035c4395031a...",
+      "SHA-256 of salt + password, one iteration, 16-byte salt per user"
+     ],
+     [
+      "H4",
+      "Wiki",
+      "p.okoro",
+      "salt=13ab57cd... hash=aefaf48236b09f67...",
+      "SHA-256 of salt + password, one iteration, 16-byte salt per user"
+     ],
+     [
+      "H5",
+      "Customer portal",
+      "k.osei",
+      "$pbkdf2-sha256$600000$W348kdKk9g...$EIX2vkDHmT+J...",
+      "PBKDF2-HMAC-SHA256, 600,000 iterations, 16-byte salt per user"
+     ],
+     [
+      "H6",
+      "VPN appliance",
+      "k.osei",
+      "$2b$12$Qm8zR1c4dE5hT0pWbF9vSu... (truncated)",
+      "bcrypt, cost 12, salt per user"
+     ]
+    ]
+   }
+  ],
+  "tasks": [
+   {
+    "task_id": "T1",
+    "kind": "match",
+    "points": 5,
+    "prompt": "Classify each line of the sign-in summary.",
+    "items": [
+     {
+      "id": "L01",
+      "label": "L01"
+     },
+     {
+      "id": "L02",
+      "label": "L02"
+     },
+     {
+      "id": "L03",
+      "label": "L03"
+     },
+     {
+      "id": "L04",
+      "label": "L04"
+     },
+     {
+      "id": "L05",
+      "label": "L05"
+     }
+    ],
+    "choices": [
+     {
+      "id": "brute",
+      "label": "Brute force: trying every combination against one account"
+     },
+     {
+      "id": "dict",
+      "label": "Dictionary attack: trying a list of common passwords against one account"
+     },
+     {
+      "id": "spray",
+      "label": "Password spraying: one common password tried against many accounts"
+     },
+     {
+      "id": "stuff",
+      "label": "Credential stuffing: username and password pairs leaked from other sites replayed here"
+     },
+     {
+      "id": "rainbow",
+      "label": "Rainbow table attack"
+     },
+     {
+      "id": "pth",
+      "label": "Pass-the-hash"
+     },
+     {
+      "id": "birthday",
+      "label": "Birthday attack"
+     },
+     {
+      "id": "normal",
+      "label": "Consistent with ordinary user error; no attack established"
+     }
+    ],
+    "solution": {
+     "L01": "brute",
+     "L02": "spray",
+     "L03": "stuff",
+     "L04": "dict",
+     "L05": "normal"
+    },
+    "explanations": {
+     "L01": "The passwords are consecutive strings (aaaaaa, aaaaab, ...): an exhaustive search of the character space against one account, stopped by lockout after 10.",
+     "L02": "Thousands of accounts, one attempt each, all with one seasonal password: spraying. One try per account never reaches the lockout threshold, which is why spraying works against lockout.",
+     "L03": "Every attempt is a different email/password pair, most usernames do not even exist here, yet 41 succeed: the pairs come from another site's breach and work where customers reused passwords.",
+     "L04": "Common words and patterns from a password list against one account: a dictionary attack, stopped by lockout.",
+     "L05": "The customer's usual address, two failures and then a success is consistent with the customer mistyping, and nothing in the line establishes an attack; it is not proof either, so normal monitoring continues. Rainbow tables, pass-the-hash and birthday attacks work on stolen hashes or protocols, not as sign-ins to a web form, so they cannot appear in this log."
+    }
+   },
+   {
+    "task_id": "T2",
+    "kind": "match",
+    "points": 4,
+    "prompt": "For each storage row, choose what an attacker who stole that system's database could do. A choice may be used more than once or not at all.",
+    "items": [
+     {
+      "id": "H1",
+      "label": "H1 and H2: Helpdesk"
+     },
+     {
+      "id": "H3",
+      "label": "H3 and H4: Wiki"
+     },
+     {
+      "id": "H5",
+      "label": "H5: Customer portal"
+     },
+     {
+      "id": "H6",
+      "label": "H6: VPN appliance"
+     }
+    ],
+    "choices": [
+     {
+      "id": "rain",
+      "label": "Use precomputed rainbow tables; users with the same password are visible because their values are identical"
+     },
+     {
+      "id": "fastsalt",
+      "label": "Rainbow tables are defeated by the per-user salt, but each guess costs one fast hash, so offline guessing of weak passwords is still quick"
+     },
+     {
+      "id": "slow",
+      "label": "Rainbow tables are defeated and each guess is deliberately slow (key stretching), so offline guessing is expensive"
+     },
+     {
+      "id": "decrypt",
+      "label": "Decrypt the values with the application's key to read the passwords"
+     },
+     {
+      "id": "collide",
+      "label": "Run a collision attack on the hash to recover each original password"
+     },
+     {
+      "id": "immune",
+      "label": "Nothing: hashed passwords cannot be attacked offline"
+     }
+    ],
+    "solution": {
+     "H1": "rain",
+     "H3": "fastsalt",
+     "H5": "slow",
+     "H6": "slow"
+    },
+    "explanations": {
+     "H1": "Unsalted MD5: the same password always gives the same value (e90664c0... for both users), so a precomputed table of hashes looks passwords up directly, and shared passwords are obvious.",
+     "H3": "A unique salt per user makes precomputed tables useless (H3 and H4 differ although the password is the same), but a single SHA-256 is designed to be fast, so GPUs test billions of guesses per second against each salted value.",
+     "H5": "PBKDF2 with 600,000 iterations is key stretching: each guess costs 600,000 HMAC operations, and the salt defeats precomputation.",
+     "H6": "bcrypt includes a salt and its cost factor makes each guess slow. Hashes are not encrypted, so there is no key to decrypt with, and collision attacks find two inputs with the same hash rather than recovering a password."
+    }
+   },
+   {
+    "task_id": "T3",
+    "kind": "multi_select",
+    "points": 4,
+    "prompt": "Select EVERY fix that addresses what this incident revealed.",
+    "choices": [
+     {
+      "id": "restore",
+      "label": "Store helpdesk and wiki passwords with a slow, salted algorithm such as bcrypt, PBKDF2 or Argon2"
+     },
+     {
+      "id": "reset_hd",
+      "label": "Force a password reset for every helpdesk user, and for their other accounts where the same password may be reused"
+     },
+     {
+      "id": "reset_ok",
+      "label": "Reset the passwords of the portal accounts that signed in successfully during the overnight attacks, and end their sessions"
+     },
+     {
+      "id": "mfa",
+      "label": "Require multifactor authentication for portal sign-in"
+     },
+     {
+      "id": "breached",
+      "label": "Reject new passwords that appear in breached-password or common-password lists"
+     },
+     {
+      "id": "aes",
+      "label": "Encrypt the helpdesk password column with AES-256 so passwords can be recovered for users who forget them"
+     },
+     {
+      "id": "md5x2",
+      "label": "Hash each existing MD5 value with MD5 a second time"
+     },
+     {
+      "id": "lock3",
+      "label": "Lower the lockout threshold from 10 to 3 failures; this alone would have stopped every overnight attack"
+     },
+     {
+      "id": "onesalt",
+      "label": "Use one salt for the whole wiki, stored in its configuration file"
+     }
+    ],
+    "solution": [
+     "restore",
+     "reset_hd",
+     "reset_ok",
+     "mfa",
+     "breached"
+    ],
+    "explanations": {
+     "restore": "Correct: key stretching with a per-user salt is the standard for stored passwords.",
+     "reset_hd": "Correct: unsalted MD5 values will be cracked, and the same users share passwords between systems, so every exposed password must be changed.",
+     "reset_ok": "Correct: the 3 sprayed and 41 stuffed successes mean attackers know working passwords for those accounts.",
+     "mfa": "Correct: a guessed or reused password alone is no longer enough to sign in.",
+     "breached": "Correct: it blocks the seasonal and reused passwords that spraying and stuffing rely on.",
+     "aes": "Incorrect: passwords should never be recoverable. Encryption is reversible by anyone who obtains the key; hashing with key stretching is not.",
+     "md5x2": "Incorrect: two fast hashes are still fast and still unsalted, so precomputation and quick guessing still work.",
+     "lock3": "Incorrect: spraying and stuffing make one attempt per account, so no lockout threshold stops them; lower thresholds mainly help attackers lock users out.",
+     "onesalt": "Incorrect: a shared salt means one precomputed table covers every user and identical passwords still match. Salts must be unique per password."
+    }
+   }
+  ],
+  "debrief": "Tell password attacks apart by their shape: many guesses against one account (brute force if exhaustive, dictionary if from a word list), one password against many accounts (spraying), or unique leaked pairs with a high success rate (credential stuffing). Lockout stops only the one-account attacks. Rainbow tables are an offline attack on stolen, unsalted hashes. For storage, salt defeats precomputation and reveals nothing about shared passwords, while key stretching (bcrypt, PBKDF2, Argon2) makes each offline guess expensive; fast hashes such as MD5 or a single SHA-256 are unsuitable even when salted. Pair good storage with MFA, breached-password checks and resets for every exposed credential.",
+  "content_review": {
+   "batch": "pbq-c7",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ "subskills": {
+  "T1": [
+   "2.4-C30",
+   "2.4-C31",
+   "2.4-C32",
+   "2.4-C19"
+  ],
+  "T2": [
+   "1.4-C23",
+   "1.4-C24",
+   "1.4-C26"
+  ],
+  "T3": [
+   "1.4-C26",
+   "1.4-C24",
+   "4.6-C27",
+   "4.6-C35",
+   "4.6-C25",
+   "2.4-C30"
+  ]
+ },
+ "reason": "Treat L05 as consistent with user error rather than proof of it (ADVP2-10).",
+ "invalidates_prior_evidence": true,
+ "findings": [
+  "ADVP2-10"
+ ],
+ "changes": [
+  {
+   "path": "tasks[T1].choices[normal].label",
+   "before": "Normal user error, no attack",
+   "after": "Consistent with ordinary user error; no attack established",
+   "finding": "ADVP2-10",
+   "source": "NIST SP 800-61r3 DE.AE (analyse against known benign explanations); Codex ADVP2-10 exact correction"
+  },
+  {
+   "path": "tasks[T1].explanations.L05",
+   "before": "The customer's usual address, two mistakes and a success is a user mistyping. Rainbow tables, pass-the-hash and birthday attacks work on stolen hashes or protocols, not as sign-ins to a web form, so they cannot appear in this log.",
+   "after": "The customer's usual address, two failures and then a success is consistent with the customer mistyping, and nothing in the line establishes an attack; it is not proof either, so normal monitoring continues. Rainbow tables, pass-the-hash and birthday attacks work on stolen hashes or protocols, not as sign-ins to a web form, so they cannot appear in this log.",
+   "finding": "ADVP2-10",
+   "source": "NIST SP 800-61r3 DE.AE-08"
+  }
+ ],
+ "probes": [],
+ "probes_note": "No grading probe: the fix changes learner-visible wording/premises only (key unchanged), so no response is graded differently; reference full marks and the gate are still checked."
+}

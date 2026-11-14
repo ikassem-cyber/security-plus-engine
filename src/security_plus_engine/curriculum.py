@@ -303,6 +303,8 @@ def validate_module(module, blueprint, questions):
             errors.append(f"{where}: check question {qid} belongs to objective {question.objective_id}")
         elif getattr(question, "purpose", "assessment") != "assessment":
             errors.append(f"{where}: check question {qid} is a knowledge check; assessments must use unseen assessment questions")
+        elif getattr(question, "retired", False) is True:  # O-3 support: retired items are never served
+            errors.append(f"{where}: check question {qid} is retired; list its replacement instead")
         elif question.concept_id not in per_concept:
             errors.append(f"{where}: check question {qid} targets {question.concept_id}, which this module does not teach yet")
         else:
@@ -359,6 +361,8 @@ def validate_sections(sections, taught, objective_id, by_id, check_questions, di
                 errors.append(f"section {sid}: unknown knowledge check {qid}")
             elif getattr(question, "purpose", "assessment") != "knowledge_check":
                 errors.append(f"section {sid}: {qid} is not a knowledge_check question")
+            elif getattr(question, "retired", False) is True:  # O-3 support: retired items are never served
+                errors.append(f"section {sid}: knowledge check {qid} is retired; list its replacement instead")
             elif question.objective_id != objective_id or question.concept_id not in concepts:
                 errors.append(f"section {sid}: {qid} targets {question.concept_id}, outside this section")
             else:
@@ -609,7 +613,7 @@ def run_exercise(module, exercise_id=None, input_func=None, print_func=None):
                 print_func(f"    {index}. {names[cid]}")
             while True:
                 raw = input_func(f"  Choose {axis['name'].lower()} (1-{len(options)}): ").strip()
-                if raw.isdigit() and 1 <= int(raw) <= len(options):
+                if raw.isascii() and raw.isdigit() and 1 <= int(raw) <= len(options):  # final-run CS-04
                     break
                 print_func(f"  Please enter a number from 1 to {len(options)}.")
             chosen = options[int(raw) - 1]

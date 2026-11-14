@@ -1,0 +1,1013 @@
+{
+ "batch": "mr-h04-d4",
+ "target": "domain_4_mastery_h04.json",
+ "allow_demand": [
+  "recall",
+  "understanding",
+  "application",
+  "advanced"
+ ],
+ "evidence_levels": {
+  "Q6300": "advanced",
+  "Q6301": "advanced",
+  "Q6302": "advanced",
+  "Q6303": "advanced",
+  "Q6304": "advanced",
+  "Q6305": "advanced",
+  "Q6306": "advanced",
+  "Q6307": "advanced",
+  "Q6308": "advanced",
+  "Q6309": "advanced",
+  "Q6310": "advanced",
+  "Q6311": "advanced",
+  "Q6312": "advanced",
+  "Q6313": "advanced",
+  "Q6314": "advanced",
+  "Q6315": "advanced",
+  "Q6316": "advanced",
+  "Q6317": "advanced",
+  "Q6318": "advanced",
+  "Q6319": "advanced",
+  "Q6320": "advanced",
+  "Q6321": "advanced",
+  "Q6322": "advanced",
+  "Q6323": "advanced",
+  "Q6324": "advanced",
+  "Q6325": "advanced",
+  "Q6326": "advanced",
+  "Q6327": "advanced",
+  "Q6328": "advanced",
+  "Q6329": "advanced",
+  "Q6330": "advanced",
+  "Q6331": "advanced",
+  "Q6332": "advanced",
+  "Q6333": "advanced",
+  "Q6334": "advanced",
+  "Q6335": "advanced",
+  "Q6336": "advanced"
+ },
+ "items": [
+  {
+   "question_id": "Q6300",
+   "domain": "4.0",
+   "objective_id": "4.5",
+   "concept_id": "4.5-C05",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "A company runs one DNS server on its internal network. It answers internet queries for the public zone example.com and also resolves internal names such as hr-db.corp.example.com for staff. The company must keep hosting its own DNS. Requirements: queries from the internet must not reach the internal network, and internal hostnames must not be visible from outside. Which design BEST meets these requirements?",
+   "options": [
+    "Keep the internal server and allow inbound UDP and TCP 53 from the internet to it",
+    "Move the combined DNS server into the screened subnet so internet queries stay out of the internal zone",
+    "Put an authoritative server with the public records in the screened subnet and keep internal DNS inside",
+    "Keep the internal server and block zone transfers to internet addresses at the perimeter firewall"
+   ],
+   "correct_answer": 3,
+   "explanation": "Internet-facing services belong in the screened subnet, and they should hold only what the internet needs. Splitting public and internal DNS lets the public zone be served from the screened subnet without exposing internal names or the internal network.",
+   "option_explanations": [
+    "Allowing internet queries to an internal server directly breaks the first requirement.",
+    "Moving the combined server keeps internet queries out of the internal network but leaves internal records on a host internet users can query, and staff would depend on a less-trusted zone.",
+    "Correct. A public-only authoritative server in the screened subnet answers internet queries, while internal names stay on an internal server that the internet cannot reach (split DNS).",
+    "Blocking zone transfers hides the full zone list, but internet queries still reach the internal network and can still look up internal names one by one."
+   ],
+   "selection_explanation": "The two requirements, no internet queries reaching the internal network and no internal names visible outside, together with self-hosting, rule out every option except a public-only server in the screened subnet.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q6301",
+   "domain": "4.0",
+   "objective_id": "4.5",
+   "concept_id": "4.5-C12",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "A web filter has the block entry 'files.darkhost.example' (exact host match). Threat intelligence states that the whole registered domain darkhost.example is attacker-controlled. Proxy logs show users still downloading from dl2.darkhost.example and cdn.darkhost.example. The domain's servers sit on a shared CDN address range that also serves many legitimate sites, and the filter supports wildcard entries. Which change BEST stops the downloads?",
+   "options": [
+    "Add block entries for the shared CDN address range that the attacker's servers currently use",
+    "Block the file-sharing category so that downloads of this kind are stopped for users",
+    "Replace the entry with one that blocks darkhost.example together with its subdomains",
+    "Move the existing exact-host entry to the top of the policy so that it takes precedence"
+   ],
+   "correct_answer": 3,
+   "explanation": "The block rule failed because its scope was one hostname while the threat is the whole domain. A domain-plus-subdomain entry blocks every attacker hostname without touching the shared CDN addresses.",
+   "option_explanations": [
+    "Blocking the shared CDN range would also block the many legitimate sites hosted there, and the attacker can move to other addresses.",
+    "A category block stops legitimate file-sharing services that users may need, and the attacker's domain may not be categorized as file sharing.",
+    "Correct. The entry matched one host only. Blocking the registered domain and its subdomains covers dl2, cdn and any new hostnames the attacker creates.",
+    "Precedence is not the problem; the entry never matched dl2 or cdn because it names a different exact host."
+   ],
+   "selection_explanation": "The deciding constraints are that the whole domain is malicious and that its addresses are shared with legitimate sites. That rules out IP blocking and broad category blocks and leaves a correctly scoped domain rule.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q6302",
+   "domain": "4.0",
+   "objective_id": "4.5",
+   "concept_id": "4.5-C12",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "A company's web proxy does not decrypt TLS. An administrator adds a block rule for one malicious file path, https://collab.example.net/u/88213/payload.zip, on a collaboration site that staff use every day for approved projects. Downloads of that file still succeed, and the proxy's logs show only the hostname collab.example.net for these sessions. Legal has approved TLS inspection for this site. Which action BEST enforces the block?",
+   "options": [
+    "Block the hostname collab.example.net so that staff are stopped from reaching the malicious file",
+    "Re-enter the rule as an IP address block for the server that answered these sessions",
+    "Raise the rule's priority above the allow rule that covers the collaboration category",
+    "Enable TLS inspection for collab.example.net so the proxy can match the full URL path"
+   ],
+   "correct_answer": 4,
+   "explanation": "Without TLS inspection, a proxy handling HTTPS sees the destination hostname (from the CONNECT request or SNI) but not the URL path. A path-specific block rule can only be enforced once the traffic is decrypted for inspection.",
+   "option_explanations": [
+    "Blocking the whole hostname stops the file but also stops the approved daily use of the site, which the scenario requires to continue.",
+    "A large collaboration service serves many customers from shared addresses, so an IP block would break legitimate use and would not target one file.",
+    "The rule is not being outranked; the proxy simply cannot see the path inside the encrypted session, so no rule order lets it match.",
+    "Correct. Without decryption the proxy sees only the hostname. Inspecting TLS for this approved site exposes the path so the path-level block can match."
+   ],
+   "selection_explanation": "Three constraints decide it: the site must stay available, the block must target one path, and inspection is legally approved. Only enabling inspection meets all three; the other options either overblock or do not change what the proxy can see.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q6303",
+   "domain": "4.0",
+   "objective_id": "4.5",
+   "concept_id": "4.5-C16",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "A network team is replacing SNMPv2c monitoring of its switches. Requirements: each monitoring user must authenticate individually, polled data, which includes interface and configuration details, must be encrypted in transit, and the switches support SNMPv3. Which configuration BEST meets the requirements?",
+   "options": [
+    "SNMPv3 at the authPriv security level with a separate user for each monitoring tool",
+    "SNMPv2c with long community strings, rotated monthly, and an ACL limiting the pollers",
+    "SNMPv3 at the authNoPriv security level with a separate user for each monitoring tool",
+    "SNMPv2c configured for read access, with traps sent to a dedicated collector on the management VLAN"
+   ],
+   "correct_answer": 1,
+   "explanation": "SNMPv3 defines security levels: noAuthNoPriv, authNoPriv (authentication only) and authPriv (authentication and privacy, meaning encryption). Only authPriv satisfies both stated requirements.",
+   "option_explanations": [
+    "Correct. SNMPv3 authPriv provides per-user authentication and encrypts the SNMP payload.",
+    "Community strings are shared secrets sent in cleartext, so they provide neither individual authentication nor encryption, however long they are.",
+    "authNoPriv authenticates each user but sends the data unencrypted, which fails the encryption requirement.",
+    "Read-only mode limits what pollers can change, but SNMPv2c still lacks per-user authentication and encryption."
+   ],
+   "selection_explanation": "The deciding constraints are per-user authentication and encryption in transit. SNMPv2c fails both, and SNMPv3 authNoPriv fails encryption, so authPriv is the remaining fit.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q6304",
+   "domain": "4.0",
+   "objective_id": "4.5",
+   "concept_id": "4.5-C17",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "After a secure-protocol project, the perimeter-to-server firewall still allows clients to reach TCP 389, 636, 143 and 993 on the directory and mail servers. Every mail client now uses IMAPS. One legacy HR application, on server 10.4.0.15, cannot use LDAPS but supports LDAP with StartTLS, and the directory can be set to require StartTLS on 389. Which rule change BEST reduces exposure without breaking the HR application?",
+   "options": [
+    "Remove TCP 143; limit TCP 389 to 10.4.0.15, with the directory requiring StartTLS on it",
+    "Remove TCP 143 and TCP 389 so clients can reach the servers on TCP 636 and 993 instead",
+    "Keep the four ports, because the applications now encrypt their traffic before sending it",
+    "Move LDAPS and IMAPS to non-standard high ports and close the four existing standard ports"
+   ],
+   "correct_answer": 1,
+   "explanation": "Port selection means permitting the ports the chosen secure protocols need and closing the rest. StartTLS upgrades a session on the standard LDAP port, so 389 can stay open for one host if the server requires the upgrade.",
+   "option_explanations": [
+    "Correct. Plain IMAP on 143 is no longer needed, and 389 stays open for the one host that needs it, with StartTLS enforced so the session is encrypted.",
+    "Closing 389 breaks the HR application, which can only use LDAP with StartTLS on that port.",
+    "Leaving 143 and unrestricted 389 open lets clients or attackers keep using unencrypted protocols, so the exposure remains.",
+    "Non-standard ports give obscurity, not protection, and closing 389 would still break the HR application."
+   ],
+   "selection_explanation": "Two constraints decide it: close ports that only carry insecure protocols, and keep the HR application working. Only the option that removes 143 while narrowing and hardening 389 meets both.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q6305",
+   "domain": "4.0",
+   "objective_id": "4.5",
+   "concept_id": "4.5-C17",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "A partner's file-transfer software supports only FTPS, so a company is moving the partner from FTP to explicit FTPS on TCP 21. The firewall previously relied on its FTP inspection helper to open data ports. Now the partner logs in successfully, but directory listings and transfers time out. Security will not allow broad inbound port ranges. Which change BEST fixes the problem?",
+   "options": [
+    "Allow inbound TCP 1024 to 65535 to the server so the passive data connections can complete",
+    "Revert the partner to plain FTP so the firewall helper can read the commands and open ports",
+    "Switch the partner to SFTP on TCP 22, which carries commands and data over a single port",
+    "Set a small fixed passive port range on the server and permit that range from the partner"
+   ],
+   "correct_answer": 4,
+   "explanation": "FTPS encrypts the control channel, so a firewall can no longer read the passive-mode replies that tell it which data port to open. Configuring the server to use a small, known passive range and allowing just that range from the partner restores transfers.",
+   "option_explanations": [
+    "Opening the whole high port range would work but breaks the stated rule against broad inbound ranges.",
+    "Reverting to FTP sends credentials and data in cleartext, which defeats the purpose of the migration.",
+    "SFTP would avoid the problem, but the partner's software supports only FTPS.",
+    "Correct. The encrypted control channel hides the PASV replies from the firewall helper, so the data ports must be fixed on the server and permitted explicitly from the partner."
+   ],
+   "selection_explanation": "The deciding constraints are FTPS-only partner software and no broad inbound ranges. That eliminates SFTP and the wide range, and reverting to FTP fails the security goal.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q6306",
+   "domain": "4.0",
+   "objective_id": "4.5",
+   "concept_id": "4.5-C20",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "Example.com publishes 'v=DMARC1; p=reject; sp=none; rua=mailto:dmarc@example.com'. Aggregate reports show spoofed invoices sent as billing.example.com and pay.example.com, neither of which sends legitimate mail, failing SPF and DKIM yet reaching inboxes. The only subdomain that sends legitimate mail is news.example.com, which is DKIM-aligned. Which change BEST stops the spoofing?",
+   "options": [
+    "Change p=reject to p=quarantine so that receivers handle failures with less risk to delivery",
+    "Change sp=none to sp=reject so the reject policy also covers mail sent as subdomains",
+    "Add an SPF record ending in -all at example.com so that receivers reject unlisted servers",
+    "Publish DKIM keys for billing.example.com and pay.example.com under their own selectors"
+   ],
+   "correct_answer": 2,
+   "explanation": "Under DMARC (RFC 7489), the sp tag sets the requested policy for subdomains of the organizational domain; if sp is absent, subdomains inherit p. Here sp=none explicitly exempts subdomains, which is why the spoofs are delivered.",
+   "option_explanations": [
+    "Quarantine is weaker than reject and applies to the organizational domain; it does not change the sp=none policy that lets subdomain spoofs through.",
+    "Correct. The sp tag sets the policy for subdomains. With sp=none, receivers take no action on failing subdomain mail; sp=reject applies the same protection as the parent, and news.example.com is aligned, so it keeps delivering.",
+    "An SPF record at example.com applies to the apex domain name, not to billing or pay, and SPF results alone do not set a disposition policy.",
+    "Publishing DKIM keys for subdomains that send no mail gives attackers nothing to fail against and does not tell receivers to reject spoofs."
+   ],
+   "selection_explanation": "The evidence shows failing subdomain mail being delivered under sp=none, and the only legitimate subdomain sender is aligned. Those two facts make sp=reject both effective and safe; the other options do not touch subdomain policy.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q6307",
+   "domain": "4.0",
+   "objective_id": "4.5",
+   "concept_id": "4.5-C21",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "A company must rotate its DKIM signing key, currently published under selector 's2025'. Messages can sit in receivers' queues and be re-verified for several days after sending, and nothing may fail DKIM because of the rotation. Which procedure BEST meets this requirement?",
+   "options": [
+    "Publish the new key under a new selector, sign with it, and leave s2025 published for a few days",
+    "Replace the public key in the s2025 record with the new one at the moment signing switches to the new key",
+    "Stop DKIM signing for a day, then publish the new key under s2025 and turn signing back on",
+    "Publish the new key under a new selector and delete the s2025 record as soon as signing switches over"
+   ],
+   "correct_answer": 1,
+   "explanation": "Each DKIM signature names its selector (s=), so a receiver fetches the matching public key from selector._domainkey. Rotating through a new selector, while leaving the old key published for an overlap period, lets every message verify.",
+   "option_explanations": [
+    "Correct. Signed messages name their selector, so old messages still verify against s2025 while new ones use the new selector; the old record is removed once it is no longer needed.",
+    "Messages already signed with the old private key would be checked against the new public key under the same selector and fail.",
+    "A day without signing causes DKIM failures (and DMARC failures where SPF is unaligned) for that day's mail.",
+    "Deleting s2025 immediately makes messages still in transit or queued, signed with the old key, fail verification."
+   ],
+   "selection_explanation": "The deciding constraints are that messages may be re-verified days later and that no message may fail. Only the overlapping new-selector approach satisfies both.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q6308",
+   "domain": "4.0",
+   "objective_id": "4.5",
+   "concept_id": "4.5-C22",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "A company's new ticketing service sends mail with From: support@example.com. Receivers report SPF fail with smtp.mailfrom=bounces.example.com, from the vendor's servers. The example.com SPF record already includes the vendor ('include:spf.ticketvendor.example'), and bounces.example.com has no SPF record. Which change BEST fixes the SPF failure?",
+   "options": [
+    "Add the vendor's sending addresses to the example.com record a second time as ip4 entries",
+    "Change the example.com record from -all to ~all so the vendor's mail is treated more softly",
+    "Publish an SPF record at bounces.example.com that includes the vendor's sending servers",
+    "Enable DKIM signing for the ticketing service with a key published under example.com"
+   ],
+   "correct_answer": 3,
+   "explanation": "SPF evaluates the domain in the envelope sender (MAIL FROM), here bounces.example.com, not the From header or the parent domain. A subdomain does not inherit the parent's SPF record, so the vendor must be authorized at bounces.example.com.",
+   "option_explanations": [
+    "SPF is checked against the envelope sender's domain, bounces.example.com, so changing the example.com record has no effect on this check.",
+    "The example.com record is not the one being evaluated, and softening it would weaken protection for the main domain.",
+    "Correct. SPF looks up the record of the MAIL FROM domain. bounces.example.com has none, so the vendor's servers are not authorized for it until a record is published there.",
+    "DKIM signing would help DMARC pass, but it does not change the SPF result the question asks to fix."
+   ],
+   "selection_explanation": "The evidence names the envelope domain and shows it has no record, while the parent already includes the vendor. That makes publishing at the subdomain the change that fixes SPF; DKIM fixes a different check.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q6309",
+   "domain": "4.0",
+   "objective_id": "4.5",
+   "concept_id": "4.5-C22",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "A company's web application sends order confirmations from a shared cloud hosting platform, so its SPF record contains 'include:_spf.sharedhost.example', which authorizes the platform's whole outbound range used by thousands of customers. A phishing campaign sent as example.com from a server rented by another customer on that platform passed SPF. The application has two dedicated outbound IP addresses. Which change BEST closes this gap while keeping confirmations deliverable?",
+   "options": [
+    "Replace the platform-wide include with ip4 entries for the application's two dedicated addresses",
+    "Change the record's final mechanism from ~all to -all so that receivers reject mail that fails the check",
+    "Remove the include and rely on DKIM signing alone to authenticate the order confirmations",
+    "Ask receivers to add the platform's range to their own spam filters as a lower-trust source"
+   ],
+   "correct_answer": 1,
+   "explanation": "An SPF include authorizes every address the included record lists. A shared platform's include lets any customer of that platform pass SPF for the domain, so the record should list only the addresses the company actually controls.",
+   "option_explanations": [
+    "Correct. Authorizing only the application's dedicated addresses keeps confirmations passing SPF while other tenants of the platform no longer pass as example.com.",
+    "The phishing mail passed SPF, so a stricter -all does not affect it; the problem is that the record authorizes too many servers.",
+    "Removing the include makes confirmations fail SPF, which can hurt deliverability where DMARC relies on SPF alignment, and DKIM is not yet set up for the application.",
+    "The company cannot control thousands of receivers' filters, and this does not change what the SPF record authorizes."
+   ],
+   "selection_explanation": "The constraints are closing the shared-platform pass and keeping confirmations deliverable. Narrowing the record to the dedicated addresses meets both; the -all change does not affect passing mail and removing SPF hurts delivery.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q6310",
+   "domain": "4.0",
+   "objective_id": "4.5",
+   "concept_id": "4.5-C27",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "EDR on a nursing-station workstation detects a ransomware process encrypting local files and attempting SMB connections to other hosts. The incident lead wants to stop the spread at once, keep the machine's memory for analysis, and keep collecting data through the EDR console. Which response action BEST meets these goals?",
+   "options": [
+    "Power off the workstation at once so the encryption and the SMB attempts stop immediately",
+    "Use EDR to kill the ransomware process and leave the workstation on the hospital network",
+    "Disable the workstation's switch port so the host is cut off from other devices on the network",
+    "Use the EDR isolation action, which blocks traffic except the agent's link to the console"
+   ],
+   "correct_answer": 4,
+   "explanation": "EDR isolation is designed for this case: it contains the host on the network while preserving the agent's connection, so responders can investigate and collect volatile data remotely.",
+   "option_explanations": [
+    "Powering off stops the activity but destroys memory evidence the lead wants to keep.",
+    "Killing one process may miss other components, and leaving the host connected allows further spread if anything remains.",
+    "Disabling the switch port stops spread but also cuts the EDR console connection needed for remote collection.",
+    "Correct. EDR host isolation cuts the host off from other systems while keeping the agent's management channel, so responders can still collect memory and telemetry."
+   ],
+   "selection_explanation": "Three goals decide it: stop the spread, keep memory, and keep EDR access. Power-off fails memory, port shutdown fails EDR access, and killing one process alone does not reliably stop the spread.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q6311",
+   "domain": "4.0",
+   "objective_id": "4.5",
+   "concept_id": "4.5-C28",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "An engineer who has given notice is suspected of copying design files. Each day he downloads only slightly more than his own baseline, staying under the per-user daily volume threshold, and he has started opening project folders outside his team's normal scope. HR can share resignation notices with the security tools. Which analytics approach BEST detects this pattern without flooding analysts with alerts for other staff?",
+   "options": [
+    "Lower the daily download threshold for the whole workforce so that smaller increases raise alerts",
+    "Write a signature rule that alerts whenever a known file-copy tool runs on a workstation",
+    "Accumulate a per-user risk score from several small deviations, weighted by HR context such as notice",
+    "Block downloads from project folders for users who have handed in a resignation notice"
+   ],
+   "correct_answer": 3,
+   "explanation": "User behavior analytics compares activity with each user's baseline and peer group. Risk scoring that accumulates small, related deviations and adds context such as a resignation is designed for gradual insider activity.",
+   "option_explanations": [
+    "A lower threshold for everyone would catch him but generate many alerts for normal staff, which the scenario rules out.",
+    "Signature rules look for specific tools, not gradual changes in a user's behaviour, and normal copying may not use a special tool.",
+    "Correct. Combining several weak deviations over time into one user risk score, raised by HR context, surfaces a low-and-slow pattern that no single threshold catches.",
+    "Blocking is a preventive control that may disrupt legitimate handover work; it does not detect what has already been copied."
+   ],
+   "selection_explanation": "The constraints are a pattern that stays under single thresholds and the need to avoid alert floods. Only cumulative, context-weighted scoring satisfies both.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q6312",
+   "domain": "4.0",
+   "objective_id": "4.5",
+   "concept_id": "4.5-C29",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "After a server was found beaconing to an attacker over TCP 443, a review shows the server VLAN's outbound firewall rule is 'allow any to any'. The servers need only internal DNS resolvers, internal NTP servers and an internal patch proxy that fetches vendor updates. Which change BEST reduces the risk of future command-and-control traffic?",
+   "options": [
+    "Add a deny rule for the attacker's IP address and subscribe the firewall to a threat feed",
+    "Restrict outbound traffic from the servers to TCP 80 and TCP 443 toward the internet",
+    "Default-deny outbound, allowing the servers to reach the internal DNS, NTP and patch proxy",
+    "Add an IDS sensor on the server VLAN that alerts when it sees connections to new external hosts"
+   ],
+   "correct_answer": 3,
+   "explanation": "Egress filtering applies the same default-deny logic outbound. When servers need only internal services, allowing exactly those flows removes direct paths to external command-and-control servers.",
+   "option_explanations": [
+    "Blocking one address and known-bad feeds is reactive; a new attacker address would still be reachable.",
+    "The beacon used TCP 443, so limiting outbound traffic to web ports would not have stopped it.",
+    "Correct. The servers need no direct internet access, so denying outbound by default and allowing only the internal services blocks direct beaconing to any external host.",
+    "Alerting helps detection but does not block the traffic; the question asks to reduce the risk of the connection."
+   ],
+   "selection_explanation": "The deciding facts are that beaconing used an allowed web port and that the servers need only internal services. That eliminates port-based limits and IP blocklists and leaves a default-deny egress policy.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q6313",
+   "domain": "4.0",
+   "objective_id": "4.5",
+   "concept_id": "4.5-C29",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "A company added a second internet link on a second firewall. Since then, some outbound sessions fail. Firewall B's logs show 'deny: TCP packet does not match an existing session' for SYN-ACK replies to connections that firewall A had allowed outbound. Both links must stay in service. Which change BEST fixes the problem?",
+   "options": [
+    "Add a rule on firewall B that allows inbound TCP packets with the ACK flag set from internet sources",
+    "Increase the TCP session timeout on firewall A so its sessions remain open for longer periods",
+    "Convert both firewalls to stateless packet filtering so replies are judged rule by rule",
+    "Make return routing symmetric, or synchronize session state between the two firewalls"
+   ],
+   "correct_answer": 4,
+   "explanation": "Stateful firewalls track sessions and permit replies only for sessions they saw start. Asymmetric routing sends replies to a firewall with no record of the session, so the fix is symmetric paths or shared state.",
+   "option_explanations": [
+    "Allowing any ACK-flagged packet inbound opens a gap that stateful inspection was meant to close.",
+    "Timeouts are not the issue; firewall B never saw these sessions begin, however long firewall A keeps them.",
+    "Going stateless removes the protection that replies must belong to known sessions, weakening security for both links.",
+    "Correct. A stateful firewall drops replies for sessions it did not see begin. Symmetric routing, or a cluster that synchronizes session state, lets the replies match."
+   ],
+   "selection_explanation": "The log evidence (no matching session on B for sessions A allowed) points to asymmetric routing, and both links must stay up. Symmetric routing or state sync fixes it without weakening stateful inspection.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q6314",
+   "domain": "4.0",
+   "objective_id": "4.5",
+   "concept_id": "4.5-C30",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "Two internal services exchange data over mutual TLS end to end; there is no load balancer or proxy where traffic is decrypted, and policy forbids adding TLS interception between them. Security wants known exploit attempts against the receiving service detected and blocked. Which control BEST meets this goal?",
+   "options": [
+    "A host-based IPS on the receiving server, which inspects the traffic after the server decrypts it",
+    "A network IPS inline between the services, using its signature set for the application",
+    "A TLS-intercepting proxy between the services, so the network IPS can inspect the payloads",
+    "A network IDS on a tap with anomaly detection on connection volumes between the services"
+   ],
+   "correct_answer": 1,
+   "explanation": "Network IDS/IPS content inspection needs access to plaintext. Where traffic stays encrypted end to end and interception is not allowed, host-based IPS on the endpoint is the place where decrypted traffic can be inspected.",
+   "option_explanations": [
+    "Correct. On the host, the traffic has already been decrypted by the service, so a host-based IPS can inspect and block it without interception.",
+    "A network IPS sees only encrypted payloads here, so its content signatures cannot match exploit traffic.",
+    "Interception would let a network IPS inspect the traffic, but policy forbids it.",
+    "Anomaly detection on volumes might notice unusual load but cannot reliably detect or block specific exploit attempts, and an IDS on a tap cannot block."
+   ],
+   "selection_explanation": "The deciding constraints are end-to-end encryption, the ban on interception, and the need to block. They rule out network inspection and passive monitoring and leave host-based IPS.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q6315",
+   "domain": "4.0",
+   "objective_id": "4.5",
+   "concept_id": "4.5-C32",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "A finance user clicked a link in an email from a long-standing supplier and was sent to a credential-harvesting page. Investigation shows the supplier's mailbox was compromised, so the message passed SPF, DKIM and DMARC, and the secure email gateway's scan found the link clean at delivery; the page was turned malicious two hours later. Which control BEST addresses this pattern without blocking legitimate supplier mail?",
+   "options": [
+    "URL rewriting with time-of-click checking, so each link is re-scanned when a user opens it",
+    "A stricter DMARC policy at the company's own domain so failing messages are rejected",
+    "Attachment sandboxing that detonates files in a virtual machine before delivery",
+    "Quarantining external messages that contain links until an administrator reviews and releases each one"
+   ],
+   "correct_answer": 1,
+   "explanation": "Sender authentication proves where mail came from, not that its content is safe, and a delivery-time scan can be evaded by changing a page later. Link rewriting with time-of-click checks closes that gap.",
+   "option_explanations": [
+    "Correct. Time-of-click protection re-checks the destination when the user clicks, catching pages that became malicious after delivery.",
+    "The message came from the supplier's real, authenticated domain and passed DMARC, so domain policy cannot stop it.",
+    "The threat was a link, not an attachment, so attachment sandboxing does not apply.",
+    "Holding all external mail with links would block large volumes of legitimate supplier mail, which the scenario rules out."
+   ],
+   "selection_explanation": "The deciding facts are that the sender was authentic, the link was clean at delivery, and legitimate mail must keep flowing. That rules out DMARC changes, attachment controls and blanket quarantine.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q6316",
+   "domain": "4.0",
+   "objective_id": "4.6",
+   "concept_id": "4.6-C01",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "Offboarding disables a leaver's identity provider (IdP) account within an hour. A quarterly review nevertheless finds 23 former staff still active in a project-management SaaS app. The app is connected to the IdP for SAML sign-in only, still allows local passwords, and supports SCIM. Which change BEST prevents this from recurring?",
+   "options": [
+    "Shorten the SAML session lifetime so former staff are signed out of the app sooner",
+    "Connect the app to SCIM so IdP deactivation removes access, and turn off local password sign-in",
+    "Run the access review monthly instead of quarterly and disable the leftover accounts that each review finds",
+    "Require MFA on the IdP so that SAML sign-ins to the app need a second factor"
+   ],
+   "correct_answer": 2,
+   "explanation": "De-provisioning only works if every way into an application is tied to the authoritative identity source. SAML controls sign-in, but SCIM controls the account's lifecycle, and local passwords bypass both.",
+   "option_explanations": [
+    "Former staff with local passwords can sign in without SAML at all, so a shorter SAML session does not remove their access.",
+    "Correct. SCIM pushes the IdP's deactivation to the app automatically, and disabling local passwords removes the path that bypassed the IdP.",
+    "More frequent reviews shorten the window but still leave access in place between reviews; they detect the failure rather than prevent it.",
+    "MFA protects IdP sign-ins, which leavers already cannot complete; it does nothing for local passwords."
+   ],
+   "selection_explanation": "The deciding facts are that the IdP account is already disabled, the app accepts local passwords, and it supports SCIM. Only automated lifecycle sync plus removing the bypass prevents recurrence.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q6317",
+   "domain": "4.0",
+   "objective_id": "4.6",
+   "concept_id": "4.6-C02",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "Twelve employees from four departments need write access to a project share for three months. Requirements: access must end automatically when the project ends, the project lead must approve who is added, and auditors must be able to see who granted each person's access. Which permission approach BEST meets all three?",
+   "options": [
+    "Add each employee directly to the share's ACL and set a calendar reminder to remove their entries when it ends",
+    "Grant the four departments' existing groups write access to the share for the project period",
+    "Create one shared project account whose password is given to the twelve employees",
+    "Create a project group with lead-approved, time-limited membership, and grant that group the access"
+   ],
+   "correct_answer": 4,
+   "explanation": "Assigning permissions through groups, with membership managed by an owner and an expiry, keeps rights tied to the business need and leaves an audit trail.",
+   "option_explanations": [
+    "Direct ACL entries are hard to track, and a reminder depends on someone acting, so removal is not automatic.",
+    "Department groups contain many more people than the twelve who need access, so this overgrants.",
+    "A shared account removes individual accountability, so auditors could not see who did what or who granted access.",
+    "Correct. A dedicated group with approved, expiring membership gives automatic removal, an approval step and a record of each grant."
+   ],
+   "selection_explanation": "The three constraints are automatic expiry, approval by the lead, and auditable grants. Only a dedicated group with approved, time-limited membership satisfies all three.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q6318",
+   "domain": "4.0",
+   "objective_id": "4.6",
+   "concept_id": "4.6-C17",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "A serverless function's role has this policy: Allow 's3:*' on resource '*'. The function only reads objects under the prefix 'invoices/' in the bucket 'acme-billing' and sends one message per invoice to the queue 'invoice-jobs'. Which revised policy BEST applies least privilege?",
+   "options": [
+    "Allow 's3:GetObject' on acme-billing/invoices/* and 'sqs:SendMessage' on invoice-jobs",
+    "Keep 's3:*' on '*' and add a policy condition that requires multifactor authentication for each call",
+    "Allow 's3:Get*' on '*' and 'sqs:*' on the invoice-jobs queue",
+    "Keep 's3:*' on '*' and add an explicit deny for 's3:DeleteObject' on acme-billing"
+   ],
+   "correct_answer": 1,
+   "explanation": "Least privilege restricts both the actions and the resources to what the task requires. The function needs one read action on one prefix and one send action on one queue.",
+   "option_explanations": [
+    "Correct. It grants exactly the read action on the needed prefix and the one queue action the function uses.",
+    "A function runs with role credentials and cannot satisfy an MFA condition, and the broad grant remains.",
+    "Read-only S3 actions on every bucket still expose all of the account's data, and full queue rights exceed what is needed.",
+    "Denying one action leaves every other S3 action on every bucket allowed."
+   ],
+   "selection_explanation": "Two constraints narrow it: the actions the function performs and the specific resources it touches. Only the policy scoped to the prefix and the queue limits both; the others leave broad actions or broad resources in place.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q6319",
+   "domain": "4.0",
+   "objective_id": "4.6",
+   "concept_id": "4.6-C18",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "A hospital uses one fingerprint system for two purposes: a narcotics cabinet, where an impostor being accepted would be a serious incident, and a staff time clock, where nurses with frequent hand-washing are often rejected and queue at shift change. The system lets the match threshold be set per reader. Which configuration BEST fits both uses?",
+   "options": [
+    "Set both readers at the threshold where the false acceptance and false rejection rates are equal",
+    "Tune the cabinet reader for a low false acceptance rate and the time clock for a low false rejection rate",
+    "Tune both readers for the lowest possible false acceptance rate, since impostors are the main risk at each door",
+    "Tune the cabinet reader for a low false rejection rate so nurses can open it quickly in emergencies"
+   ],
+   "correct_answer": 2,
+   "explanation": "Lowering FAR raises FRR and the reverse. Per-reader thresholds let each use favour the error that costs it least.",
+   "option_explanations": [
+    "The crossover point is useful for comparing devices, but it ignores that the two uses have opposite priorities.",
+    "Correct. The cabinet's risk is impostor acceptance, so it should favour a low FAR; the time clock's problem is rejected staff, so it should favour a low FRR.",
+    "A strict threshold on the time clock would worsen the rejections that already cause queues, for little security benefit.",
+    "Favouring low FRR on the cabinet raises the impostor acceptance rate where it matters most."
+   ],
+   "selection_explanation": "The deciding constraints are opposite risks at the two readers and per-reader thresholds. A single setting or a single direction cannot meet both.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q6320",
+   "domain": "4.0",
+   "objective_id": "4.6",
+   "concept_id": "4.6-C18",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "A bank's remote account-opening app compares a selfie with the photo on a customer's ID. A review finds several accounts opened by holding a printed photo or a replayed video of the real person up to the camera. The process must stay remote and work on ordinary phone cameras. Which change BEST addresses the weakness?",
+   "options": [
+    "Raise the face-match threshold so that weaker matches between selfie and ID photo are rejected",
+    "Add liveness detection, so the app checks that a live person is present before matching",
+    "Encrypt the stored face templates and the ID images in the bank's account database",
+    "Require customers to visit a branch so staff can compare their face with the ID document"
+   ],
+   "correct_answer": 2,
+   "explanation": "Biometric matching answers 'is this the same face?', not 'is a live person present?'. Presentation attacks exploit that gap, and liveness detection addresses it.",
+   "option_explanations": [
+    "A photo or video of the real person matches closely, so a stricter threshold does not stop it and would reject more genuine customers.",
+    "Correct. Liveness detection, also called presentation attack detection, checks for a live subject, which defeats printed photos and replayed video.",
+    "Encryption protects stored templates from theft but does not affect what the camera accepts.",
+    "A branch visit would stop the attack but breaks the requirement that the process stay remote."
+   ],
+   "selection_explanation": "The deciding constraints are the attack type (photos and replays of the real person) and the remote, phone-based process. That rules out thresholds, storage controls and in-person checks.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q6321",
+   "domain": "4.0",
+   "objective_id": "4.6",
+   "concept_id": "4.6-C35",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "Staff sign in with a password plus a six-digit code from an authenticator app. A phishing kit is relaying these codes to the real sign-in page in real time and taking over accounts. Every user has a managed laptop with a platform authenticator and a company phone. Which change BEST stops this attack?",
+   "options": [
+    "Replace codes with push prompts that require number matching on the company phone",
+    "Shorten the code lifetime from 30 seconds to 15 seconds so that relayed codes expire before they can be used",
+    "Send the one-time codes by SMS instead of generating them in the authenticator app",
+    "Move to FIDO2/WebAuthn authenticators, which bind each sign-in to the real site's origin"
+   ],
+   "correct_answer": 4,
+   "explanation": "One-time codes and push approvals prove possession of a device but can be relayed by an adversary-in-the-middle page. Phishing-resistant MFA such as FIDO2/WebAuthn binds the cryptographic response to the site's origin.",
+   "option_explanations": [
+    "Number matching stops blind approval, but a relay page can show the user the number from the real site, so the attack can still succeed.",
+    "Real-time relays forward codes within seconds, so a shorter lifetime does not stop them and makes sign-in harder.",
+    "SMS codes can be relayed the same way and add SIM-swap risk.",
+    "Correct. FIDO2 credentials are scoped to the genuine site's origin, so a phishing page on another domain cannot obtain a usable response."
+   ],
+   "selection_explanation": "The deciding facts are real-time relay of codes and the availability of platform authenticators. Only origin-bound authenticators defeat relay; the other options remain relayable.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q6322",
+   "domain": "4.0",
+   "objective_id": "4.6",
+   "concept_id": "4.6-C35",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "A factory requires MFA for its shop-floor control workstations. Constraints: the method must use two different factor types, must not depend on mobile networks (the floor has no signal and SIM-swap fraud is a concern), and must work while the plant's internet link is down. Which proposed method meets all three?",
+   "options": [
+    "Password plus an answer to a stored security question",
+    "Password plus a one-time code sent by SMS text message",
+    "Smart card plus PIN, validated against on-site servers",
+    "Password plus a check that the workstation is on the floor"
+   ],
+   "correct_answer": 3,
+   "explanation": "MFA requires two or more different factor types: something you know, have or are. Location adds context but is not counted as a core factor here.",
+   "option_explanations": [
+    "A password and a security answer are both something you know, so this is one factor type used twice.",
+    "SMS depends on the mobile network, which the floor lacks, and is exposed to SIM swapping.",
+    "Correct. The card is something you have and the PIN is something you know, and on-site validation works without the internet or mobile signal.",
+    "Location is supporting context ('somewhere you are'), not one of the three core factor types, so this is not true MFA by the stated definition."
+   ],
+   "selection_explanation": "Three constraints eliminate the others: the security question fails the different-factor test, SMS fails the no-mobile-network test, and location is not a core factor. Only smart card plus PIN passes all three.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q6323",
+   "domain": "4.0",
+   "objective_id": "4.6",
+   "concept_id": "4.6-C36",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "Thirty administrators hold permanent Domain Admin membership. Leadership requires that no one keeps standing privileged rights, that admins can get rights within minutes for approved changes, and that administrative access still works if the PAM platform itself is down. Which design BEST meets all three?",
+   "options": [
+    "Vault one shared Domain Admin password in the PAM tool and let admins check it out when needed",
+    "Keep the standing memberships but require MFA and session recording for each Domain Admin sign-in",
+    "Use PAM just-in-time elevation on approval, plus a monitored break-glass account held offline",
+    "Use PAM just-in-time elevation on approval and remove the other routes by which admins could gain rights"
+   ],
+   "correct_answer": 3,
+   "explanation": "PAM tools provide just-in-time elevation, removing standing privilege. Because the PAM platform becomes critical, designs include an emergency (break-glass) account stored securely offline and closely monitored.",
+   "option_explanations": [
+    "A shared vaulted account still holds standing rights and weakens individual accountability.",
+    "MFA and recording improve control but leave thirty standing privileged memberships, which leadership forbids.",
+    "Correct. Just-in-time elevation removes standing rights and grants them quickly on approval, and a sealed, alert-monitored break-glass account covers a PAM outage.",
+    "Just-in-time elevation meets the first two requirements, but with no fallback an outage of the PAM platform would block administration."
+   ],
+   "selection_explanation": "The deciding constraint beyond the first two is continued access during a PAM outage. The just-in-time-only design fails it, and the other two options keep standing privilege.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q6324",
+   "domain": "4.0",
+   "objective_id": "4.8",
+   "concept_id": "4.8-C03",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "After a phishing campaign, sign-in logs show four users who entered credentials on the fake page. Which user's account should analysts treat as the highest-priority confirmed compromise?",
+   "options": [
+    "User A: a sign-in from an unfamiliar country failed at the MFA step after the user denied the prompt",
+    "User B: a successful sign-in from a new ASN, then a new inbox rule forwarding invoices outside",
+    "User C: three failed password attempts from a hosting provider, then the account locked out",
+    "User D: a successful sign-in from the user's usual office IP address and usual device"
+   ],
+   "correct_answer": 2,
+   "explanation": "Analysis validates and scopes events: it separates confirmed compromise from attempts and ranks by impact. Successful access plus attacker activity (a forwarding rule) is both confirmed and damaging.",
+   "option_explanations": [
+    "The attacker had the password but failed MFA; the password must be reset, but there is no evidence of account access.",
+    "Correct. A successful sign-in from new infrastructure followed by a forwarding rule shows the attacker is in the mailbox and taking data, so it is confirmed and high impact.",
+    "The attempts failed and the account locked, so no access is shown.",
+    "A sign-in matching the user's normal location and device is most likely the user's own activity."
+   ],
+   "selection_explanation": "Two facts decide it: evidence of successful access, and evidence of attacker action with impact. Only user B shows both.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q6325",
+   "domain": "4.0",
+   "objective_id": "4.8",
+   "concept_id": "4.8-C05",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "Attackers phished a cloud administrator and created a new access key on her IAM user. The team reset her console password, enforced MFA and reimaged her laptop. The next day, the cloud audit log shows API calls signed with the attacker-created access key from an unfamiliar address. Which eradication step was MOST likely missed?",
+   "options": [
+    "Reimaging the laptop again from a different known-good image to remove a hidden implant",
+    "Blocking the unfamiliar source address at the company's perimeter firewall",
+    "Resetting the administrator's console password a second time and lengthening it",
+    "Deleting the attacker's access key and checking the account for other new keys or roles"
+   ],
+   "correct_answer": 4,
+   "explanation": "Eradication removes every foothold the attacker created. In cloud accounts, programmatic access keys work independently of the console password, so they must be revoked separately.",
+   "option_explanations": [
+    "The calls use a cloud access key from another address, not the laptop, so another reimage would not stop them.",
+    "Cloud API calls do not pass through the company's firewall, and the attacker can use other addresses.",
+    "Access keys are separate long-term credentials; changing the console password does not invalidate them.",
+    "Correct. The access key is an attacker foothold that survives password resets. Removing it, and checking for other created keys, users or roles, is eradication."
+   ],
+   "selection_explanation": "The log evidence (calls signed by the attacker-created key after the password reset) points to a credential the earlier steps did not cover. Only removing it addresses that evidence.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q6326",
+   "domain": "4.0",
+   "objective_id": "4.8",
+   "concept_id": "4.8-C12",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "A hunt team's hypothesis is that an attacker is exfiltrating data through DNS tunneling. Available data: 90 days of internal DNS resolver query logs and firewall connection logs. There is no packet capture, and no alerts have fired. Which hunt query BEST tests the hypothesis?",
+   "options": [
+    "Find hosts sending large volumes of long, random-looking subdomain queries to a single domain",
+    "Search the firewall logs for denied inbound connections on UDP 53 that came from internet addresses",
+    "Match the DNS logs against the latest threat feed of known malicious domain names",
+    "List the accounts with failed sign-ins during the 90 days covered by the resolver logs"
+   ],
+   "correct_answer": 1,
+   "explanation": "Threat hunting starts from a hypothesis about attacker behaviour and searches the available data for that behaviour. DNS tunneling has a recognizable pattern in resolver logs.",
+   "option_explanations": [
+    "Correct. Tunneling encodes data in query names, which shows up as many long, high-entropy subdomains under one domain from a host.",
+    "Denied inbound traffic shows blocked probing, not data leaving through the internal resolvers.",
+    "Matching known indicators finds only domains already reported; a hunt tests a behaviour that existing indicators and alerts may have missed.",
+    "Failed sign-ins are unrelated to the DNS exfiltration hypothesis."
+   ],
+   "selection_explanation": "The constraints are the hypothesis (DNS exfiltration), the data available (resolver logs, no packets), and the absence of alerts. A behaviour-based query over resolver logs fits all three.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q6327",
+   "domain": "4.0",
+   "objective_id": "4.8",
+   "concept_id": "4.8-C12",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "A two-week hunt for a credential-dumping technique found no evidence of it. During the hunt, analysts learned that 30% of servers do not forward process-creation events to the SIEM. What is the BEST way to close out the hunt?",
+   "options": [
+    "Report that the environment is free of the technique, since two weeks of searching found nothing",
+    "Escalate to a declared incident, since missing logs mean the servers are probably compromised",
+    "Record the result and its coverage gap, fix the telemetry, and turn the query into a detection",
+    "Close the hunt without writing a report, because a hunt that finds nothing leaves nothing worth keeping"
+   ],
+   "correct_answer": 3,
+   "explanation": "Hunt outcomes include findings, detections to build, and visibility gaps. Reporting coverage honestly prevents a false sense of safety.",
+   "option_explanations": [
+    "A third of servers were not visible, so 'no evidence found' cannot be stated as 'not present'.",
+    "Missing telemetry is a visibility gap, not evidence of compromise; declaring an incident would be unsupported.",
+    "Correct. A negative result is meaningful only with its coverage stated. Fixing the gap and automating the query improves detection for the future.",
+    "Hunts with no findings still produce value: they reveal gaps and can become detections."
+   ],
+   "selection_explanation": "The deciding facts are the negative result and the known 30% blind spot. Together they rule out claiming the environment is clean or treating the gap as an incident.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q6328",
+   "domain": "4.0",
+   "objective_id": "4.8",
+   "concept_id": "4.8-C15",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "Responders find a suspect's laptop powered on and unlocked. Its disk uses full-disk encryption, and the recovery key was never escrowed with IT. Legal wants the data preserved for possible court use. Which acquisition approach is BEST?",
+   "options": [
+    "Pull the power, remove the drive, and make a write-blocked bit-for-bit image with hashes of both copies",
+    "Shut the laptop down normally so the file system is consistent, then image the drive",
+    "Put the laptop into hibernation, then image the drive later at the forensics lab",
+    "Capture memory and image the unlocked volume while it runs, hashing and documenting each step"
+   ],
+   "correct_answer": 4,
+   "explanation": "Acquisition order and method depend on what will be lost. With full-disk encryption and no escrowed key, powering down loses access, so live acquisition of memory and the unlocked volume comes first.",
+   "option_explanations": [
+    "Once powered off, the disk is encrypted and there is no recovery key, so the image would be unreadable.",
+    "A normal shutdown also locks the encrypted volume, losing access to the data and the memory contents.",
+    "Hibernation writes memory to the encrypted disk and locks the volume, so the data stays unreadable without the key.",
+    "Correct. While running, the volume is unlocked and the key is in memory. Live capture, with hashes and documentation of tool impact, preserves accessible evidence."
+   ],
+   "selection_explanation": "The deciding constraints are encryption without an escrowed key and the need for court-ready evidence. Every power-down option loses the data; documented live acquisition preserves it.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q6329",
+   "domain": "4.0",
+   "objective_id": "4.8",
+   "concept_id": "4.8-C19",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "A post-incident review shows this timeline: Day 1, ransomware detected on a file server; Day 1, server restored from the previous night's backup and returned to service; Day 3, the same ransomware returned through the same unpatched VPN appliance. Which process failure BEST explains the reinfection?",
+   "options": [
+    "Recovery was done before analysis found the entry point and eradication fixed it",
+    "Lessons learned was not held quickly enough after the first infection had been detected",
+    "Detection was too slow, because the ransomware ran for several hours before alerts fired",
+    "Preparation lacked a backup schedule, so the restore came from an outdated backup copy"
+   ],
+   "correct_answer": 1,
+   "explanation": "The phases are ordered for a reason: analysis scopes the incident, containment and eradication remove the cause, and only then does recovery restore service. Skipping ahead leaves the cause in place.",
+   "option_explanations": [
+    "Correct. Restoring before identifying and fixing the entry point (the VPN flaw) left the attacker's path open, so the same attack worked again.",
+    "Lessons learned improves future readiness; it would not have closed the open entry point within two days.",
+    "The timeline gives no evidence of slow detection, and faster alerts would not have fixed the VPN flaw.",
+    "The restore used the previous night's backup, which is recent; backup age did not cause the reinfection."
+   ],
+   "selection_explanation": "The evidence (reinfection through the same unpatched path two days after a fast restore) points to recovery preceding analysis and eradication, not to detection, preparation of backups or lessons learned.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q6330",
+   "domain": "4.0",
+   "objective_id": "4.8",
+   "concept_id": "4.8-C19",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "In a tabletop exercise, analysts confirmed a compromised production database server within 20 minutes, then waited three hours to isolate it because nobody on shift believed they had authority to take it offline. Which improvement to the incident response process should be made FIRST?",
+   "options": [
+    "Define containment decision authority and an escalation path in the IR plan for each shift",
+    "Add more SIEM detection rules so compromises of production servers are found sooner",
+    "Buy a SOAR platform so containment steps can run automatically from analyst playbooks",
+    "Lengthen log retention so investigators have more history to work with when they analyze such incidents"
+   ],
+   "correct_answer": 1,
+   "explanation": "Preparation includes defining roles, authority and escalation so that containment decisions can be made quickly at any hour. The exercise exposed exactly that gap.",
+   "option_explanations": [
+    "Correct. The bottleneck was a missing decision authority, which belongs in the preparation phase's plan and roles.",
+    "Detection took 20 minutes; the delay came after detection, so more rules do not address it.",
+    "Automation does not help if no one is authorized to approve the action it would take.",
+    "Retention helps investigations but has no effect on the three-hour containment delay."
+   ],
+   "selection_explanation": "The evidence locates the delay between confirmation and containment and attributes it to authority. Only defining decision authority addresses that cause.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q6331",
+   "domain": "4.0",
+   "objective_id": "4.8",
+   "concept_id": "4.8-C20",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "A seized drive's custody form records the analyst who imaged it and the lab that received it, but not the courier who carried it between them for two days. The SHA-256 hash taken at seizure matches the hash computed at the lab. The case may go to court. What is the BEST assessment?",
+   "options": [
+    "The matching hashes prove integrity, so the custody gap does not affect the evidence",
+    "The custody gap makes the drive unusable, so the investigation has to start over",
+    "The hashes support integrity, but the gap should be documented and explained, as it may be challenged",
+    "Re-hashing the drive now with a different algorithm will remove the need to record who the courier was"
+   ],
+   "correct_answer": 3,
+   "explanation": "Digital forensics preserves both the integrity of the data and a strict chain of custody. They answer different questions: was it changed, and who had it.",
+   "option_explanations": [
+    "Hashes show the data is unchanged, but chain of custody also shows who controlled the evidence; a gap can still be challenged.",
+    "A documented, explained gap does not automatically make the evidence unusable, and the matching hashes support its integrity.",
+    "Correct. Forensics requires both integrity and a custody record. The hashes support integrity; the missing handler must be identified and recorded so the gap can be explained.",
+    "A new hash adds nothing about who held the drive in transit; the custody question remains."
+   ],
+   "selection_explanation": "The deciding facts are that the hashes match and that two days of handling are unrecorded. That combination supports integrity while still requiring the custody gap to be addressed.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q6332",
+   "domain": "4.0",
+   "objective_id": "4.9",
+   "concept_id": "4.9-C01",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "Internal firewall logs between the user and server zones show workstation 10.20.4.37 (an HR user's PC) making allowed and denied TCP 445 connections to 10.30.0.1, 10.30.0.2, 10.30.0.3 and onward through 10.30.0.254 within four minutes. The organization's file servers are 10.30.0.10 and 10.30.0.11, and patch management runs from server 10.30.5.5. What is the BEST interpretation and next step?",
+   "options": [
+    "The firewall blocked an external scan, so the analyst can close it after reviewing the rule set",
+    "This matches patch-management traffic, so the analyst should confirm the patch schedule with the IT team",
+    "A user PC is sweeping the server range over SMB, suggesting lateral movement; isolate and examine it",
+    "The workstation is mapping its usual file-share drives, so the activity can be closed as normal"
+   ],
+   "correct_answer": 3,
+   "explanation": "Firewall logs show source, destination, port and action. A rapid, sequential sweep of a subnet on one service port from a host with no reason to contact those systems is a classic sign of internal scanning.",
+   "option_explanations": [
+    "The source is an internal workstation, not an external address, and many attempts were allowed.",
+    "Patch management originates from 10.30.5.5, not from a user workstation.",
+    "Correct. A user PC contacting every address in the server range on SMB within minutes is a scanning pattern typical of worms or lateral movement, so the host should be contained and examined.",
+    "Normal drive mapping would contact the two file servers, not 254 sequential addresses."
+   ],
+   "selection_explanation": "The deciding facts are the source (a user PC), the pattern (sequential sweep of the whole range in minutes), and the known legitimate SMB destinations. They rule out external scanning, patching and normal drive mapping.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q6333",
+   "domain": "4.0",
+   "objective_id": "4.9",
+   "concept_id": "4.9-C01",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "A threat report lists a phishing site hosted behind a large CDN. Firewall logs show a user's laptop made allowed TCP 443 connections yesterday to one of the CDN addresses named in the report. That address also serves thousands of unrelated legitimate sites, and the company does not decrypt TLS. What is the BEST conclusion and next step?",
+   "options": [
+    "The laptop visited the phishing site, so the analyst should reset the user's password at once",
+    "The connection is inconclusive; check DNS or proxy logs for the hostname the laptop requested",
+    "The connection is harmless, because the CDN address is shared with legitimate sites",
+    "Block the CDN address at the firewall so that further connections to the phishing site are stopped at once"
+   ],
+   "correct_answer": 2,
+   "explanation": "Firewall logs are strong for 'which addresses and ports were connected and allowed', but shared hosting means an IP address does not identify a website. Sources that record hostnames resolve the question.",
+   "option_explanations": [
+    "The firewall log shows only an IP address shared by thousands of sites, so it does not show which site was visited.",
+    "Correct. Firewall logs record addresses and ports, not hostnames. DNS queries, or the hostname in proxy logs, show which site the laptop actually requested.",
+    "A shared address does not prove the visit was legitimate; the phishing site is one of the sites on it.",
+    "Blocking a shared CDN address would break thousands of legitimate sites and does not answer whether the user visited the phishing site."
+   ],
+   "selection_explanation": "The deciding constraints are the shared CDN address and the lack of TLS decryption. Together they make the firewall log inconclusive and point to a source with hostnames.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q6334",
+   "domain": "4.0",
+   "objective_id": "4.9",
+   "concept_id": "4.9-C03",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "During an investigation, a Windows server's Security log shows event 4688 (new process created) for powershell.exe launched by w3wp.exe, but the event's Process Command Line field is empty. Analysts need command lines for future process events, and the team wants to avoid installing new software on the server. Which change BEST provides this?",
+   "options": [
+    "Increase the maximum size of the Security log so that fewer process events are overwritten",
+    "Enable the policy setting that includes the command line in process creation events",
+    "Forward the server's Security log to the SIEM so the missing field can be recovered there",
+    "Turn on auditing of successful logon events so the account that started PowerShell is recorded"
+   ],
+   "correct_answer": 2,
+   "explanation": "Endpoint logs only contain what the OS and agents are configured to record. On Windows, process-creation events include command lines only after the relevant audit policy setting is enabled; PowerShell script block logging is another built-in option.",
+   "option_explanations": [
+    "A larger log keeps more events, but each event would still lack the command line.",
+    "Correct. Windows records the command line in event 4688 only when the 'Include command line in process creation events' policy is enabled, which needs no new software.",
+    "Forwarding copies events as they are; the SIEM cannot add data the server never recorded.",
+    "Logon auditing records who signed in, not the command line of a process."
+   ],
+   "selection_explanation": "The deciding constraints are the need for command lines and no new software. A built-in audit policy change satisfies both; the other options do not add the missing field.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q6335",
+   "domain": "4.0",
+   "objective_id": "4.9",
+   "concept_id": "4.9-C05",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "An IDS logged four alerts for the same SQL injection signature against the customer portal. Each entry includes the server's HTTP response. Which entry is the strongest evidence that an attack succeeded?",
+   "options": [
+    "Source 198.51.100.7: request matched; response HTTP 403, 512 bytes, from the web application firewall",
+    "Source 198.51.100.7: request matched; response HTTP 200, 2.4 MB, where normal responses are near 6 KB",
+    "Source 203.0.113.9: request matched; response HTTP 500, 1.1 KB, showing a generic error page",
+    "Source 203.0.113.9: request matched; action 'drop' recorded by the inline sensor, and the request did not reach the server"
+   ],
+   "correct_answer": 2,
+   "explanation": "A signature match shows an attempt, not its outcome. Response details recorded with the alert, such as status codes and sizes compared with a baseline, help analysts judge whether the attempt worked.",
+   "option_explanations": [
+    "A 403 from the WAF shows the request was blocked before reaching the application.",
+    "Correct. A successful status with a response hundreds of times larger than normal suggests the injection returned data from the database.",
+    "A generic server error suggests the payload broke the query but did not return data; it deserves review but is weaker evidence of success.",
+    "A dropped request never reached the server, so it did not succeed."
+   ],
+   "selection_explanation": "The deciding evidence is the combination of a success status and a response size far above the baseline. The other entries show blocking, dropping or an error without data returned.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q6336",
+   "domain": "4.0",
+   "objective_id": "4.9",
+   "concept_id": "4.9-C08",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "Investigators need to know whether a server was vulnerable before a breach. The weekly 'credentialed' scan reports for that server in the month before the breach each show zero high-severity findings, but each report's scan log also records 'authentication failed: credentialed checks not performed' for that host. What is the BEST conclusion?",
+   "options": [
+    "The server was free of high-severity flaws, since four consecutive weekly scans agreed on it",
+    "The clean results are weak evidence, because the scans ran without login; use patch and package records",
+    "The scanner was faulty, so its other results for the wider network should be discarded",
+    "The server was probably patched, since a scan that failed to log in would have listed that failure as a finding"
+   ],
+   "correct_answer": 2,
+   "explanation": "Vulnerability scan results are evidence only within the limits of how the scan ran. An authentication failure turns a credentialed scan into an unauthenticated one, which cannot see most locally installed software flaws.",
+   "option_explanations": [
+    "Four results that all lacked credentialed checks share the same blind spot, so agreement adds little.",
+    "Correct. Without authentication the scanner could check only what is visible from the network, so missing local findings is expected. Patch history and package inventories give stronger evidence.",
+    "An authentication failure on one host does not show that results for other hosts are wrong.",
+    "Authentication failures are logged as scan problems, not as vulnerability findings, so a clean report does not imply patching."
+   ],
+   "selection_explanation": "The deciding evidence is the recorded authentication failure on every relevant scan. It makes the clean results unreliable for this question and points to other records.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  }
+ ]
+}

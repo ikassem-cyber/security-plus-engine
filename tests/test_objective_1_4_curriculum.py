@@ -4,6 +4,7 @@ blockchain) and C (PKI, key escrow, certificates): module, coverage, question gu
 Structural and statistical guards only; they cannot prove cryptographic accuracy. The module's
 review record states what review happened (AI agent review, not human/SME verification).
 """
+import os as _os; _os.environ.pop("SPE_DATA_DIR", None)  # CS-03/FV-03: never write into a pre-set learner data dir
 from collections import Counter
 from io import StringIO
 import json
@@ -66,7 +67,10 @@ class ModuleTests(unittest.TestCase):
 
     def test_definition_basis_is_honest(self):
         basis = {c["concept_id"]: c["definition_basis"] for c in self.module["concepts"]}
-        self.assertEqual({c for c, b in basis.items() if b == "official_term_only"}, UNSOURCED)
+        c1 = Path(__file__).resolve().parents[1] / "docs" / "phase3" / "c1"
+        upgraded = {c for p in sorted(c1.glob("applied*.json"))
+                    for c in json.loads(p.read_text(encoding="utf-8"))["applied"]["upgraded"]}  # documented C1 upgrades
+        self.assertEqual({c for c, b in basis.items() if b == "official_term_only"}, UNSOURCED - upgraded)
         caveats = " ".join(self.module["caveats"]).lower()
         for concept in self.module["concepts"]:
             if concept["definition_basis"] == "official_term_only":
@@ -87,7 +91,14 @@ class ModuleTests(unittest.TestCase):
     def test_sources_are_official_or_fetched_primary_references(self):
         self.assertEqual(Counter(s["authority"] for s in self.module["sources"])["official_objective"], 1)
         for source in self.module["sources"]:
-            self.assertTrue(source["url"].startswith(("https://csrc.nist.gov/", "https://assets.ctfassets.net/", "https://www.rfc-editor.org/")), source["id"])
+            self.assertTrue(source["url"].startswith(("https://csrc.nist.gov/", "https://assets.ctfassets.net/", "https://www.rfc-editor.org/",
+                                                      # Phase 3 C1 primary publishers (fetched, docs/phase3/c1)
+                                                      "https://nvlpubs.nist.gov/", "https://www.wi-fi.org/", "https://attack.mitre.org/",
+                                                      "https://standards.ieee.org/", "https://eur-lex.europa.eu/", "https://www.cisa.gov/",
+                                                      "https://www.iana.org/", "https://learn.microsoft.com/",
+                                                      "https://www.archives.gov/", "https://www.law.cornell.edu/",
+                                                      "https://cheatsheetseries.owasp.org/", "https://owasp.org/", "https://cwe.mitre.org/", "https://docs.aws.amazon.com/", "https://docs.oasis-open.org/", "https://www.wipo.int/", "https://www.cisco.com/",
+                                                      "https://support.apple.com/")), source["id"])
 
     def test_sections_and_question_lists(self):
         self.assertEqual([q for s in self.module["sections"] for q in s["knowledge_checks"]], CHECK_IDS + B_CHECK_IDS + C_CHECK_IDS)
@@ -140,9 +151,28 @@ class QuestionQualityTests(unittest.TestCase):
         self.assertTrue(all(r["question_type"] == "scenario" for r in self.assessment))
 
     def test_original_q0003_is_unchanged(self):
+        # Q0003 now carries the reviewed legacy revision (docs/completion/final-run/review-revisions-legacy.json:
+        # verdict approve, no text change). Its original fields must be unchanged and content_review must be exactly
+        # the legacy-final reviewed record (AI review only, not independently verified).
         original = next(r for r in records("domain_1.json") if r["question_id"] == "Q0003")
-        self.assertEqual(original["concept_id"], "1.4-C11")
-        self.assertNotIn("content_review", original)
+        expected = {
+            "question_id": "Q0003", "domain": "1.0", "objective_id": "1.4", "concept_id": "1.4-C11",
+            "difficulty": "foundational", "question_type": "MCQ",
+            "prompt": "Which cryptographic method uses the same secret key to encrypt and decrypt data?",
+            "options": ["Asymmetric encryption", "Hashing", "Symmetric encryption", "Digital signatures"],
+            "correct_answer": 3,
+            "explanation": "Symmetric encryption uses the same secret key for encryption and decryption.",
+            "source": "Original sample question",
+            "option_explanations": [
+                "Asymmetric encryption uses a related public/private key pair rather than one shared secret.",
+                "Hashing produces a digest; it is not reversible encryption with a decryption key.",
+                "Symmetric encryption uses the same secret key for encryption and decryption.",
+                "Digital signatures use a private signing key and public verification key to support authenticity "
+                "and integrity, not shared-key encryption."],
+        }
+        self.assertEqual({k: v for k, v in original.items() if k != "content_review"}, expected)
+        self.assertEqual(original["content_review"], {"batch": "legacy-final", "status": "independent_agent_reviewed",
+                                                      "independently_verified": False})
 
 
 class PartBQuestionQualityTests(QuestionQualityTests):
@@ -214,7 +244,7 @@ class IntegrationTests(unittest.TestCase):
     def test_cli_exercises_run_and_save_nothing(self):
         module = curriculum.load_module("1.4")
         replies = [str(e["axes"][0]["options"].index(i["accepted"][0][0]) + 1) for e in module["exercises"] for i in e["items"]]
-        with patch("builtins.input", side_effect=replies), patch("security_plus_engine.main.save_history") as save, \
+        with patch("builtins.input", side_effect=replies), patch("security_plus_engine.main.save_quiz_attempt") as save, \
                 patch("security_plus_engine.history.save_history") as save2, patch("sys.stdout", new_callable=StringIO) as out:
             self.assertEqual(cli_main(args(exercise="1.4")), 0)
         save.assert_not_called()
@@ -227,7 +257,7 @@ class IntegrationTests(unittest.TestCase):
         checks = [q for _, qs in web_service.knowledge_checks(web_service.load_lesson("1.4")) for q in qs]
         self.assertEqual([q.question_id for q in checks], CHECK_IDS + B_CHECK_IDS + C_CHECK_IDS)
         row = next(o for o in web_service.dashboard([])["objectives"] if o["objective_id"] == "1.4")
-        self.assertEqual((row["has_lesson"], row["questions"], row["concepts_with_questions"]), (True, 96, 43))
+        self.assertEqual((row["has_lesson"], row["questions"], row["concepts_with_questions"]), (True, 142 + __import__("tests.test_curriculum", fromlist=["x"]).installed_count("1.4"), 43))  # 96 module + 32 acronym supplement/crypto batch + 14 hard-bank items
 
     def test_progress_reports_all_1_4_concepts_questioned(self):
         row = next(o for o in web_service.dashboard([])["objectives"] if o["objective_id"] == "1.4")

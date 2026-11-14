@@ -1,0 +1,550 @@
+[
+ {
+  "question_id": "Q2296",
+  "domain": "3.0",
+  "objective_id": "3.2",
+  "concept_id": "3.2-C16",
+  "difficulty": "medium",
+  "prompt": "A conference-room switch port admits only a projector's registered MAC (Media Access Control) address. A tester unplugs the projector, sets a laptop's network interface to the projector's address and gains full network access. Which explanation and fix are BEST?",
+  "options": [
+   "The laptop poisoned ARP caches; enable ARP inspection on the VLAN",
+   "The address is set in software; require 802.1X device authentication",
+   "The laptop flooded the switch table; add BPDU guard to the port",
+   "Port security failed open; configure the port to fail closed instead"
+  ],
+  "correct_answer": 2,
+  "explanation": "A Media Access Control address can be changed in software, so an allow list based on it is not authentication; 802.1X with credentials or certificates is.",
+  "option_explanations": [
+   "The tester never forged ARP replies; the switch admitted a copied interface address.",
+   "Correct. Hardware addresses are easily cloned, so admission should rely on 802.1X authentication of the device.",
+   "No table flooding occurred, and BPDU guard addresses spanning-tree messages, not cloned addresses.",
+   "Port security worked as configured; it allowed the address it was told to allow."
+  ],
+  "selection_explanation": "BEST: the root cause is trusting a spoofable identifier, so the fix must replace it with real authentication rather than tune the same mechanism.",
+  "question_type": "scenario",
+  "source": "Original Security+ SY0-701 practice question",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "acronym-batch-netproto",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2298",
+  "domain": "3.0",
+  "objective_id": "3.2",
+  "concept_id": "3.2-C04",
+  "difficulty": "medium",
+  "prompt": "After a firewall change that drops all ICMP at the internet edge, remote staff on the IPsec VPN can open sessions and load small pages, but large file downloads and some HTTPS pages stall. Nothing else changed. What is the MOST likely cause?",
+  "options": [
+   "UDP 500 is blocked, so IKE can no longer renegotiate keys",
+   "TCP handshakes fail because SYN-ACK replies are being filtered",
+   "ARP entries for the VPN gateway expire and can no longer be refreshed",
+   "ICMP 'fragmentation needed' is dropped, so path MTU discovery fails"
+  ],
+  "correct_answer": 4,
+  "explanation": "VPN headers shrink the usable packet size; without ICMP feedback, senders keep sending packets too large for the path MTU and those packets vanish.",
+  "option_explanations": [
+   "Sessions still open and small pages load, so key negotiation is working.",
+   "If handshakes failed, no session would open at all, including small pages.",
+   "ARP works only on the local segment and is unaffected by an edge ICMP filter.",
+   "Correct. Large packets exceed the reduced MTU, and the ICMP messages that would tell the sender to shrink them are now dropped."
+  ],
+  "selection_explanation": "MOST likely: the pattern (small transfers work, large ones stall) right after blocking ICMP points to broken path MTU discovery rather than a connection or keying failure.",
+  "question_type": "scenario",
+  "source": "Original Security+ SY0-701 practice question",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "acronym-batch-netproto",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2301",
+  "domain": "3.0",
+  "objective_id": "3.2",
+  "concept_id": "3.2-C04",
+  "difficulty": "medium",
+  "prompt": "A small company must make a new web server reachable from the internet on TCP 443. The firewall has the company's only public IP address, and the server sits in a screened subnet with a private address. Which configuration achieves this with the LEAST exposure?",
+  "options": [
+   "Static one-to-one NAT forwarding each port of the public address to the server",
+   "Moving the server to the internal LAN and permitting inbound TCP on each port",
+   "A DNAT rule forwarding public TCP 443 to the server, plus a matching allow rule",
+   "PAT for the screened subnet so the server shares the firewall's public address"
+  ],
+  "correct_answer": 3,
+  "explanation": "Destination NAT for a single port publishes exactly one service to the DMZ host while everything else stays closed.",
+  "option_explanations": [
+   "Forwarding every port exposes all of the server's services, not only HTTPS.",
+   "This places an internet-facing service on the internal LAN and opens far more than needed.",
+   "Correct. DNAT rewrites inbound traffic for public TCP 443 to the server's private address; the allow rule limits it to that service.",
+   "PAT translates outbound connections; unsolicited inbound requests match no entry and are dropped."
+  ],
+  "selection_explanation": "LEAST exposure: several options could make the server reachable, but only the single-port DNAT rule limits inbound access to the one required service on the DMZ host.",
+  "question_type": "scenario",
+  "source": "Original Security+ SY0-701 practice question",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "acronym-batch-netproto",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2302",
+  "domain": "3.0",
+  "objective_id": "3.2",
+  "concept_id": "3.2-C04",
+  "difficulty": "medium",
+  "prompt": "A SaaS provider reports credential stuffing from 203.0.113.10, source port 51544, at 14:02:17 UTC. That is the company's only public address, shared by 600 employees through the edge firewall. How can the security team identify the internal host?",
+  "options": [
+   "Search the DHCP server logs for the device that leased 203.0.113.10",
+   "Ask the provider for the MAC address of the connecting device",
+   "Check internal DNS logs for reverse lookups of 203.0.113.10",
+   "Match the time and source port against the firewall's PAT logs"
+  ],
+  "correct_answer": 4,
+  "explanation": "With PAT, the public address and source port together identify one internal flow, which the firewall's translation log maps back to a private address.",
+  "option_explanations": [
+   "DHCP leases private addresses inside the network; the public address belongs to the firewall.",
+   "Hardware addresses do not cross routers, so the provider never saw it.",
+   "Reverse lookups of the public address would only point at the firewall.",
+   "Correct. The translation log records which private address and port were mapped to public port 51544 at that time."
+  ],
+  "question_type": "scenario",
+  "source": "Original Security+ SY0-701 practice question",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "acronym-batch-netproto",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2303",
+  "domain": "3.0",
+  "objective_id": "3.1",
+  "concept_id": "3.1-C19",
+  "difficulty": "medium",
+  "prompt": "A network engineer receives 10.40.0.0/24 to build three separate segments: 100 user workstations, 25 servers and a point-to-point link between two routers. ACLs will be applied between the segments. Which addressing plan fits?",
+  "options": [
+   "VLSM: a /25 for users, a /27 for servers and a /30 for the link",
+   "Three VLANs that each reuse the full 10.40.0.0/24 range",
+   "One shared /24 for the three groups, with host firewalls on each system",
+   "Three equal /26 subnets, one assigned to each segment"
+  ],
+  "correct_answer": 1,
+  "explanation": "Variable-length masks size each subnet to its need: a /25 holds 126 hosts, a /27 holds 30 and a /30 holds the two router interfaces, all within the /24.",
+  "option_explanations": [
+   "Correct. VLSM fits all three segments into the block (128 + 32 + 4 addresses) with room to spare.",
+   "Overlapping ranges make routing between the segments ambiguous and break the ACL design.",
+   "A single subnet gives no network boundary at which to apply ACLs between the groups.",
+   "A /26 holds only 62 hosts, too few for 100 workstations."
+  ],
+  "question_type": "scenario",
+  "source": "Original Security+ SY0-701 practice question",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "acronym-batch-netproto",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2307",
+  "domain": "3.0",
+  "objective_id": "3.2",
+  "concept_id": "3.2-C04",
+  "difficulty": "medium",
+  "prompt": "A third-floor wiring closet holds that floor's access switches and a fibre uplink to the ground-floor equipment room. Cleaning staff have keys, entry is not logged, and a camera review found an unknown small device patched into a switch. Which assessment and response are BEST?",
+  "options": [
+   "It is an IDF giving direct access to the floor's switches; restrict and log entry",
+   "It is an IDF, so the main risk is availability; add a UPS to the closet",
+   "It is a carrier demarcation point, so the carrier is responsible for its security",
+   "It is the MDF, so the exposure is to carrier circuits; have the provider inspect them"
+  ],
+  "correct_answer": 1,
+  "explanation": "A floor closet that feeds access switches back to the main room is an IDF, and physical access to it lets an intruder tap or join the floor's network.",
+  "option_explanations": [
+   "Correct. An IDF exposes every switch on its floor, so entry must be restricted, logged and the patching audited.",
+   "A device patched into a switch can intercept or inject traffic, a confidentiality and integrity risk, not just availability.",
+   "The carrier demarcation is where the provider's circuit enters, normally at the MDF, not a floor closet.",
+   "The ground-floor equipment room is the MDF; this closet serves one floor."
+  ],
+  "selection_explanation": "BEST: the closet's role (floor access switches with an uplink to the main room) identifies it as an IDF, and the finding requires access control, not only resilience measures.",
+  "question_type": "scenario",
+  "source": "Original Security+ SY0-701 practice question",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "acronym-batch-netproto",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2308",
+  "domain": "3.0",
+  "objective_id": "3.2",
+  "concept_id": "3.2-C04",
+  "difficulty": "easy",
+  "prompt": "A risk assessment for a two-storey office reviews the room where the internet circuits terminate, the core switches and firewalls are racked, and the fibre from every floor closet converges. Which description and priority fit?",
+  "options": [
+   "It is the carrier's MPLS edge, so the carrier secures it physically",
+   "It is the MDF; an outage or intrusion there affects the entire site",
+   "It is an IDF; losing it affects a single floor, so it is low priority",
+   "It is a screened subnet; its exposure is logical, so locks add little"
+  ],
+  "correct_answer": 2,
+  "explanation": "The room where carrier circuits, core equipment and all backbone cabling meet is the MDF, a single point whose compromise affects every floor.",
+  "option_explanations": [
+   "The customer's core switches and firewalls are the organization's responsibility, whatever WAN service is used.",
+   "Correct. The MDF concentrates the site's core and external links, so it warrants the strongest physical and environmental protection.",
+   "Floor closets are IDFs; this room is where they all connect.",
+   "A screened subnet is a logical network zone, not a room, and physical access still matters."
+  ],
+  "question_type": "scenario",
+  "source": "Original Security+ SY0-701 practice question",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "acronym-batch-netproto",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2309",
+  "domain": "3.0",
+  "objective_id": "3.2",
+  "concept_id": "3.2-C04",
+  "difficulty": "medium",
+  "prompt": "A retailer links 40 stores to headquarters with a carrier's MPLS VPN service. A new policy requires cardholder data crossing any third-party network to be encrypted. An engineer argues the MPLS service already complies. What is the correct assessment?",
+  "options": [
+   "Incorrect; MPLS encrypts headers but not payloads, so add TLS",
+   "Correct, because MPLS labels are cryptographic and conceal the payload",
+   "Incorrect; MPLS separates customer routing but does not encrypt it",
+   "Correct, because the traffic stays on the carrier's private backbone"
+  ],
+  "correct_answer": 3,
+  "explanation": "MPLS VPNs keep customers apart by labels and routing, but data crosses the carrier unencrypted, so encryption such as IPsec must be added.",
+  "option_explanations": [
+   "MPLS does not encrypt headers either; it adds no encryption at all.",
+   "Labels are forwarding tags, not cryptography.",
+   "Correct. The carrier network is a third party, and MPLS provides separation, not confidentiality; add IPsec or another encryption layer.",
+   "Staying on a provider's backbone still means crossing a third-party network, which the policy covers."
+  ],
+  "question_type": "scenario",
+  "source": "Original Security+ SY0-701 practice question",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "acronym-batch-netproto",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2310",
+  "domain": "3.0",
+  "objective_id": "3.2",
+  "concept_id": "3.2-C24",
+  "difficulty": "easy",
+  "prompt": "A legacy remote-access gateway still accepts PPTP connections from 300 field staff. A review notes that captured authentication exchanges can be cracked offline to recover session keys, whatever password users choose. Which remediation is BEST?",
+  "options": [
+   "Wrap the PPTP traffic in additional GRE tunnels",
+   "Keep PPTP but require users to choose longer passwords",
+   "Move PPTP to TCP 443 so it passes through hotel firewalls",
+   "Replace PPTP with an IKEv2/IPsec or TLS-based VPN"
+  ],
+  "correct_answer": 4,
+  "explanation": "PPTP's authentication and encryption design is broken, so the fix is to migrate to a current VPN protocol rather than adjust PPTP.",
+  "option_explanations": [
+   "GRE adds encapsulation, not encryption, and PPTP already uses GRE.",
+   "The scenario states the attack works regardless of password choice.",
+   "Changing the port does not repair PPTP's cryptographic weakness.",
+   "Correct. Modern IKEv2/IPsec or TLS VPNs replace the weak MS-CHAPv2/MPPE design."
+  ],
+  "selection_explanation": "BEST: when a protocol's own design is broken, replacement is the only option that removes the weakness; the others leave PPTP's cryptography in place.",
+  "question_type": "scenario",
+  "source": "Original Security+ SY0-701 practice question",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "acronym-batch-netproto",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2311",
+  "domain": "3.0",
+  "objective_id": "3.2",
+  "concept_id": "3.2-C24",
+  "difficulty": "medium",
+  "prompt": "A firewall team opens UDP 1701 for a new remote-access service described as \"an L2TP tunnel.\" A capture taken on the internet side shows usernames and internal IP addresses in readable form. What is wrong?",
+  "options": [
+   "L2TP was deployed without IPsec, and L2TP alone does not encrypt",
+   "L2TP encrypts payloads but leaves usernames in readable headers",
+   "The service needed TCP 1701, which is where L2TP encryption runs",
+   "The capture was taken inside the tunnel, after decryption occurred"
+  ],
+  "correct_answer": 1,
+  "explanation": "L2TP only encapsulates; confidentiality comes from running it inside IPsec (L2TP/IPsec).",
+  "option_explanations": [
+   "Correct. Plain L2TP on UDP 1701 carries traffic in the clear; it needs IPsec for encryption.",
+   "L2TP encrypts nothing on its own, including payloads.",
+   "L2TP uses UDP 1701, and changing transport would not add encryption.",
+   "The capture was on the internet side, outside any decrypting endpoint."
+  ],
+  "question_type": "scenario",
+  "source": "Original Security+ SY0-701 practice question",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "acronym-batch-netproto",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2312",
+  "domain": "3.0",
+  "objective_id": "3.2",
+  "concept_id": "3.2-C24",
+  "difficulty": "medium",
+  "prompt": "Two data centres must exchange OSPF routing updates and multicast traffic across an internet link, and the traffic must stay confidential. An engineer proposes a GRE tunnel between the edge routers. What should be added?",
+  "options": [
+   "PPTP in place of GRE, since it encrypts and carries multicast",
+   "IPsec around the GRE tunnel, because GRE adds no encryption",
+   "AH protection for the GRE tunnel to provide confidentiality",
+   "Nothing extra, since GRE encrypts the packets it encapsulates"
+  ],
+  "correct_answer": 2,
+  "explanation": "GRE carries multicast and routing protocols that plain IPsec tunnels may not, but it provides no confidentiality, so GRE over IPsec is the usual design.",
+  "option_explanations": [
+   "PPTP is a deprecated remote-access protocol with broken cryptography, not a site-to-site design.",
+   "Correct. Running GRE inside IPsec ESP keeps GRE's multicast support and adds encryption.",
+   "AH provides integrity and authentication, not encryption.",
+   "GRE only encapsulates; the inner packets remain readable."
+  ],
+  "question_type": "scenario",
+  "source": "Original Security+ SY0-701 practice question",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "acronym-batch-netproto",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2313",
+  "domain": "3.0",
+  "objective_id": "3.2",
+  "concept_id": "3.2-C23",
+  "difficulty": "medium",
+  "prompt": "A company's RAS authenticates VPN users against its own local account list. When staff leave, HR disables their directory accounts, but some former staff can still connect remotely. Which change fixes this BEST?",
+  "options": [
+   "Enable port security on the switch port that serves the RAS",
+   "Move the RAS into the internal LAN so it can see the directory",
+   "Have the RAS authenticate through RADIUS against the directory",
+   "Change the RAS from IKEv2 to an SSL VPN that uses certificates"
+  ],
+  "correct_answer": 3,
+  "explanation": "A Remote Access Server with its own account list is not updated when directory accounts are disabled; centralizing its authentication through RADIUS fixes that.",
+  "option_explanations": [
+   "Port security controls devices on a switch port, not which users the RAS admits.",
+   "Location does not change which account database the RAS consults.",
+   "Correct. Delegating authentication to the directory (via RADIUS) means disabling an account also blocks remote access.",
+   "Changing the tunnel protocol does not tie access to the directory account's status."
+  ],
+  "selection_explanation": "BEST: the root cause is a separate local account store, so the fix that removes it addresses the problem directly.",
+  "question_type": "scenario",
+  "source": "Original Security+ SY0-701 practice question",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "acronym-batch-netproto",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2314",
+  "domain": "3.0",
+  "objective_id": "3.2",
+  "concept_id": "3.2-C25",
+  "difficulty": "easy",
+  "prompt": "A vulnerability scan of the company's \"SSL VPN\" portal reports that it accepts SSL 3.0 and TLS 1.0 as well as TLS 1.2. All users connect with current browsers and clients. What should the administrator do?",
+  "options": [
+   "Disable TLS 1.2 so that clients negotiate SSL 3.0 instead",
+   "Move the portal from TCP 443 to UDP 500 to avoid downgrades",
+   "Keep SSL 3.0 enabled, since an SSL VPN depends on that protocol",
+   "Disable SSL 3.0 and TLS 1.0, allowing only TLS 1.2 and TLS 1.3"
+  ],
+  "correct_answer": 4,
+  "explanation": "'SSL VPN' is a product label; the portal should negotiate only current TLS versions, with deprecated SSL and early TLS disabled.",
+  "option_explanations": [
+   "That would force every session onto the weakest, deprecated protocol.",
+   "UDP 500 is used by IKE; moving ports does not remove weak protocol versions.",
+   "Despite the name, SSL VPNs use TLS; SSL 3.0 is deprecated and vulnerable.",
+   "Correct. Removing SSL 3.0 and TLS 1.0 eliminates downgrade targets while current clients keep working."
+  ],
+  "question_type": "scenario",
+  "source": "Original Security+ SY0-701 practice question",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "acronym-batch-netproto",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2315",
+  "domain": "3.0",
+  "objective_id": "3.2",
+  "concept_id": "3.2-C26",
+  "difficulty": "medium",
+  "prompt": "Remote users' IKEv2 VPN fails from a hotel whose router performs NAT. Gateway logs show the IKE_SA_INIT exchange on UDP 500 completes and NAT is detected, but nothing further arrives. The firewall in front of the gateway permits only UDP 500. Which change is MOST likely to fix it?",
+  "options": [
+   "Allow UDP 4500 so that IKE and ESP can use NAT traversal",
+   "Allow IP protocol 51 so that AH can authenticate through NAT",
+   "Allow TCP 1723 so clients can fall back to using PPTP",
+   "Allow UDP 1701 so that L2TP can carry the IKE messages"
+  ],
+  "correct_answer": 1,
+  "explanation": "Once IKE detects NAT, the peers move IKE and UDP-encapsulated ESP to UDP 4500, which the firewall is blocking.",
+  "option_explanations": [
+   "Correct. After NAT detection, IKEv2 continues on UDP 4500 and ESP is carried in UDP 4500, so that port must be open.",
+   "AH protects the IP header and breaks when NAT rewrites addresses.",
+   "Falling back to PPTP would replace a secure protocol with a broken one.",
+   "IKE does not run over L2TP; L2TP is carried inside IPsec, not the reverse."
+  ],
+  "selection_explanation": "MOST likely: the logs show the exchange stopping exactly when NAT is detected, which is the point where IKEv2 switches to UDP 4500.",
+  "question_type": "scenario",
+  "source": "Original Security+ SY0-701 practice question",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "acronym-batch-netproto",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2317",
+  "domain": "3.0",
+  "objective_id": "3.2",
+  "concept_id": "3.2-C04",
+  "difficulty": "easy",
+  "prompt": "A firewall administrator allows SIP signaling for a new softphone service. Calls connect and ring, but both parties hear silence. Captures show many UDP packets between the phones on high ports being dropped. What is being blocked?",
+  "options": [
+   "SIP REGISTER messages, which carry each caller's audio",
+   "ICMP echo replies, which carry the voice keepalive frames",
+   "The RTP media stream, carrying audio separately from SIP",
+   "TCP retransmissions, which SIP uses to deliver audio"
+  ],
+  "correct_answer": 3,
+  "explanation": "SIP only sets up the call; the voice travels in RTP over UDP on separately negotiated ports, which the firewall is dropping.",
+  "option_explanations": [
+   "REGISTER messages are signaling, and signaling is working because calls ring.",
+   "ICMP does not carry voice traffic.",
+   "Correct. RTP carries the audio over UDP on negotiated high ports, so blocking it gives connected but silent calls.",
+   "The dropped packets are UDP, and SIP does not carry audio."
+  ],
+  "question_type": "scenario",
+  "source": "Original Security+ SY0-701 practice question",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "acronym-batch-netproto",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2318",
+  "domain": "3.0",
+  "objective_id": "3.1",
+  "concept_id": "3.1-C19",
+  "difficulty": "medium",
+  "prompt": "An organization moving its desk phones to VoIP finds call quality drops whenever large backups run, and a scan shows the phones share a subnet with user laptops. Which design addresses both the quality and the exposure?",
+  "options": [
+   "Put the phones on the guest Wi-Fi to keep them away from backups",
+   "Disable RTP on the phones and send audio through the SIP channel",
+   "Raise the MTU on the user subnet so voice packets avoid fragmenting",
+   "A voice VLAN with QoS, and ACLs limiting phones to the call servers"
+  ],
+  "correct_answer": 4,
+  "explanation": "Separating VoIP phones onto a voice VLAN lets QoS prioritize the latency-sensitive audio and ACLs restrict what the phones can reach.",
+  "option_explanations": [
+   "Guest Wi-Fi is less controlled and adds wireless contention, worsening both problems.",
+   "Audio is carried in RTP; SIP cannot replace it.",
+   "Voice packets are small, so MTU is not the cause of the quality drops, and it does nothing for exposure.",
+   "Correct. A dedicated voice VLAN with QoS protects call quality, and ACLs reduce the phones' exposure to and from user devices."
+  ],
+  "question_type": "scenario",
+  "source": "Original Security+ SY0-701 practice question",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "acronym-batch-netproto",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2319",
+  "domain": "3.0",
+  "objective_id": "3.2",
+  "concept_id": "3.2-C13",
+  "difficulty": "hard",
+  "prompt": "Exploit attempts are reaching a public web server through the firewall's permitted TCP 443 rule. TLS terminates on a reverse proxy in the screened subnet, which forwards plain HTTP to the web server. Management wants known exploit patterns stopped before they reach the server and accepts some added latency. Where should the control go?",
+  "options": [
+   "A NIPS inline between the reverse proxy and the web server",
+   "A NIDS on a SPAN port outside the perimeter firewall",
+   "A WIDS sensor deployed within the screened subnet",
+   "A NIPS inline outside the firewall, ahead of the TLS proxy"
+  ],
+  "correct_answer": 1,
+  "explanation": "A Network-based Intrusion Prevention System can only block what it can read, so it belongs inline on the decrypted segment between the proxy and the server.",
+  "option_explanations": [
+   "Correct. Inline on the plain-HTTP segment, the NIPS can match exploit patterns and drop them before they reach the server.",
+   "A NIDS only alerts, and outside the firewall it sees encrypted traffic.",
+   "A WIDS monitors radio traffic, not wired HTTP sessions.",
+   "Before the proxy the traffic is still TLS-encrypted, so payload signatures cannot match."
+  ],
+  "question_type": "scenario",
+  "source": "Original Security+ SY0-701 practice question",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "acronym-batch-netproto",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2320",
+  "domain": "3.0",
+  "objective_id": "3.2",
+  "concept_id": "3.2-C13",
+  "difficulty": "medium",
+  "prompt": "A company wants to know if unauthorized access points appear in its offices, but its legal team forbids any automatic action against wireless devices because neighbouring businesses share the building. Which control fits BEST?",
+  "options": [
+   "Port security on the switch ports in each office",
+   "A WIDS comparing observed APs to an authorized inventory",
+   "A WIPS that sends deauthentication frames to rogue clients",
+   "A NIPS deployed inline on each floor's wired uplink"
+  ],
+  "correct_answer": 2,
+  "explanation": "A Wireless Intrusion Detection System detects and alerts on rogue access points without taking automatic action, matching the legal constraint.",
+  "option_explanations": [
+   "Port security may stop a rogue access point on a wired port but cannot detect a standalone one.",
+   "Correct. A WIDS detects unknown access points by comparing what its sensors hear with the authorized inventory, and only alerts.",
+   "Automatic deauthentication is exactly the action the legal team forbids.",
+   "A NIPS sees wired traffic and cannot detect an access point that never connects to the LAN."
+  ],
+  "selection_explanation": "BEST: the requirement is detection without automatic response, which separates a WIDS from a WIPS; the wired controls cannot see the radio space.",
+  "question_type": "scenario",
+  "source": "Original Security+ SY0-701 practice question",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "acronym-batch-netproto",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ }
+]

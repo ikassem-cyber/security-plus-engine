@@ -1,3 +1,4 @@
+import os as _os; _os.environ.pop("SPE_DATA_DIR", None)  # CS-03/FV-03: never write into a pre-set learner data dir
 from copy import deepcopy
 from dataclasses import replace
 from datetime import datetime, timedelta, timezone
@@ -6,6 +7,7 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
+from tests.evidence_ctx import ctx as _ctx  # CDX3: required evidence context
 from unittest.mock import patch
 
 from security_plus_engine.history import create_attempt_record, save_history, load_history
@@ -19,11 +21,19 @@ CID = '2.1-C01'
 
 
 def row(qid='Q0004', when=T0, confidence='sure', correct=True, cid=CID):
-    return dict(question_id=qid, concept_id=cid, timestamp=when.isoformat(), confidence=confidence, correct=correct)
+    # cycle 7 (engine-notes section 19): a record carries the learner's answer, as every writer stores it; the shared
+    # verdict re-derives correctness from it (a correct=True row without an answer is never positive evidence)
+    key = next((q.correct_answer for q in QUESTIONS if q.question_id == qid), 1)
+    return dict(question_id=qid, concept_id=cid, timestamp=when.isoformat(), confidence=confidence, correct=correct,
+                answer=key if correct else key % 4 + 1)
+
+
+def _item_of(cid):
+    return next(q.question_id for q in QUESTIONS if q.concept_id == cid and q.purpose == "assessment")
 
 
 def state(rows, now=T0):
-    return learning_state(rows, {CID}, now)[CID]
+    return learning_state(rows, {CID}, now, context=_ctx(rows, now))[CID]
 
 
 class TestLearning(unittest.TestCase):
@@ -80,11 +90,16 @@ class TestLearning(unittest.TestCase):
     def test_concept_requires_distinct_questions_separated_in_time(self):
         rows = [row(), row(qid='Q0024')]
         self.assertEqual(state(rows)['status'], 'learning')
+        # CDX3 (engine-notes section 16, intended change): the spread must come from evidence the shared rule
+        # accepts. Re-answering Q0024 one day after its key was shown is a revealed repeat (exposure only), so it can
+        # no longer supply the spread; a delayed retrieval >= retention_gap_days (7) later can.
         rows.append(row(qid='Q0024', when=T0+timedelta(days=1)))
-        self.assertEqual(state(rows, T0+timedelta(days=1))['status'], 'supported')
+        self.assertEqual(state(rows, T0+timedelta(days=1))['status'], 'learning')
+        rows.append(row(qid='Q0024', when=T0+timedelta(days=8)))
+        self.assertEqual(state(rows, T0+timedelta(days=8))['status'], 'supported')
         self.assertEqual(state(rows, T0+timedelta(days=32))['status'], 'learning')
-        rows.append(row(qid='Q0024', when=T0+timedelta(days=2), confidence='guess'))
-        self.assertEqual(state(rows, T0+timedelta(days=2))['status'], 'learning')
+        rows.append(row(qid='Q0024', when=T0+timedelta(days=9), confidence='guess'))
+        self.assertEqual(state(rows, T0+timedelta(days=9))['status'], 'learning')
 
     def test_legacy_unknown_confidence_never_becomes_mastery(self):
         rows = [row(confidence=None), row(qid='Q0024', when=T0+timedelta(days=2))]
@@ -99,23 +114,26 @@ class TestLearning(unittest.TestCase):
         rows = [row(), row(when=T0+timedelta(days=1))]
         self.assertEqual(state(rows, T0+timedelta(days=1)), state(rows[::-1], T0+timedelta(days=1)))
         invalid = [dict(row(), timestamp='bad'), dict(row(), timestamp='2026-01-01'), row(when=T0+timedelta(days=10))]
-        self.assertEqual(learning_state(invalid, {CID}, T0), {})
+        self.assertEqual(learning_state(invalid, {CID}, T0, context=_ctx(invalid, T0)), {})
         with self.assertRaises(ValueError):
-            learning_state([], {CID}, datetime(2026, 1, 1))
+            learning_state([], {CID}, datetime(2026, 1, 1), context=_ctx([], T0))
 
     def test_alias_and_revision_boundaries_apply_to_scheduling(self):
-        rows = [row(cid='4.1-C01'), row(cid='1.2-C15')]
-        result = learning_state(rows, {'4.5-C01', '1.2-C15'}, T0)
+        # round 13 (Q5/K2): each row is on an item of the concept it names (a mismatched concept is now rejected and
+        # never schedules); the alias 4.1-C01 folds to 4.5-C01 (Q0001), the revised 1.2-C15 row predates revision 2
+        rows = [row(qid=_item_of('4.5-C01'), cid='4.1-C01'), row(qid=_item_of('1.2-C15'), cid='1.2-C15')]
+        result = learning_state(rows, {'4.5-C01', '1.2-C15'}, T0, context=_ctx(rows, T0))
         self.assertIn('4.5-C01', result)
         self.assertNotIn('1.2-C15', result)
         rows[1]['concept_revision'] = 2
-        self.assertIn('1.2-C15', learning_state(rows, {'4.5-C01', '1.2-C15'}, T0))
+        self.assertIn('1.2-C15', learning_state(rows, {'4.5-C01', '1.2-C15'}, T0, context=_ctx(rows, T0)))
 
     def test_adaptive_due_new_and_future_order(self):
         q = next(q for q in QUESTIONS if q.question_id == 'Q0004')
         unseen = replace(q, question_id='unseen', concept_id='2.1-C02')
         future = replace(q, question_id='future')
-        rows = [row(correct=False), row(qid='future')]
+        # round 13 (owner Q5): the stored answer is the canonical fact: the 'future' double's row carries ITS key
+        rows = [row(correct=False), dict(row(qid='future'), answer=future.correct_answer)]
         ordered = order_for_review([future, q, unseen], rows, {}, T0+timedelta(minutes=10))
         self.assertEqual([q.question_id for q in ordered], ['unseen', 'Q0004', 'future'])
 
@@ -142,11 +160,11 @@ class TestLearning(unittest.TestCase):
             self.assertNotIn('Explanation:', output.getvalue())
             return next(inputs)
         inputs = iter(['2', 'invalid', ' SURE '])
-        def save(rows):
+        def save(rows, attempt=None):
             self.assertNotIn('Correct!', output.getvalue())
             self.assertEqual(rows[-1]['confidence'], 'sure')
             self.assertTrue(rows[-1]['mastery_evidence']['sure_correct'])
-        with patch('security_plus_engine.main.load_history', return_value=[]), patch('security_plus_engine.main.save_history', side_effect=save) as saved, patch('builtins.input', side_effect=answer), patch('sys.stdout', output):
+        with patch('security_plus_engine.main.load_history', return_value=[]), patch('security_plus_engine.main.save_quiz_attempt', side_effect=save) as saved, patch('builtins.input', side_effect=answer), patch('sys.stdout', output):
             run_quiz(limit=1)
         saved.assert_called_once()
         for reason in QUESTIONS[0].option_explanations:
@@ -160,12 +178,12 @@ class TestLearning(unittest.TestCase):
         for entered, expected in cases:
             with self.subTest(entered=entered):
                 output = StringIO()
-                def save(rows):
+                def save(rows, attempt=None):
                     self.assertNotIn('Correct!', output.getvalue())
                     self.assertNotIn('Explanation:', output.getvalue())
                     self.assertEqual(rows[-1]['confidence'], expected)
                     self.assertEqual(rows[-1]['mastery_evidence']['sure_correct'], expected == 'sure')
-                with patch('security_plus_engine.main.load_history', return_value=[]), patch('security_plus_engine.main.save_history', side_effect=save) as saved, patch('builtins.input', side_effect=['2', entered]) as inputs, patch('sys.stdout', output):
+                with patch('security_plus_engine.main.load_history', return_value=[]), patch('security_plus_engine.main.save_quiz_attempt', side_effect=save) as saved, patch('builtins.input', side_effect=['2', entered]) as inputs, patch('sys.stdout', output):
                     run_quiz(limit=1)
                 self.assertEqual(inputs.call_args_list[-1].args, (prompt,))
                 saved.assert_called_once()
@@ -173,7 +191,7 @@ class TestLearning(unittest.TestCase):
 
     def test_invalid_confidence_inputs_retry_until_numeric_choice(self):
         output = StringIO()
-        with patch('security_plus_engine.main.load_history', return_value=[]), patch('security_plus_engine.main.save_history') as saved, patch('builtins.input', side_effect=['2', '', '0', '4', '1.0', 'certain', '3']) as inputs, patch('sys.stdout', output):
+        with patch('security_plus_engine.main.load_history', return_value=[]), patch('security_plus_engine.main.save_quiz_attempt') as saved, patch('builtins.input', side_effect=['2', '', '0', '4', '1.0', 'certain', '3']) as inputs, patch('sys.stdout', output):
             run_quiz(limit=1)
         self.assertEqual(inputs.call_count, 7)
         self.assertEqual(output.getvalue().count('Please enter 1, 2, 3, sure, unsure, or guess.'), 5)
@@ -182,7 +200,7 @@ class TestLearning(unittest.TestCase):
         self.assertFalse(saved.call_args.args[0][-1]['mastery_evidence']['sure_correct'])
 
     def test_interrupt_during_confidence_does_not_save_incomplete_answer(self):
-        with patch('security_plus_engine.main.load_history', return_value=[]), patch('security_plus_engine.main.save_history') as saved, patch('builtins.input', side_effect=['2', KeyboardInterrupt]), patch('sys.stdout', StringIO()):
+        with patch('security_plus_engine.main.load_history', return_value=[]), patch('security_plus_engine.main.save_quiz_attempt') as saved, patch('builtins.input', side_effect=['2', KeyboardInterrupt]), patch('sys.stdout', StringIO()):
             with self.assertRaises(KeyboardInterrupt):
                 run_quiz(limit=1)
         saved.assert_not_called()
@@ -204,7 +222,8 @@ class TestLearning(unittest.TestCase):
     def test_all_production_options_and_selection_cues_explained(self):
         # 33 original + 1.1 (Q0034-Q0053) + 1.2 Part A (Q0054-Q0095) + 1.2 Part B (Q0096-Q0131)
         # + knowledge checks for 1.1 (Q0132-Q0142) and 1.2 (Q0143-Q0183), then 1.3 (Q0184-Q0241) and 1.4 Part A (Q0242-Q0290) Part B (Q0291-Q0334), Part C (Q0335-Q0379), then 4.8 (Q0380-Q0443) 4.9 (Q0444-Q0478) 4.4 (Q0479-Q0540) 4.2 (Q0541-Q0572) 4.7 (Q0573-Q0635) 4.3 (Q0636-Q0734) 4.5 (Q0735-Q0830) 4.1 (Q0831-Q0929) 4.6 (Q0930-Q1037) 2.1 (Q1038-Q1094) 2.2 (Q1095-Q1184) 2.3 (Q1185-Q1253) 2.4 (Q1254-Q1373), 2.5 (Q1374-Q1433) and 5.1 (Q1434-Q1532).
-        self.assertEqual(len(QUESTIONS), 2216)
+        from tests.test_curriculum import installed_batch_ids
+        self.assertEqual(len(QUESTIONS), 2623 + len(installed_batch_ids()))  # + Q2351-Q2611 hard bank + Q2612-Q2623 (C2-N1) + manifest batches
         self.assertTrue({f'Q{n:04d}' for n in range(1, 34)} <= {q.question_id for q in QUESTIONS})
         for q in QUESTIONS:
             self.assertEqual(len(q.option_explanations), len(q.options), q.question_id)
@@ -216,7 +235,7 @@ class TestLearning(unittest.TestCase):
 
     def test_save_failure_stops_before_answer_feedback(self):
         output = StringIO()
-        with patch('security_plus_engine.main.load_history', return_value=[]), patch('security_plus_engine.main.save_history', side_effect=OSError('disk failure')), patch('builtins.input', side_effect=['0', '2', 'guess']), patch('sys.stdout', output):
+        with patch('security_plus_engine.main.load_history', return_value=[]), patch('security_plus_engine.main.save_quiz_attempt', side_effect=OSError('disk failure')), patch('builtins.input', side_effect=['0', '2', 'guess']), patch('sys.stdout', output):
             with self.assertRaises(OSError):
                 run_quiz(limit=1)
         self.assertIn('Please enter a number', output.getvalue())

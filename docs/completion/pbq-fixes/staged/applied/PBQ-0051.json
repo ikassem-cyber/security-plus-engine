@@ -1,0 +1,320 @@
+{
+ "pbq": {
+  "pbq_id": "PBQ-0051",
+  "title": "Backup architecture that survives ransomware",
+  "competency": "bcdr_resilience",
+  "objective_ids": [
+   "3.4"
+  ],
+  "concept_ids": [
+   "3.4-C27",
+   "3.4-C16",
+   "3.4-C17",
+   "3.4-C18",
+   "3.4-C19",
+   "3.4-C20",
+   "3.4-C21",
+   "3.4-C22"
+  ],
+  "acronym_ids": [
+   "ACR-003",
+   "ACR-004",
+   "ACR-219",
+   "ACR-271",
+   "ACR-309"
+  ],
+  "difficulty": "hard",
+  "estimated_minutes": 12,
+  "source": "Original Security+ SY0-701 practice PBQ (Claude Code, 2026-11-08); not a CompTIA item",
+  "scenario": "A peer firm of a logistics company lost all its backups to ransomware this month, so the logistics company's board has asked whether its own data protection would survive the same attack. You review the current design, choose a mechanism for each new requirement and work out how much history the backups must hold.",
+  "constraints": [
+   "In the peer firm's incident the attacker gained domain administrator rights on 2026-10-12 at 09:40, stayed hidden, and encrypted servers and every reachable backup on 2026-11-06 at 14:30.",
+   "The incident response lead requires infected servers to be restored from an image backup taken before the intrusion, because the attacker planted persistence in the server images.",
+   "When counting copies of data, count the production data as one copy and treat a snapshot as part of the volume it was taken from, not as a separate copy; a replica held on another device counts as its own copy."
+  ],
+  "exhibits": [
+   {
+    "title": "Current data-protection design",
+    "type": "table",
+    "columns": [
+     "System",
+     "Protection",
+     "Location",
+     "Access and notes"
+    ],
+    "rows": [
+     [
+      "FS-01",
+      "File server VM (production data)",
+      "Head office",
+      "Hourly hypervisor snapshots kept 24 hours on the same datastore as the VM; the hypervisor console uses domain sign-in"
+     ],
+     [
+      "NAS-1",
+      "Nightly image backup of FS-01 at 01:00, last 14 kept",
+      "Head office",
+      "Joined to the domain; the backup share is writable by the backup service account and Domain Admins; backup data encrypted with AES-256"
+     ],
+     [
+      "NAS-2",
+      "Replica of NAS-1, updated every 15 minutes, no older versions kept",
+      "Branch office, 30 km away",
+      "Same domain and credentials as NAS-1"
+     ],
+     [
+      "SQL-01 / SQL-02",
+      "Order database with a synchronous standby",
+      "Head office",
+      "No database backups; the standby is the only second copy"
+     ],
+     [
+      "Process",
+      "Quarterly restore test of a random sample of files; every failed backup job opens a ticket",
+      "-",
+      "-"
+     ]
+    ]
+   }
+  ],
+  "tasks": [
+   {
+    "task_id": "T1",
+    "kind": "match",
+    "points": 4,
+    "prompt": "Choose the mechanism that BEST meets each new requirement; where two choices meet a requirement fully and equally, either is accepted. A choice may be used more than once or not at all.",
+    "items": [
+     {
+      "id": "Q1",
+      "label": "An attacker with domain administrator rights must be unable to delete or encrypt at least one copy of FS-01's backups for 30 days"
+     },
+     {
+      "id": "Q2",
+      "label": "A user who deletes or overwrites a file on FS-01 must get it back within minutes if they notice within a day"
+     },
+     {
+      "id": "Q3",
+      "label": "The order database must lose no committed transactions if SQL-01's hardware fails"
+     },
+     {
+      "id": "Q4",
+      "label": "If a faulty batch job deletes order rows, the database must be recoverable to the minute before the job ran"
+     }
+    ],
+    "choices": [
+     {
+      "id": "immut",
+      "label": "A copy in cloud object storage with a 30-day immutability (object lock) retention in compliance mode, which no user can shorten or remove, managed with credentials outside the domain"
+     },
+     {
+      "id": "tape",
+      "label": "An offline (air-gapped) copy on tapes kept in an offsite vault for at least 30 days before reuse, outside the domain administrator's control"
+     },
+     {
+      "id": "snap",
+      "label": "Hourly storage snapshots of the FS-01 volume, kept 48 hours"
+     },
+     {
+      "id": "sync",
+      "label": "Synchronous replication to the standby database server"
+     },
+     {
+      "id": "pitr",
+      "label": "Nightly full database backups plus transaction-log (journal) backups every 15 minutes, kept for 35 days"
+     },
+     {
+      "id": "repl",
+      "label": "Replicate NAS-1 to NAS-2 every 5 minutes instead of 15"
+     },
+     {
+      "id": "raid",
+      "label": "Rebuild NAS-1 as RAID 6 so that it survives two failed drives"
+     },
+     {
+      "id": "folder",
+      "label": "Keep a second copy of each backup in another folder on NAS-1"
+     }
+    ],
+    "solution": {
+     "Q1": [
+      "immut",
+      "tape"
+     ],
+     "Q2": "snap",
+     "Q3": "sync",
+     "Q4": "pitr"
+    },
+    "explanations": {
+     "Q1": "Either answer is accepted. Compliance-mode object lock refuses deletion or change until the retention expires, whoever asks (a governance-mode lock can be bypassed by specially authorized users, so the mode and the separate administration both matter), and a tape kept offline in the vault for at least 30 days cannot be reached over the network during that time. Faster replication only copies the encryption sooner, and a second folder or RAID on the same domain-joined NAS falls to the same administrator rights.",
+     "Q2": "Frequent local snapshots give recent restore points and the fastest self-service restore. A nightly or offsite copy would lose the day's work or take longer.",
+     "Q3": "Synchronous replication confirms each transaction on the standby before it completes, so hardware failure loses nothing committed.",
+     "Q4": "Replication copies the faulty deletion to the standby within moments, so it cannot undo it. Full backups plus transaction-log (journal) backups let the database be rolled forward to a chosen point in time."
+    }
+   },
+   {
+    "task_id": "T2",
+    "kind": "multi_select",
+    "points": 4,
+    "prompt": "Select EVERY feature of the current design that would let an attacker like the peer firm's destroy or contaminate every restore point.",
+    "choices": [
+     {
+      "id": "w_nas1",
+      "label": "NAS-1 is domain-joined and its backup share is writable by Domain Admins"
+     },
+     {
+      "id": "w_nas2",
+      "label": "NAS-2 is a replica of NAS-1 with no older versions, using the same credentials"
+     },
+     {
+      "id": "w_snap",
+      "label": "The hypervisor snapshots sit on the VM's datastore and the console uses domain sign-in"
+     },
+     {
+      "id": "w_keep",
+      "label": "NAS-1 keeps only the last 14 nightly backups"
+     },
+     {
+      "id": "w_sql",
+      "label": "The order database has a standby but no backups"
+     },
+     {
+      "id": "n_aes",
+      "label": "NAS-1's backup data is encrypted with AES-256"
+     },
+     {
+      "id": "n_dist",
+      "label": "NAS-2 is 30 km from head office"
+     },
+     {
+      "id": "n_test",
+      "label": "Restores are tested every quarter"
+     },
+     {
+      "id": "n_ticket",
+      "label": "Failed backup jobs open tickets"
+     }
+    ],
+    "solution": [
+     "w_nas1",
+     "w_nas2",
+     "w_snap",
+     "w_keep",
+     "w_sql"
+    ],
+    "explanations": {
+     "w_nas1": "Weakness: the attacker's domain administrator rights give write and delete access to every backup on NAS-1.",
+     "w_nas2": "Weakness: replication copies deletions and encrypted files, and the same credentials open NAS-2 directly. Distance does not help if the copy is reachable and unversioned.",
+     "w_snap": "Weakness: snapshots that domain administrators can delete, on the same storage, are among the first things ransomware operators remove.",
+     "w_keep": "Weakness: 14 nightly images cover two weeks, but the peer attacker hid for over three; every remaining image would contain the persistence.",
+     "w_sql": "Weakness: the standby receives the encryption or deletion as faithfully as real transactions. Replication is availability, not backup.",
+     "n_aes": "Not a weakness: encryption protects backup confidentiality. It does not stop deletion, but it does not cause it either.",
+     "n_dist": "Not a weakness: geographic separation is good; NAS-2's problem is its access and lack of versions.",
+     "n_test": "Not a weakness: restore testing is good practice; testing whole-server restores as well would make it better.",
+     "n_ticket": "Not a weakness: alerting on failed jobs is good practice."
+    }
+   },
+   {
+    "task_id": "T3",
+    "kind": "numeric",
+    "points": 3,
+    "prompt": "Answer for FS-01 using the exhibit and the peer firm's timeline. Enter whole numbers.",
+    "fields": [
+     {
+      "id": "copies",
+      "label": "Copies of FS-01's data in the current design, counting production",
+      "answer": 3,
+      "tolerance": 0,
+      "explanation": "FS-01 itself, the NAS-1 backup and the NAS-2 replica: 3. The hypervisor snapshots count as part of FS-01's volume. The count looks like 3-2-1, but every copy is reachable with domain credentials and none is immutable or offline."
+     },
+     {
+      "id": "offsite",
+      "label": "Of those copies, how many are offsite",
+      "answer": 1,
+      "tolerance": 0,
+      "explanation": "Only NAS-2, at the branch office."
+     },
+     {
+      "id": "keep",
+      "label": "Smallest number of nightly 01:00 image backups to keep so that one taken before the intrusion still exists at the moment of encryption",
+      "answer": 26,
+      "tolerance": 0,
+      "explanation": "The last backup before the intrusion (09:40 on 2026-10-12) ran at 01:00 that day. Counting it and every nightly backup up to 01:00 on 2026-11-06 gives 26 (12 to 31 October is 20, plus 1 to 6 November is 6). Retention must be longer than the attacker's dwell time, and the 30-day immutable copy in Q1 would cover it."
+     }
+    ]
+   }
+  ],
+  "debrief": "Against ransomware, the question is not how many copies you have but whether one of them is out of the attacker's reach and old enough. Copies reachable with domain credentials, replicas without versions and snapshots on the same storage all fall together. Keep at least one immutable or offline copy under separate credentials (the 3-2-1 rule with one immutable or air-gapped copy), set retention longer than a realistic dwell time, and remember that replication gives availability, not recovery from deletion or corruption; databases need point-in-time backups with transaction logs. Snapshots are for fast, recent restores, not for disaster recovery.",
+  "content_review": {
+   "batch": "pbq-c7",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ "subskills": {
+  "T1": [
+   "3.4-C27",
+   "3.4-C16",
+   "3.4-C19",
+   "3.4-C21",
+   "3.4-C22"
+  ],
+  "T2": [
+   "3.4-C27",
+   "3.4-C18",
+   "3.4-C19",
+   "3.4-C21",
+   "3.4-C20"
+  ],
+  "T3": [
+   "3.4-C27",
+   "3.4-C16",
+   "3.4-C17"
+  ]
+ },
+ "reason": "State the 30-day retention for the tape option and the non-bypassable retention mode for object lock (ADVP2-11); state that equal alternatives are accepted (ADVPF-06).",
+ "invalidates_prior_evidence": true,
+ "findings": [
+  "ADVP2-11",
+  "ADVPF-06"
+ ],
+ "changes": [
+  {
+   "path": "tasks[T1].choices[immut].label",
+   "before": "A copy in cloud object storage with an immutability (object lock) retention of 30 days, managed with credentials outside the domain",
+   "after": "A copy in cloud object storage with a 30-day immutability (object lock) retention in compliance mode, which no user can shorten or remove, managed with credentials outside the domain",
+   "finding": "ADVP2-11",
+   "source": "AWS S3 Object Lock retention modes (https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html): governance mode can be bypassed with special permission, compliance mode cannot"
+  },
+  {
+   "path": "tasks[T1].choices[tape].label",
+   "before": "An offline (air-gapped) copy on tapes rotated to an offsite vault",
+   "after": "An offline (air-gapped) copy on tapes kept in an offsite vault for at least 30 days before reuse, outside the domain administrator's control",
+   "finding": "ADVP2-11",
+   "source": "Codex ADVP2-11 exact correction"
+  },
+  {
+   "path": "tasks[T1].explanations.Q1",
+   "before": "Either answer is accepted. Immutable storage refuses deletion or change until the retention expires, whatever credentials are used, and an offline tape cannot be reached over the network at all. Faster replication only copies the encryption sooner, and a second folder or RAID on the same domain-joined NAS falls to the same administrator rights.",
+   "after": "Either answer is accepted. Compliance-mode object lock refuses deletion or change until the retention expires, whoever asks (a governance-mode lock can be bypassed by specially authorized users, so the mode and the separate administration both matter), and a tape kept offline in the vault for at least 30 days cannot be reached over the network during that time. Faster replication only copies the encryption sooner, and a second folder or RAID on the same domain-joined NAS falls to the same administrator rights.",
+   "finding": "ADVP2-11",
+   "source": "AWS S3 Object Lock documentation"
+  },
+  {
+   "path": "tasks[T1].prompt",
+   "before": "Choose the mechanism that BEST meets each new requirement. A choice may be used more than once or not at all.",
+   "after": "Choose the mechanism that BEST meets each new requirement; where two choices meet a requirement fully and equally, either is accepted. A choice may be used more than once or not at all.",
+   "finding": "ADVPF-06",
+   "source": "ADVPF-06 decision: both Q1 answers are genuinely defensible, so the prompt states that a fully equal alternative is accepted instead of implying a single key"
+  }
+ ],
+ "probes": [],
+ "probes_note": "No grading probe: the fix changes learner-visible wording/premises only (key unchanged), so no response is graded differently; reference full marks and the gate are still checked. Tape stays accepted (now with its retention stated), as Codex proposed.",
+ "decisions": [
+  {
+   "finding": "ADVPF-06",
+   "item": "T1/Q1 (immut, tape)",
+   "decision": "keep both; prompt now says so",
+   "why": "Both meet the requirement as written: a compliance-mode object lock and an offline tape held 30 days are each a copy a domain administrator cannot delete or encrypt for 30 days (CISA #StopRansomware guide: offline, encrypted, immutable backups). Codex's extra premise (online, automated retrieval) would invent a requirement only to force one key."
+  }
+ ],
+ "round": 2
+}

@@ -1,0 +1,560 @@
+{
+  "batch": "mr-a02-d1",
+  "target": "domain_1_mastery_a02.json",
+  "allow_demand": [
+    "recall",
+    "understanding",
+    "application",
+    "advanced"
+  ],
+  "evidence_levels": {
+    "Q5100": "application",
+    "Q5101": "application",
+    "Q5102": "application",
+    "Q5103": "application",
+    "Q5104": "application",
+    "Q5105": "application",
+    "Q5106": "application",
+    "Q5107": "application",
+    "Q5108": "application",
+    "Q5109": "application",
+    "Q5110": "application",
+    "Q5111": "application",
+    "Q5112": "application",
+    "Q5113": "application",
+    "Q5114": "application",
+    "Q5115": "application",
+    "Q5116": "application",
+    "Q5117": "application",
+    "Q5118": "application",
+    "Q5119": "application",
+    "Q5120": "application"
+  },
+  "items": [
+    {
+      "question_id": "Q5100",
+      "domain": "1.0",
+      "objective_id": "1.4",
+      "concept_id": "1.4-C18",
+      "difficulty": "medium",
+      "question_type": "scenario",
+      "prompt": "A company moves its database encryption keys into a cloud key management system. The database administrators must be able to encrypt and decrypt with the key, but the security team wants to stop them from changing the key's policy or scheduling its deletion. How should the key permissions be set up?",
+      "options": [
+        "Export a copy of the key to the database servers so the administrators can use it locally",
+        "Give the administrators full key administration rights, and turn on logging so each deletion request is recorded",
+        "Grant the administrators use permissions only, and give key administration to a separate security role",
+        "Create a separate key for each administrator so that a deletion affects only that person's data"
+      ],
+      "correct_answer": 3,
+      "explanation": "A KMS lets an organization separate who may use a key from who may manage it. Splitting usage and administration is separation of duties: the administrators can do their work, but no single person can both use the key and destroy or re-permission it.",
+      "option_explanations": [
+        "Exporting the key takes it out of the KMS's protection and logging, which defeats the reason for moving it there.",
+        "Logging records a harmful deletion after the fact; it does not stop an administrator from scheduling one.",
+        "Correct. Use permissions (encrypt, decrypt) and administrative permissions (policy changes, deletion) are granted separately, so each role holds only what it needs.",
+        "Per-person keys complicate the database and still leave each administrator able to destroy data; they do not separate duties."
+      ],
+      "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+      "purpose": "assessment"
+    },
+    {
+      "question_id": "Q5101",
+      "domain": "1.0",
+      "objective_id": "1.4",
+      "concept_id": "1.4-C19",
+      "difficulty": "medium",
+      "question_type": "scenario",
+      "prompt": "A company plans to have its mobile app generate each employee's signing key as a non-exportable key inside the phone's secure enclave. A project manager asks how the key will be moved when an employee gets a new phone. What should the security architect tell the manager?",
+      "options": [
+        "Copy the key out of the enclave as part of the phone's normal encrypted backup, then restore it",
+        "The vendor can extract the key from the enclave when the old phone is traded in",
+        "The app should keep a duplicate of the key in its own storage for recovery",
+        "Enroll a new key on the new phone; the enclave is built so the key cannot leave it"
+      ],
+      "correct_answer": 4,
+      "explanation": "A non-exportable enclave key is protected precisely because it cannot be read out, even by the operating system. The trade-off is that it cannot be migrated, so the process must be re-enrollment: create a new key on the new device and register its public key, then retire the old one.",
+      "option_explanations": [
+        "A non-exportable enclave key is not included in a readable form in device backups; that is the point of keeping it in the enclave.",
+        "Extraction by the vendor would undermine the protection the enclave provides; the design goal is that the key never leaves it.",
+        "A copy in ordinary app storage would be reachable by malware on the main operating system, removing the enclave's benefit.",
+        "Correct. Re-enrollment keeps the private key inside hardware for its whole life, which is the property the company chose the enclave for."
+      ],
+      "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+      "purpose": "assessment"
+    },
+    {
+      "question_id": "Q5102",
+      "domain": "1.0",
+      "objective_id": "1.4",
+      "concept_id": "1.4-C20",
+      "difficulty": "medium",
+      "question_type": "scenario",
+      "prompt": "A company suspects that someone is leaking design data by hiding it inside photos posted to a public social site. The marketing team must keep uploading images to that site. Which control at the outbound web gateway would most likely disrupt this channel while still allowing the uploads?",
+      "options": [
+        "Search outgoing images for confidential project keywords using the existing DLP text dictionary",
+        "Re-encode outgoing images, altering the pixel-level data that hidden content relies on",
+        "Require that the images are encrypted before they are uploaded to the site",
+        "Block uploaded files that are larger than 50 MB to the social site"
+      ],
+      "correct_answer": 2,
+      "explanation": "Steganography hides data in small changes to a carrier file, such as the low bits of pixel values. Re-encoding or recompressing images (a content disarm and reconstruction approach) keeps the picture usable but disturbs those bits, so a hidden payload is likely destroyed.",
+      "option_explanations": [
+        "Hidden data in pixel values is not readable text, so a keyword dictionary will not see it.",
+        "Correct. The picture still looks the same to people, but the precise bit values that carry the hidden message are changed, so the channel is broken without blocking legitimate uploads.",
+        "Encrypting the images would not remove a hidden message and would stop the public site from displaying them.",
+        "Stego carriers are typically ordinary-sized photos, so a size limit would not catch them."
+      ],
+      "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+      "purpose": "assessment"
+    },
+    {
+      "question_id": "Q5103",
+      "domain": "1.0",
+      "objective_id": "1.4",
+      "concept_id": "1.4-C21",
+      "difficulty": "medium",
+      "question_type": "scenario",
+      "prompt": "A retailer has replaced card numbers in its order, analytics and backup systems with vault-based tokens. The security team now has a limited hardening budget. Which component should receive the strictest access control and monitoring?",
+      "options": [
+        "The analytics warehouse that stores tokens for each order",
+        "The public web front end where customers type in their card details at checkout",
+        "The backups of the tokenized order tables",
+        "The token vault and the service that converts tokens back into card numbers"
+      ],
+      "correct_answer": 4,
+      "explanation": "Tokenization concentrates risk: the tokens elsewhere are worthless without the mapping, so the vault and the detokenization path become the crown jewels that must be most tightly controlled and watched.",
+      "option_explanations": [
+        "Tokens in the warehouse have no mathematical link to the card numbers, so stealing them alone does not expose cards.",
+        "The front end needs protection, but it handles one transaction at a time; the vault holds the mapping for every card.",
+        "Backups of tokenized tables contain only tokens, so they carry far less risk than the vault.",
+        "Correct. Whoever controls the vault or the detokenization service can turn every token back into a real card number."
+      ],
+      "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+      "purpose": "assessment"
+    },
+    {
+      "question_id": "Q5104",
+      "domain": "1.0",
+      "objective_id": "1.4",
+      "concept_id": "1.4-C24",
+      "difficulty": "medium",
+      "question_type": "scenario",
+      "prompt": "A code review of a login service finds that passwords are hashed with a single salt value that is hard-coded in the source and used for every account. Which change should the reviewer require?",
+      "options": [
+        "Generate a new random salt for each account when its password is set, and store it with that hash",
+        "Replace the hard-coded value with a longer constant so it is harder to guess",
+        "Encrypt the constant salt with the application's master key and keep it in a separate configuration file",
+        "Hash each password twice with the same constant salt before storing it"
+      ],
+      "correct_answer": 1,
+      "explanation": "A salt only prevents reuse of precomputed tables and makes identical passwords produce different hashes if it is unique per account. One shared salt lets an attacker build a single table for the whole database and shows which users share a password.",
+      "option_explanations": [
+        "Correct. A unique random salt per account makes each hash a separate cracking job and hides which accounts share passwords.",
+        "A longer shared salt is still the same for everyone, so one precomputed table and duplicate detection still work.",
+        "Salts do not need to be secret; hiding a shared salt does not fix the lack of uniqueness.",
+        "Double hashing with one shared salt is still identical across accounts with the same password."
+      ],
+      "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+      "purpose": "assessment"
+    },
+    {
+      "question_id": "Q5105",
+      "domain": "1.0",
+      "objective_id": "1.4",
+      "concept_id": "1.4-C26",
+      "difficulty": "medium",
+      "question_type": "scenario",
+      "prompt": "A backup tool encrypts each archive with an AES key that it derives from the user's passphrase by running a single SHA-256 hash over it. A reviewer worries that a stolen archive could have its passphrase guessed quickly. Which change addresses this concern?",
+      "options": [
+        "Switch from AES-256 to AES-128 so that each decryption attempt runs faster",
+        "Derive the key with a salted, slow function such as PBKDF2 or Argon2 tuned to a high work factor",
+        "Store the SHA-256 value of the passphrase in the archive header so the tool can check entries quickly",
+        "Require users to change their passphrase at 30-day intervals"
+      ],
+      "correct_answer": 2,
+      "explanation": "Key stretching makes each passphrase guess expensive. A single fast hash lets an attacker test huge numbers of candidate passphrases against a stolen archive offline; a salted, deliberately slow derivation function multiplies the cost of every guess.",
+      "option_explanations": [
+        "A smaller key does nothing to slow passphrase guessing and weakens the cipher.",
+        "Correct. PBKDF2, scrypt or Argon2 with a salt and a high work factor turn each offline guess into a costly computation.",
+        "Storing a fast hash of the passphrase gives the attacker an even easier target for guessing.",
+        "Rotation does not protect an archive that has already been stolen; the attacker can guess offline indefinitely."
+      ],
+      "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+      "purpose": "assessment"
+    },
+    {
+      "question_id": "Q5106",
+      "domain": "1.0",
+      "objective_id": "1.4",
+      "concept_id": "1.4-C27",
+      "difficulty": "medium",
+      "question_type": "scenario",
+      "prompt": "A single hospital wants a tamper-evident log of who opened patient records. One internal IT team runs every system involved, and no outside party needs to write to or verify the log. A vendor proposes a private blockchain. What should the security architect recommend?",
+      "options": [
+        "Adopt the blockchain, because it is the only way to make log entries tamper evident",
+        "Adopt the blockchain and give each department its own node to reach consensus",
+        "Use a centrally managed append-only log with hash chaining or write-once storage",
+        "Store the log in an ordinary database table that administrators can edit"
+      ],
+      "correct_answer": 3,
+      "explanation": "A blockchain's distributed consensus solves trust between parties that do not trust a single operator. When one organization runs everything and nobody else must verify the record, simpler append-only, hash-chained or WORM logging gives tamper evidence without that overhead.",
+      "option_explanations": [
+        "Hash chaining, digital signatures and write-once storage also make logs tamper evident; a blockchain is not the only option.",
+        "Departmental nodes are still run by the same IT team, so consensus adds cost without adding independent trust.",
+        "Correct. The need is tamper evidence inside one trust domain, which append-only, chained or write-once logging meets more simply.",
+        "An editable table provides no tamper evidence, which is the stated requirement."
+      ],
+      "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+      "purpose": "assessment"
+    },
+    {
+      "question_id": "Q5107",
+      "domain": "1.0",
+      "objective_id": "1.4",
+      "concept_id": "1.4-C27",
+      "difficulty": "medium",
+      "question_type": "scenario",
+      "prompt": "On a consortium blockchain, transactions from one member company suddenly approve unusual shipments. Each transaction carries a valid signature from that member's key, and every node accepted them. The member says its staff did not create them. What should the consortium conclude and do?",
+      "options": [
+        "The transactions must be genuine, because a valid signature proves an authorized person created them",
+        "The ledger's consensus has failed, so the whole chain should be rebuilt from the first block",
+        "The other members' nodes were compromised, because they accepted the transactions",
+        "The member's signing key is likely compromised; revoke it and review its recent transactions"
+      ],
+      "correct_answer": 4,
+      "explanation": "Blockchain validation checks that a transaction is correctly signed and fits the rules; it cannot tell whether the key holder intended it. If a member's private key is stolen, the attacker's transactions are valid on the chain, so the response is key revocation and review of affected entries.",
+      "option_explanations": [
+        "A signature proves possession of the key, not that the key's rightful owner approved the action.",
+        "Consensus worked as designed by accepting correctly signed transactions; rebuilding the chain addresses the wrong problem.",
+        "Accepting validly signed transactions is correct node behavior, not evidence that those nodes were breached.",
+        "Correct. The weak point is the member's private key; revoking it stops further misuse and the suspect entries can be reviewed and corrected with new transactions."
+      ],
+      "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+      "purpose": "assessment"
+    },
+    {
+      "question_id": "Q5108",
+      "domain": "1.0",
+      "objective_id": "1.4",
+      "concept_id": "1.4-C28",
+      "difficulty": "medium",
+      "question_type": "scenario",
+      "prompt": "After a ransom was paid in bitcoin, the incident response team asks whether it can follow the money. What can the team expect from the open public ledger?",
+      "options": [
+        "The ledger shows the real names of the people who control each receiving address",
+        "Transfers from that address are publicly visible; linking addresses to people needs other evidence",
+        "The ledger hides payment amounts, so only the sending and receiving addresses can be traced",
+        "Only the payer and the recipient can see the transaction, so tracing requires the attackers' cooperation"
+      ],
+      "correct_answer": 2,
+      "explanation": "On an open public ledger every transaction can be read and verified by anyone, so funds can be followed from address to address. The addresses themselves are pseudonymous; tying them to real identities needs outside information such as exchange records.",
+      "option_explanations": [
+        "The ledger records addresses, not identities; names come from other sources.",
+        "Correct. The transaction history is public and traceable, while identification depends on evidence outside the ledger.",
+        "Bitcoin's public ledger shows amounts as well as addresses.",
+        "Anyone can read the public ledger; tracing does not depend on the parties."
+      ],
+      "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+      "purpose": "assessment"
+    },
+    {
+      "question_id": "Q5109",
+      "domain": "1.0",
+      "objective_id": "1.4",
+      "concept_id": "1.4-C28",
+      "difficulty": "medium",
+      "question_type": "scenario",
+      "prompt": "A manufacturer wants its 12 suppliers to share a tamper-evident record of purchase orders. Order volumes and prices are commercially sensitive and must not be visible to competitors. Which design should the manufacturer choose?",
+      "options": [
+        "Record the orders, including prices, on an open public ledger so each party can verify them",
+        "Record the orders on an open public ledger but list the suppliers by their company names",
+        "Use a permissioned ledger that only the manufacturer and its suppliers can read and write",
+        "Email signed spreadsheets of orders to each supplier at the end of each month"
+      ],
+      "correct_answer": 3,
+      "explanation": "An open public ledger gives anyone read access, which conflicts with the confidentiality requirement. A permissioned ledger keeps the shared, tamper-evident record but limits who can see it to the consortium.",
+      "option_explanations": [
+        "Anyone could read prices and volumes on an open public ledger, including competitors.",
+        "Naming suppliers on a public ledger exposes even more commercial information.",
+        "Correct. Read and write access are limited to the participants while the ledger stays shared and tamper evident.",
+        "Monthly emailed spreadsheets are not a shared, continuously verifiable record and are easy to dispute."
+      ],
+      "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+      "purpose": "assessment"
+    },
+    {
+      "question_id": "Q5110",
+      "domain": "1.0",
+      "objective_id": "1.4",
+      "concept_id": "1.4-C30",
+      "difficulty": "medium",
+      "question_type": "scenario",
+      "prompt": "Badge readers on an isolated factory network report \"revocation status unknown\" and reject staff certificates. The CRL distribution point listed in the certificates is a URL on the internet, which the factory network cannot reach. Which fix should the PKI team apply?",
+      "options": [
+        "Turn off revocation checking on the badge readers until the internet link is restored",
+        "Reissue the staff certificates with a longer validity period",
+        "Publish the CRL at a distribution point the readers can reach, and list it in the certificates",
+        "Ask the CA to stop signing the CRL so the readers can load it from an internal file share instead"
+      ],
+      "correct_answer": 3,
+      "explanation": "Clients find a CRL through the CRL distribution point in each certificate. If that location is unreachable, revocation cannot be checked. Publishing the CRL where the segment can fetch it, and pointing certificates there, restores checking without weakening it.",
+      "option_explanations": [
+        "Disabling revocation checking removes the protection against revoked badges instead of fixing the path.",
+        "Validity period does not affect whether the CRL can be downloaded.",
+        "Correct. A reachable distribution point lets the readers retrieve the signed CRL and complete the revocation check.",
+        "The CA signature is what lets readers trust the CRL; removing it would make the list worthless."
+      ],
+      "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+      "purpose": "assessment"
+    },
+    {
+      "question_id": "Q5111",
+      "domain": "1.0",
+      "objective_id": "1.4",
+      "concept_id": "1.4-C30",
+      "difficulty": "medium",
+      "question_type": "scenario",
+      "prompt": "A laptop holding a VPN client certificate is stolen on Tuesday. The internal CA normally publishes its CRL weekly, and the next scheduled publication is six days away. The VPN gateway checks revocation using the CRL. What should the PKI administrator do?",
+      "options": [
+        "Revoke the certificate, publish an updated CRL now and make the VPN gateway refresh its copy",
+        "Revoke the certificate and wait for the next scheduled CRL so the publication schedule stays consistent",
+        "Delete the certificate record from the CA database so the gateway no longer recognizes it",
+        "Leave the certificate alone because it will expire on its own within two years"
+      ],
+      "correct_answer": 1,
+      "explanation": "A revocation only takes effect for relying parties once they have a CRL that lists it. The CA can publish a fresh CRL before the scheduled time, and the gateway must load that new list, otherwise the stolen certificate stays usable for days.",
+      "option_explanations": [
+        "Correct. Revoking and immediately publishing and loading a new CRL closes the window during which the stolen certificate works.",
+        "Waiting six days leaves the stolen certificate accepted by the gateway for that whole time.",
+        "Deleting the record does not put the certificate on the CRL; the gateway would still accept the signed certificate.",
+        "Expiry two years away is far too late to stop misuse of a stolen credential."
+      ],
+      "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+      "purpose": "assessment"
+    },
+    {
+      "question_id": "Q5112",
+      "domain": "1.0",
+      "objective_id": "1.4",
+      "concept_id": "1.4-C33",
+      "difficulty": "medium",
+      "question_type": "scenario",
+      "prompt": "Browser makers announce that they will stop trusting new certificates from the public CA that issues a company's customer-facing website certificates. What should the company do before the deadline?",
+      "options": [
+        "Ask customers to install that CA's root certificate in their browsers manually before the deadline",
+        "Replace the site's certificates with ones from another CA that browsers continue to trust",
+        "Switch the website to a self-signed certificate that the company controls",
+        "Keep the current certificates and tell customers to accept the warnings"
+      ],
+      "correct_answer": 2,
+      "explanation": "A third-party certificate is valuable because outside clients already trust the issuing CA. When browsers withdraw that trust, the certificate loses its purpose, so the site must move to another publicly trusted CA.",
+      "option_explanations": [
+        "Customers cannot reasonably be asked to change their trust stores, and the browser decision may override it anyway.",
+        "Correct. A certificate from a CA that remains in browser trust stores keeps the site working for unknown external visitors.",
+        "A self-signed certificate is not trusted by external browsers and would cause warnings for every visitor.",
+        "Training customers to click through warnings undermines HTTPS and damages trust."
+      ],
+      "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+      "purpose": "assessment"
+    },
+    {
+      "question_id": "Q5113",
+      "domain": "1.0",
+      "objective_id": "1.4",
+      "concept_id": "1.4-C34",
+      "difficulty": "medium",
+      "question_type": "scenario",
+      "prompt": "A review of the company's standard laptop image finds root certificates for an internal CA that was decommissioned three years ago and a vendor's test CA, alongside the normal roots. What should the desktop team do?",
+      "options": [
+        "Keep them, because unused roots have no effect unless a site is configured to use them",
+        "Keep them but move them to the end of the trust store so they are checked last",
+        "Remove the roots that are no longer needed from the image's trust store",
+        "Replace them with copies that have a later expiry date"
+      ],
+      "correct_answer": 3,
+      "explanation": "Every root in a trust store is a trust anchor: any certificate that chains to it is accepted. Leftover roots whose keys are no longer controlled or protected let whoever holds those keys issue certificates the laptops will trust.",
+      "option_explanations": [
+        "An unused root still validates any certificate signed by its key, so it adds risk even if no site uses it today.",
+        "Order in a trust store does not limit what a root can vouch for.",
+        "Correct. Removing roots that are no longer needed shrinks the set of keys that can create trusted certificates.",
+        "Renewing them extends trust in anchors the company no longer needs."
+      ],
+      "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+      "purpose": "assessment"
+    },
+    {
+      "question_id": "Q5114",
+      "domain": "1.0",
+      "objective_id": "1.4",
+      "concept_id": "1.4-C36",
+      "difficulty": "medium",
+      "question_type": "scenario",
+      "prompt": "A company has a wildcard certificate for *.example.com. It deploys a new service at portal.eu.example.com using that certificate, and browsers report a name mismatch. What should the administrator do?",
+      "options": [
+        "Obtain a certificate that names portal.eu.example.com or *.eu.example.com",
+        "Restart the web service so that it reloads the wildcard certificate",
+        "Add example.com as the certificate's subject common name",
+        "Move the wildcard certificate onto a load balancer that sits in front of the new service"
+      ],
+      "correct_answer": 1,
+      "explanation": "A wildcard matches exactly one left-most label. *.example.com covers portal.example.com but not portal.eu.example.com, which has two labels in front of the domain. A certificate with the exact name, or a wildcard one level down, is needed.",
+      "option_explanations": [
+        "Correct. The new name needs its own certificate entry because the existing wildcard does not stretch across two labels.",
+        "Reloading the same certificate does not change which names it covers.",
+        "The browser checks the subject alternative names; adding the bare domain does not cover the deeper hostname.",
+        "The name check is the same whichever device presents the certificate."
+      ],
+      "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+      "purpose": "assessment"
+    },
+    {
+      "question_id": "Q5115",
+      "domain": "1.0",
+      "objective_id": "1.4",
+      "concept_id": "1.4-C37",
+      "difficulty": "medium",
+      "question_type": "scenario",
+      "prompt": "On managed company laptops, an analyst sees that the certificate for an online bank's website chains to \"Corp Inspection Root CA\" instead of a public CA. The company runs TLS inspection on its web proxy. What should the analyst do?",
+      "options": [
+        "Report it as an active man-in-the-middle attack and disconnect the proxy from the network immediately",
+        "Remove the Corp Inspection Root CA from the laptops' trust stores",
+        "Tell users that the bank's own certificate has been revoked",
+        "Check that the root is the company's inspection CA and review the proxy's bypass rules for banks"
+      ],
+      "correct_answer": 4,
+      "explanation": "TLS inspection proxies re-sign sites with a company-controlled CA trusted on managed devices, so the chain changes. That is expected on managed laptops, but the analyst should confirm the root is the legitimate one and whether policy says sensitive categories like banking should be exempt.",
+      "option_explanations": [
+        "The chain is what TLS inspection is expected to produce; treating it as an attack ignores the known proxy.",
+        "Removing the inspection root would break every inspected site on managed laptops.",
+        "Nothing in the chain indicates that the bank's own certificate was revoked.",
+        "Correct. Verifying that the anchor is the company's own and reviewing the bypass policy interprets the chain correctly."
+      ],
+      "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+      "purpose": "assessment"
+    },
+    {
+      "question_id": "Q5116",
+      "domain": "1.0",
+      "objective_id": "1.4",
+      "concept_id": "1.4-C37",
+      "difficulty": "medium",
+      "question_type": "scenario",
+      "prompt": "A public CA announces that the private key of one of its intermediate CAs was compromised. A company's 40 web certificates were issued by that intermediate; the root CA above it is unaffected. What should the company do?",
+      "options": [
+        "Remove the root CA from its servers so the chain can no longer be built",
+        "Obtain new certificates issued under a different intermediate and install them with the new chain",
+        "Keep the certificates, because the root CA at the top of the chain is still trusted",
+        "Generate new key pairs on each server and submit fresh signing requests to the same compromised intermediate"
+      ],
+      "correct_answer": 2,
+      "explanation": "Each certificate in a chain is only as trustworthy as the one that signed it. Once the intermediate is revoked, every leaf it issued fails validation, so the company needs leaves issued under a different, trusted intermediate and must serve the new chain.",
+      "option_explanations": [
+        "Servers do not control clients' trust in the root, and removing it would not fix the broken link.",
+        "Correct. Replacement leaves from a sound intermediate rebuild a valid chain to the unaffected root.",
+        "A trusted root does not save leaves whose issuing intermediate is revoked.",
+        "The compromised intermediate is being revoked, so anything it signs will also fail."
+      ],
+      "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+      "purpose": "assessment"
+    },
+    {
+      "question_id": "Q5117",
+      "domain": "1.0",
+      "objective_id": "1.4",
+      "concept_id": "1.4-C38",
+      "difficulty": "medium",
+      "question_type": "scenario",
+      "prompt": "A lobby kiosk reports that the company's intranet certificate has expired, while every other device reaches the intranet without errors. The certificate's validity period runs until next year. The kiosk's system date shows 2031. What should the technician do?",
+      "options": [
+        "Renew the intranet certificate early so that its end date moves further out",
+        "Correct the kiosk's clock and point it at the company's time source",
+        "Add the intranet certificate to the kiosk's trusted root store",
+        "Turn off certificate validation in the kiosk's browser"
+      ],
+      "correct_answer": 2,
+      "explanation": "Clients judge expiry by comparing the certificate's validity period with their own clock. A device whose clock is years ahead sees a valid certificate as expired, so the fix is the time, not the certificate.",
+      "option_explanations": [
+        "The certificate is valid for everyone else; renewing it would not help a device whose clock is wrong.",
+        "Correct. With the right time from a reliable source (for example NTP), the kiosk will see the certificate as within its validity period.",
+        "Trusting the leaf directly does not change the date comparison and is poor practice.",
+        "Disabling validation removes protection instead of fixing the clock."
+      ],
+      "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+      "purpose": "assessment"
+    },
+    {
+      "question_id": "Q5118",
+      "domain": "1.0",
+      "objective_id": "1.4",
+      "concept_id": "1.4-C41",
+      "difficulty": "medium",
+      "question_type": "scenario",
+      "prompt": "A developer encrypts messages between two internal services with AES in CBC mode and assumes the receiving service will notice if anyone alters a message in transit. A reviewer disagrees. What should the developer change?",
+      "options": [
+        "Switch to a longer AES key so that altered ciphertext fails to decrypt",
+        "Use authenticated encryption such as AES-GCM, or add a MAC, so tampering is detected",
+        "Compress each message before encrypting it so that changes become visible",
+        "Encrypt each message twice with two different keys so that an alteration breaks decryption"
+      ],
+      "correct_answer": 2,
+      "explanation": "Encryption on its own provides confidentiality. Ciphertext in modes such as CBC can be altered and still decrypt to (changed) plaintext without an error. Integrity needs authenticated encryption or a separate message authentication code.",
+      "option_explanations": [
+        "Key length affects resistance to brute force, not whether alterations are detected.",
+        "Correct. AES-GCM or encrypt-then-MAC adds an integrity check that fails if the message is changed.",
+        "Compression is not an integrity control; altered data can still decompress or fail in unpredictable ways.",
+        "Double encryption still provides no integrity tag, so changes can go unnoticed."
+      ],
+      "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+      "purpose": "assessment"
+    },
+    {
+      "question_id": "Q5119",
+      "domain": "1.0",
+      "objective_id": "1.4",
+      "concept_id": "1.4-C42",
+      "difficulty": "medium",
+      "question_type": "scenario",
+      "prompt": "A startup ships a browser-based app whose JavaScript contains a proprietary pricing algorithm that competitors must not copy. A developer proposes heavy obfuscation of the JavaScript. What should the security lead recommend?",
+      "options": [
+        "Rely on the obfuscation, because obfuscated code cannot be reversed",
+        "Encrypt the JavaScript file and include the decryption key in the page so that browsers can still decrypt and run it",
+        "Publish the algorithm under a license and skip other protection",
+        "Move the algorithm to the server and obfuscate the remaining client code only as an extra hurdle"
+      ],
+      "correct_answer": 4,
+      "explanation": "Obfuscation makes code harder to read but the browser must still be able to run it, so a determined analyst can recover the logic. Secrets that must not be exposed belong on the server; obfuscation is only a deterrent layer.",
+      "option_explanations": [
+        "Obfuscated code still runs on the user's machine and can be analyzed; it slows reversing rather than preventing it.",
+        "A key shipped with the code is available to anyone who loads the page, so this is obfuscation by another name.",
+        "A license is a legal measure and does not stop a competitor from reading the code.",
+        "Correct. Keeping the algorithm server-side means it never reaches the client, and obfuscation of the rest raises effort a little."
+      ],
+      "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+      "purpose": "assessment"
+    },
+    {
+      "question_id": "Q5120",
+      "domain": "1.0",
+      "objective_id": "1.4",
+      "concept_id": "1.4-C42",
+      "difficulty": "medium",
+      "question_type": "scenario",
+      "prompt": "A company sends application logs to an outside analytics vendor. The vendor must count how many distinct users hit each error, but must not learn who the users are. The company must still be able to look up a user when the vendor reports a problem. Which obfuscation technique fits these needs?",
+      "options": [
+        "Data masking that replaces each username with the same string of asterisks",
+        "Steganography that hides the usernames inside the log text",
+        "Tokenization that replaces each username with a consistent token mapped in the company's vault",
+        "Removing usernames from the logs before they are sent"
+      ],
+      "correct_answer": 3,
+      "explanation": "Choosing among obfuscation techniques depends on what must still work. A consistent token lets the vendor tell users apart without identifying them, and the company's vault lets it map a token back when needed.",
+      "option_explanations": [
+        "Identical asterisks make every user look the same, so the vendor cannot count distinct users.",
+        "Steganography conceals that data is present; it does not stop someone who looks from finding the names, and it does not help the vendor count users.",
+        "Correct. Consistent tokens support distinct counts while the mapping stays only with the company.",
+        "Removing usernames meets privacy but loses both distinct counting and the company's ability to look users up."
+      ],
+      "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+      "purpose": "assessment"
+    }
+  ]
+}

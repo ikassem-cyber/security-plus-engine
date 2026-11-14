@@ -1,0 +1,298 @@
+{
+ "pbq": {
+  "pbq_id": "PBQ-0068",
+  "title": "Choosing encryption levels and key establishment for a property manager",
+  "competency": "crypto_pki",
+  "objective_ids": [
+   "1.4",
+   "3.3"
+  ],
+  "concept_ids": [
+   "1.4-C04",
+   "1.4-C05",
+   "1.4-C06",
+   "1.4-C07",
+   "1.4-C08",
+   "1.4-C09",
+   "1.4-C10",
+   "1.4-C11",
+   "1.4-C12",
+   "1.4-C13",
+   "1.4-C41",
+   "3.3-C13",
+   "3.3-C14",
+   "3.3-C19"
+  ],
+  "acronym_ids": [
+   "ACR-084",
+   "ACR-285",
+   "ACR-125"
+  ],
+  "difficulty": "medium",
+  "estimated_minutes": 10,
+  "source": "Original Security+ SY0-701 practice PBQ (Claude Code, 2026-11-08); not a CompTIA item",
+  "scenario": "Oakridge Property Management holds tenant identities, lease contracts and the bank details used to collect rent. Its new data-protection standard lists what must be encrypted at rest and how data and keys must be protected in transit. Choose the encryption level for each data-at-rest requirement and the method for each in-transit requirement.",
+  "constraints": [
+   "Choose the most specific option that meets the whole requirement without encrypting more than the requirement allows.",
+   "Approved algorithms only; key lengths are set by the standard and are not part of these decisions."
+  ],
+  "exhibits": [
+   {
+    "title": "Data at rest",
+    "type": "table",
+    "columns": [
+     "Req",
+     "Requirement"
+    ],
+    "rows": [
+     [
+      "E1",
+      "Staff laptops can be lost or stolen. Everything on the drive, including the operating system, temporary and swap files, must be unreadable to whoever finds one, starting before the operating system loads."
+     ],
+     [
+      "E2",
+      "The surveyors' laptops have one disk with two partitions. The diagnostics partition must stay unencrypted so the vendor's tools can boot from it; the partition holding client data must be encrypted."
+     ],
+     [
+      "E3",
+      "On the file server, the data volume spans two physical disks and must be encrypted and unlocked as one unit. The separate operating system disk holds no client data."
+     ],
+     [
+      "E4",
+      "Signed lease PDFs that agents copy to USB sticks and cloud shares must stay protected wherever each copy goes."
+     ],
+     [
+      "E5",
+      "The tenant database's data files, transaction logs and the backup files it writes, which go to offsite tape, must be unreadable if media are stolen, with no change to the application."
+     ],
+     [
+      "E6",
+      "Within the tenant database, the bank-account column must stay unreadable to the support staff and report writers who can query all the other columns."
+     ]
+    ]
+   },
+   {
+    "title": "Data and keys in transit",
+    "type": "table",
+    "columns": [
+     "Req",
+     "Requirement"
+    ],
+    "rows": [
+     [
+      "K1",
+      "Database replication between head office and the backup office crosses the internet around the clock. All traffic between the two networks must be protected, without changing the database software."
+     ],
+     [
+      "K2",
+      "An encrypted rent-roll file is emailed to the external auditor, who has published an RSA public-key certificate. The two sides share no secret and never connect directly."
+     ],
+     [
+      "K3",
+      "Pairs of tiny leak sensors and their base stations cannot perform public-key operations. Each pair is provisioned together at the factory."
+     ],
+     [
+      "K4",
+      "In the rent-payment portal's TLS 1.3 handshake, the tenant's browser and the server share no secret in advance, and the session key must never be sent across the network, even in encrypted form."
+     ]
+    ]
+   }
+  ],
+  "tasks": [
+   {
+    "task_id": "T1",
+    "kind": "match",
+    "points": 6,
+    "prompt": "Choose the encryption level that BEST meets each requirement E1 to E6; where two levels give exactly the same protection for a requirement, either is accepted. A choice may be used more than once or not at all.",
+    "items": [
+     {
+      "id": "E1",
+      "label": "E1"
+     },
+     {
+      "id": "E2",
+      "label": "E2"
+     },
+     {
+      "id": "E3",
+      "label": "E3"
+     },
+     {
+      "id": "E4",
+      "label": "E4"
+     },
+     {
+      "id": "E5",
+      "label": "E5"
+     },
+     {
+      "id": "E6",
+      "label": "E6"
+     }
+    ],
+    "choices": [
+     {
+      "id": "fde",
+      "label": "Full-disk encryption (FDE)"
+     },
+     {
+      "id": "partition",
+      "label": "Partition encryption"
+     },
+     {
+      "id": "volume",
+      "label": "Volume encryption"
+     },
+     {
+      "id": "file",
+      "label": "File encryption"
+     },
+     {
+      "id": "database",
+      "label": "Database encryption (whole database)"
+     },
+     {
+      "id": "record",
+      "label": "Record (field-level) encryption"
+     },
+     {
+      "id": "transport",
+      "label": "Transport encryption (TLS)"
+     }
+    ],
+    "solution": {
+     "E1": "fde",
+     "E2": [
+      "partition",
+      "volume"
+     ],
+     "E3": "volume",
+     "E4": "file",
+     "E5": "database",
+     "E6": "record"
+    },
+    "explanations": {
+     "E1": "Full-disk encryption: the whole drive, including the operating system, temporary and swap files, is unreadable without the unlock key, and it is locked before the operating system starts.",
+     "E2": "Partition encryption: only the selected partition of the single disk is encrypted, and the diagnostics partition stays readable as the vendor requires. Because a partition is also a volume, volume encryption of that partition is accepted too. Full-disk encryption would encrypt the diagnostics partition as well.",
+     "E3": "Volume encryption: a logical volume that spans two disks is encrypted and unlocked as one unit. Partition encryption works on the partitions of one disk, and the operating system disk does not need encrypting for this requirement.",
+     "E4": "File encryption: the protection travels with each file, so copies on USB sticks and cloud shares stay encrypted. Disk, partition and volume encryption protect only the storage the file sits on.",
+     "E5": "Database encryption (for example transparent data encryption): the data files, logs and backups the database writes are encrypted without application changes, so copies on stolen media or offsite tapes cannot be read.",
+     "E6": "Record (field-level) encryption: only the bank-account column is encrypted with a separate key, so staff who can query the other columns still cannot read it. Whole-database encryption is transparent to anyone allowed to query."
+    }
+   },
+   {
+    "task_id": "T2",
+    "kind": "match",
+    "points": 4,
+    "prompt": "Choose how the data or keys are protected in transit for each requirement K1 to K4. A choice may be used more than once or not at all.",
+    "items": [
+     {
+      "id": "K1",
+      "label": "K1"
+     },
+     {
+      "id": "K2",
+      "label": "K2"
+     },
+     {
+      "id": "K3",
+      "label": "K3"
+     },
+     {
+      "id": "K4",
+      "label": "K4"
+     }
+    ],
+    "choices": [
+     {
+      "id": "ipsec",
+      "label": "IPsec site-to-site tunnel between the two offices"
+     },
+     {
+      "id": "ssh_tunnel",
+      "label": "SSH tunnel that an administrator opens when needed"
+     },
+     {
+      "id": "dh",
+      "label": "Diffie-Hellman key agreement"
+     },
+     {
+      "id": "transport_key",
+      "label": "Key transport: a symmetric key encrypted with the recipient's public key"
+     },
+     {
+      "id": "psk",
+      "label": "Pre-shared symmetric key provisioned out of band"
+     },
+     {
+      "id": "email_key",
+      "label": "Symmetric key sent in a separate, unencrypted email"
+     }
+    ],
+    "solution": {
+     "K1": "ipsec",
+     "K2": "transport_key",
+     "K3": "psk",
+     "K4": "dh"
+    },
+    "explanations": {
+     "K1": "IPsec site-to-site tunnel: it protects all traffic between the two networks at the network layer, so the database software does not need changing and no one has to start it.",
+     "K2": "Key transport: encrypt the file with a random symmetric key and send that key encrypted with the auditor's public key. Only the auditor's private key can recover it, and no secret has to be shared in advance or online.",
+     "K3": "Pre-shared key: the sensors cannot do public-key operations, and both ends are provisioned together at the factory, so a symmetric key loaded out of band fits.",
+     "K4": "Diffie-Hellman key agreement (ECDHE in TLS 1.3): both sides contribute values and each derives the same session key, which is never sent across the network."
+    }
+   }
+  ],
+  "debrief": "Match the encryption level to what must be protected: the whole drive (FDE) for lost devices, a partition or a volume when only part of the storage qualifies, a file when protection must travel with each copy, the database when its files and backups must be protected without application changes, and a record or field when even authorized database users must not see one value. In transit, choose the channel by scope (IPsec for whole networks), and the way keys are established by the situation: key transport with the recipient's public key for offline exchanges, Diffie-Hellman key agreement for live sessions, and pre-shared keys for securely provisioned pairs such as these sensors (PSKs are also used in protocols and for session resumption when public-key cryptography is available).",
+  "content_review": {
+   "batch": "pbq-f1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ "subskills": {
+  "T1": [
+   "1.4-C04",
+   "1.4-C05",
+   "1.4-C06",
+   "1.4-C07",
+   "1.4-C08",
+   "1.4-C09",
+   "1.4-C41",
+   "3.3-C13",
+   "3.3-C19"
+  ],
+  "T2": [
+   "1.4-C10",
+   "1.4-C11",
+   "1.4-C12",
+   "1.4-C13",
+   "3.3-C14"
+  ]
+ },
+ "reason": "PSKs are not limited to devices without public-key cryptography (ADVP2-14); state that equal alternatives are accepted (ADVPF-06).",
+ "invalidates_prior_evidence": true,
+ "findings": [
+  "ADVP2-14",
+  "ADVPF-06"
+ ],
+ "changes": [
+  {
+   "path": "debrief",
+   "before": "Match the encryption level to what must be protected: the whole drive (FDE) for lost devices, a partition or a volume when only part of the storage qualifies, a file when protection must travel with each copy, the database when its files and backups must be protected without application changes, and a record or field when even authorized database users must not see one value. In transit, choose the channel by scope (IPsec for whole networks), and the way keys are established by the situation: key transport with the recipient's public key for offline exchanges, Diffie-Hellman key agreement for live sessions, and pre-shared keys only where public-key cryptography is not possible.",
+   "after": "Match the encryption level to what must be protected: the whole drive (FDE) for lost devices, a partition or a volume when only part of the storage qualifies, a file when protection must travel with each copy, the database when its files and backups must be protected without application changes, and a record or field when even authorized database users must not see one value. In transit, choose the channel by scope (IPsec for whole networks), and the way keys are established by the situation: key transport with the recipient's public key for offline exchanges, Diffie-Hellman key agreement for live sessions, and pre-shared keys for securely provisioned pairs such as these sensors (PSKs are also used in protocols and for session resumption when public-key cryptography is available).",
+   "finding": "ADVP2-14",
+   "source": "RFC 8446 §2 (https://www.rfc-editor.org/rfc/rfc8446.html#section-2)"
+  },
+  {
+   "path": "tasks[T1].prompt",
+   "before": "Choose the encryption level that BEST meets each requirement E1 to E6. A choice may be used more than once or not at all.",
+   "after": "Choose the encryption level that BEST meets each requirement E1 to E6; where two levels give exactly the same protection for a requirement, either is accepted. A choice may be used more than once or not at all.",
+   "finding": "ADVPF-06",
+   "source": "ADVPF-06 decision: keep both E2 answers (encrypting the client-data partition is volume encryption of that partition; e.g. BitLocker encrypts volumes, including a single partition). Codex's merge of the two choices would erase the E3 distinction (a volume spanning two disks is not a partition), so the prompt states the rule instead"
+  }
+ ],
+ "probes": [],
+ "probes_note": "No grading probe: the fix changes learner-visible wording/premises only (key unchanged), so no response is graded differently; reference full marks and the gate are still checked.",
+ "round": 2
+}

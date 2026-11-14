@@ -3,6 +3,7 @@
 These tests check structure, traceability and selected answer-key facts. They
 cannot prove lesson prose is correct; module review status records that.
 """
+import os as _os; _os.environ.pop("SPE_DATA_DIR", None)  # CS-03/FV-03: never write into a pre-set learner data dir
 from collections import Counter
 from copy import deepcopy
 from io import StringIO
@@ -292,13 +293,28 @@ class TestQuestionContentReview(unittest.TestCase):
                 self.load_with(review)
 
 
+def installed_batch_ids():
+    manifest = Path(__file__).resolve().parents[1] / "docs" / "completion" / "installed-batches.json"
+    if not manifest.exists():
+        return []
+    return [i for b in json.loads(manifest.read_text(encoding="utf-8"))["batches"] for i in b["installed"]]
+
+
+def installed_count(objective=None, concept=None, purpose="assessment"):
+    """How many completion-plan items (manifest) fall in a scope: count snapshots become baseline + this."""
+    ids = set(installed_batch_ids())
+    return sum(1 for q in QUESTIONS if q.question_id in ids and q.purpose == purpose
+               and (objective is None or q.objective_id == objective) and (concept is None or q.concept_id == concept))
+
+
 class TestPilotQuestions(unittest.TestCase):
     def setUp(self):
         self.records = json.loads(PILOT_FILE.read_text(encoding="utf-8"))
         self.bank = {q.question_id: q for q in QUESTIONS}
 
     def test_original_questions_preserved_and_pilot_added(self):
-        later = [f"Q{n:04d}" for n in range(54, 2217)]  # all 28 objectives complete (contiguous)
+        later = [f"Q{n:04d}" for n in range(54, 2624)]  # 28 objectives + Q2217-Q2350 acronym supplement + Q2351-Q2611 hard bank + Q2612-Q2623 C2-N1 (contiguous)
+        later += installed_batch_ids()  # completion-plan batches, exactly as recorded by tools/new_items.py install
         self.assertEqual(sorted(self.bank), sorted(ORIGINAL_IDS + PILOT_IDS + later))
         self.assertEqual([r["question_id"] for r in self.records], PILOT_IDS)
 
@@ -392,7 +408,7 @@ class TestExercise(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             os.chdir(directory)
             try:
-                with patch("security_plus_engine.main.save_history") as save:
+                with patch("security_plus_engine.main.save_quiz_attempt") as save:
                     score = curriculum.run_exercise(self.module, input_func=lambda prompt: next(replies),
                                                     print_func=lambda *a: output.append(" ".join(map(str, a))))
                 self.assertEqual(os.listdir(directory), [], "exercise must not write files")
@@ -435,7 +451,7 @@ class TestLessonCli(unittest.TestCase):
 
     def test_exercise_interrupt_exits_cleanly(self):
         with patch("builtins.input", side_effect=EOFError), patch("sys.stdout", new_callable=StringIO) as out, \
-                patch("security_plus_engine.main.save_history") as save:
+                patch("security_plus_engine.main.save_quiz_attempt") as save:
             self.assertEqual(cli_main(args(exercise="1.1")), 0)
         save.assert_not_called()
         self.assertIn("Nothing was saved", out.getvalue())
@@ -466,16 +482,23 @@ class TestLessonCli(unittest.TestCase):
         self.assertIn("could not be loaded: bad path", out.getvalue())
 
     def test_quiz_marks_untracked_original_questions(self):
-        with patch("security_plus_engine.main.load_history", return_value=[]), \
-                patch("security_plus_engine.main.save_history"), \
+        # The test builds its own untracked item: Q0001 used to be one, but it now carries an independently reviewed
+        # legacy revision (docs/completion/final-run/review-revisions-legacy.json), so it no longer exercises this path.
+        from dataclasses import replace
+        untracked = replace(next(q for q in QUESTIONS if q.purpose == "assessment"), question_id="Q9990",
+                            content_review={})
+        with patch("security_plus_engine.main.QUESTIONS", [untracked]), \
+                patch("security_plus_engine.main.load_history", return_value=[]), \
+                patch("security_plus_engine.main.save_quiz_attempt"), \
                 patch("builtins.input", side_effect=["1", "sure"]), \
                 patch("sys.stdout", new_callable=StringIO) as out:
             cli_main(args(limit=1))
-        self.assertIn("Content review: not recorded", out.getvalue())
+        self.assertIn("Question 1:", out.getvalue())
+        self.assertIn("Content review: not recorded (question predates review tracking)", out.getvalue())
 
     def test_quiz_shows_question_review_status(self):
         with patch("security_plus_engine.main.load_history", return_value=[]), \
-                patch("security_plus_engine.main.save_history"), \
+                patch("security_plus_engine.main.save_quiz_attempt"), \
                 patch("builtins.input", side_effect=["1", "sure"]), \
                 patch("sys.stdout", new_callable=StringIO) as out:
             cli_main(args(objective="1.1", limit=1))
@@ -485,7 +508,7 @@ class TestLessonCli(unittest.TestCase):
 
     def test_objective_filter_asks_only_that_objective(self):
         with patch("security_plus_engine.main.load_history", return_value=[]), \
-                patch("security_plus_engine.main.save_history") as save, \
+                patch("security_plus_engine.main.save_quiz_attempt") as save, \
                 patch("builtins.input", side_effect=["1", "sure"] * 3), \
                 patch("sys.stdout", new_callable=StringIO) as out:
             self.assertEqual(cli_main(args(objective="1.1", limit=3)), 0)

@@ -1,0 +1,2529 @@
+[
+ {
+  "pbq_id": "PBQ-0034",
+  "title": "Branch-office router ACL and NAT troubleshooting",
+  "competency": "firewall_acl",
+  "objective_ids": [
+   "4.5",
+   "3.2"
+  ],
+  "concept_ids": [
+   "4.5-C29",
+   "4.5-C02",
+   "4.5-C03",
+   "4.5-C04",
+   "4.5-C17",
+   "3.2-C02",
+   "3.2-C03",
+   "3.2-C04"
+  ],
+  "acronym_ids": [
+   "ACR-002",
+   "ACR-165",
+   "ACR-191",
+   "ACR-310",
+   "ACR-307",
+   "ACR-294",
+   "ACR-273",
+   "ACR-106",
+   "ACR-285",
+   "ACR-275",
+   "ACR-123"
+  ],
+  "difficulty": "hard",
+  "estimated_minutes": 12,
+  "source": "Original Security+ SY0-701 practice PBQ (Claude Code, 2026-11-08); not a CompTIA item",
+  "scenario": "A veterinary clinic group has opened a small branch. One router connects four VLANs (staff PCs, guest Wi-Fi, printers and desk phones) to a single internet line and translates all inside addresses to one public address. The phones use a hosted voice provider. A contractor wrote the router's access list, and the help desk has logged five problems since opening day. Diagnose them, then model the access policy the branch actually needs.",
+  "constraints": [
+   "The router inspects sessions statefully: replies to a permitted session, including the UDP media streams the phones open, are allowed automatically.",
+   "Traffic addressed to the router itself (DHCP, DNS forwarding, its own management) is handled by a separate control-plane policy and is outside both tasks. The router answers nothing on its WAN address.",
+   "Staff and guests may use the web over HTTPS only; office policy forbids cleartext HTTP for every VLAN.",
+   "Staff print over IPP (TCP 631). The printers are managed only from their front panels and need no network connections of their own.",
+   "The desk phones download their configuration over HTTPS, use SIP over TLS (TCP 5061) and send SRTP media (UDP 10000-20000), all to the provider's range only. Nothing else in the office uses that range.",
+   "Must never be allowed: anything outside the office (the internet or the provider's range) opening a connection to anything; the guest VLAN reaching staff, printers or voip; a printer opening any connection.",
+   "No other connection is required. Apply least privilege."
+  ],
+  "exhibits": [
+   {
+    "title": "Branch addressing",
+    "type": "table",
+    "columns": [
+     "Name",
+     "VLAN",
+     "Addresses",
+     "Notes"
+    ],
+    "rows": [
+     [
+      "staff",
+      "10",
+      "10.40.10.0/24",
+      "Staff PCs"
+     ],
+     [
+      "guest",
+      "20",
+      "10.40.20.0/24",
+      "Guest Wi-Fi"
+     ],
+     [
+      "printers",
+      "30",
+      "10.40.30.0/24",
+      "Two printers, including 10.40.30.15"
+     ],
+     [
+      "voip",
+      "40",
+      "10.40.40.0/24",
+      "Desk phones"
+     ],
+     [
+      "hosted_pbx",
+      "-",
+      "198.51.100.0/28",
+      "Hosted voice provider (provisioning, SIP, media)"
+     ],
+     [
+      "internet",
+      "-",
+      "Any other external address",
+      "Reached through WAN interface, public 203.0.113.10"
+     ]
+    ]
+   },
+   {
+    "title": "Access list BRANCH-IN (applied inbound on all four VLAN interfaces; first match wins; implicit deny at the end; no access list on the WAN interface)",
+    "type": "table",
+    "columns": [
+     "Seq",
+     "Action",
+     "Protocol",
+     "Source",
+     "Destination",
+     "Port"
+    ],
+    "rows": [
+     [
+      "10",
+      "deny",
+      "ip",
+      "10.40.20.0/24",
+      "10.40.0.0/16",
+      "any"
+     ],
+     [
+      "20",
+      "permit",
+      "tcp",
+      "10.40.10.0/24",
+      "any",
+      "443"
+     ],
+     [
+      "30",
+      "deny",
+      "ip",
+      "any",
+      "10.40.30.0/24",
+      "any"
+     ],
+     [
+      "40",
+      "permit",
+      "tcp",
+      "10.40.10.0/24",
+      "10.40.30.0/24",
+      "631"
+     ],
+     [
+      "50",
+      "permit",
+      "tcp",
+      "10.40.40.0/24",
+      "198.51.100.0/28",
+      "5061"
+     ],
+     [
+      "60",
+      "permit",
+      "tcp",
+      "10.40.40.0/24",
+      "198.51.100.0/28",
+      "10000-20000"
+     ],
+     [
+      "70",
+      "permit",
+      "tcp",
+      "10.40.2.0/24",
+      "any",
+      "443"
+     ]
+    ]
+   },
+   {
+    "title": "NAT configuration",
+    "type": "text",
+    "text": "Port address translation (overload): inside 10.40.0.0/16 -> WAN 203.0.113.10\nStatic NAT entries: none\nPort forwards: none"
+   },
+   {
+    "title": "Help desk tickets",
+    "type": "table",
+    "columns": [
+     "Ticket",
+     "Report"
+    ],
+    "rows": [
+     [
+      "A",
+      "Staff PCs cannot print to 10.40.30.15 over IPP (TCP 631)."
+     ],
+     [
+      "B",
+      "Phone calls ring and connect, but there is no audio in either direction."
+     ],
+     [
+      "C",
+      "Visitors on guest Wi-Fi cannot load any HTTPS website."
+     ],
+     [
+      "D",
+      "A newly installed desk phone cannot download its configuration from https://198.51.100.5/; phones installed earlier, which were provisioned before the access list was applied, still work."
+     ],
+     [
+      "E",
+      "From head office, a technician browses over the internet to https://203.0.113.10:8443, hoping to reach the web page of printer 10.40.30.15; the connection times out."
+     ]
+    ]
+   }
+  ],
+  "tasks": [
+   {
+    "task_id": "T1",
+    "kind": "match",
+    "points": 5,
+    "prompt": "For each help desk ticket, choose the most specific cause, using the access list, NAT configuration and constraints in the exhibits.",
+    "items": [
+     {
+      "id": "A",
+      "label": "Ticket A: staff cannot print"
+     },
+     {
+      "id": "B",
+      "label": "Ticket B: calls connect but have no audio"
+     },
+     {
+      "id": "C",
+      "label": "Ticket C: guests cannot browse"
+     },
+     {
+      "id": "D",
+      "label": "Ticket D: new phone cannot get its configuration"
+     },
+     {
+      "id": "E",
+      "label": "Ticket E: technician cannot reach the printer from head office"
+     }
+    ],
+    "choices": [
+     {
+      "id": "shadow",
+      "label": "An earlier deny entry matches the traffic first, so the permit written for it never takes effect"
+     },
+     {
+      "id": "proto",
+      "label": "The permit entry written for this traffic names the wrong transport protocol"
+     },
+     {
+      "id": "addr",
+      "label": "The permit entry written for this traffic has a source range that does not contain the senders, so the traffic falls through to the implicit deny"
+     },
+     {
+      "id": "noentry",
+      "label": "No entry was written for this traffic at all, so the implicit deny drops it"
+     },
+     {
+      "id": "nat",
+      "label": "Translation exists only for sessions started from inside; with no static NAT or port forward, an unsolicited inbound connection has no inside destination"
+     },
+     {
+      "id": "return",
+      "label": "The replies are dropped because the access list has no entry for return traffic"
+     },
+     {
+      "id": "port",
+      "label": "The permit entry uses the right protocol but the wrong port number"
+     }
+    ],
+    "solution": {
+     "A": "shadow",
+     "B": "proto",
+     "C": "addr",
+     "D": "noentry",
+     "E": "nat"
+    },
+    "explanations": {
+     "A": "Seq 30 denies everything to 10.40.30.0/24 before seq 40 can permit staff IPP. Move the specific permit above the broad deny (most specific entries first).",
+     "B": "SIP over TLS (seq 50) works, so calls set up, but the media rule (seq 60) permits TCP while SRTP media is UDP 10000-20000. The port range is right; the protocol is wrong. One-way or no audio with working call setup is the classic sign of blocked media.",
+     "C": "Seq 70 was meant for guests but says 10.40.2.0/24, a typo for 10.40.20.0/24. Guest traffic to the internet matches no entry (seq 10 only covers internal destinations) and hits the implicit deny.",
+     "D": "No entry permits the phones to use TCP 443 to the provider: seq 50 is 5061 only and seq 60 is 10000-20000. Existing phones were provisioned before the access list was applied and already have their configuration, which is why only the new phone fails.",
+     "E": "BRANCH-IN is applied inbound on the VLAN interfaces, so seq 30 never sees traffic arriving on the WAN. The cause is NAT: port address translation only maps sessions opened from inside, and there is no port forward. This is the correct, secure behaviour; the fix is remote access through a VPN, not a port forward that exposes the printer."
+    }
+   },
+   {
+    "task_id": "T2",
+    "kind": "rule_table",
+    "points": 6,
+    "max_rules": 9,
+    "default_action": "deny",
+    "prompt": "Model the branch's corrected access policy as one ordered rule list between the zones in the addressing exhibit (up to 9 rules, first match wins, unmatched traffic denied). hosted_pbx is a separate zone from internet. The router is stateful, so write no rules for return traffic. Use 'any' only where it does not open more than is needed.",
+    "columns": {
+     "action": [
+      "allow",
+      "deny"
+     ],
+     "source": [
+      "any",
+      "internet",
+      "hosted_pbx",
+      "staff",
+      "guest",
+      "printers",
+      "voip"
+     ],
+     "destination": [
+      "any",
+      "internet",
+      "hosted_pbx",
+      "staff",
+      "guest",
+      "printers",
+      "voip"
+     ],
+     "service": [
+      "any",
+      "https",
+      "http",
+      "ssh",
+      "ipp",
+      "sip_tls",
+      "srtp",
+      "smb"
+     ]
+    },
+    "reference_solution": [
+     {
+      "action": "allow",
+      "source": "staff",
+      "destination": "internet",
+      "service": "https"
+     },
+     {
+      "action": "allow",
+      "source": "guest",
+      "destination": "internet",
+      "service": "https"
+     },
+     {
+      "action": "allow",
+      "source": "staff",
+      "destination": "printers",
+      "service": "ipp"
+     },
+     {
+      "action": "allow",
+      "source": "voip",
+      "destination": "hosted_pbx",
+      "service": "https"
+     },
+     {
+      "action": "allow",
+      "source": "voip",
+      "destination": "hosted_pbx",
+      "service": "sip_tls"
+     },
+     {
+      "action": "allow",
+      "source": "voip",
+      "destination": "hosted_pbx",
+      "service": "srtp"
+     }
+    ],
+    "test_flows": [
+     {
+      "id": "F01",
+      "source": "staff",
+      "destination": "internet",
+      "service": "https",
+      "expected": "allow",
+      "explanation": "Required: staff browse the web and use cloud applications over HTTPS."
+     },
+     {
+      "id": "F02",
+      "source": "guest",
+      "destination": "internet",
+      "service": "https",
+      "expected": "allow",
+      "explanation": "Required: visitors on guest Wi-Fi get web access over HTTPS."
+     },
+     {
+      "id": "F03",
+      "source": "staff",
+      "destination": "printers",
+      "service": "ipp",
+      "expected": "allow",
+      "explanation": "Required: staff print to the office printers over IPP (TCP 631)."
+     },
+     {
+      "id": "F04",
+      "source": "voip",
+      "destination": "hosted_pbx",
+      "service": "https",
+      "expected": "allow",
+      "explanation": "Required: desk phones download their configuration from the provider over HTTPS."
+     },
+     {
+      "id": "F05",
+      "source": "voip",
+      "destination": "hosted_pbx",
+      "service": "sip_tls",
+      "expected": "allow",
+      "explanation": "Required: desk phones register and set up calls with the provider over SIP over TLS."
+     },
+     {
+      "id": "F06",
+      "source": "voip",
+      "destination": "hosted_pbx",
+      "service": "srtp",
+      "expected": "allow",
+      "explanation": "Required: call audio flows between the phones and the provider as SRTP media."
+     },
+     {
+      "id": "F07",
+      "source": "staff",
+      "destination": "internet",
+      "service": "http",
+      "expected": "deny",
+      "explanation": "Office policy permits web access over HTTPS only; cleartext HTTP to the internet is not allowed for any VLAN."
+     },
+     {
+      "id": "F08",
+      "source": "staff",
+      "destination": "internet",
+      "service": "ssh",
+      "expected": "deny",
+      "explanation": "Web access over HTTPS is the only internet requirement for this VLAN; SSH to the internet is not needed."
+     },
+     {
+      "id": "F09",
+      "source": "staff",
+      "destination": "internet",
+      "service": "ipp",
+      "expected": "deny",
+      "explanation": "Web access over HTTPS is the only internet requirement for this VLAN; IPP printing to the internet is not needed."
+     },
+     {
+      "id": "F10",
+      "source": "staff",
+      "destination": "internet",
+      "service": "sip_tls",
+      "expected": "deny",
+      "explanation": "Web access over HTTPS is the only internet requirement for this VLAN; SIP over TLS to the internet is not needed."
+     },
+     {
+      "id": "F11",
+      "source": "staff",
+      "destination": "internet",
+      "service": "srtp",
+      "expected": "deny",
+      "explanation": "Web access over HTTPS is the only internet requirement for this VLAN; SRTP media to the internet is not needed."
+     },
+     {
+      "id": "F12",
+      "source": "staff",
+      "destination": "internet",
+      "service": "smb",
+      "expected": "deny",
+      "explanation": "Web access over HTTPS is the only internet requirement for this VLAN; SMB file sharing to the internet is not needed."
+     },
+     {
+      "id": "F13",
+      "source": "staff",
+      "destination": "hosted_pbx",
+      "service": "https",
+      "expected": "deny",
+      "explanation": "The provider's range serves only the desk phones; staff have no reason to reach it (HTTPS)."
+     },
+     {
+      "id": "F14",
+      "source": "staff",
+      "destination": "hosted_pbx",
+      "service": "http",
+      "expected": "deny",
+      "explanation": "The provider's range serves only the desk phones; staff have no reason to reach it (cleartext HTTP)."
+     },
+     {
+      "id": "F15",
+      "source": "staff",
+      "destination": "hosted_pbx",
+      "service": "ssh",
+      "expected": "deny",
+      "explanation": "The provider's range serves only the desk phones; staff have no reason to reach it (SSH)."
+     },
+     {
+      "id": "F16",
+      "source": "staff",
+      "destination": "hosted_pbx",
+      "service": "ipp",
+      "expected": "deny",
+      "explanation": "The provider's range serves only the desk phones; staff have no reason to reach it (IPP printing)."
+     },
+     {
+      "id": "F17",
+      "source": "staff",
+      "destination": "hosted_pbx",
+      "service": "sip_tls",
+      "expected": "deny",
+      "explanation": "The provider's range serves only the desk phones; staff have no reason to reach it (SIP over TLS)."
+     },
+     {
+      "id": "F18",
+      "source": "staff",
+      "destination": "hosted_pbx",
+      "service": "srtp",
+      "expected": "deny",
+      "explanation": "The provider's range serves only the desk phones; staff have no reason to reach it (SRTP media)."
+     },
+     {
+      "id": "F19",
+      "source": "staff",
+      "destination": "hosted_pbx",
+      "service": "smb",
+      "expected": "deny",
+      "explanation": "The provider's range serves only the desk phones; staff have no reason to reach it (SMB file sharing)."
+     },
+     {
+      "id": "F20",
+      "source": "staff",
+      "destination": "guest",
+      "service": "https",
+      "expected": "deny",
+      "explanation": "Staff have no need to connect to visitors' devices (HTTPS); the guest VLAN is kept separate."
+     },
+     {
+      "id": "F21",
+      "source": "staff",
+      "destination": "guest",
+      "service": "http",
+      "expected": "deny",
+      "explanation": "Staff have no need to connect to visitors' devices (cleartext HTTP); the guest VLAN is kept separate."
+     },
+     {
+      "id": "F22",
+      "source": "staff",
+      "destination": "guest",
+      "service": "ssh",
+      "expected": "deny",
+      "explanation": "Staff have no need to connect to visitors' devices (SSH); the guest VLAN is kept separate."
+     },
+     {
+      "id": "F23",
+      "source": "staff",
+      "destination": "guest",
+      "service": "ipp",
+      "expected": "deny",
+      "explanation": "Staff have no need to connect to visitors' devices (IPP printing); the guest VLAN is kept separate."
+     },
+     {
+      "id": "F24",
+      "source": "staff",
+      "destination": "guest",
+      "service": "sip_tls",
+      "expected": "deny",
+      "explanation": "Staff have no need to connect to visitors' devices (SIP over TLS); the guest VLAN is kept separate."
+     },
+     {
+      "id": "F25",
+      "source": "staff",
+      "destination": "guest",
+      "service": "srtp",
+      "expected": "deny",
+      "explanation": "Staff have no need to connect to visitors' devices (SRTP media); the guest VLAN is kept separate."
+     },
+     {
+      "id": "F26",
+      "source": "staff",
+      "destination": "guest",
+      "service": "smb",
+      "expected": "deny",
+      "explanation": "Staff have no need to connect to visitors' devices (SMB file sharing); the guest VLAN is kept separate."
+     },
+     {
+      "id": "F27",
+      "source": "staff",
+      "destination": "printers",
+      "service": "https",
+      "expected": "deny",
+      "explanation": "Staff need only IPP (TCP 631) to the printers, which are managed from their front panels; HTTPS to the printers is not required."
+     },
+     {
+      "id": "F28",
+      "source": "staff",
+      "destination": "printers",
+      "service": "http",
+      "expected": "deny",
+      "explanation": "Staff need only IPP (TCP 631) to the printers, which are managed from their front panels; cleartext HTTP to the printers is not required."
+     },
+     {
+      "id": "F29",
+      "source": "staff",
+      "destination": "printers",
+      "service": "ssh",
+      "expected": "deny",
+      "explanation": "Staff need only IPP (TCP 631) to the printers, which are managed from their front panels; SSH to the printers is not required."
+     },
+     {
+      "id": "F30",
+      "source": "staff",
+      "destination": "printers",
+      "service": "sip_tls",
+      "expected": "deny",
+      "explanation": "Staff need only IPP (TCP 631) to the printers, which are managed from their front panels; SIP over TLS to the printers is not required."
+     },
+     {
+      "id": "F31",
+      "source": "staff",
+      "destination": "printers",
+      "service": "srtp",
+      "expected": "deny",
+      "explanation": "Staff need only IPP (TCP 631) to the printers, which are managed from their front panels; SRTP media to the printers is not required."
+     },
+     {
+      "id": "F32",
+      "source": "staff",
+      "destination": "printers",
+      "service": "smb",
+      "expected": "deny",
+      "explanation": "Staff need only IPP (TCP 631) to the printers, which are managed from their front panels; SMB file sharing to the printers is not required."
+     },
+     {
+      "id": "F33",
+      "source": "staff",
+      "destination": "voip",
+      "service": "https",
+      "expected": "deny",
+      "explanation": "The phones are configured by the provider, not from staff PCs, so staff need no HTTPS access to them."
+     },
+     {
+      "id": "F34",
+      "source": "staff",
+      "destination": "voip",
+      "service": "http",
+      "expected": "deny",
+      "explanation": "The phones are configured by the provider, not from staff PCs, so staff need no cleartext HTTP access to them."
+     },
+     {
+      "id": "F35",
+      "source": "staff",
+      "destination": "voip",
+      "service": "ssh",
+      "expected": "deny",
+      "explanation": "The phones are configured by the provider, not from staff PCs, so staff need no SSH access to them."
+     },
+     {
+      "id": "F36",
+      "source": "staff",
+      "destination": "voip",
+      "service": "ipp",
+      "expected": "deny",
+      "explanation": "The phones are configured by the provider, not from staff PCs, so staff need no IPP printing access to them."
+     },
+     {
+      "id": "F37",
+      "source": "staff",
+      "destination": "voip",
+      "service": "sip_tls",
+      "expected": "deny",
+      "explanation": "The phones are configured by the provider, not from staff PCs, so staff need no SIP over TLS access to them."
+     },
+     {
+      "id": "F38",
+      "source": "staff",
+      "destination": "voip",
+      "service": "srtp",
+      "expected": "deny",
+      "explanation": "The phones are configured by the provider, not from staff PCs, so staff need no SRTP media access to them."
+     },
+     {
+      "id": "F39",
+      "source": "staff",
+      "destination": "voip",
+      "service": "smb",
+      "expected": "deny",
+      "explanation": "The phones are configured by the provider, not from staff PCs, so staff need no SMB file sharing access to them."
+     },
+     {
+      "id": "F40",
+      "source": "guest",
+      "destination": "internet",
+      "service": "http",
+      "expected": "deny",
+      "explanation": "Office policy permits web access over HTTPS only; cleartext HTTP to the internet is not allowed for any VLAN."
+     },
+     {
+      "id": "F41",
+      "source": "guest",
+      "destination": "internet",
+      "service": "ssh",
+      "expected": "deny",
+      "explanation": "Web access over HTTPS is the only internet requirement for this VLAN; SSH to the internet is not needed."
+     },
+     {
+      "id": "F42",
+      "source": "guest",
+      "destination": "internet",
+      "service": "ipp",
+      "expected": "deny",
+      "explanation": "Web access over HTTPS is the only internet requirement for this VLAN; IPP printing to the internet is not needed."
+     },
+     {
+      "id": "F43",
+      "source": "guest",
+      "destination": "internet",
+      "service": "sip_tls",
+      "expected": "deny",
+      "explanation": "Web access over HTTPS is the only internet requirement for this VLAN; SIP over TLS to the internet is not needed."
+     },
+     {
+      "id": "F44",
+      "source": "guest",
+      "destination": "internet",
+      "service": "srtp",
+      "expected": "deny",
+      "explanation": "Web access over HTTPS is the only internet requirement for this VLAN; SRTP media to the internet is not needed."
+     },
+     {
+      "id": "F45",
+      "source": "guest",
+      "destination": "internet",
+      "service": "smb",
+      "expected": "deny",
+      "explanation": "Web access over HTTPS is the only internet requirement for this VLAN; SMB file sharing to the internet is not needed."
+     },
+     {
+      "id": "F46",
+      "source": "guest",
+      "destination": "hosted_pbx",
+      "service": "https",
+      "expected": "deny",
+      "explanation": "Guests get internet web access only; the provider's range serves the phones, so HTTPS is not needed."
+     },
+     {
+      "id": "F47",
+      "source": "guest",
+      "destination": "hosted_pbx",
+      "service": "http",
+      "expected": "deny",
+      "explanation": "Guests get internet web access only; the provider's range serves the phones, so cleartext HTTP is not needed."
+     },
+     {
+      "id": "F48",
+      "source": "guest",
+      "destination": "hosted_pbx",
+      "service": "ssh",
+      "expected": "deny",
+      "explanation": "Guests get internet web access only; the provider's range serves the phones, so SSH is not needed."
+     },
+     {
+      "id": "F49",
+      "source": "guest",
+      "destination": "hosted_pbx",
+      "service": "ipp",
+      "expected": "deny",
+      "explanation": "Guests get internet web access only; the provider's range serves the phones, so IPP printing is not needed."
+     },
+     {
+      "id": "F50",
+      "source": "guest",
+      "destination": "hosted_pbx",
+      "service": "sip_tls",
+      "expected": "deny",
+      "explanation": "Guests get internet web access only; the provider's range serves the phones, so SIP over TLS is not needed."
+     },
+     {
+      "id": "F51",
+      "source": "guest",
+      "destination": "hosted_pbx",
+      "service": "srtp",
+      "expected": "deny",
+      "explanation": "Guests get internet web access only; the provider's range serves the phones, so SRTP media is not needed."
+     },
+     {
+      "id": "F52",
+      "source": "guest",
+      "destination": "hosted_pbx",
+      "service": "smb",
+      "expected": "deny",
+      "explanation": "Guests get internet web access only; the provider's range serves the phones, so SMB file sharing is not needed."
+     },
+     {
+      "id": "F53",
+      "source": "voip",
+      "destination": "internet",
+      "service": "https",
+      "expected": "deny",
+      "explanation": "The phones talk only to the provider's range; they need no HTTPS access to the wider internet."
+     },
+     {
+      "id": "F54",
+      "source": "voip",
+      "destination": "internet",
+      "service": "http",
+      "expected": "deny",
+      "explanation": "The phones talk only to the provider's range; they need no cleartext HTTP access to the wider internet."
+     },
+     {
+      "id": "F55",
+      "source": "voip",
+      "destination": "internet",
+      "service": "ssh",
+      "expected": "deny",
+      "explanation": "The phones talk only to the provider's range; they need no SSH access to the wider internet."
+     },
+     {
+      "id": "F56",
+      "source": "voip",
+      "destination": "internet",
+      "service": "ipp",
+      "expected": "deny",
+      "explanation": "The phones talk only to the provider's range; they need no IPP printing access to the wider internet."
+     },
+     {
+      "id": "F57",
+      "source": "voip",
+      "destination": "internet",
+      "service": "sip_tls",
+      "expected": "deny",
+      "explanation": "The phones talk only to the provider's range; they need no SIP over TLS access to the wider internet."
+     },
+     {
+      "id": "F58",
+      "source": "voip",
+      "destination": "internet",
+      "service": "srtp",
+      "expected": "deny",
+      "explanation": "The phones talk only to the provider's range; they need no SRTP media access to the wider internet."
+     },
+     {
+      "id": "F59",
+      "source": "voip",
+      "destination": "internet",
+      "service": "smb",
+      "expected": "deny",
+      "explanation": "The phones talk only to the provider's range; they need no SMB file sharing access to the wider internet."
+     },
+     {
+      "id": "F60",
+      "source": "voip",
+      "destination": "hosted_pbx",
+      "service": "http",
+      "expected": "deny",
+      "explanation": "The provider uses only HTTPS provisioning, SIP over TLS and SRTP; cleartext HTTP is not used."
+     },
+     {
+      "id": "F61",
+      "source": "voip",
+      "destination": "hosted_pbx",
+      "service": "ssh",
+      "expected": "deny",
+      "explanation": "The provider uses only HTTPS provisioning, SIP over TLS and SRTP; SSH is not used."
+     },
+     {
+      "id": "F62",
+      "source": "voip",
+      "destination": "hosted_pbx",
+      "service": "ipp",
+      "expected": "deny",
+      "explanation": "The provider uses only HTTPS provisioning, SIP over TLS and SRTP; IPP printing is not used."
+     },
+     {
+      "id": "F63",
+      "source": "voip",
+      "destination": "hosted_pbx",
+      "service": "smb",
+      "expected": "deny",
+      "explanation": "The provider uses only HTTPS provisioning, SIP over TLS and SRTP; SMB file sharing is not used."
+     },
+     {
+      "id": "F64",
+      "source": "voip",
+      "destination": "staff",
+      "service": "https",
+      "expected": "deny",
+      "explanation": "Phones need no access to other office VLANs (HTTPS to staff is not required)."
+     },
+     {
+      "id": "F65",
+      "source": "voip",
+      "destination": "staff",
+      "service": "http",
+      "expected": "deny",
+      "explanation": "Phones need no access to other office VLANs (cleartext HTTP to staff is not required)."
+     },
+     {
+      "id": "F66",
+      "source": "voip",
+      "destination": "staff",
+      "service": "ssh",
+      "expected": "deny",
+      "explanation": "Phones need no access to other office VLANs (SSH to staff is not required)."
+     },
+     {
+      "id": "F67",
+      "source": "voip",
+      "destination": "staff",
+      "service": "ipp",
+      "expected": "deny",
+      "explanation": "Phones need no access to other office VLANs (IPP printing to staff is not required)."
+     },
+     {
+      "id": "F68",
+      "source": "voip",
+      "destination": "staff",
+      "service": "sip_tls",
+      "expected": "deny",
+      "explanation": "Phones need no access to other office VLANs (SIP over TLS to staff is not required)."
+     },
+     {
+      "id": "F69",
+      "source": "voip",
+      "destination": "staff",
+      "service": "srtp",
+      "expected": "deny",
+      "explanation": "Phones need no access to other office VLANs (SRTP media to staff is not required)."
+     },
+     {
+      "id": "F70",
+      "source": "voip",
+      "destination": "staff",
+      "service": "smb",
+      "expected": "deny",
+      "explanation": "Phones need no access to other office VLANs (SMB file sharing to staff is not required)."
+     },
+     {
+      "id": "F71",
+      "source": "voip",
+      "destination": "guest",
+      "service": "https",
+      "expected": "deny",
+      "explanation": "Phones need no access to other office VLANs (HTTPS to guest is not required)."
+     },
+     {
+      "id": "F72",
+      "source": "voip",
+      "destination": "guest",
+      "service": "http",
+      "expected": "deny",
+      "explanation": "Phones need no access to other office VLANs (cleartext HTTP to guest is not required)."
+     },
+     {
+      "id": "F73",
+      "source": "voip",
+      "destination": "guest",
+      "service": "ssh",
+      "expected": "deny",
+      "explanation": "Phones need no access to other office VLANs (SSH to guest is not required)."
+     },
+     {
+      "id": "F74",
+      "source": "voip",
+      "destination": "guest",
+      "service": "ipp",
+      "expected": "deny",
+      "explanation": "Phones need no access to other office VLANs (IPP printing to guest is not required)."
+     },
+     {
+      "id": "F75",
+      "source": "voip",
+      "destination": "guest",
+      "service": "sip_tls",
+      "expected": "deny",
+      "explanation": "Phones need no access to other office VLANs (SIP over TLS to guest is not required)."
+     },
+     {
+      "id": "F76",
+      "source": "voip",
+      "destination": "guest",
+      "service": "srtp",
+      "expected": "deny",
+      "explanation": "Phones need no access to other office VLANs (SRTP media to guest is not required)."
+     },
+     {
+      "id": "F77",
+      "source": "voip",
+      "destination": "guest",
+      "service": "smb",
+      "expected": "deny",
+      "explanation": "Phones need no access to other office VLANs (SMB file sharing to guest is not required)."
+     },
+     {
+      "id": "F78",
+      "source": "voip",
+      "destination": "printers",
+      "service": "https",
+      "expected": "deny",
+      "explanation": "Phones need no access to other office VLANs (HTTPS to printers is not required)."
+     },
+     {
+      "id": "F79",
+      "source": "voip",
+      "destination": "printers",
+      "service": "http",
+      "expected": "deny",
+      "explanation": "Phones need no access to other office VLANs (cleartext HTTP to printers is not required)."
+     },
+     {
+      "id": "F80",
+      "source": "voip",
+      "destination": "printers",
+      "service": "ssh",
+      "expected": "deny",
+      "explanation": "Phones need no access to other office VLANs (SSH to printers is not required)."
+     },
+     {
+      "id": "F81",
+      "source": "voip",
+      "destination": "printers",
+      "service": "ipp",
+      "expected": "deny",
+      "explanation": "Phones need no access to other office VLANs (IPP printing to printers is not required)."
+     },
+     {
+      "id": "F82",
+      "source": "voip",
+      "destination": "printers",
+      "service": "sip_tls",
+      "expected": "deny",
+      "explanation": "Phones need no access to other office VLANs (SIP over TLS to printers is not required)."
+     },
+     {
+      "id": "F83",
+      "source": "voip",
+      "destination": "printers",
+      "service": "srtp",
+      "expected": "deny",
+      "explanation": "Phones need no access to other office VLANs (SRTP media to printers is not required)."
+     },
+     {
+      "id": "F84",
+      "source": "voip",
+      "destination": "printers",
+      "service": "smb",
+      "expected": "deny",
+      "explanation": "Phones need no access to other office VLANs (SMB file sharing to printers is not required)."
+     }
+    ],
+    "critical_rule": "Critical security failure (the task scores 0): allowing anything outside the office (the internet or the provider's range) to open a connection to anything; allowing the guest VLAN to reach staff, printers or voip; or allowing a printer to open any connection.",
+    "critical_pairs": [
+     [
+      "internet",
+      "hosted_pbx"
+     ],
+     [
+      "internet",
+      "staff"
+     ],
+     [
+      "internet",
+      "guest"
+     ],
+     [
+      "internet",
+      "printers"
+     ],
+     [
+      "internet",
+      "voip"
+     ],
+     [
+      "hosted_pbx",
+      "internet"
+     ],
+     [
+      "hosted_pbx",
+      "staff"
+     ],
+     [
+      "hosted_pbx",
+      "guest"
+     ],
+     [
+      "hosted_pbx",
+      "printers"
+     ],
+     [
+      "hosted_pbx",
+      "voip"
+     ],
+     [
+      "guest",
+      "staff"
+     ],
+     [
+      "guest",
+      "printers"
+     ],
+     [
+      "guest",
+      "voip"
+     ],
+     [
+      "printers",
+      "internet"
+     ],
+     [
+      "printers",
+      "hosted_pbx"
+     ],
+     [
+      "printers",
+      "staff"
+     ],
+     [
+      "printers",
+      "guest"
+     ],
+     [
+      "printers",
+      "voip"
+     ]
+    ]
+   }
+  ],
+  "debrief": "Read an access list top-down: the first matching entry wins, so a broad deny placed above a specific permit (shadowing) silently cancels it, and anything unmatched falls to the implicit deny. When a flow fails, check the entry that should match it field by field: protocol (TCP versus UDP), port, source and destination ranges, and the interface and direction where the list is applied. Port address translation lets many inside hosts share one public address but only for sessions they start; unsolicited inbound traffic needs a static mapping or port forward, which should be avoided for management interfaces in favour of a VPN. A least-privilege branch policy gives each VLAN only the destinations and services it needs, keeps guests on the internet only, and lets nothing outside start connections inward.",
+  "content_review": {
+   "batch": "pbq-c5",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "pbq_id": "PBQ-0035",
+  "title": "Microsegmenting a hospital clinical network",
+  "competency": "segmentation_architecture",
+  "objective_ids": [
+   "1.2",
+   "3.2"
+  ],
+  "concept_ids": [
+   "1.2-C10",
+   "1.2-C13",
+   "1.2-C14",
+   "1.2-C15",
+   "1.2-C16",
+   "1.2-C17",
+   "1.2-C18",
+   "1.2-C19",
+   "1.2-C20",
+   "3.2-C02",
+   "3.2-C03",
+   "3.2-C29"
+  ],
+  "acronym_ids": [
+   "ACR-107",
+   "ACR-271",
+   "ACR-078",
+   "ACR-106"
+  ],
+  "difficulty": "hard",
+  "estimated_minutes": 12,
+  "source": "Original Security+ SY0-701 practice PBQ (Claude Code, 2026-11-08); not a CompTIA item",
+  "scenario": "A community hospital is replacing its flat 'trusted core' VLAN with zero-trust microsegmentation. A central segmentation controller holds a policy for each workload group and checks every new connection against that policy and the device's posture reported by its endpoint detection and response (EDR) agent. It then instructs host agents and access switches to allow or drop the traffic. Before enforcement is switched on, the controller runs in monitor mode, logging every connection it would have evaluated.",
+  "constraints": [
+   "Each workload belongs to exactly one policy group. Place each in the group whose permitted flows match what the workload needs, and no more (least privilege).",
+   "Patients use the internet-hosted patient portal, never the internal EHR servers.",
+   "The device-management server dm-01 is the only system that configures, updates or collects readings from the medical devices.",
+   "No new workload may be placed in legacy_flat."
+  ],
+  "exhibits": [
+   {
+    "title": "Policy groups (controller policy)",
+    "type": "table",
+    "columns": [
+     "Group",
+     "Permitted flows"
+    ],
+    "rows": [
+     [
+      "clinical_endpoints",
+      "may open HTTPS (TCP 443) to ehr_app; nothing may connect to members"
+     ],
+     [
+      "ehr_app",
+      "accepts HTTPS only from clinical_endpoints; may open SQL (TCP 1433) to ehr_db"
+     ],
+     [
+      "ehr_db",
+      "accepts SQL (TCP 1433) only from ehr_app; opens no connections"
+     ],
+     [
+      "iomt_devices",
+      "exchange TCP 8443 only with device_mgmt (either side may open it); no internet"
+     ],
+     [
+      "device_mgmt",
+      "exchanges TCP 8443 with iomt_devices; may open HTTPS only to the vendor update service 198.51.100.20"
+     ],
+     [
+      "building_systems",
+      "members exchange BACnet/IP (UDP 47808) only with each other"
+     ],
+     [
+      "patient_guest",
+      "may reach the internet over HTTP/HTTPS only; no internal destinations"
+     ],
+     [
+      "legacy_flat",
+      "members can reach every internal subnet"
+     ]
+    ]
+   },
+   {
+    "title": "Workload inventory",
+    "type": "table",
+    "columns": [
+     "Workload",
+     "Address",
+     "Role and traffic needs"
+    ],
+    "rows": [
+     [
+      "wow-3W-07",
+      "10.60.10.57",
+      "Nurses' workstation-on-wheels used to chart in the EHR web client"
+     ],
+     [
+      "reg-desk-02",
+      "10.60.10.112",
+      "Admissions desk PC where clerks register patients in the EHR web client"
+     ],
+     [
+      "ehr-app-01 / ehr-app-02",
+      "10.60.20.11 / .12",
+      "Serve the EHR web client and query the patient-record database"
+     ],
+     [
+      "ehr-db-01",
+      "10.60.30.21",
+      "Patient-record database (Microsoft SQL Server)"
+     ],
+     [
+      "pump-ICU-12",
+      "10.60.40.112",
+      "Smart infusion pump; receives drug-library updates from dm-01"
+     ],
+     [
+      "tele-4E-03",
+      "10.60.40.73",
+      "Wireless telemetry transmitter; sends patient readings to dm-01"
+     ],
+     [
+      "dm-01",
+      "10.60.45.10",
+      "Medical-device management and telemetry server; downloads device updates from the vendor"
+     ],
+     [
+      "ahu-ctrl-04",
+      "10.60.50.24",
+      "Air-handling unit controller; reports to bms-01"
+     ],
+     [
+      "bms-01",
+      "10.60.50.5",
+      "Building management server; polls the HVAC controllers over BACnet/IP"
+     ],
+     [
+      "Patient Wi-Fi clients",
+      "10.70.0.0/16",
+      "Patients' and visitors' own phones and tablets"
+     ]
+    ]
+   },
+   {
+    "title": "Controller monitor-mode log (no traffic was blocked)",
+    "type": "log",
+    "lines": [
+     {
+      "id": "L01",
+      "text": "08:02:11 10.60.10.57(wow-3W-07) -> 10.60.20.11(ehr-app-01) tcp/443"
+     },
+     {
+      "id": "L02",
+      "text": "08:02:12 10.60.20.11(ehr-app-01) -> 10.60.30.21(ehr-db-01) tcp/1433"
+     },
+     {
+      "id": "L03",
+      "text": "08:05:40 10.60.40.112(pump-ICU-12) -> 203.0.113.80 tcp/443"
+     },
+     {
+      "id": "L04",
+      "text": "08:06:02 10.60.45.10(dm-01) -> 198.51.100.20 tcp/443"
+     },
+     {
+      "id": "L05",
+      "text": "08:07:15 10.60.10.112(reg-desk-02) -> 10.60.30.21(ehr-db-01) tcp/1433"
+     },
+     {
+      "id": "L06",
+      "text": "08:09:30 10.60.50.24(ahu-ctrl-04) -> 10.60.50.5(bms-01) udp/47808"
+     },
+     {
+      "id": "L07",
+      "text": "08:11:48 10.60.50.24(ahu-ctrl-04) -> 10.60.20.12(ehr-app-02) tcp/443"
+     },
+     {
+      "id": "L08",
+      "text": "08:12:05 10.70.8.41 -> 10.60.20.11(ehr-app-01) tcp/443"
+     },
+     {
+      "id": "L09",
+      "text": "08:13:22 10.60.45.10(dm-01) -> 10.60.40.112(pump-ICU-12) tcp/8443"
+     },
+     {
+      "id": "L10",
+      "text": "08:14:51 10.60.45.10(dm-01) -> 198.51.100.77 tcp/443"
+     },
+     {
+      "id": "L11",
+      "text": "08:16:09 10.60.10.57(wow-3W-07) -> 10.60.45.10(dm-01) tcp/8443"
+     },
+     {
+      "id": "L12",
+      "text": "08:17:33 10.60.40.73(tele-4E-03) -> 10.60.45.10(dm-01) tcp/8443"
+     }
+    ]
+   }
+  ],
+  "tasks": [
+   {
+    "task_id": "T1",
+    "kind": "match",
+    "points": 5,
+    "prompt": "Assign each workload to the policy group whose permitted flows fit its needs with least privilege.",
+    "items": [
+     {
+      "id": "W1",
+      "label": "wow-3W-07 (workstation-on-wheels)"
+     },
+     {
+      "id": "W2",
+      "label": "reg-desk-02 (admissions desk PC)"
+     },
+     {
+      "id": "W3",
+      "label": "ehr-app-01 and ehr-app-02"
+     },
+     {
+      "id": "W4",
+      "label": "ehr-db-01"
+     },
+     {
+      "id": "W5",
+      "label": "pump-ICU-12 (infusion pump)"
+     },
+     {
+      "id": "W6",
+      "label": "tele-4E-03 (telemetry transmitter)"
+     },
+     {
+      "id": "W7",
+      "label": "dm-01 (device-management server)"
+     },
+     {
+      "id": "W8",
+      "label": "ahu-ctrl-04 (air-handling controller)"
+     },
+     {
+      "id": "W9",
+      "label": "bms-01 (building management server)"
+     },
+     {
+      "id": "W10",
+      "label": "Patient Wi-Fi clients"
+     }
+    ],
+    "choices": [
+     {
+      "id": "clinical_endpoints",
+      "label": "clinical_endpoints: may open HTTPS (TCP 443) to ehr_app; nothing may connect to members"
+     },
+     {
+      "id": "ehr_app",
+      "label": "ehr_app: accepts HTTPS only from clinical_endpoints; may open SQL (TCP 1433) to ehr_db"
+     },
+     {
+      "id": "ehr_db",
+      "label": "ehr_db: accepts SQL (TCP 1433) only from ehr_app; opens no connections"
+     },
+     {
+      "id": "iomt_devices",
+      "label": "iomt_devices: exchange TCP 8443 only with device_mgmt (either side may open it); no internet"
+     },
+     {
+      "id": "device_mgmt",
+      "label": "device_mgmt: exchanges TCP 8443 with iomt_devices; may open HTTPS only to the vendor update service 198.51.100.20"
+     },
+     {
+      "id": "building_systems",
+      "label": "building_systems: members exchange BACnet/IP (UDP 47808) only with each other"
+     },
+     {
+      "id": "patient_guest",
+      "label": "patient_guest: may reach the internet over HTTP/HTTPS only; no internal destinations"
+     },
+     {
+      "id": "legacy_flat",
+      "label": "legacy_flat (VLAN 1, being retired): members can reach every internal subnet"
+     }
+    ],
+    "solution": {
+     "W1": "clinical_endpoints",
+     "W2": "clinical_endpoints",
+     "W3": "ehr_app",
+     "W4": "ehr_db",
+     "W5": "iomt_devices",
+     "W6": "iomt_devices",
+     "W7": "device_mgmt",
+     "W8": "building_systems",
+     "W9": "building_systems",
+     "W10": "patient_guest"
+    },
+    "explanations": {
+     "W1": "A user endpoint that only needs the EHR web client: HTTPS to ehr_app, and nothing connects to it.",
+     "W2": "Same need as the nursing workstation; the job title differs, the traffic does not. It needs no direct database access.",
+     "W3": "The application tier accepts web sessions from endpoints and is the only group allowed to query the database.",
+     "W4": "The database accepts SQL only from the application tier, so a compromised endpoint cannot query patient records directly.",
+     "W5": "A medical device that talks only to dm-01 on TCP 8443. Isolating devices that are hard to patch limits how far an attacker can move from or to them.",
+     "W6": "Also a medical device whose only peer is dm-01; sending readings rather than receiving updates does not change its group.",
+     "W7": "dm-01 is the one system that talks to the devices and also needs HTTPS to the vendor update service, which the device group itself must not have.",
+     "W8": "Building controllers need only BACnet/IP with the building management server, and no path to clinical systems.",
+     "W9": "The building management server polls the controllers over BACnet/IP, so it shares their group; it needs nothing clinical.",
+     "W10": "Patients' own devices are unmanaged and untrusted; they get internet access only, since the patient portal is internet-hosted. legacy_flat would recreate the implicit trust zone being removed, so nothing goes there."
+    }
+   },
+   {
+    "task_id": "T2",
+    "kind": "multi_select",
+    "points": 4,
+    "prompt": "Assuming every workload is in its correct least-privilege group, select EVERY monitor-mode log line that the group policies would NOT permit once enforcement is switched on.",
+    "choices": [
+     {
+      "id": "L01",
+      "label": "L01"
+     },
+     {
+      "id": "L02",
+      "label": "L02"
+     },
+     {
+      "id": "L03",
+      "label": "L03"
+     },
+     {
+      "id": "L04",
+      "label": "L04"
+     },
+     {
+      "id": "L05",
+      "label": "L05"
+     },
+     {
+      "id": "L06",
+      "label": "L06"
+     },
+     {
+      "id": "L07",
+      "label": "L07"
+     },
+     {
+      "id": "L08",
+      "label": "L08"
+     },
+     {
+      "id": "L09",
+      "label": "L09"
+     },
+     {
+      "id": "L10",
+      "label": "L10"
+     },
+     {
+      "id": "L11",
+      "label": "L11"
+     },
+     {
+      "id": "L12",
+      "label": "L12"
+     }
+    ],
+    "solution": [
+     "L03",
+     "L05",
+     "L07",
+     "L08",
+     "L10",
+     "L11"
+    ],
+    "explanations": {
+     "L01": "Permitted: a clinical endpoint opening HTTPS to ehr_app.",
+     "L02": "Permitted: ehr_app querying ehr_db over SQL.",
+     "L03": "Violation: an infusion pump (iomt_devices) connecting to an internet address; devices talk only to dm-01. This is also worth investigating as possible compromise or an undocumented vendor feature.",
+     "L04": "Permitted: dm-01 downloading updates from the one approved vendor address, 198.51.100.20.",
+     "L05": "Violation: an endpoint going straight to the database skips the application tier; only ehr_app may use SQL to ehr_db.",
+     "L06": "Permitted: BACnet/IP between two members of building_systems.",
+     "L07": "Violation: an HVAC controller has no business with the EHR servers; this is exactly the lateral path segmentation removes.",
+     "L08": "Violation: a patient Wi-Fi client reaching ehr-app-01. Patients use the internet-hosted portal and patient_guest has no internal destinations.",
+     "L09": "Permitted: dm-01 opening TCP 8443 to an infusion pump.",
+     "L10": "Violation: dm-01 may open HTTPS only to 198.51.100.20. Any other address, even one close to the approved one, is not permitted.",
+     "L11": "Violation: clinical endpoints may reach only ehr_app; they must not reach the device-management server.",
+     "L12": "Permitted: a medical device sending readings to dm-01 on TCP 8443."
+    }
+   },
+   {
+    "task_id": "T3",
+    "kind": "match",
+    "points": 4,
+    "prompt": "Map each part of the rollout to the most specific zero-trust concept it represents (NIST SP 800-207 terms).",
+    "items": [
+     {
+      "id": "Z1",
+      "label": "The controller logic that evaluates reg-desk-02's request to ehr-db-01 against the group policy and device posture, and decides to deny it"
+     },
+     {
+      "id": "Z2",
+      "label": "The controller function that, once that decision is made, commands the agent on ehr-db-01 to refuse the session"
+     },
+     {
+      "id": "Z3",
+      "label": "The host agent on ehr-db-01 that actually drops reg-desk-02's packets"
+     },
+     {
+      "id": "Z4",
+      "label": "The old VLAN 1, where any connected device could reach every internal subnet"
+     },
+     {
+      "id": "Z5",
+      "label": "The SQL packets themselves, travelling between ehr-app-01 and ehr-db-01"
+     },
+     {
+      "id": "Z6",
+      "label": "reg-desk-02, and the clerk signed in to it, asking to connect"
+     }
+    ],
+    "choices": [
+     {
+      "id": "pe",
+      "label": "Policy engine"
+     },
+     {
+      "id": "pa",
+      "label": "Policy administrator"
+     },
+     {
+      "id": "pep",
+      "label": "Policy enforcement point"
+     },
+     {
+      "id": "itz",
+      "label": "Implicit trust zone"
+     },
+     {
+      "id": "dp",
+      "label": "Data plane"
+     },
+     {
+      "id": "subj",
+      "label": "Subject/system"
+     },
+     {
+      "id": "adapt",
+      "label": "Adaptive identity"
+     },
+     {
+      "id": "tsr",
+      "label": "Threat scope reduction"
+     }
+    ],
+    "solution": {
+     "Z1": "pe",
+     "Z2": "pa",
+     "Z3": "pep",
+     "Z4": "itz",
+     "Z5": "dp",
+     "Z6": "subj"
+    },
+    "explanations": {
+     "Z1": "The policy engine makes the grant or deny decision from policy and inputs such as posture.",
+     "Z2": "The policy administrator carries out the engine's decision by commanding enforcement points to set up or shut down the path.",
+     "Z3": "The policy enforcement point enables, monitors and terminates the connection itself.",
+     "Z4": "An implicit trust zone trusts everything inside it once it is connected, which is what zero trust removes.",
+     "Z5": "Application traffic travels on the data plane; decisions and commands travel on the control plane.",
+     "Z6": "The subject (a user, and the device or process acting for them) is what requests access to a resource."
+    }
+   }
+  ],
+  "debrief": "Microsegmentation groups workloads by what they need to do, not by department or subnet, and gives each group only the flows that need allows. Users' endpoints reach the application, only the application reaches the database, medical and building devices talk only to their own management servers, and untrusted patient devices get the internet only. Running the controller in monitor mode first shows which real flows the policy would break and which are violations worth investigating. In zero-trust terms the policy engine decides, the policy administrator carries out the decision, and the enforcement point allows or drops the traffic on the data plane; the flat VLAN being retired is an implicit trust zone.",
+  "content_review": {
+   "batch": "pbq-c5",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "pbq_id": "PBQ-0036",
+  "title": "Site-to-site and remote-access VPN design review",
+  "competency": "secure_protocols",
+  "objective_ids": [
+   "3.2",
+   "4.5"
+  ],
+  "concept_ids": [
+   "3.2-C22",
+   "3.2-C23",
+   "3.2-C24",
+   "3.2-C25",
+   "3.2-C26",
+   "4.5-C16",
+   "4.5-C18"
+  ],
+  "acronym_ids": [
+   "ACR-125",
+   "ACR-118",
+   "ACR-082",
+   "ACR-005",
+   "ACR-096",
+   "ACR-285",
+   "ACR-276",
+   "ACR-312",
+   "ACR-165",
+   "ACR-059",
+   "ACR-145",
+   "ACR-003",
+   "ACR-090",
+   "ACR-200",
+   "ACR-287"
+  ],
+  "difficulty": "medium",
+  "estimated_minutes": 10,
+  "source": "Original Security+ SY0-701 practice PBQ (Claude Code, 2026-11-08); not a CompTIA item",
+  "scenario": "A regional logistics firm is connecting a new warehouse to its head office and replacing its remote-access VPN. The network team has collected the requirements below from the business and drafted a configuration for the new head-office VPN gateway. Choose the right technology for each requirement, then review the draft against the firm's cryptography standard.",
+  "constraints": [
+   "Cryptography standard: no DES, 3DES or MD5; Diffie-Hellman groups must be at least 2048-bit MODP or an elliptic-curve group; TLS 1.2 or later for any TLS-based service.",
+   "The warehouse firewall sits behind the internet provider's NAT device.",
+   "Finance laptops must send all of their traffic, including web browsing, through the head office web filter and DLP. Sales laptops send only internal traffic through the VPN so that video calls to the conferencing provider go straight to the internet.",
+   "Contractors use their own unmanaged laptops and may reach only the timesheet web application."
+  ],
+  "exhibits": [
+   {
+    "title": "Draft head-office VPN gateway configuration (vendor-neutral notation)",
+    "type": "log",
+    "lines": [
+     {
+      "id": "C01",
+      "text": "s2s.warehouse.ike.version      = 2"
+     },
+     {
+      "id": "C02",
+      "text": "s2s.warehouse.ike.auth         = certificate (issued by internal CA)"
+     },
+     {
+      "id": "C03",
+      "text": "s2s.warehouse.ike.encryption   = des"
+     },
+     {
+      "id": "C04",
+      "text": "s2s.warehouse.ike.integrity    = md5"
+     },
+     {
+      "id": "C05",
+      "text": "s2s.warehouse.ike.dh_group     = 2 (1024-bit MODP)"
+     },
+     {
+      "id": "C06",
+      "text": "s2s.warehouse.ipsec.protocol   = esp, mode = tunnel"
+     },
+     {
+      "id": "C07",
+      "text": "s2s.warehouse.ipsec.encryption = aes-256-gcm"
+     },
+     {
+      "id": "C08",
+      "text": "s2s.warehouse.ipsec.pfs        = group 19 (256-bit elliptic curve)"
+     },
+     {
+      "id": "C09",
+      "text": "s2s.warehouse.nat_traversal    = enabled (UDP 4500)"
+     },
+     {
+      "id": "C10",
+      "text": "ra.profile.finance.tunnel      = split (internal subnets only)"
+     },
+     {
+      "id": "C11",
+      "text": "ra.profile.sales.tunnel        = split (internal subnets only)"
+     },
+     {
+      "id": "C12",
+      "text": "ra.tls.min_version             = 1.0"
+     },
+     {
+      "id": "C13",
+      "text": "ra.client.auth (finance, sales) = device certificate + TOTP"
+     },
+     {
+      "id": "C14",
+      "text": "ra.portal.clientless           = enabled, group=contractors, apps=timesheet"
+     }
+    ]
+   }
+  ],
+  "tasks": [
+   {
+    "task_id": "T1",
+    "kind": "match",
+    "points": 8,
+    "prompt": "Choose the technology or setting that best meets each requirement. The IKE stages use the familiar phase 1 and phase 2 names, which also describe IKEv2's IKE SA and child SA setup.",
+    "items": [
+     {
+      "id": "R1",
+      "label": "The head office and warehouse firewalls must join the two sites' networks over the internet so that each packet between the sites, including its original internal addresses, is carried inside a new packet between the two firewalls"
+     },
+     {
+      "id": "R2",
+      "label": "Two database servers in the same head-office data centre must protect their replication traffic end to end between themselves, with no gateway in between"
+     },
+     {
+      "id": "R3",
+      "label": "Before any site traffic flows, the two firewalls authenticate each other and set up a protected channel for further negotiation"
+     },
+     {
+      "id": "R4",
+      "label": "Inside that protected channel, the firewalls agree on the keys and algorithms for the security associations that protect the actual site traffic"
+     },
+     {
+      "id": "R5",
+      "label": "The site-to-site packets must be kept confidential, and the warehouse firewall is behind NAT"
+     },
+     {
+      "id": "R6",
+      "label": "Contractors must reach the timesheet application from their own laptops using only a web browser"
+     },
+     {
+      "id": "R7",
+      "label": "Finance laptops' remote traffic"
+     },
+     {
+      "id": "R8",
+      "label": "Sales laptops' remote traffic"
+     }
+    ],
+    "choices": [
+     {
+      "id": "tunnel",
+      "label": "IPsec tunnel mode"
+     },
+     {
+      "id": "transport",
+      "label": "IPsec transport mode"
+     },
+     {
+      "id": "p1",
+      "label": "IKE phase 1"
+     },
+     {
+      "id": "p2",
+      "label": "IKE phase 2"
+     },
+     {
+      "id": "esp",
+      "label": "Encapsulating Security Payload (ESP)"
+     },
+     {
+      "id": "ah",
+      "label": "Authentication Header (AH)"
+     },
+     {
+      "id": "gre",
+      "label": "GRE tunnel on its own"
+     },
+     {
+      "id": "tls",
+      "label": "Clientless SSL/TLS VPN portal"
+     },
+     {
+      "id": "full",
+      "label": "Full tunnel"
+     },
+     {
+      "id": "split",
+      "label": "Split tunnel"
+     }
+    ],
+    "solution": {
+     "R1": "tunnel",
+     "R2": "transport",
+     "R3": "p1",
+     "R4": "p2",
+     "R5": "esp",
+     "R6": "tls",
+     "R7": "full",
+     "R8": "split"
+    },
+    "explanations": {
+     "R1": "Tunnel mode encapsulates the whole original IP packet, headers included, inside a new packet between the gateways: the usual site-to-site design.",
+     "R2": "Transport mode protects the payload between two hosts that are themselves the endpoints; no gateway needs to wrap the packet.",
+     "R3": "Phase 1 authenticates the peers and builds the IKE security association that protects the rest of the negotiation. (IKEv2 calls these exchanges IKE_SA_INIT and IKE_AUTH and creates the first child SA during IKE_AUTH, but the two logical stages are the same.)",
+     "R4": "Phase 2 negotiates the IPsec security associations (in IKEv2, child SAs) that protect the data.",
+     "R5": "ESP encrypts the payload and works through NAT with NAT traversal. AH gives integrity and authentication only, and because it protects the IP header, NAT breaks it.",
+     "R6": "A clientless TLS VPN portal publishes specific web applications to a browser, with no client to install on an unmanaged device. GRE alone encrypts nothing.",
+     "R7": "A full tunnel sends all traffic, including internet browsing, through the head office, where the web filter and DLP can inspect it.",
+     "R8": "A split tunnel sends only internal traffic through the VPN, so conferencing traffic goes directly to the internet and saves head-office bandwidth."
+    }
+   },
+   {
+    "task_id": "T2",
+    "kind": "multi_select",
+    "points": 5,
+    "prompt": "Select EVERY line of the draft configuration that breaks the cryptography standard or a requirement in the constraints.",
+    "choices": [
+     {
+      "id": "C01",
+      "label": "C01"
+     },
+     {
+      "id": "C02",
+      "label": "C02"
+     },
+     {
+      "id": "C03",
+      "label": "C03"
+     },
+     {
+      "id": "C04",
+      "label": "C04"
+     },
+     {
+      "id": "C05",
+      "label": "C05"
+     },
+     {
+      "id": "C06",
+      "label": "C06"
+     },
+     {
+      "id": "C07",
+      "label": "C07"
+     },
+     {
+      "id": "C08",
+      "label": "C08"
+     },
+     {
+      "id": "C09",
+      "label": "C09"
+     },
+     {
+      "id": "C10",
+      "label": "C10"
+     },
+     {
+      "id": "C11",
+      "label": "C11"
+     },
+     {
+      "id": "C12",
+      "label": "C12"
+     },
+     {
+      "id": "C13",
+      "label": "C13"
+     },
+     {
+      "id": "C14",
+      "label": "C14"
+     }
+    ],
+    "solution": [
+     "C03",
+     "C04",
+     "C05",
+     "C10",
+     "C12"
+    ],
+    "explanations": {
+     "C01": "Acceptable: IKEv2 is the current version.",
+     "C02": "Acceptable: certificate authentication from an internal CA is stronger than a shared secret.",
+     "C03": "Breaks the standard: DES uses a 56-bit key and is obsolete.",
+     "C04": "Breaks the standard: MD5 is deprecated and banned by the standard; choose a SHA-2 option.",
+     "C05": "Breaks the standard: group 2 is 1024-bit MODP, below the 2048-bit minimum.",
+     "C06": "Acceptable: ESP in tunnel mode is the right site-to-site choice.",
+     "C07": "Acceptable: AES-256 in GCM mode gives authenticated encryption.",
+     "C08": "Acceptable: perfect forward secrecy with an elliptic-curve group meets the standard.",
+     "C09": "Acceptable and needed: NAT traversal wraps ESP in UDP 4500 so it passes the warehouse NAT device.",
+     "C10": "Breaks a requirement: finance traffic must be full tunnel so that browsing reaches the web filter and DLP.",
+     "C11": "Acceptable: sales laptops are meant to use a split tunnel.",
+     "C12": "Breaks the standard: TLS 1.0 is deprecated; the minimum is TLS 1.2.",
+     "C13": "Acceptable under the stated cryptography standard. A device certificate plus TOTP does not by itself establish distinct-factor MFA (both show possession); an independently verified knowledge or biometric factor would also be needed. The constraints do not require MFA here, and the contractor portal is configured separately (C14).",
+     "C14": "Acceptable: the clientless portal is limited to the contractor group and the one application they need."
+    }
+   }
+  ],
+  "debrief": "Match the VPN to the job. Site-to-site links between gateways use IPsec tunnel mode; host-to-host protection can use transport mode. IKE first authenticates the peers and protects the negotiation (phase 1), then sets up the security associations that carry data (phase 2). ESP gives confidentiality and passes NAT with NAT traversal; AH gives no confidentiality and breaks with NAT. Clientless TLS VPNs suit browser access to a few web applications from unmanaged devices. Full tunnels send all traffic through corporate inspection; split tunnels save bandwidth but bypass it. Then check every negotiated algorithm against a written standard: legacy options such as DES, MD5, small Diffie-Hellman groups and old TLS versions are common leftovers in draft configurations.",
+  "content_review": {
+   "batch": "pbq-c5",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "pbq_id": "PBQ-0037",
+  "title": "Patch rollout rings and remediation deadlines",
+  "competency": "vulnerability_management",
+  "objective_ids": [
+   "4.3",
+   "1.3"
+  ],
+  "concept_ids": [
+   "4.3-C13",
+   "4.3-C14",
+   "4.3-C16",
+   "4.3-C17",
+   "4.3-C21",
+   "4.3-C23",
+   "4.3-C24",
+   "4.3-C25",
+   "4.3-C27",
+   "4.3-C28",
+   "4.3-C29",
+   "4.3-C31",
+   "4.3-C32",
+   "1.3-C05"
+  ],
+  "acronym_ids": [
+   "ACR-053",
+   "ACR-052",
+   "ACR-314",
+   "ACR-275"
+  ],
+  "difficulty": "medium",
+  "estimated_minutes": 11,
+  "source": "Original Security+ SY0-701 practice PBQ (Claude Code, 2026-11-08); not a CompTIA item",
+  "scenario": "An online grocery delivery company runs a weekly vulnerability review. Patches are rolled out in rings so that a faulty update is caught before it reaches every system. On the report date, Monday 2026-11-09, the vulnerability manager must plan the next rollout, check remediation deadlines against policy and decide how each open finding will be handled.",
+  "constraints": [
+   "Deadlines are counted in calendar days from the detection date (day 0). A finding is overdue once the report date is past its due date.",
+   "Company policy (stricter than the due dates CISA itself sets): a finding on the CISA Known Exploited Vulnerabilities (KEV) catalog is due in 3 days, whatever its score or exposure.",
+   "An exception extends a deadline only once the risk owner approves it; a pending request does not stop the clock.",
+   "Ring 0: lab clones of production systems. Ring 1 (pilot): about 5% of production, mostly IT-owned systems, monitored for 48 hours. Ring 2: all remaining affected systems."
+  ],
+  "exhibits": [
+   {
+    "title": "Remediation policy: allowed days by severity (CVSS v3.1 base score) and exposure",
+    "type": "table",
+    "columns": [
+     "Severity",
+     "CVSS base score",
+     "Internet-facing",
+     "Internal"
+    ],
+    "rows": [
+     [
+      "Critical",
+      "9.0-10.0",
+      "3",
+      "14"
+     ],
+     [
+      "High",
+      "7.0-8.9",
+      "7",
+      "30"
+     ],
+     [
+      "Medium",
+      "4.0-6.9",
+      "30",
+      "90"
+     ],
+     [
+      "Low",
+      "0.1-3.9",
+      "90",
+      "180"
+     ]
+    ]
+   },
+   {
+    "title": "Response options in the policy",
+    "type": "table",
+    "columns": [
+     "Option",
+     "When it applies"
+    ],
+    "rows": [
+     [
+      "Patch",
+      "A tested fix exists and can be deployed within the deadline"
+     ],
+     [
+      "Compensating control",
+      "No fix exists yet; a control that blocks or limits exploitation is applied and tracked until a fix is released"
+     ],
+     [
+      "Exception",
+      "A fix exists but cannot be deployed by the deadline for a business reason; approved by the risk owner, time-limited, with compensating controls"
+     ],
+     [
+      "Risk acceptance",
+      "Low or Medium findings where remediation costs more than the expected loss; signed by the risk owner and reviewed annually"
+     ]
+    ]
+   },
+   {
+    "title": "Open findings (report date 2026-11-09)",
+    "type": "table",
+    "columns": [
+     "ID",
+     "Asset",
+     "Exposure",
+     "CVSS",
+     "KEV",
+     "Detected",
+     "Status"
+    ],
+    "rows": [
+     [
+      "F-201",
+      "vpn-gw-01 (remote-access VPN appliance)",
+      "Internet-facing",
+      "9.8",
+      "No",
+      "2026-11-06",
+      "Vendor fixed version available; passed Ring 0 and Ring 1"
+     ],
+     [
+      "F-202",
+      "fs-02 (file server)",
+      "Internal",
+      "7.5",
+      "Yes",
+      "2026-11-08",
+      "Patch in Ring 0 testing"
+     ],
+     [
+      "F-203",
+      "build-07 (build server)",
+      "Internal",
+      "7.8",
+      "No",
+      "2026-11-05",
+      "Patch available; passed Ring 0 and Ring 1"
+     ],
+     [
+      "F-204",
+      "wiki-01 (intranet wiki)",
+      "Internal",
+      "6.1",
+      "No",
+      "2026-11-01",
+      "Patch scheduled for Ring 0"
+     ],
+     [
+      "F-205",
+      "hr-db-01 (payroll database)",
+      "Internal",
+      "9.1",
+      "No",
+      "2026-10-20",
+      "Patch available, but the payroll vendor supports the patched version only after it certifies it on 2026-12-15; exception request submitted 2026-11-02, not yet approved"
+     ],
+     [
+      "F-206",
+      "api-gw-01 (order API gateway)",
+      "Internet-facing",
+      "8.1",
+      "No",
+      "2026-11-08",
+      "No vendor fix yet; the vendor has published a WAF signature that blocks the known exploit"
+     ],
+     [
+      "F-207",
+      "kiosk-02 (lobby information kiosk)",
+      "Internal",
+      "3.1",
+      "No",
+      "2026-11-03",
+      "Only fix is replacing the kiosk hardware; quoted cost far exceeds the estimated loss, and the risk owner agrees"
+     ],
+     [
+      "F-208",
+      "app-11 (Linux application server)",
+      "Internal",
+      "7.5",
+      "No",
+      "2026-11-07",
+      "Scanner matched the OpenSSH version banner; a credentialed check shows the installed distribution package includes the fix for that CVE (backported)"
+     ]
+    ]
+   }
+  ],
+  "tasks": [
+   {
+    "task_id": "T1",
+    "kind": "order",
+    "points": 3,
+    "prompt": "Put the standard steps for rolling out a newly released fix in the correct order.",
+    "items": [
+     {
+      "id": "o1",
+      "label": "Match the vendor advisory against the asset inventory to list every affected system"
+     },
+     {
+      "id": "o2",
+      "label": "Install the update on the Ring 0 lab clones and run regression tests"
+     },
+     {
+      "id": "o3",
+      "label": "Deploy to the Ring 1 pilot group and monitor it for 48 hours"
+     },
+     {
+      "id": "o4",
+      "label": "Deploy to Ring 2, all remaining affected systems"
+     },
+     {
+      "id": "o5",
+      "label": "Rescan the affected systems to confirm the vulnerability is gone"
+     },
+     {
+      "id": "o6",
+      "label": "Report remediation status and close the findings"
+     }
+    ],
+    "solution": [
+     "o1",
+     "o2",
+     "o3",
+     "o4",
+     "o5",
+     "o6"
+    ],
+    "explanation": "Identify scope first, then widen exposure to the change step by step: lab clones, then a small monitored pilot, then everything else. Only a rescan (validation) shows that the vulnerability is actually gone, and reporting closes the loop with evidence.",
+    "must_precede": [
+     [
+      "o2",
+      "o3"
+     ],
+     [
+      "o2",
+      "o4"
+     ],
+     [
+      "o3",
+      "o4"
+     ],
+     [
+      "o5",
+      "o6"
+     ],
+     [
+      "o4",
+      "o5"
+     ],
+     [
+      "o1",
+      "o4"
+     ]
+    ],
+    "prerequisite_rule": "The update must pass regression testing on the lab clones before it reaches any production system, and the pilot ring must be monitored before the remaining systems get it; findings are closed only after a rescan has confirmed the vulnerability is gone. Breaking any of these dependencies scores 0 for the task; other ordering errors still earn partial credit. A rescan used to confirm rollout completion must follow deployment to all affected systems. The affected-system list must be established before deploying to all remaining affected systems."
+   },
+   {
+    "task_id": "T2",
+    "kind": "numeric",
+    "points": 5,
+    "prompt": "Apply the remediation policy. Enter whole numbers of calendar days.",
+    "fields": [
+     {
+      "id": "d201",
+      "label": "F-201: days allowed by policy",
+      "answer": 3,
+      "tolerance": 0,
+      "explanation": "CVSS 9.8 is Critical, and the VPN appliance is internet-facing: 3 days."
+     },
+     {
+      "id": "d202",
+      "label": "F-202: days allowed by policy",
+      "answer": 3,
+      "tolerance": 0,
+      "explanation": "CVSS 7.5 internal would normally be High/Internal (30 days), but it is on the KEV catalog, so the company's KEV rule makes it due in 3 days."
+     },
+     {
+      "id": "d203",
+      "label": "F-203: days allowed by policy",
+      "answer": 30,
+      "tolerance": 0,
+      "explanation": "CVSS 7.8 is High, and the build server is internal: 30 days."
+     },
+     {
+      "id": "d204",
+      "label": "F-204: days allowed by policy",
+      "answer": 90,
+      "tolerance": 0,
+      "explanation": "CVSS 6.1 is Medium, and the wiki is internal: 90 days."
+     },
+     {
+      "id": "o205",
+      "label": "F-205: days overdue on the report date (enter 0 if not overdue)",
+      "answer": 6,
+      "tolerance": 0,
+      "explanation": "CVSS 9.1 internal is Critical/Internal: 14 days from 2026-10-20 gives a due date of 2026-11-03. The exception is still pending, so the clock was not stopped: on 2026-11-09 the finding is 6 days overdue."
+     }
+    ]
+   },
+   {
+    "task_id": "T3",
+    "kind": "match",
+    "points": 6,
+    "prompt": "Choose the response the policy calls for on each finding.",
+    "items": [
+     {
+      "id": "F-201",
+      "label": "F-201 vpn-gw-01"
+     },
+     {
+      "id": "F-203",
+      "label": "F-203 build-07"
+     },
+     {
+      "id": "F-205",
+      "label": "F-205 hr-db-01"
+     },
+     {
+      "id": "F-206",
+      "label": "F-206 api-gw-01"
+     },
+     {
+      "id": "F-207",
+      "label": "F-207 kiosk-02"
+     },
+     {
+      "id": "F-208",
+      "label": "F-208 app-11"
+     }
+    ],
+    "choices": [
+     {
+      "id": "patch",
+      "label": "Patch through the rollout rings"
+     },
+     {
+      "id": "comp",
+      "label": "Apply a compensating control and track until a fix exists"
+     },
+     {
+      "id": "exc",
+      "label": "Pursue a time-limited exception with compensating controls"
+     },
+     {
+      "id": "accept",
+      "label": "Document risk acceptance"
+     },
+     {
+      "id": "fp",
+      "label": "Close as a false positive, recording the evidence"
+     },
+     {
+      "id": "ins",
+      "label": "Rely on the cyber-insurance policy instead of remediating"
+     },
+     {
+      "id": "wait",
+      "label": "Take no action until the next quarterly scan"
+     }
+    ],
+    "solution": {
+     "F-201": "patch",
+     "F-203": "patch",
+     "F-205": "exc",
+     "F-206": "comp",
+     "F-207": "accept",
+     "F-208": "fp"
+    },
+    "explanations": {
+     "F-201": "A tested fix exists and has passed Rings 0 and 1, so the rollout continues to Ring 2 now: the 3-day deadline falls on the report date.",
+     "F-203": "A tested fix exists and the 30-day deadline leaves time to finish the rings.",
+     "F-205": "A fix exists but cannot be deployed until the vendor certifies it, past the deadline: the exception process applies. Approval is still needed (the finding is already overdue), plus compensating controls such as tighter access to the database.",
+     "F-206": "No fix exists, so the vendor's WAF signature acts as a compensating control (a virtual patch) until the fix is released.",
+     "F-207": "A Low finding whose only fix costs more than the expected loss, with the risk owner's agreement, fits risk acceptance. Insurance transfers financial loss but does not replace a documented decision.",
+     "F-208": "The banner shows the upstream version number, but the installed package contains the backported fix. The credentialed check confirms the finding is a false positive; record the evidence so it is not re-raised."
+    }
+   }
+  ],
+  "debrief": "Vulnerability management is a cycle: identify, analyse (confirm and prioritise), respond, validate and report. Ring deployment (lab, then pilot, then broad) catches bad updates before they reach everything, and a rescan validates the fix. Deadlines come from severity, exposure and threat intelligence such as the KEV catalog, which can override the score. Not every finding is patched: with no fix, apply a compensating control; when a fix exists but cannot be deployed in time, use an approved, time-limited exception; when the cost outweighs a low risk, document acceptance; and confirm suspected false positives with better evidence, such as a credentialed check.",
+  "content_review": {
+   "batch": "pbq-c5",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "pbq_id": "PBQ-0039",
+  "title": "Reading a suspicious message's email headers",
+  "competency": "malware_attack_analysis",
+  "objective_ids": [
+   "2.2",
+   "4.5"
+  ],
+  "concept_ids": [
+   "2.2-C01",
+   "2.2-C19",
+   "2.2-C23",
+   "2.2-C24",
+   "2.2-C28",
+   "2.2-C30",
+   "4.5-C20",
+   "4.5-C21",
+   "4.5-C22",
+   "4.5-C23",
+   "4.5-C32"
+  ],
+  "acronym_ids": [
+   "ACR-261",
+   "ACR-269",
+   "ACR-062",
+   "ACR-065",
+   "ACR-123"
+  ],
+  "difficulty": "hard",
+  "estimated_minutes": 11,
+  "source": "Original Security+ SY0-701 practice PBQ (Claude Code, 2026-11-08); not a CompTIA item",
+  "scenario": "An accounts-payable clerk at Example Corp received the message below and, unsure, forwarded it as an attachment to the security team before acting on it. Example Corp owns only the domain example.com; its CFO's real address is dana.whitfield@example.com. Analyse the raw headers, decide what each one actually proves, and choose the response.",
+  "constraints": [
+   "Received headers are added at the top as a message travels, so the bottom one is the earliest. mx1.example.com (192.0.2.25) is Example Corp's own inbound mail server; mbx3.example.com is its mailbox server.",
+   "mailer.example.org is a commercial bulk-email service that anyone can sign up to. freemail.example is a free webmail provider.",
+   "The message body repeats the subject's request and gives the new account number; it has no links or attachments."
+  ],
+  "exhibits": [
+   {
+    "title": "Raw message headers",
+    "type": "text",
+    "text": "Return-Path: <bounce-7731@mailer.example.org>\nReceived: from mx1.example.com (mx1.example.com [192.0.2.25])\n        by mbx3.example.com with ESMTPS id 4F2A9; Tue, 3 Nov 2026 14:07:52 +0000\nAuthentication-Results: mx1.example.com;\n        spf=pass (domain of bounce-7731@mailer.example.org designates 203.0.113.77 as permitted sender)\n            smtp.mailfrom=mailer.example.org;\n        dkim=pass header.d=example.net header.s=k1;\n        dmarc=pass (p=NONE) header.from=example.net\nReceived: from smtp-out.mailer.example.org (unknown [203.0.113.77])\n        by mx1.example.com with ESMTPS id 9C1B2; Tue, 3 Nov 2026 14:07:49 +0000\nReceived: from [10.0.0.14] (unknown [198.51.100.203])\n        by smtp-out.mailer.example.org with ESMTPSA id 77AE1; Tue, 3 Nov 2026 14:07:41 +0000\nFrom: \"Dana Whitfield, CFO\" <dana.whitfield@example.net>\nReply-To: <d.whitfield.cfo@freemail.example>\nTo: <ap-clerk@example.com>\nSubject: URGENT - new bank details for Bayline Packaging Supplies, wire before 16:00 today\nDate: Tue, 3 Nov 2026 09:07:38 -0500\nMessage-ID: <a81f2c9e.7731@mailer.example.org>"
+   }
+  ],
+  "tasks": [
+   {
+    "task_id": "T1",
+    "kind": "multi_select",
+    "points": 3,
+    "prompt": "Select EVERY observation that is a genuine indicator that this message is a business email compromise (BEC) attempt.",
+    "choices": [
+     {
+      "id": "from",
+      "label": "The display name claims to be the company's CFO, but the address is at example.net rather than example.com"
+     },
+     {
+      "id": "reply",
+      "label": "Replies would go to a free webmail address, not to the From address"
+     },
+     {
+      "id": "subject",
+      "label": "The subject demands an urgent wire to new bank details before a same-day deadline"
+     },
+     {
+      "id": "tz",
+      "label": "The Date header shows -0500 while the Received headers show +0000"
+     },
+     {
+      "id": "rpath",
+      "label": "The Return-Path domain differs from the From domain"
+     },
+     {
+      "id": "hop",
+      "label": "mx1.example.com passed the message to mbx3.example.com over ESMTPS"
+     },
+     {
+      "id": "auth",
+      "label": "SPF, DKIM and DMARC all report pass"
+     }
+    ],
+    "solution": [
+     "from",
+     "reply",
+     "subject"
+    ],
+    "explanations": {
+     "from": "Indicator: the CFO's name on an address at a look-alike domain (a different top-level domain) is impersonation through a look-alike (typosquatted) domain.",
+     "reply": "Indicator: a Reply-To that diverts answers to a free webmail account lets the attacker carry on the conversation whatever the From line says.",
+     "subject": "Indicator: urgency, a deadline and changed payment details are the hallmarks of BEC payment fraud.",
+     "tz": "Not an indicator: 09:07:38 -0500 is 14:07:38 UTC, three seconds before the first Received timestamp. The times are consistent.",
+     "rpath": "Not an indicator by itself: bulk-email services routinely use their own bounce domain in the Return-Path.",
+     "hop": "Not an indicator: this is Example Corp's normal internal delivery from its inbound server to its mailbox server.",
+     "auth": "Not an indicator of fraud, and not a sign of legitimacy either: the attacker controls example.net and set up authentication for it. A pass proves which domain sent the message, not who the person is."
+    }
+   },
+   {
+    "task_id": "T2",
+    "kind": "match",
+    "points": 7,
+    "prompt": "Match each header or result to what it actually establishes.",
+    "items": [
+     {
+      "id": "h_reply",
+      "label": "Reply-To: <d.whitfield.cfo@freemail.example>"
+     },
+     {
+      "id": "h_rpath",
+      "label": "Return-Path: <bounce-7731@mailer.example.org>"
+     },
+     {
+      "id": "h_from",
+      "label": "From: \"Dana Whitfield, CFO\" <dana.whitfield@example.net>"
+     },
+     {
+      "id": "h_dkim",
+      "label": "dkim=pass header.d=example.net"
+     },
+     {
+      "id": "h_mx",
+      "label": "Received: from smtp-out.mailer.example.org (unknown [203.0.113.77]) by mx1.example.com"
+     },
+     {
+      "id": "h_first",
+      "label": "Received: from [10.0.0.14] (unknown [198.51.100.203]) by smtp-out.mailer.example.org with ESMTPSA"
+     },
+     {
+      "id": "h_dmarc",
+      "label": "dmarc=pass header.from=example.net"
+     }
+    ],
+    "choices": [
+     {
+      "id": "c_reply",
+      "label": "Where the recipient's reply will be sent; the sender sets it freely"
+     },
+     {
+      "id": "c_bounce",
+      "label": "The envelope sender: where bounces go, and the domain SPF was checked against"
+     },
+     {
+      "id": "c_display",
+      "label": "The sender identity shown in the mail client; the display name is free text"
+     },
+     {
+      "id": "c_dkim",
+      "label": "That the named domain signed the message and the signed headers and body were not changed afterwards"
+     },
+     {
+      "id": "c_ours",
+      "label": "The address that actually connected to Example Corp's mail server, recorded by that server, so it can be trusted"
+     },
+     {
+      "id": "c_third",
+      "label": "An earlier hop recorded by a third-party server: useful for tracing the submitting client, but only as trustworthy as that server"
+     },
+     {
+      "id": "c_align",
+      "label": "That the visible From domain matches a domain that passed SPF or DKIM; it says nothing about who owns that domain"
+     },
+     {
+      "id": "c_person",
+      "label": "That the person named in the From line wrote the message"
+     },
+     {
+      "id": "c_clean",
+      "label": "That the message was scanned and found free of malware"
+     }
+    ],
+    "solution": {
+     "h_reply": "c_reply",
+     "h_rpath": "c_bounce",
+     "h_from": "c_display",
+     "h_dkim": "c_dkim",
+     "h_mx": "c_ours",
+     "h_first": "c_third",
+     "h_dmarc": "c_align"
+    },
+    "explanations": {
+     "h_reply": "Reply-To only redirects replies; any sender can set it to any address.",
+     "h_rpath": "The Return-Path is the envelope sender (MAIL FROM). SPF checked its domain, mailer.example.org, and 203.0.113.77 is allowed to send for it.",
+     "h_from": "The From line is what the clerk sees. The display name 'Dana Whitfield, CFO' is free text, and the domain is example.net, not the company's own.",
+     "h_dkim": "DKIM proves that example.net signed the message and that the signed content was not altered; it does not prove the content is honest.",
+     "h_mx": "Example Corp's own MX recorded the connecting IP, 203.0.113.77, so this hop is reliable. 'unknown' means the server could not confirm a hostname for that address through reverse DNS.",
+     "h_first": "The bottom header was written by the bulk-email service: a client at 198.51.100.203 submitted the message after authenticating (ESMTPSA). This is useful for an abuse report, but Example Corp cannot verify it the way it can verify its own server's headers.",
+     "h_dmarc": "DMARC passed because the From domain (example.net) matches the DKIM signing domain. Alignment protects a domain against spoofing by others; it cannot stop an attacker who registers a look-alike domain of their own."
+    }
+   },
+   {
+    "task_id": "T3",
+    "kind": "multi_select",
+    "points": 4,
+    "prompt": "Select EVERY action that helps stop this message or the wider campaign from causing harm.",
+    "choices": [
+     {
+      "id": "call",
+      "label": "Confirm the request by calling the CFO on the number in the company directory"
+     },
+     {
+      "id": "report",
+      "label": "Have the clerk report the message through the phishing-report button and not reply to it"
+     },
+     {
+      "id": "search",
+      "label": "Search all mailboxes for messages from example.net or with that Reply-To address, and remove them"
+     },
+     {
+      "id": "block",
+      "label": "Block example.net and the freemail.example Reply-To address at the email gateway"
+     },
+     {
+      "id": "ask",
+      "label": "Reply to the Reply-To address and ask the sender to prove who they are"
+     },
+     {
+      "id": "dmarc_net",
+      "label": "Publish a DMARC p=reject record for example.net"
+     },
+     {
+      "id": "dmarc_com",
+      "label": "Change Example Corp's own DMARC policy for example.com to p=reject"
+     },
+     {
+      "id": "forward",
+      "label": "Forward the original message to all staff as a warning"
+     }
+    ],
+    "solution": [
+     "call",
+     "report",
+     "search",
+     "block"
+    ],
+    "explanations": {
+     "call": "Correct: out-of-band verification through a known number defeats the impersonation.",
+     "report": "Correct: reporting gets the SOC involved; replying would confirm to the attacker that the lure worked.",
+     "search": "Correct: campaigns rarely target one person; find and remove the other copies.",
+     "block": "Correct: blocking the look-alike domain and the drop address stops further messages from these sources.",
+     "ask": "Incorrect: the attacker controls that mailbox and will simply 'confirm'.",
+     "dmarc_net": "Incorrect: only the owner of example.net can publish DNS records for it, and here the owner is the attacker.",
+     "dmarc_com": "Incorrect for this message: it never claimed to be from example.com, so a stricter example.com policy would not have stopped it, although p=reject is good practice against direct spoofing.",
+     "forward": "Incorrect: spreading the real lure invites someone to act on it; send a short, safe description instead."
+    }
+   }
+  ],
+  "debrief": "Read headers by asking what each one proves. Display names and Reply-To are chosen by the sender. SPF, DKIM and DMARC prove which domain is responsible for a message, not that the domain or person is genuine, so a look-alike domain the attacker owns can pass all three. Received headers are read from the bottom up, and only those your own servers added are fully trustworthy. BEC indicators are behavioural as much as technical: a lookalike sender, a diverted Reply-To, urgency and changed bank details. Respond with out-of-band verification, reporting, a mailbox-wide search and purge, and gateway blocks, and never by engaging the sender.",
+  "content_review": {
+   "batch": "pbq-c5",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ }
+]

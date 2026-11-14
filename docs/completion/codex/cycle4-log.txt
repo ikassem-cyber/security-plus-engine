@@ -1,0 +1,3082 @@
+Reading additional input from stdin...
+OpenAI Codex v0.167.0
+--------
+workdir: /home/kassemi/projects/security-plus-engine
+model: gpt-6.1-sol
+provider: openai
+approval: never
+sandbox: read-only
+reasoning effort: none
+reasoning summaries: none
+session id: 01a1bf7f-8c19-7671-8674-f5369135d3b7
+--------
+user
+You are an independent, READ-ONLY code auditor (Codex CLI). Do not modify any file. Do not read data/user/ contents.
+Repository: Security+ SY0-701 adaptive study engine (Python, src/security_plus_engine). Run Python probes with PYTHONPATH=src,
+PYTHONDONTWRITEBYTECODE=1, synthetic in-memory histories only, SPE_DATA_DIR set to a non-existent temp path.
+
+Your previous audits (docs/completion/codex/cycle0-fa-result.md, cycle1-result.md, cycle2-result.md, cycle3-result.md) found CDX0-* and CDX1-* (verified fixed) CDX2-* (verified fixed) and CDX3-01, CDX3-02 (see cycle3-result.md). The
+implementer centralised evidence eligibility in src/security_plus_engine/evidence.py (attempt_verdict) and routed all consumers
+through it (notes: engine-notes.md §13–§16; tests: tests/test_cdx0_evidence.py and the cycle-1 tests).
+1. Re-run YOUR OWN cycle-3 reproduction code for each CDX3 finding (and spot-check cycles 1–2) against the current code and report VERIFIED-FIXED / NOT FIXED.
+2. Re-check FA-02..FA-05 and CX-1..CX-7 briefly (docs/completion/mastery-repair/codex-ledger.md).
+3. Actively hunt for remaining ways to inflate mastery or readiness or bypass the shared rule: any consumer not using
+   attempt_verdict; PBQ partial/blank submissions; content revisions; retired items; provisional/unreviewed items; abandoned
+   mocks; stale evidence; repeated exposure across modes; spacing holds; readiness verdict reaching "exam ready" (it must never).
+4. Check that mastery remains attainable (no evidence rule makes an intended level impossible): mastery.reachability and,
+   if time permits, tools/attainability_sim.py on 2 objectives.
+Report each finding as ID (CDX4-NN), severity, file:line, exact reproduction code and output, status. End with a summary
+table and overall verdict PASS/FAIL (PASS only if no critical/high/medium finding remains).
+warning: Codex could not find bubblewrap on PATH. Install bubblewrap with your OS package manager. See the sandbox prerequisites: https://developers.openai.com/codex/concepts/sandboxing#prerequisites. Codex will use the bundled bubblewrap in the meantime.
+codex
+I’ll read the prior reproductions and current evidence rules, then run synthetic probes under the requested environment. I won’t modify files or read `data/user/`.
+
+exec
+/bin/bash -lc "pwd && rg --files -g 'AGENTS.md' -g '*cycle*result.md' -g 'codex-ledger.md' -g 'engine-notes.md' -g '*evidence*' -g '*attainability*' -g '*reachability*'" in /home/kassemi/projects/security-plus-engine
+ succeeded in 18ms:
+/home/kassemi/projects/security-plus-engine
+tests/test_attainability.py
+tests/test_cdx0_evidence.py
+tests/evidence_ctx.py
+tools/attainability_sim.py
+docs/completion/test-evidence.md
+docs/completion/codex/cycle2-result.md
+docs/completion/codex/cycle0-fa-result.md
+docs/completion/codex/cycle3-result.md
+docs/completion/codex/cycle1-result.md
+docs/completion/mastery-repair/attainability.md
+src/security_plus_engine/evidence.py
+docs/completion/mastery-repair/attainability-before-fix.json
+docs/completion/mastery-repair/codex-ledger.md
+docs/completion/mastery-repair/evidence_levels.staged.json
+docs/completion/mastery-repair/attainability.json
+docs/completion/mastery-repair/engine-notes.md
+src/security_plus_engine/data/evidence_levels.json
+
+exec
+/bin/bash -lc 'cat docs/completion/codex/cycle3-result.md docs/completion/codex/cycle2-result.md docs/completion/codex/cycle1-result.md docs/completion/mastery-repair/codex-ledger.md' in /home/kassemi/projects/security-plus-engine
+ succeeded in 8ms:
+**Overall verdict: FAIL.** All three cycle-2 findings are VERIFIED-FIXED, and the cycle-1 reproductions remain fixed. Two medium-severity display evidence bypasses remain.
+
+No files were modified or `data/user/` contents read. Probes used synthetic in-memory histories, disabled bytecode, and nonexistent `SPE_DATA_DIR` paths. Fixture imports clear that variable, so probes restored it afterward.
+
+**Prior findings**
+
+I executed the reproduction code from the prior audit itself:
+
+```bash
+PYTHONPATH=src PYTHONDONTWRITEBYTECODE=1 \
+SPE_DATA_DIR=/tmp/spe-cdx3-nonexistent-934287 python3 -B - <<'PY'
+import re
+from pathlib import Path
+
+p = Path("docs/completion/codex/cycle2-result.md").read_text()
+blocks = re.findall(r"```(?:bash|python)\n(.*?)```", p, re.S)
+for b in blocks:
+    if b.startswith("import re"):
+        exec(b)
+    elif b.startswith("PYTHONPATH="):
+        exec(b.split("<<'PY'\n", 1)[1].rsplit("\nPY", 1)[0])
+PY
+```
+
+Exact output:
+
+```text
+CDX0-02: emerging attempted
+CDX0-08: absent absent
+CDX0-05: 0 None not_yet
+CDX0-06: 0 weak
+CDX0-06: 100 no_evidence
+CDX0-07: 270 0 insufficient_evidence
+CDX1-06: revealed_repeat {'correct': 0, 'total': 0}
+CDX1-07: {} absent absent 0
+CDX1-08: superseded_version {}
+CDX1-09: 1 1 1
+CDX1-09: 40 1 1
+STALE SEED: None {'correct': 0, 'total': 1, 'accuracy': 0.0}
+V2 CORRECTION: revealed_repeat learning 16
+RAW: emerging
+PLAN: emerging 3
+```
+
+| Finding | Status |
+|---|---|
+| CDX2-01: stale answers seed readiness retention | VERIFIED-FIXED |
+| CDX2-02: revealed corrections restore v2 retained | VERIFIED-FIXED |
+| CDX2-03: planner discards provisional exposure | VERIFIED-FIXED |
+| CDX1-06/07/08/09 | VERIFIED-FIXED |
+| CDX0-02/05/06/07/08 spot checks | VERIFIED-FIXED |
+
+**CDX3-01 — medium — REPRODUCED, OPEN: coverage and answer feedback bypass shared eligibility**
+
+Locations: [coverage.py:175](/home/kassemi/projects/security-plus-engine/src/security_plus_engine/coverage.py:175), [web_service.py:114](/home/kassemi/projects/security-plus-engine/src/security_plus_engine/web_service.py:114).
+
+Both consumers call `learning_state` without its `evidence_ok` callback. Consequently, immediate sure-correct corrections after misses can establish “supported” evidence although `attempt_verdict` rejects those corrections as `revealed_repeat`.
+
+User-visible consumers include coverage’s “Your evidence supported” column at [web_app.py:440](/home/kassemi/projects/security-plus-engine/src/security_plus_engine/web_app.py:440) and answer feedback’s “Concept evidence: supported” caption at [web_app.py:397](/home/kassemi/projects/security-plus-engine/src/security_plus_engine/web_app.py:397).
+
+The reproduction below produces coverage support and feedback support from two rejected corrections. Readiness correctly reports zero supported concepts. This inflates displayed evidence; it does not establish an overall readiness-gate bypass.
+
+**CDX3-02 — medium — REPRODUCED, OPEN: progress ignores mock/ledger exposure**
+
+Location: [progress.py:82](/home/kassemi/projects/security-plus-engine/src/security_plus_engine/progress.py:82). Dashboard caller: [web_service.py:188](/home/kassemi/projects/security-plus-engine/src/security_plus_engine/web_service.py:188).
+
+Progress now calls `attempt_verdict`, but builds its exposure map exclusively from study history:
+
+```python
+shown = shared.all_exposures(history, (), (), (), None, now)
+```
+
+Its API accepts neither mock history nor ledger exposure. Sure-correct answers shortly after an abandoned mock showing can therefore mark an objective “supported” in progress while readiness rejects the same answers.
+
+This is distinct from CDX3-01: the shared rule is invoked, but required exposure context is absent.
+
+**Exact reproduction for CDX3-01 and CDX3-02**
+
+The coverage fixture replaces only static teaching metadata; the evidence evaluation remains unchanged.
+
+```bash
+PYTHONPATH=src PYTHONDONTWRITEBYTECODE=1 \
+SPE_DATA_DIR=/tmp/spe-cdx3-nonexistent-934287 python3 -B - <<'PY'
+import os
+from datetime import timedelta
+from unittest.mock import patch
+from tests.test_codex_fixes import NOW, Q, att
+from security_plus_engine import coverage, evidence, progress, readiness, web_service
+
+os.environ['SPE_DATA_DIR']='/tmp/spe-cdx3-nonexistent-934287'
+qs=[Q('C1'),Q('C2')]
+cid=qs[0].concept_id
+h=[]
+for q,d in zip(qs,(3,1)):
+ t=NOW-timedelta(days=d)
+ h += [att(q,False,'unsure',at=t),
+       att(q,at=t+timedelta(minutes=1))]
+
+print('CDX3-01 blockers:',[
+ evidence.attempt_verdict(
+  q,h[i],exposures=evidence.all_exposures(h),now=NOW
+ ).blocker for q,i in zip(qs,(1,3))
+])
+m={'items':[{
+ 'item_id':'1.1-T01','objective_id':'1.1','text':'test',
+ 'mapping_basis':'manual','concept_ids':[cid]
+}]}
+idx=(
+ {cid:'1.1'},
+ {'1.1':'independent_agent_reviewed'},
+ {cid:['independent_agent_reviewed']},
+ {}
+)
+with patch.object(coverage,'_teaching_index',return_value=idx):
+ print('CDX3-01 coverage:',
+       coverage.item_status(m,qs,h,NOW)[0]['evidence_supported'])
+with patch.object(web_service.engine,'QUESTIONS',qs):
+ s=web_service.concept_evidence(cid,h,NOW)
+ print('CDX3-01 feedback:',s['status'],s['distinct_sure_correct'])
+print('CDX3-01 readiness:',readiness.readiness(
+ qs,h,[],[],{'1.0':100},NOW,
+ acronym_entries=[],compatibility={}
+)['concepts_supported'])
+
+h=[att(q,at=NOW-timedelta(days=d)) for q,d in zip(qs,(3,1))]
+ledger=[{
+ 'record_type':'exposure','item_id':q.question_id,
+ 'timestamp':(NOW-timedelta(days=d,hours=1)).isoformat()
+} for q,d in zip(qs,(3,1))]
+seen=evidence.all_exposures(h,ledger=ledger)
+print('CDX3-02 blockers:',[
+ evidence.attempt_verdict(q,a,exposures=seen,now=NOW).blocker
+ for q,a in zip(qs,h)
+])
+bp={'1.1':{
+ 'domain':'1.0','title':'test','concepts':{cid:{}}
+}}
+s=progress.build_report(qs,h,bp,NOW,compatibility={})['objectives'][0]
+print('CDX3-02 progress:',s['status'],s['supported_concepts'])
+print('CDX3-02 readiness:',readiness.readiness(
+ qs,h,[],[],{'1.0':100},NOW,
+ acronym_entries=[],compatibility={},exposure_ledger=ledger
+)['concepts_supported'])
+PY
+```
+
+Exact output:
+
+```text
+CDX3-01 blockers: ['revealed_repeat', 'revealed_repeat']
+CDX3-01 coverage: True
+CDX3-01 feedback: supported 2
+CDX3-01 readiness: 0
+CDX3-02 blockers: ['revealed_repeat', 'revealed_repeat']
+CDX3-02 progress: supported 1
+CDX3-02 readiness: 0
+```
+
+Both fixes require these displays to evaluate support with `attempt_verdict` and the complete study/mock/ledger exposure map.
+
+**Brief ledger recheck**
+
+| Requirement | Result |
+|---|---|
+| FA-02 / CX-1: PBQ blank/partial submissions | Regression checks pass. All 77 blank PBQs produced zero positive mapped subitems. |
+| FA-03: revealed repeats | Main mastery/readiness and v2 fixes pass; display residuals are CDX3-01/02. |
+| FA-04: majority-guess mocks | Regression checks pass; all-guess mocks cannot qualify. |
+| FA-05 / CX-2: spacing holds | Selection, explicit hold explanations, and delayed-retrieval rescue checks pass. |
+| CX-3: revisions and retired items | Original reproductions and shared-consumer checks pass, including revisions during mocks. |
+| CX-4: eligibility-independent exposure | Main consumers pass; progress lacks external exposure context, CDX3-02. |
+| CX-5: intended-level reachability | 718/718 concepts complete; zero fallback items. |
+| CX-6: shared cognitive levels | Targeted accessor and coverage/readiness checks pass. |
+| CX-7: abandoned mocks | Synthetic ledger-consumption checks pass. Persistence-writing tests omitted. |
+
+The final selected regression run passed **92 tests** across the Codex fixes, shared-evidence, readiness, final-audit fixes, and delayed-retrieval checks. Four filesystem-dependent tests were excluded. An earlier run encountered one of these tests and stopped its temporary-directory operation under the read-only environment.
+
+The genuine readiness control returned:
+
+```text
+bank_targets_met_external_criteria_not_verified
+```
+
+The verdict branches at [readiness.py:737](/home/kassemi/projects/security-plus-engine/src/security_plus_engine/readiness.py:737) remain `insufficient_evidence`, that bank-only verdict, or `not_yet`. I found no branch returning “exam ready.”
+
+**Attainability**
+
+I ran `mastery.reachability` against installed content and `tools.attainability_sim.simulate` with the strong learner, five-day limit, and memoized static loaders. No report files were written.
+
+| Objective | Intended dimensions reached | Day all reached | Never reached |
+|---|---:|---:|---:|
+| 1.1 | 31/31 | 2 | 0 |
+| 4.2 | 31/31 | 2 | 0 |
+
+Static reachability reports all **718 concepts** complete, including all **160 intended advanced dimensions**, with **zero fallback items**. These checks found no new attainability regression.
+
+| Summary | Result |
+|---|---:|
+| Cycle-2 findings VERIFIED-FIXED | 3 |
+| Cycle-1 findings VERIFIED-FIXED | 4 |
+| New critical/high findings | 0 |
+| CDX3-01 — display consumers bypass eligibility | Medium, OPEN |
+| CDX3-02 — progress omits external exposure | Medium, OPEN |
+| Selected regression tests passed | 92 |
+| Filesystem-dependent tests excluded | 4 |
+| Overall verdict | **FAIL** |**Overall verdict: FAIL.** All four cycle-1 findings are VERIFIED-FIXED in their original reproductions. Two medium-severity inflation paths remain.
+
+No files were modified or `data/user/` contents read. Histories were synthetic and in memory. Python ran with `PYTHONPATH=src`, bytecode disabled, and a nonexistent `SPE_DATA_DIR` restored after fixture imports.
+
+**Prior reproductions**
+
+I extracted and executed my reproduction code directly from `cycle1-result.md`. The original code stopped because rejected evidence now removes result keys. I changed only those lookups to report absence:
+
+```python
+import re
+from pathlib import Path
+
+blocks = re.findall(
+    r"python3 -B - <<'PY'\n(.*?)\nPY",
+    Path("docs/completion/codex/cycle1-result.md").read_text(),
+    re.S,
+)
+exec(blocks[0])  # Original cycle-0 rerun.
+
+code = blocks[1].replace(
+    'r["retained"]',
+    'r.get("retained", {"correct":0,"total":0})',
+).replace(
+    ')[\n    qs[0].concept_id\n]',
+    ').get(qs[0].concept_id, '
+    '{"status":"absent","state":"absent","attempts":0})',
+)
+exec(code)
+```
+
+Exact output:
+
+```text
+CDX0-02: emerging attempted
+CDX0-08: absent absent
+CDX0-05: 0 None not_yet
+CDX0-06: 0 weak
+CDX0-06: 100 no_evidence
+CDX0-07: 270 0 insufficient_evidence
+CDX1-06: revealed_repeat {'correct': 0, 'total': 0}
+CDX1-07: {} absent absent 0
+CDX1-08: superseded_version {}
+CDX1-09: 1 1 1
+CDX1-09: 40 1 1
+```
+
+| Prior finding | Status |
+|---|---|
+| CDX1-06: revealed corrections seed readiness retention | VERIFIED-FIXED |
+| CDX1-07: retired items establish v2 retained status | VERIFIED-FIXED |
+| CDX1-08: revision during mock accepted at submission time | VERIFIED-FIXED |
+| CDX1-09: duplicate earliest rows multiply evidence | VERIFIED-FIXED |
+| CDX0-02/05/06/07/08 | VERIFIED-FIXED |
+
+**CDX2-01 — medium — OPEN: stale answers seed readiness retention**
+
+Location: [readiness.py:214](/home/kassemi/projects/security-plus-engine/src/security_plus_engine/readiness.py:214).
+
+The retention-seed verdict omits `window_start`. A 70-day-old answer is correctly classified as a stale first attempt, but still seeds retention credit for a fresh answer today. This contradicts the documented 60-day retention evidence window.
+
+Exact reproduction:
+
+```bash
+PYTHONPATH=src PYTHONDONTWRITEBYTECODE=1 \
+SPE_DATA_DIR=/tmp/spe-cdx2-nonexistent-874341 python3 -B - <<'PY'
+import os
+from datetime import timedelta
+from security_plus_engine import readiness
+from tests.test_codex_fixes import NOW, Q, att
+
+os.environ["SPE_DATA_DIR"] = "/tmp/spe-cdx2-nonexistent-874341"
+a, b = Q("S1"), Q("S2")
+h = [
+    att(a, at=NOW - timedelta(days=70)),
+    att(b, at=NOW),
+]
+r = readiness.mcq_evidence(
+    [a, b], h, NOW, compatibility={},
+    window_start=NOW - timedelta(days=60),
+)
+print("STALE SEED:", r.get("retained"), r.get("stale_first_attempts"))
+PY
+```
+
+Exact output:
+
+```text
+STALE SEED: {'correct': 1, 'total': 1, 'accuracy': 100.0} {'correct': 0, 'total': 1, 'accuracy': 0.0}
+```
+
+Impact: inflates the readiness retention gate. This reproduction does not claim to satisfy every readiness gate.
+
+**CDX2-02 — medium — OPEN: revealed corrections restore v2 “retained”**
+
+Location: [mastery_v2.py:72](/home/kassemi/projects/security-plus-engine/src/security_plus_engine/mastery_v2.py:72). Display consumer: [web_app.py:978](/home/kassemi/projects/security-plus-engine/src/security_plus_engine/web_app.py:978).
+
+The retired-item fix works, but v2 requests `use="status"`, allowing revealed-repeat corrections to become strong evidence. Eight earlier successes followed by eight misses and immediate corrections produce `retained`, even though the shared evidence rule rejects those corrections.
+
+Exact reproduction:
+
+```bash
+PYTHONPATH=src PYTHONDONTWRITEBYTECODE=1 \
+SPE_DATA_DIR=/tmp/spe-cdx2-nonexistent-874341 python3 -B - <<'PY'
+import os
+from datetime import timedelta
+from security_plus_engine import evidence, mastery_v2
+from tests.test_codex_fixes import NOW, Q, att
+
+os.environ["SPE_DATA_DIR"] = "/tmp/spe-cdx2-nonexistent-874341"
+qs = [Q("V" + str(i)) for i in range(8)]
+h = [att(q, at=NOW - timedelta(days=8)) for q in qs]
+h += [
+    att(q, False, "unsure", at=NOW - timedelta(minutes=1))
+    for q in qs
+]
+h += [att(q, at=NOW) for q in qs]
+s = mastery_v2.concept_states(qs, h, NOW, compatibility={})[
+    qs[0].concept_id
+]
+v = evidence.attempt_verdict(
+    qs[0], h[-8], exposures=evidence.all_exposures(h), now=NOW
+)
+print("V2 CORRECTION:", v.blocker, s["state"], s["attempts"])
+PY
+```
+
+Exact output:
+
+```text
+V2 CORRECTION: revealed_repeat retained 24
+```
+
+The notes explicitly document retaining this v2 repeat design. Nevertheless, it permits the displayed preview to claim retention using evidence the shared rule rejects. Impact is limited to the inactive preview; adaptive mastery and overall readiness use v1.
+
+**CDX2-03 — low — OPEN: planner removes exposure before mastery evaluation**
+
+Locations: [study_plan.py:40](/home/kassemi/projects/security-plus-engine/src/security_plus_engine/study_plan.py:40), [study_plan.py:51](/home/kassemi/projects/security-plus-engine/src/security_plus_engine/study_plan.py:51).
+
+The planner removes provisional attempts before passing history to mastery. Consequently, their exposure disappears, making an immediate correction look fresh.
+
+Exact reproduction:
+
+```bash
+PYTHONPATH=src PYTHONDONTWRITEBYTECODE=1 \
+SPE_DATA_DIR=/tmp/spe-cdx2-nonexistent-874341 python3 -B - <<'PY'
+import os
+from datetime import timedelta
+from unittest.mock import patch
+from security_plus_engine import study_plan, mastery
+from tests.test_codex_fixes import NOW, Q, att
+
+os.environ["SPE_DATA_DIR"] = "/tmp/spe-cdx2-nonexistent-874341"
+a, b = Q("P1"), Q("P2")
+h = [
+    att(a, False, "unsure",
+        at=NOW - timedelta(days=2, minutes=1), provisional=True),
+    att(a, at=NOW - timedelta(days=2)),
+    att(b, at=NOW - timedelta(days=1)),
+]
+print("RAW:", mastery.concept_mastery(
+    [a, b], h, (), NOW
+)[a.concept_id]["application"]["level"])
+real = mastery.concept_mastery
+with patch.object(mastery, "concept_mastery", wraps=real) as spy:
+    study_plan.build_plan([a, b], h, now=NOW)
+    args, kw = spy.call_args
+    print("PLAN:", real(*args, **kw)[
+        a.concept_id
+    ]["application"]["level"], len(args[1]))
+PY
+```
+
+Exact output:
+
+```text
+RAW: emerging
+PLAN: demonstrated 2
+```
+
+This establishes an inflated internal mastery result. I did not establish a user-visible mastery claim or readiness-gate effect from this planner discrepancy.
+
+**Brief ledger recheck**
+
+| Requirement | Result |
+|---|---|
+| FA-02 / CX-1: PBQ blank/partial credit | Tested fixes pass; all 77 blank PBQs yield zero positive mapped subitems. |
+| FA-03: revealed repeats | Original MCQ/PBQ fixes pass; v2 residual is CDX2-02. |
+| FA-04: majority-guess mocks | Regression checks pass. |
+| FA-05 / CX-2: spacing holds | Tested selection, explanation and delayed-retrieval checks pass. |
+| CX-3: revisions/retirement | Original and cycle-1 reproductions pass. |
+| CX-4: exposure independent of eligibility | Main consumers pass; planner residual is CDX2-03. |
+| CX-5: intended-level reachability | 718/718 complete concepts; zero fallback items. |
+| CX-6: shared cognitive levels | 4,230 reviewed assessments; zero missing reviewed levels; accessor tests pass. |
+| CX-7: abandoned mocks | Synthetic ledger-consumption tests pass; persistence checks omitted. |
+
+The final selected regression run passed **84 tests**. Five tests were omitted. An earlier run encountered one additional write-dependent test: temporary-directory creation was rejected by the read-only environment before its body could write; that test was excluded from the final run.
+
+Attainability results:
+
+| Objective | Dimensions reached | Day all reached | Never reached |
+|---|---:|---:|---:|
+| 1.1 | 31/31 | 2 | 0 |
+| 4.2 | 31/31 | 2 | 0 |
+
+The genuine readiness control returned:
+
+```text
+bank_targets_met_external_criteria_not_verified
+```
+
+The verdict branches at [readiness.py:729](/home/kassemi/projects/security-plus-engine/src/security_plus_engine/readiness.py:729) remain `insufficient_evidence`, that bank-only verdict, or `not_yet`. No branch returns “exam ready.”
+
+| Summary | Result |
+|---|---:|
+| Cycle-1 findings VERIFIED-FIXED | 4 |
+| Cycle-0 spot checks VERIFIED-FIXED | 5 |
+| New critical/high findings | 0 |
+| New medium findings remaining | 2 |
+| New low findings remaining | 1 |
+| Selected regression tests passed | 84 |
+| Overall verdict | **FAIL** |**Overall verdict: FAIL.** All five requested cycle-0 findings are VERIFIED-FIXED. Four additional evidence-inflation paths remain, including three medium-severity findings.
+
+No files were modified or `data/user/` contents read. Probes used synthetic in-memory histories, `PYTHONPATH=src`, disabled bytecode, and a nonexistent `SPE_DATA_DIR`.
+
+The cycle-1 IDs below map the prior findings and identify the new findings.
+
+| ID | Prior finding | Severity | Current location | Status |
+|---|---|---|---|---|
+| CDX1-01 | CDX0-02: revealed PBQ evidence | medium | [mastery.py:793](/home/kassemi/projects/security-plus-engine/src/security_plus_engine/mastery.py:793) | VERIFIED-FIXED |
+| CDX1-02 | CDX0-05: PBQ readiness ignores exposure | high | [readiness.py:319](/home/kassemi/projects/security-plus-engine/src/security_plus_engine/readiness.py:319) | VERIFIED-FIXED |
+| CDX1-03 | CDX0-06: revealed/stale acronym evidence | medium | [readiness.py:582](/home/kassemi/projects/security-plus-engine/src/security_plus_engine/readiness.py:582) | VERIFIED-FIXED |
+| CDX1-04 | CDX0-07: superseded mock versions | high | [readiness.py:449](/home/kassemi/projects/security-plus-engine/src/security_plus_engine/readiness.py:449) | VERIFIED-FIXED |
+| CDX1-05 | CDX0-08: retired PBQ dimension | low | [mastery.py:777](/home/kassemi/projects/security-plus-engine/src/security_plus_engine/mastery.py:777) | VERIFIED-FIXED |
+
+I reran the reproduction code from the prior audit itself. The unmodified code stopped at CDX0-08 with `KeyError: 'A-C1'`, because retirement now removes the concept row entirely. I then changed only that result lookup to report its absence and reran all five:
+
+```bash
+PYTHONPATH=src PYTHONDONTWRITEBYTECODE=1 \
+SPE_DATA_DIR=/tmp/spe-cdx1-nonexistent-91462 python3 -B - <<'PY'
+import re
+from pathlib import Path
+
+code = re.findall(
+    r"python3 -B - <<'PY'\n(.*?)\nPY",
+    Path("docs/completion/codex/cycle0-fa-result.md").read_text(),
+    re.S,
+)[1]
+code = code.replace(
+    "subitems=SUB_MAP)['A-C1']",
+    "subitems=SUB_MAP).get('A-C1', "
+    "{'application':{'level':'absent'},'pbq':{'level':'absent'}})",
+)
+exec(code)
+PY
+```
+
+Exact output:
+
+```text
+CDX0-02: emerging attempted
+CDX0-08: absent absent
+CDX0-05: 0 None not_yet
+CDX0-06: 0 weak
+CDX0-06: 100 no_evidence
+CDX0-07: 270 0 insufficient_evidence
+```
+
+**CDX1-06 — medium — NEW, OPEN: revealed corrections still seed readiness retention.**
+
+Location: [readiness.py:209](/home/kassemi/projects/security-plus-engine/src/security_plus_engine/readiness.py:209), consumed at line 203.
+
+`mcq_evidence` uses `first_attempt` eligibility for its buckets but appends **every** sure-correct result to `concept_strong`. That includes a correction which `attempt_verdict(use="evidence")` explicitly rejects as `revealed_repeat`.
+
+A later fresh answer therefore receives retention credit without any eligible earlier strong evidence. This inflates the readiness retention gate; the reproduction does not claim that this alone satisfies every readiness gate.
+
+**CDX1-07 — medium — NEW, OPEN: the displayed v2 preview bypasses the shared eligibility rule.**
+
+Location: [mastery_v2.py:65](/home/kassemi/projects/security-plus-engine/src/security_plus_engine/mastery_v2.py:65). Display caller: [web_app.py:978](/home/kassemi/projects/security-plus-engine/src/security_plus_engine/web_app.py:978).
+
+`mastery_v2._eligible` independently checks review status and provisional flags. It does not call `attempt_verdict` or exclude retired/superseded items. Eight sure-correct answers on retired items produce `retained`, while current mastery correctly produces no evidence.
+
+The impact is the displayed **v2 preview**. It does not control adaptive scheduling or overall readiness.
+
+**CDX1-08 — medium — NEW, OPEN: mock PBQ conversion changes the version-check timestamp.**
+
+Location: [readiness.py:272](/home/kassemi/projects/security-plus-engine/src/security_plus_engine/readiness.py:272).
+
+`pbq_mock_attempts` sets the converted attempt’s timestamp to submission time. Its `shown_at` preserves sitting start, but that field is used for exposure checks—not content-version checks.
+
+If an invalidating revision occurs during a sitting, the PBQ gate accepts the earlier version because submission occurred after the revision. Judged at sitting start, the shared rule correctly returns `superseded_version`. This is a controlled revision scenario, not a claim about an actual learner sitting.
+
+**CDX1-09 — low — NEW, OPEN: identical earliest-timestamp rows multiply first-attempt evidence.**
+
+Locations: [evidence.py:174](/home/kassemi/projects/security-plus-engine/src/security_plus_engine/evidence.py:174), [readiness.py:187](/home/kassemi/projects/security-plus-engine/src/security_plus_engine/readiness.py:187).
+
+`previous_exposure` considers only strictly earlier timestamps, and `mcq_evidence` does not deduplicate the earliest attempt per item. Forty copies of one attempt therefore count as forty unseen/application attempts.
+
+This requires duplicated/imported history rows. The normal `append_record` writer deduplicates by attempt ID; I did not establish a normal writer path that creates these duplicates.
+
+The exact reproduction for CDX1-06 through CDX1-09 was:
+
+```bash
+PYTHONPATH=src PYTHONDONTWRITEBYTECODE=1 \
+SPE_DATA_DIR=/tmp/spe-cdx1-nonexistent-91462 python3 -B - <<'PY'
+import os
+from datetime import timedelta
+from security_plus_engine import evidence, readiness, mastery_v2, pbq
+from tests.test_codex_fixes import NOW, Q, att, master
+from tests.test_b3_readiness import NOW as RN, VARIED_PBQS
+
+os.environ["SPE_DATA_DIR"] = "/tmp/spe-cdx1-nonexistent-91462"
+
+# CDX1-06: an ineligible revealed correction seeds retention.
+a, b = Q("R1"), Q("R2")
+t = NOW - timedelta(days=8)
+h = [
+    att(a, False, "unsure", at=t),
+    att(a, at=t + timedelta(minutes=1)),
+    att(b, at=NOW),
+]
+v = evidence.attempt_verdict(
+    a, h[1], exposures=evidence.all_exposures(h), now=NOW
+)
+r = readiness.mcq_evidence([a, b], h, NOW, compatibility={})
+print("CDX1-06:", v.blocker, r["retained"])
+
+# CDX1-07: retired items still establish v2 retained status.
+qs = [Q("V" + str(i), retired=True) for i in range(8)]
+h = [
+    att(q, at=NOW - timedelta(days=8 if i < 4 else 1))
+    for i, q in enumerate(qs)
+]
+s = mastery_v2.concept_states(qs, h, NOW, compatibility={})[
+    qs[0].concept_id
+]
+print("CDX1-07:", master(qs, h), s["status"], s["state"], s["attempts"])
+
+# CDX1-08: revision during a mock sitting.
+pid = VARIED_PBQS[0]
+start = RN - timedelta(days=1, hours=2)
+end = start + timedelta(minutes=80)
+m = {
+    "record_type": "mock_exam",
+    "started_at": start.isoformat(),
+    "submitted_at": end.isoformat(),
+    "items": [{
+        "kind": "pbq", "id": pid,
+        "points": 9, "max": 10, "confidence": "sure",
+    }],
+}
+rev = {pid: [{
+    "revised_at": start + timedelta(minutes=40),
+    "invalidates_prior_evidence": True,
+    "invalidated_fingerprints": [],
+}]}
+p = next(p for p in pbq.load_pbqs() if p["pbq_id"] == pid)
+v = evidence.attempt_verdict(
+    p, {"timestamp": start.isoformat()},
+    kind="pbq", use="status", revisions=rev,
+)
+print(
+    "CDX1-08:", v.blocker,
+    readiness.pbq_evidence(
+        [], RN, mock_history=[m], revisions=rev
+    )["by_pbq"],
+)
+
+# CDX1-09: duplicate earliest attempts inflate first-attempt counts.
+q = Q("D1")
+a = att(q)
+for n in [1, 40]:
+    r = readiness.mcq_evidence(
+        [q], [dict(a) for _ in range(n)], NOW, compatibility={}
+    )
+    print("CDX1-09:", n, r["unseen"]["total"], r["application"]["total"])
+PY
+```
+
+Exact output:
+
+```text
+CDX1-06: revealed_repeat {'correct': 1, 'total': 1, 'accuracy': 100.0}
+CDX1-07: {} preview_inactive retained 8
+CDX1-08: superseded_version {'PBQ-0001': 90.0}
+CDX1-09: 1 1 1
+CDX1-09: 40 40 40
+```
+
+The brief recheck of the earlier ledger findings produced:
+
+| Finding | Result |
+|---|---|
+| FA-02 / CX-1: PBQ omissions and partial credit | VERIFIED-FIXED in tested cases. All 77 installed PBQs graded blank produced **zero positive mapped subitems**. |
+| FA-03: revealed-repeat evidence | Original MCQ and PBQ reproductions fixed; readiness retention still has CDX1-06. |
+| FA-04: majority-guess mocks | VERIFIED-FIXED. |
+| FA-05 / CX-2: spacing holds and exhaustion | VERIFIED-FIXED in tested selection paths, explanations and delayed-retrieval cases. |
+| CX-3: revisions and retirement | Original reproductions fixed; additional consumers/timing cases remain in CDX1-07 and CDX1-08. |
+| CX-4: exposure independent of eligibility | Tested active consumers preserve exposure from provisional, retired and superseded attempts. |
+| CX-5: intended-level reachability | **718/718 complete concepts; zero fallback items.** |
+| CX-6: shared cognitive levels | Targeted accessor/readiness/coverage tests passed; all **4,230** reviewed assessments have reviewed evidence levels. |
+| CX-7: abandoned mocks | Synthetic ledger consumption passed, including PBQs. Persistence-writing tests were excluded; CLI/web wiring was reviewed. |
+
+Across the three targeted regression modules, **63 read-only tests passed**. Four write-dependent tests were omitted.
+
+Mastery remains attainable in the requested simulations. Using `tools.attainability_sim.simulate` with its default strong learner and memoized static loaders:
+
+| Objective | Intended dimensions reached | Day all reached | Never reached |
+|---|---:|---:|---:|
+| 1.1 | 31/31 | 2 | 0 |
+| 4.2 | 31/31 | 2 | 0 |
+
+The readiness control still reaches only:
+
+```text
+bank_targets_met_external_criteria_not_verified
+```
+
+The verdict branches at [readiness.py:717](/home/kassemi/projects/security-plus-engine/src/security_plus_engine/readiness.py:717) return that value, `not_yet`, or `insufficient_evidence`. I found no branch returning “exam ready.”
+
+| Summary | Count |
+|---|---:|
+| Requested cycle-0 findings VERIFIED-FIXED | 5 |
+| New critical/high findings | 0 |
+| New medium findings remaining | 3 |
+| New low findings remaining | 1 |
+| Read-only regression tests passed | 63 |
+| Write-dependent tests omitted | 4 |
+
+**Overall verdict: FAIL — medium-severity evidence inflation and shared-rule bypasses remain.**# Codex independent audit — resolution ledger (opened 2026-11-08)
+
+Source: independent read-only Codex audit pasted by the user (release blockers). Each finding is treated as a claim to
+reproduce against the latest code, not as proven. Status values: OPEN → REPRODUCED / NOT REPRODUCED → FIXED (with
+regression test that fails before and passes after) → INDEPENDENTLY VERIFIED, or REJECTED WITH EVIDENCE / UNRESOLVED.
+
+| ID | Sev | Finding (summary) | Reproduced? | Root cause | Fix | Regression test | Independent verdict | Status |
+|---|---|---|---|---|---|---|---|---|
+| CX-1 | high | PBQ whole-task score credited to every mapped concept | REPRODUCED (W-J) | task-level subskill mapping | subitem-level crediting from reviewed `data/pbq_subitems.json` (1,862 subitems, reviewed with 5 corrections); no map → no concept evidence | tests/test_codex_fixes.py (fails on old code) | VERIFIED for wrong-answer case; final-audit.md FA-02: unselected should-not-select choices still credited in a 0-score task → fix in W-M | REOPENED |
+| CX-2 | high | Spacing exhaustion; start() second pass bypassed hold | REPRODUCED | first-sure-correct-only spacing; hold not applied on all paths | delayed-retrieval rule (re-answer ≥ retention_gap_days after last exposure counts as fresh spaced evidence; thresholds unchanged); one shared hold on every selection path | tests/test_codex_fixes.py | PARTIAL → web pages fixed by W-K (CX2DisplayExposureTests); final-audit.md: VERIFIED | FIXED |
+| CX-3 | high | Corrected keys keep old credit; retired items give evidence | REPRODUCED | no content versioning; retirement inconsistently applied | content fingerprints on new attempts; `data/content_revisions.json` (+ reviewed overrides for 7 judgements); pre-revision/retired attempts = exposure only in mastery and readiness | tests/test_codex_fixes.py | VERIFIED; invalidation judgements corrected per verifier (Q1831/Q2551/Q4853 no; Q2073/Q2081/Q1324/Q1726 yes) — overrides applied (content_revisions_overrides.json); final-audit.md: VERIFIED | FIXED |
+| CX-4 | high | Provisional exposure dropped before exposure tracking | REPRODUCED | exposure derived after evidence filtering | exposure tracked independently of eligibility across mastery/readiness/mock/adaptive | tests/test_codex_fixes.py | VERIFIED | FIXED |
+| CX-5 | high | Bank cannot support all intended levels; label fallback | ACKNOWLEDGED | classification + content pending | 4,226 items with reviewed levels installed (`data/evidence_levels.json`); ~1,220 new reviewed items; engine reachability 718/718 intended levels, 0 fallback items | reachability tests | VERIFIED (review-codex-fixes.md) | FIXED |
+| CX-6 | med | Readiness/coverage use heuristic levels | REPRODUCED | separate classifier | one shared level accessor for mastery, readiness, coverage/acceptance matrices | tests/test_codex_fixes.py | VERIFIED (4,226/4,226 agree); acronym_coverage switched to shared accessor (W-K); final-audit.md: VERIFIED | FIXED |
+| CX-7 | med | Abandoned mocks leave no exposure | REPRODUCED | exposure inferred from submitted attempts only | exposure_ledger.json written when mock items shown/archived; read by readiness and assembly; no credit | tests/test_codex_fixes.py | VERIFIED | FIXED |
+| CX-8 | med | Semantic accuracy unverified; 427 definitions lack primary sources | known limitation | official PDF absent from repo | source-backed review only possible with sources | — | | OPEN |
+| CX-9 | med | Originality/independence not established bank-wide | known limitation | | | | | OPEN |
+
+## Final independent audit (docs/completion/mastery-repair/final-audit.md)
+| ID | Sev | Finding | Status |
+|---|---|---|---|
+| FA-01 | med | 4 new items' reviewed levels only in staged file (label fallback) | FIXED by coordinator (live file synced; mr_install writes both); fallback items = 0 |
+| FA-02 | high | PBQ should-not-select choices left blank credit concepts even in a 0-score task (224 subitems / 163 concepts) | IN PROGRESS (W-M) |
+| FA-03 | med | item re-answered minutes after key reveal counts as distinct evidence | IN PROGRESS (W-M) |
+| FA-04 | low | all-"guess" mocks qualify for readiness | IN PROGRESS (W-M) |
+| FA-05 | low | spacing guard can return an unexplained empty step | IN PROGRESS (W-M) |
+
+## Actual Codex CLI cycle 0 (codex-cli 0.167.0, `codex exec --sandbox read-only`, 2026-11-09 01:00–01:04 EST)
+Prompt: docs/completion/codex/prompt-cycle0-fa.md · result: docs/completion/codex/cycle0-fa-result.md · log: cycle0-fa-log.txt.
+Verdict FAIL. FA-02, FA-04, FA-05 VERIFIED-FIXED; CX-5 (718/718, 0 fallback) and CX-6 (0 disagreements / 4,230) VERIFIED.
+| ID | Sev | Finding | Status |
+|---|---|---|---|
+| CDX0-02 | med | PBQ core/PBQ-dimension evidence bypass revealed-repeat filter (FA-03 residual) | IN PROGRESS (W-N, shared eligibility) |
+| CDX0-05 | high | PBQ readiness ignores exposure ledger; exposed PBQs count as first attempts | IN PROGRESS (W-N) |
+| CDX0-06 | med | acronym "demonstrated" accepts revealed repeats and stale evidence | IN PROGRESS (W-N) |
+| CDX0-07 | high | mock qualification ignores content-version invalidation | IN PROGRESS (W-N) |
+| CDX0-08 | low | retired PBQs keep PBQ-dimension mastery | IN PROGRESS (W-N) |
+
+## Actual Codex CLI cycle 1 (2026-11-09 01:52–01:57 EST; prompt-cycle1.md, cycle1-result.md, cycle1-log.txt)
+Verdict FAIL. CDX0-02/05/06/07/08 VERIFIED-FIXED (Codex re-ran its own repro code). Readiness has no "exam ready" branch (verified).
+New: CDX1-06 (med, retention seeded by revealed corrections), CDX1-07 (med, v2 preview own eligibility), CDX1-08 (med, mock PBQ
+version check at submission time), plus remaining CDX1 items in the result file → W-N repair round 2 (IN PROGRESS).
+
+## Actual Codex CLI cycle 2 (2026-11-09 02:40–02:43 EST; prompt-cycle2.md, cycle2-result.md, cycle2-log.txt)
+Verdict FAIL. CDX1-06/07/08/09 VERIFIED-FIXED. New: CDX2-01 (med, 60-day window missing on retention seed), CDX2-02 (med, v2 preview
+counts revealed corrections), CDX2-03 (low, planner drops provisional exposure) → W-N repair round 3 (IN PROGRESS).
+
+## Actual Codex CLI cycle 3 (2026-11-09 03:04–03:14 EST; prompt-cycle3.md, cycle3-result.md, cycle3-log.txt)
+Verdict FAIL. CDX2-01/02/03 VERIFIED-FIXED; cycle-1 repros still fixed. New: CDX3-01 (med, coverage + answer-feedback "supported"
+without evidence_ok), CDX3-02 (med, progress exposure lacks mock/ledger) — display paths; readiness gates not bypassed. → W-N round 4:
+structural fix (APIs require one evidence-context object; scan test) (IN PROGRESS).
+
+exec
+/bin/bash -lc 'rg --files src/security_plus_engine tests tools | head -100; cat src/security_plus_engine/evidence.py' in /home/kassemi/projects/security-plus-engine
+ succeeded in 4ms:
+tools/hard_batch_check.py
+tools/pbq_source_controls_and_resilience.py
+tools/hard_bank_source.py
+tools/pbq_source_network_and_incident.py
+tools/lesson_overlap.py
+tools/apply_c1_batch.py
+tools/completion_metrics.py
+tools/relabel_difficulty.py
+tools/acceptance_matrix.py
+tools/new_items.py
+tools/replace_pbq.py
+tools/attainability_sim.py
+tools/hard_bank_progress.py
+tools/adaptive_policy_doc.py
+tools/pilot_demo.py
+tools/mcq_quality_audit.py
+tools/apply_review_changes.py
+tools/hard_cross_duplicates.py
+tools/apply_hard_review.py
+tools/content_backlog.py
+tools/acronym_coverage.py
+tools/acronym_supplement_source.py
+tools/pdf_text.py
+tools/apply_revisions.py
+tools/simulate_learners.py
+tools/official_objectives.py
+tools/build_coverage_matrix.py
+tools/coverage_matrix.py
+tools/acronym_supplement_batches/archgov.json
+tools/acronym_supplement_batches/threatops.json
+tools/acronym_supplement_batches/crypto.json
+tools/acronym_supplement_batches/vocab.json
+tools/acronym_supplement_batches/identity.json
+tools/acronym_supplement_batches/netproto.json
+tools/mr_install.py
+tests/test_progress.py
+tests/test_objective_validation.py
+tests/test_assessment_demand.py
+tests/test_web_service.py
+tests/test_expert_review_package.py
+tests/test_answer_cues.py
+tests/test_content_audit.py
+tests/test_relabel_difficulty.py
+tests/test_phase2_coverage.py
+tests/test_acronym_inventory.py
+tests/test_b5_reliability.py
+tests/test_new_items.py
+tests/test_hard_bank.py
+src/security_plus_engine/acronym_validation.py
+src/security_plus_engine/mastery_v2.py
+src/security_plus_engine/history.py
+src/security_plus_engine/readiness.py
+src/security_plus_engine/study_plan.py
+src/security_plus_engine/progress.py
+src/security_plus_engine/mock_exam.py
+src/security_plus_engine/workflow.py
+src/security_plus_engine/coverage_matrix.py
+src/security_plus_engine/adaptive_policy.py
+src/security_plus_engine/learning.py
+src/security_plus_engine/sourcing.py
+src/security_plus_engine/main.py
+src/security_plus_engine/curriculum.py
+src/security_plus_engine/pbq.py
+src/security_plus_engine/mastery.py
+src/security_plus_engine/assessment_demand.py
+src/security_plus_engine/question_bank.py
+src/security_plus_engine/__init__.py
+src/security_plus_engine/exam_cli.py
+src/security_plus_engine/web_app.py
+src/security_plus_engine/question_validation.py
+src/security_plus_engine/generation.py
+src/security_plus_engine/adaptive_session.py
+src/security_plus_engine/study.py
+src/security_plus_engine/coverage.py
+src/security_plus_engine/web_service.py
+src/security_plus_engine/objective_validation.py
+src/security_plus_engine/evidence.py
+src/security_plus_engine/acronym_coverage.py
+tools/content_audit.py
+src/security_plus_engine/data/evidence_levels.json
+src/security_plus_engine/data/acronym_notes.json
+src/security_plus_engine/data/sy0_701_acronyms.json
+src/security_plus_engine/data/exam_profile_sy0_701.json
+src/security_plus_engine/data/content_revisions.json
+src/security_plus_engine/data/sy0_701_objectives.json
+src/security_plus_engine/data/superseded_sources.json
+src/security_plus_engine/data/adaptive_policy_v1.json
+src/security_plus_engine/data/sy0_701_acronym_competency.json
+tools/application_gap.py
+tools/regenerate_reports.sh
+tools/backup_progress.py
+tools/check_phase2.py
+tools/seed_content_revisions.py
+tools/apply_pbq0001_extension.py
+tools/run_e2e.sh
+tests/test_question_validation.py
+src/security_plus_engine/data/curriculum/objective_5_1.json
+tools/hard_batches/d1.json
+tools/hard_batches/d2b.json
+tools/hard_batches/d5.json
+"""Shared evidence rules (Codex audit CX-3, CX-4, CX-6, CX-7; 2026-11-08). Pure helpers plus one locked ledger writer.
+
+  content_fingerprint(q)        a short hash of an assessment item's stem, options and keyed option text; recorded on
+                                new attempts (history.create_attempt_record) so a later edit can be told apart
+  load_content_revisions()      data/content_revisions.json: revisions that changed what an item tests or keys
+  evidence_blocker(q, attempt)  why an attempt is NOT mastery/readiness evidence (provisional, unreviewed, retired,
+                                superseded_version), or None. Blocked attempts still count as EXPOSURE (the item was
+                                shown and its answer revealed), never as positive or negative evidence
+  exposure_times(...)           {item_id: [times]} from ANY attempt (provisional, unreviewed, retired or superseded
+                                included), mock items and the exposure ledger: "seen" never depends on eligibility
+  record_exposures(...)         locked, idempotent append to the exposure ledger (data dir, exposure_ledger.json),
+                                written when mock items are shown or an unfinished mock is archived
+  cognitive_level(q)            one accessor for an item's cognitive level: the reviewed evidence level when present,
+                                else an explicit, flagged label fallback (mastery, readiness and coverage all use it)
+History files are never modified by this module; the ledger is a separate append-only file.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+from collections import defaultdict
+from datetime import datetime, timedelta
+from pathlib import Path
+
+from security_plus_engine import history as hist
+from security_plus_engine.learning import is_retired, utc_time
+
+VALIDATED = {"independent_agent_reviewed", "human_verified"}
+REVISIONS_PATH = Path(__file__).resolve().parent / "data" / "content_revisions.json"
+LEDGER_NAME = "exposure_ledger.json"
+_REVISIONS_CACHE = {}
+
+
+# --------------------------------------------------------------------------- content versions (CX-3)
+
+def _field(q, name, default=None):
+    return q.get(name, default) if isinstance(q, dict) else getattr(q, name, default)
+
+
+def content_fingerprint(q) -> str | None:
+    """'sha256:<16 hex>' over the stem, the options and the keyed option text, or None for objects without them
+    (lightweight test doubles). Whitespace-normalised so reformatting a file does not change it."""
+    prompt, options, key = _field(q, "prompt"), _field(q, "options"), _field(q, "correct_answer")
+    if not isinstance(prompt, str) or not isinstance(options, (list, tuple)) or not isinstance(key, int) \
+            or isinstance(key, bool) or not 1 <= key <= len(options):
+        return None
+    norm = lambda s: " ".join(str(s).split())  # noqa: E731
+    payload = json.dumps({"prompt": norm(prompt), "options": [norm(o) for o in options],
+                          "key": norm(options[key - 1]), "key_index": key}, sort_keys=True, ensure_ascii=False)
+    return "sha256:" + hashlib.sha256(payload.encode("utf-8")).hexdigest()[:16]
+
+
+def load_content_revisions(path: Path = REVISIONS_PATH) -> dict:
+    """{question_id: [{"revised_at": datetime, "invalidates_prior_evidence": bool, "reason": str,
+    "invalidated_fingerprints": [...]}, ...]}. A missing file = no revisions. Malformed rows raise ValueError: a
+    revision ledger must never be silently ignored."""
+    path = Path(path)
+    try:
+        stamp = path.stat().st_mtime_ns
+    except OSError:
+        return {}
+    key = (str(path), stamp)
+    if key not in _REVISIONS_CACHE:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        problems = validate_content_revisions(data)
+        if problems:
+            raise ValueError(f"Invalid content revision ledger {path}: " + "; ".join(problems[:5]))
+        out = defaultdict(list)
+        for row in data["revisions"]:
+            out[row["question_id"]].append({**row, "revised_at": utc_time(row["revised_at"])})
+        _REVISIONS_CACHE.clear()
+        _REVISIONS_CACHE[key] = dict(out)
+    return _REVISIONS_CACHE[key]
+
+
+def validate_content_revisions(data) -> list[str]:
+    if not isinstance(data, dict) or not isinstance(data.get("revisions"), list):
+        return ["the file must be an object with a 'revisions' list"]
+    problems = []
+    for n, row in enumerate(data["revisions"]):
+        if not isinstance(row, dict):
+            problems.append(f"row {n} is not an object")
+            continue
+        if not isinstance(row.get("question_id"), str) or not row["question_id"]:
+            problems.append(f"row {n} needs a question_id")
+        if utc_time(row.get("revised_at")) is None:
+            problems.append(f"row {n} needs an aware ISO-8601 revised_at")
+        if type(row.get("invalidates_prior_evidence")) is not bool:
+            problems.append(f"row {n} invalidates_prior_evidence must be true or false")
+        if not isinstance(row.get("reason"), str) or not row["reason"].strip():
+            problems.append(f"row {n} needs a reason")
+        fps = row.get("invalidated_fingerprints", [])
+        if not isinstance(fps, list) or not all(isinstance(f, str) for f in fps):
+            problems.append(f"row {n} invalidated_fingerprints must be a list of strings")
+    return problems
+
+
+def superseded(q, attempt, revisions=None) -> bool:
+    """True when the attempt answered a version of `q` older than an evidence-invalidating revision: its recorded
+    fingerprint is listed as invalidated, or (no matching current fingerprint) it is timestamped before revised_at."""
+    revisions = load_content_revisions() if revisions is None else revisions
+    rows = [r for r in revisions.get(_field(q, "question_id"), ()) if r.get("invalidates_prior_evidence")]
+    if not rows:
+        return False
+    fp = attempt.get("content_fingerprint") if isinstance(attempt.get("content_fingerprint"), str) else None
+    if fp and any(fp in r.get("invalidated_fingerprints", ()) for r in rows):
+        return True
+    if fp and fp == content_fingerprint(q):
+        return False  # answered the current version
+    stamp = utc_time(attempt.get("timestamp"))
+    return stamp is None or any(r["revised_at"] is not None and stamp < r["revised_at"] for r in rows)
+
+
+def evidence_blocker(q, attempt, revisions=None, policy=None) -> str | None:
+    """Why `attempt` on `q` is NOT mastery/readiness evidence, or None when it is. Order: provisional, unreviewed,
+    retired, superseded_version. Policy v6 flags (mastery_policy_v1.json): retired_items_exposure_only and
+    content_revisions_invalidate (both true; false reproduces v5, where retired history and old versions counted)."""
+    policy = policy or {}
+    if attempt.get("provisional"):
+        return "provisional"
+    if (_field(q, "content_review") or {}).get("status", "agent_draft") not in VALIDATED:
+        return "unreviewed"
+    if policy.get("retired_items_exposure_only", True) and is_retired(q):
+        return "retired"
+    if policy.get("content_revisions_invalidate", True) and superseded(q, attempt, revisions):
+        return "superseded_version"
+    return None
+
+
+# --------------------------------------------------------------------------- one eligibility verdict (CDX0-02..08)
+
+STATUS_BLOCKERS = ("no_timestamp", "future", "unknown_item", "provisional", "unreviewed", "retired",
+                   "superseded_version")
+USES = ("status", "evidence", "first_attempt")
+
+
+class Verdict(tuple):
+    """(eligible_as_evidence, blocker_reason, counts_as_exposure). A blocked attempt is never positive or negative
+    evidence; counts_as_exposure says whether it still marks the item as seen (it does whenever it has a valid,
+    non-future timestamp: "seen" never depends on eligibility, CX-4)."""
+    __slots__ = ()
+
+    def __new__(cls, eligible, blocker, counts_as_exposure):
+        return super().__new__(cls, (bool(eligible), blocker, bool(counts_as_exposure)))
+
+    eligible = property(lambda self: self[0])
+    blocker = property(lambda self: self[1])
+    counts_as_exposure = property(lambda self: self[2])
+
+
+def item_id(item, kind="mcq"):
+    return _field(item, "pbq_id") if kind == "pbq" else _field(item, "question_id")
+
+
+def pbq_reviewed(item) -> bool:
+    return isinstance(item, dict) and (item.get("content_review") or {}).get("status", "agent_draft") in VALIDATED
+
+
+def _has_review_info(item) -> bool:
+    return ("content_review" in item) if isinstance(item, dict) else hasattr(item, "content_review")
+
+
+def _status_blocker(item, attempt, kind, revisions, policy, review_known=True):
+    if kind == "pbq":
+        if attempt.get("provisional"):
+            return "provisional"
+        if not pbq_reviewed(item):
+            return "unreviewed"
+        if policy.get("retired_items_exposure_only", True) and (item.get("retired") or is_retired(item)):
+            return "retired"
+        if policy.get("content_revisions_invalidate", True) and superseded(
+                {"question_id": item.get("pbq_id")}, attempt, revisions):
+            return "superseded_version"
+        return None
+    if not review_known:  # no review information at all (see attempt_verdict `unknown`): the other rules still apply
+        if attempt.get("provisional"):
+            return "provisional"
+        if policy.get("retired_items_exposure_only", True) and is_retired(item):
+            return "retired"
+        if policy.get("content_revisions_invalidate", True) and superseded(item, attempt, revisions):
+            return "superseded_version"
+        return None
+    return evidence_blocker(item, attempt, revisions, policy)
+
+
+def previous_exposure(exposures, ident, t):
+    """Latest time `ident` was shown strictly before `t` (exposures: {id: sorted times}), or None."""
+    from bisect import bisect_left
+    times = (exposures or {}).get(ident) or ()
+    i = bisect_left(times, t)
+    return times[i - 1] if i else None
+
+
+def attempt_verdict(item, attempt, *, kind="mcq", use="evidence", revisions=None, policy=None, exposures=None,
+                    now=None, window_start=None, positive=None, shown_at=None, unknown="block") -> Verdict:
+    """THE evidence-eligibility rule (Codex cycle 0, CDX0-02..CDX0-08): every consumer (MCQ mastery dimensions and
+    spacing holds, PBQ core subitem evidence, the PBQ dimension, acronym readiness, readiness MCQ/PBQ first attempts,
+    mock qualification) asks this one function instead of deciding eligibility itself.
+
+    item: the MCQ (Question/dict) or PBQ (dict), None when unknown. attempt: the record (study attempt, PBQ attempt,
+    or a mock item given as {"timestamp": <sitting start>, "content_fingerprint": ...}). kind "mcq" | "pbq".
+    use:
+      "status"        content status only: provisional, unreviewed, retired, superseded_version (+ unknown/future)
+      "evidence"      status, then the revealed-repeat rule (FA-03, policy evidence_excludes_revealed_repeats): a
+                      POSITIVE result less than retention_gap_days after a previous exposure of the same item is
+                      exposure only; negative results always count. `positive` defaults to correct-and-"sure"
+                      (attempt fields); PBQ consumers pass it. Then `window_start` (stale evidence, if given).
+      "first_attempt" status, then ANY earlier exposure in any mode (study, PBQ, mock, ledger) blocks
+                      ("prior_exposure": not a first attempt), then `window_start` ("stale").
+    exposures: {item_id: sorted aware datetimes} of every showing. shown_at: when the item was shown for this attempt
+    (default: the attempt timestamp; a mock-served item uses its sitting's start so the sitting's own showings are
+    not "prior"). unknown: "block" (default: an item not in the catalog is "unknown_item") or "no_review_info" (the
+    documented legacy PBQ convention, unreviewed_pbq_ids: a PBQ ID outside the bundle carries no review information,
+    so only the attempt-level rules apply; likewise an item object with no content_review field at all (the
+    learning.unreviewed_question_ids convention for test doubles) skips only the review check; used by the PBQ
+    dimension and the progress report, where under policy v6+ such a PBQ yields no
+    score anyway because subitem results need the catalog item)."""
+    policy = policy if policy is not None else _default_policy()
+    stamp = utc_time(attempt.get("timestamp")) if isinstance(attempt, dict) else None
+    if stamp is None:
+        return Verdict(False, "no_timestamp", False)
+    if now is not None and stamp > now:
+        return Verdict(False, "future", False)
+    if item is None and unknown != "no_review_info":
+        return Verdict(False, "unknown_item", True)
+    # CDX1-08: the moment the item was SHOWN (a mock sitting's start; `shown_at` argument or the attempt's own
+    # "shown_at" field) is used for the content-version check as well as for exposure, so a revision made during a
+    # sitting cannot make the version shown before it look current.
+    shown = shown_at or utc_time(attempt.get("shown_at")) or stamp
+    if item is None:
+        blocker = "provisional" if attempt.get("provisional") else None
+    else:
+        judged = attempt if shown == stamp else {**attempt, "timestamp": shown.isoformat()}
+        blocker = _status_blocker(item, judged, kind, load_content_revisions() if revisions is None else revisions,
+                                  policy, review_known=unknown != "no_review_info" or _has_review_info(item))
+    if blocker or use == "status":
+        return Verdict(blocker is None, blocker, True)
+    prev = previous_exposure(exposures, item_id(item, kind) if item is not None else
+                             attempt.get("pbq_id" if kind == "pbq" else "question_id"), shown)
+    if use == "first_attempt":
+        if prev is not None:
+            return Verdict(False, "prior_exposure", True)
+    else:
+        if positive is None:
+            positive = attempt.get("correct") is True and \
+                attempt.get("confidence") == policy.get("demonstrated_requires_confidence", "sure")
+        if positive and policy.get("evidence_excludes_revealed_repeats") and prev is not None \
+                and shown - prev < timedelta(days=policy["retention_gap_days"]):
+            return Verdict(False, "revealed_repeat", True)
+    if window_start is not None and stamp < window_start:
+        return Verdict(False, "stale", True)
+    return Verdict(True, None, True)
+
+
+def unique_attempts(records, kind="mcq"):
+    """CDX1-09: `records` without exact duplicates of an earlier record's (item id, timestamp): an imported or
+    copied history row is one attempt, not many (the normal writer already de-duplicates by attempt_id). Records
+    without a usable id or timestamp are passed through for the caller's own checks. Order is preserved."""
+    key_name = "pbq_id" if kind == "pbq" else "question_id"
+    seen, out = set(), []
+    for r in records:
+        ident = r.get(key_name) if isinstance(r, dict) else None
+        stamp = utc_time(r.get("timestamp")) if isinstance(r, dict) else None
+        if isinstance(ident, str) and stamp is not None:
+            mode = r.get("mode") if kind == "pbq" and isinstance(r.get("mode"), str) else None
+            key = (ident, stamp, mode)
+            if key in seen:
+                continue
+            seen.add(key)
+        out.append(r)
+    return out
+
+
+def all_exposures(study_history=(), pbq_history=(), mock_history=(), ledger=(), extra=None, now=None) -> dict:
+    """exposure_times plus an extra {item_id: [times]} map (callers' mock/ledger exposures), merged and sorted."""
+    seen = exposure_times(study_history, pbq_history, mock_history, ledger, now)
+    for ident, times in (extra or {}).items():
+        if isinstance(times, datetime):
+            times = [times]
+        seen[ident] = sorted(list(seen.get(ident, [])) + [t for t in times or () if t is not None
+                                                          and (now is None or t <= now)])
+    return seen
+
+
+# --------------------------------------------------------------------------- the evidence context (CDX3)
+
+class EvidenceContext:
+    """Everything needed to judge an attempt the way the engine does (CDX3-01/02): the bank, every showing (study,
+    PBQ and mock history plus the exposure ledger), the content revisions, the policy and `now`. Built ONLY by
+    build_context (or load_context, which reads the data dir and calls it). Display and report APIs
+    (learning.learning_state, progress.build_report, coverage.item_status with history, web feedback) REQUIRE one, so
+    no caller can judge evidence with partial exposure or without the shared rule."""
+    __slots__ = ("now", "questions", "exposures", "revisions", "policy", "pbqs")
+
+    def __init__(self, _token, now, questions, exposures, revisions, policy, pbqs):
+        if _token is not _BUILD_TOKEN:
+            raise TypeError("EvidenceContext is built only by evidence.build_context / load_context")
+        self.now, self.questions, self.exposures = now, questions, exposures
+        self.revisions, self.policy, self.pbqs = revisions, policy, pbqs
+
+    def verdict(self, attempt, use="evidence", kind="mcq", **kw) -> Verdict:
+        """attempt_verdict for `attempt` against this context. Unknown IDs / objects without a content_review field
+        follow the documented "no review information" convention (unreviewed_question_ids)."""
+        ident = attempt.get("pbq_id" if kind == "pbq" else "question_id") if isinstance(attempt, dict) else None
+        item = (self.pbqs if kind == "pbq" else self.questions).get(ident) if isinstance(ident, str) else None
+        kw.setdefault("unknown", "no_review_info")
+        return attempt_verdict(item, attempt, kind=kind, use=use, revisions=self.revisions, policy=self.policy,
+                               exposures=self.exposures, now=self.now, **kw)
+
+    def ok(self, attempt) -> bool:
+        """True when `attempt` is evidence under the engine's rule (use "evidence")."""
+        return self.verdict(attempt).eligible
+
+
+_BUILD_TOKEN = object()
+
+
+def require_context(context, where):
+    """Raise unless `context` is an EvidenceContext (no permissive default for evidence displays, CDX3)."""
+    if not isinstance(context, EvidenceContext):
+        raise ValueError(f"{where} needs an evidence context (evidence.build_context / load_context): evidence is "
+                         "never judged without study, PBQ, mock and exposure-ledger history")
+    return context
+
+
+def build_context(questions, study_history=(), pbq_history=(), mock_history=(), ledger=(), *, now, revisions=None,
+                  policy=None, pbqs=None) -> EvidenceContext:
+    """THE one constructor of an EvidenceContext. `now` (aware) is required; every history is an exposure source."""
+    if now is None or getattr(now, "tzinfo", None) is None:
+        raise ValueError("build_context needs a timezone-aware now")
+    if pbqs is None:
+        try:
+            from security_plus_engine import pbq as pbq_engine
+            pbqs = pbq_engine.load_pbqs()
+        except (OSError, ValueError, KeyError, TypeError):
+            pbqs = []
+    study = [a for a in study_history or () if isinstance(a, dict)]
+    pbq_rows = [r for r in pbq_history or () if isinstance(r, dict)]
+    mocks = [r for r in mock_history or () if isinstance(r, dict)]
+    rows = [r for r in ledger or () if isinstance(r, dict)]
+    return EvidenceContext(_BUILD_TOKEN, now, {q.question_id: q for q in questions},
+                           all_exposures(study, pbq_rows, mocks, rows, None, now),
+                           load_content_revisions() if revisions is None else revisions,
+                           _default_policy() if policy is None else policy,
+                           {p.get("pbq_id"): p for p in pbqs if isinstance(p, dict)})
+
+
+def load_context(questions, study_history, *, now, directory=None) -> EvidenceContext:
+    """build_context with the PBQ history, mock history and exposure ledger read from the data dir (`directory`,
+    default history.data_dir()). A malformed file raises history.HistoryFormatError: exposure is never silently
+    dropped."""
+    base = Path(directory) if directory is not None else hist.data_dir()
+    return build_context(questions, study_history, hist.load_history(base / "pbq_history.json"),
+                         hist.load_history(base / "mock_exam_history.json"), hist.load_history(base / LEDGER_NAME),
+                         now=now)
+
+
+# --------------------------------------------------------------------------- exposure (CX-4, CX-7)
+
+def exposure_times(study_history=(), pbq_history=(), mock_history=(), ledger=(), now=None) -> dict:
+    """{item_id: sorted [aware datetimes]} of every time an item was SHOWN: any study attempt (provisional,
+    unreviewed, retired or superseded included), any PBQ attempt, every item of a stored mock (at started_at, else
+    submitted_at) and every exposure-ledger row. Times after `now` are ignored."""
+    seen = defaultdict(list)
+
+    def add(ident, t):
+        if isinstance(ident, str) and t is not None and (now is None or t <= now):
+            seen[ident].append(t)
+    for a in study_history:
+        if isinstance(a, dict):
+            add(a.get("question_id"), utc_time(a.get("timestamp")))
+    for r in pbq_history:
+        if isinstance(r, dict):
+            add(r.get("pbq_id"), utc_time(r.get("timestamp")))
+    for r in mock_history:
+        if not isinstance(r, dict) or not isinstance(r.get("items"), list):
+            continue
+        t = utc_time(r.get("started_at")) or utc_time(r.get("submitted_at"))
+        for it in r["items"]:
+            if isinstance(it, dict):
+                add(it.get("id"), t)
+    for r in ledger:
+        if isinstance(r, dict) and r.get("record_type") == "exposure":
+            add(r.get("item_id"), utc_time(r.get("timestamp")))
+    return {k: sorted(v) for k, v in seen.items()}
+
+
+def ledger_path_near(path) -> Path:
+    """The exposure ledger in the same data directory as `path` (a history or progress file)."""
+    return Path(path).with_name(LEDGER_NAME)
+
+
+def default_ledger_path() -> Path:
+    return hist.data_dir() / LEDGER_NAME
+
+
+def load_exposure_ledger(path=None) -> list:
+    """Ledger rows ([] when absent). A malformed file raises history.HistoryFormatError and is never modified."""
+    return hist.load_history(Path(path or default_ledger_path()))
+
+
+def mock_state_exposures(state, timestamp, context="mock_exam") -> list[dict]:
+    """Exposure rows for an in-progress mock state: the item at `position` (being shown) and every answered item.
+    exposure_id is stable per sitting and item, so re-saving never duplicates a row."""
+    try:
+        items = state["form"]["items"]
+        started, seed = state.get("started_at"), state["form"].get("seed")
+    except (KeyError, TypeError):
+        return []
+    shown = set()
+    pos = state.get("position")
+    if isinstance(pos, int) and not isinstance(pos, bool) and 0 <= pos < len(items):
+        shown.add(pos)
+    for k in (state.get("responses") or {}):
+        if isinstance(k, str) and k.isdigit() and int(k) < len(items):
+            shown.add(int(k))
+    rows = []
+    for i in sorted(shown):
+        it = items[i]
+        if isinstance(it, dict) and isinstance(it.get("id"), str):
+            rows.append({"record_type": "exposure", "exposure_id": f"{context}:{started}:{seed}:{i}:{it['id']}",
+                         "item_id": it["id"], "kind": it.get("kind"), "context": context, "sitting": started,
+                         "timestamp": timestamp})
+    return rows
+
+
+def record_exposures(rows, path=None) -> int:
+    """Append exposure rows under the shared history lock, re-reading the ledger first; rows whose exposure_id is
+    already stored are skipped (idempotent). Never gives performance credit. Returns the number written."""
+    rows = [r for r in rows if isinstance(r, dict) and isinstance(r.get("exposure_id"), str) and r["exposure_id"]]
+    if not rows:
+        return 0
+    path = Path(path or default_ledger_path())
+    with hist.locked(path):
+        current = hist.load_history(path)
+        known = {r.get("exposure_id") for r in current}
+        new = []
+        for r in rows:
+            if r["exposure_id"] not in known:
+                known.add(r["exposure_id"])
+                new.append(r)
+        if new:
+            hist.atomic_write_text(path, json.dumps(current + new, indent=2), prefix=".exposure_ledger_")
+    return len(new)
+
+
+# --------------------------------------------------------------------------- cognitive level (CX-6)
+
+_POLICY_CACHE = {}
+
+
+def _default_policy():
+    """The bundled mastery policy, cached by file modification time (cognitive_level runs once per item)."""
+    from security_plus_engine import mastery
+    try:
+        key = mastery.POLICY_PATH.stat().st_mtime_ns
+    except OSError:
+        return mastery.load_policy()
+    if key not in _POLICY_CACHE:
+        _POLICY_CACHE.clear()
+        _POLICY_CACHE[key] = mastery.load_policy()
+    return _POLICY_CACHE[key]
+
+
+def applied_claim_level(q, policy=None, evidence_levels=None) -> tuple[str, str]:
+    """The level used where a report CLAIMS applied coverage or readiness (readiness application share, coverage
+    matrix levels). Same accessor; a reviewed level is used as is. For a label-fallback item the level is capped by
+    the text heuristic (assessment_demand; recall = foundational), basis "label_fallback_capped" when the cap
+    lowered it: unreviewed labels must never satisfy an application claim on their own (Phase 3 B6 / review A1).
+    Mastery dimensions keep the plain fallback (cognitive_level)."""
+    level, basis = cognitive_level(q, policy, evidence_levels)
+    if basis != "label_fallback" or not isinstance(_field(q, "prompt"), str):
+        return level, basis
+    from security_plus_engine import assessment_demand, mastery
+    demand = assessment_demand.classify(q if isinstance(q, dict) else {"prompt": q.prompt,
+                                                                       "difficulty": _field(q, "difficulty")})[0]
+    demand = {"recall": "foundational"}.get(demand, demand)
+    if mastery.CORE.index(demand) < mastery.CORE.index(level):
+        return demand, "label_fallback_capped"
+    return level, basis
+
+
+def cognitive_level(q, policy=None, evidence_levels=None) -> tuple[str, str]:
+    """(level, basis) with level in foundational/understanding/application/advanced. basis "evidence_level" when the
+    item has a reviewed level in evidence_levels.json, else "label_fallback" (the mastery label mapping
+    difficulty x question_type). Mastery (dimension_for), readiness (application share) and the coverage /
+    acceptance matrices all call this, so they agree; callers report how many items used the fallback."""
+    from security_plus_engine import mastery
+    policy = policy or _default_policy()
+    qid = _field(q, "question_id")
+    row = None
+    if policy.get("use_evidence_levels"):
+        levels = mastery.load_evidence_levels() if evidence_levels is None else evidence_levels
+        row = (levels.get("items") or {}).get(qid)
+    if row and row.get("level") in mastery.CORE:
+        return row["level"], "evidence_level"
+    shape = "scenario" if _field(q, "question_type") == "scenario" else "MCQ"
+    key = f"{_field(q, 'difficulty')}-{shape}"
+    for dim, kinds in policy["dimension_of"].items():
+        if key in kinds:
+            return dim, "label_fallback"
+    raise ValueError(f"No cognitive level for {qid}: difficulty/type {key}")
+
+exec
+/bin/bash -lc "cat docs/completion/mastery-repair/codex-ledger.md; rg -n 'def |attempt_verdict|context|learning_state' src/security_plus_engine/{progress,coverage,web_service,learning,mastery_v2}.py; rg -n '"'^def test|tmp_path|tmpdir|monkeypatch|write|mkdir'"' tests/test_cdx* tests/test_codex* tests/test_final_audit* tests/test_readiness* tests/test_delayed*; cat tools/attainability_sim.py | head -110" in /home/kassemi/projects/security-plus-engine
+ succeeded in 20ms:
+# Codex independent audit — resolution ledger (opened 2026-11-08)
+
+Source: independent read-only Codex audit pasted by the user (release blockers). Each finding is treated as a claim to
+reproduce against the latest code, not as proven. Status values: OPEN → REPRODUCED / NOT REPRODUCED → FIXED (with
+regression test that fails before and passes after) → INDEPENDENTLY VERIFIED, or REJECTED WITH EVIDENCE / UNRESOLVED.
+
+| ID | Sev | Finding (summary) | Reproduced? | Root cause | Fix | Regression test | Independent verdict | Status |
+|---|---|---|---|---|---|---|---|---|
+| CX-1 | high | PBQ whole-task score credited to every mapped concept | REPRODUCED (W-J) | task-level subskill mapping | subitem-level crediting from reviewed `data/pbq_subitems.json` (1,862 subitems, reviewed with 5 corrections); no map → no concept evidence | tests/test_codex_fixes.py (fails on old code) | VERIFIED for wrong-answer case; final-audit.md FA-02: unselected should-not-select choices still credited in a 0-score task → fix in W-M | REOPENED |
+| CX-2 | high | Spacing exhaustion; start() second pass bypassed hold | REPRODUCED | first-sure-correct-only spacing; hold not applied on all paths | delayed-retrieval rule (re-answer ≥ retention_gap_days after last exposure counts as fresh spaced evidence; thresholds unchanged); one shared hold on every selection path | tests/test_codex_fixes.py | PARTIAL → web pages fixed by W-K (CX2DisplayExposureTests); final-audit.md: VERIFIED | FIXED |
+| CX-3 | high | Corrected keys keep old credit; retired items give evidence | REPRODUCED | no content versioning; retirement inconsistently applied | content fingerprints on new attempts; `data/content_revisions.json` (+ reviewed overrides for 7 judgements); pre-revision/retired attempts = exposure only in mastery and readiness | tests/test_codex_fixes.py | VERIFIED; invalidation judgements corrected per verifier (Q1831/Q2551/Q4853 no; Q2073/Q2081/Q1324/Q1726 yes) — overrides applied (content_revisions_overrides.json); final-audit.md: VERIFIED | FIXED |
+| CX-4 | high | Provisional exposure dropped before exposure tracking | REPRODUCED | exposure derived after evidence filtering | exposure tracked independently of eligibility across mastery/readiness/mock/adaptive | tests/test_codex_fixes.py | VERIFIED | FIXED |
+| CX-5 | high | Bank cannot support all intended levels; label fallback | ACKNOWLEDGED | classification + content pending | 4,226 items with reviewed levels installed (`data/evidence_levels.json`); ~1,220 new reviewed items; engine reachability 718/718 intended levels, 0 fallback items | reachability tests | VERIFIED (review-codex-fixes.md) | FIXED |
+| CX-6 | med | Readiness/coverage use heuristic levels | REPRODUCED | separate classifier | one shared level accessor for mastery, readiness, coverage/acceptance matrices | tests/test_codex_fixes.py | VERIFIED (4,226/4,226 agree); acronym_coverage switched to shared accessor (W-K); final-audit.md: VERIFIED | FIXED |
+| CX-7 | med | Abandoned mocks leave no exposure | REPRODUCED | exposure inferred from submitted attempts only | exposure_ledger.json written when mock items shown/archived; read by readiness and assembly; no credit | tests/test_codex_fixes.py | VERIFIED | FIXED |
+| CX-8 | med | Semantic accuracy unverified; 427 definitions lack primary sources | known limitation | official PDF absent from repo | source-backed review only possible with sources | — | | OPEN |
+| CX-9 | med | Originality/independence not established bank-wide | known limitation | | | | | OPEN |
+
+## Final independent audit (docs/completion/mastery-repair/final-audit.md)
+| ID | Sev | Finding | Status |
+|---|---|---|---|
+| FA-01 | med | 4 new items' reviewed levels only in staged file (label fallback) | FIXED by coordinator (live file synced; mr_install writes both); fallback items = 0 |
+| FA-02 | high | PBQ should-not-select choices left blank credit concepts even in a 0-score task (224 subitems / 163 concepts) | IN PROGRESS (W-M) |
+| FA-03 | med | item re-answered minutes after key reveal counts as distinct evidence | IN PROGRESS (W-M) |
+| FA-04 | low | all-"guess" mocks qualify for readiness | IN PROGRESS (W-M) |
+| FA-05 | low | spacing guard can return an unexplained empty step | IN PROGRESS (W-M) |
+
+## Actual Codex CLI cycle 0 (codex-cli 0.167.0, `codex exec --sandbox read-only`, 2026-11-09 01:00–01:04 EST)
+Prompt: docs/completion/codex/prompt-cycle0-fa.md · result: docs/completion/codex/cycle0-fa-result.md · log: cycle0-fa-log.txt.
+Verdict FAIL. FA-02, FA-04, FA-05 VERIFIED-FIXED; CX-5 (718/718, 0 fallback) and CX-6 (0 disagreements / 4,230) VERIFIED.
+| ID | Sev | Finding | Status |
+|---|---|---|---|
+| CDX0-02 | med | PBQ core/PBQ-dimension evidence bypass revealed-repeat filter (FA-03 residual) | IN PROGRESS (W-N, shared eligibility) |
+| CDX0-05 | high | PBQ readiness ignores exposure ledger; exposed PBQs count as first attempts | IN PROGRESS (W-N) |
+| CDX0-06 | med | acronym "demonstrated" accepts revealed repeats and stale evidence | IN PROGRESS (W-N) |
+| CDX0-07 | high | mock qualification ignores content-version invalidation | IN PROGRESS (W-N) |
+| CDX0-08 | low | retired PBQs keep PBQ-dimension mastery | IN PROGRESS (W-N) |
+
+## Actual Codex CLI cycle 1 (2026-11-09 01:52–01:57 EST; prompt-cycle1.md, cycle1-result.md, cycle1-log.txt)
+Verdict FAIL. CDX0-02/05/06/07/08 VERIFIED-FIXED (Codex re-ran its own repro code). Readiness has no "exam ready" branch (verified).
+New: CDX1-06 (med, retention seeded by revealed corrections), CDX1-07 (med, v2 preview own eligibility), CDX1-08 (med, mock PBQ
+version check at submission time), plus remaining CDX1 items in the result file → W-N repair round 2 (IN PROGRESS).
+
+## Actual Codex CLI cycle 2 (2026-11-09 02:40–02:43 EST; prompt-cycle2.md, cycle2-result.md, cycle2-log.txt)
+Verdict FAIL. CDX1-06/07/08/09 VERIFIED-FIXED. New: CDX2-01 (med, 60-day window missing on retention seed), CDX2-02 (med, v2 preview
+counts revealed corrections), CDX2-03 (low, planner drops provisional exposure) → W-N repair round 3 (IN PROGRESS).
+
+## Actual Codex CLI cycle 3 (2026-11-09 03:04–03:14 EST; prompt-cycle3.md, cycle3-result.md, cycle3-log.txt)
+Verdict FAIL. CDX2-01/02/03 VERIFIED-FIXED; cycle-1 repros still fixed. New: CDX3-01 (med, coverage + answer-feedback "supported"
+without evidence_ok), CDX3-02 (med, progress exposure lacks mock/ledger) — display paths; readiness gates not bypassed. → W-N round 4:
+structural fix (APIs require one evidence-context object; scan test) (IN PROGRESS).
+src/security_plus_engine/mastery_v2.py:47:def wilson_lower(correct, n, z=1.96):
+src/security_plus_engine/mastery_v2.py:58:def _eligible(questions, history, now, compatibility=None, exposures=None, revisions=None):
+src/security_plus_engine/mastery_v2.py:59:    """CDX1-07/CDX2-02: eligibility is the shared evidence.attempt_verdict (use "evidence", the engine's rule):
+src/security_plus_engine/mastery_v2.py:73:        if q is None or t is None or t > now or q.purpose != "assessment" or not evidence.attempt_verdict(
+src/security_plus_engine/mastery_v2.py:80:def mock_exposures(mock_history, now):
+src/security_plus_engine/mastery_v2.py:94:def _demand(question_id, prompt, difficulty):
+src/security_plus_engine/mastery_v2.py:98:def concept_states(questions, history, now, mock_history=(), compatibility=None, exposures=None, revisions=None):
+src/security_plus_engine/mastery_v2.py:188:def compare_with_v1(questions, history, now, pbq_history=(), mock_history=()):
+src/security_plus_engine/coverage.py:31:def load_matrix(path=MATRIX_PATH):
+src/security_plus_engine/coverage.py:35:def effective_concepts(items):
+src/security_plus_engine/coverage.py:49:def _ids(item):
+src/security_plus_engine/coverage.py:55:def _has_children(items, index):
+src/security_plus_engine/coverage.py:60:def validate_matrix(matrix, blueprint, inventory=None, transcription_path=None):
+src/security_plus_engine/coverage.py:147:def _teaching_index(questions, directory=curriculum.CURRICULUM_DIRECTORY):
+src/security_plus_engine/coverage.py:168:def item_status(matrix, questions, history=None, now=None, directory=curriculum.CURRICULUM_DIRECTORY, *,
+src/security_plus_engine/coverage.py:169:                context=None):
+src/security_plus_engine/coverage.py:176:        from security_plus_engine.learning import learning_state, unreviewed_question_ids
+src/security_plus_engine/coverage.py:177:        context = shared.require_context(context, "coverage.item_status with history")
+src/security_plus_engine/coverage.py:179:        evidence = learning_state(history, all_ids, now=now or context.now,
+src/security_plus_engine/coverage.py:180:                                  unreviewed_ids=unreviewed_question_ids(questions), context=context)
+src/security_plus_engine/coverage.py:213:def summarize(rows):
+src/security_plus_engine/coverage.py:229:def render_report(rows, objective=None, include_evidence=False):
+src/security_plus_engine/learning.py:10:def utc_time(value):
+src/security_plus_engine/learning.py:24:def canonical_attempts(history, valid_concept_ids, compatibility=None):
+src/security_plus_engine/learning.py:49:def unreviewed_question_ids(questions):
+src/security_plus_engine/learning.py:58:def is_retired(question) -> bool:
+src/security_plus_engine/learning.py:63:def schedulable_questions(questions):
+src/security_plus_engine/learning.py:67:    itself stays in history and in learning_state (it still shapes that item's own schedule if it is reviewed later).
+src/security_plus_engine/learning.py:73:def review_schedule(history, valid_concept_ids, now=None, compatibility=None):
+src/security_plus_engine/learning.py:76:    non-provisional attempt shapes the schedule. Use learning_state(..., context=) for evidence."""
+src/security_plus_engine/learning.py:77:    state = _learning_state(history, valid_concept_ids, now, compatibility, None, None)
+src/security_plus_engine/learning.py:84:def learning_state(history, valid_concept_ids, now=None, compatibility=None, unreviewed_ids=None, *, context):
+src/security_plus_engine/learning.py:87:    `context` (CDX3, REQUIRED): an evidence.EvidenceContext (evidence.build_context / load_context: study, PBQ and
+src/security_plus_engine/learning.py:89:    sure-correct answer the shared evidence.attempt_verdict rejects (retired, superseded, provisional, unreviewed, a
+src/security_plus_engine/learning.py:90:    revealed repeat) never counts toward "supported" or distinct_sure_correct. Missing context raises ValueError.
+src/security_plus_engine/learning.py:96:    context = evidence.require_context(context, "learning_state")
+src/security_plus_engine/learning.py:97:    return _learning_state(history, valid_concept_ids, now or context.now, compatibility, unreviewed_ids, context.ok)
+src/security_plus_engine/learning.py:100:def _learning_state(history, valid_concept_ids, now, compatibility, unreviewed_ids, evidence_ok):
+src/security_plus_engine/learning.py:165:def due_question_ids(questions, history, now=None, compatibility=None):
+src/security_plus_engine/learning.py:179:def due_review_queue(questions, history, now=None, compatibility=None):
+src/security_plus_engine/learning.py:193:def next_review_time(questions, history, now=None, compatibility=None):
+src/security_plus_engine/learning.py:204:def order_for_review(questions, history, performance, now=None):
+src/security_plus_engine/learning.py:208:    def priority(question):
+src/security_plus_engine/web_service.py:5:  evidence and progress       -> learning.learning_state, progress.build_report
+src/security_plus_engine/web_service.py:38:def history_path() -> Path:
+src/security_plus_engine/web_service.py:42:def questions_by_id():
+src/security_plus_engine/web_service.py:46:def assessment_pool(objective=None):
+src/security_plus_engine/web_service.py:52:def read_history(path=None) -> list:
+src/security_plus_engine/web_service.py:60:def _locked(path):
+src/security_plus_engine/web_service.py:64:def new_attempt_id() -> str:
+src/security_plus_engine/web_service.py:68:def record_attempt(question, answer: int, confidence: str, attempt_id: str, path=None, extras=None, timestamp=None,
+src/security_plus_engine/web_service.py:96:def feedback(question, answer: int) -> dict:
+src/security_plus_engine/web_service.py:113:def evidence_context(hist, now=None, near=None):
+src/security_plus_engine/web_service.py:114:    """The web's evidence context (CDX3): evidence.build_context over the stored study history `hist`, PBQ history,
+src/security_plus_engine/web_service.py:117:    return evidence.build_context(engine.QUESTIONS, hist, read_pbq_history(), read_mock_history(),
+src/security_plus_engine/web_service.py:121:def concept_evidence(concept_id, hist, now=None, *, context):
+src/security_plus_engine/web_service.py:122:    """Answer-feedback caption evidence (CDX3-01): `context` (evidence_context) is REQUIRED."""
+src/security_plus_engine/web_service.py:123:    return learning.learning_state(hist, {concept_id}, now or context.now,
+src/security_plus_engine/web_service.py:125:                                   context=context).get(concept_id)
+src/security_plus_engine/web_service.py:130:def _spacing_filtered(ordered, hist, now=None):
+src/security_plus_engine/web_service.py:136:def adaptive_queue(hist, objective=None, limit=None):
+src/security_plus_engine/web_service.py:144:def review_queue(hist, objective=None, limit=None, now=None):
+src/security_plus_engine/web_service.py:154:def next_review(hist, objective=None, now=None):
+src/security_plus_engine/web_service.py:160:def lesson_ids():
+src/security_plus_engine/web_service.py:164:def load_lesson(objective_id):
+src/security_plus_engine/web_service.py:173:def lesson_section(concept_id):
+src/security_plus_engine/web_service.py:187:def knowledge_checks(module):
+src/security_plus_engine/web_service.py:196:def dashboard(hist, now=None, context=None):
+src/security_plus_engine/web_service.py:197:    """`context`: evidence_context(hist, now) when the caller already has one; otherwise it is built here from the
+src/security_plus_engine/web_service.py:198:    stored PBQ, mock and ledger history (never a partial context)."""
+src/security_plus_engine/web_service.py:200:    context = context or evidence_context(hist, now)
+src/security_plus_engine/web_service.py:202:                                   lesson_ids=set(lesson_ids()), context=context)
+src/security_plus_engine/web_service.py:226:def web_next_steps(report, limit=5):
+src/security_plus_engine/web_service.py:249:def coverage_summary(hist, context=None):
+src/security_plus_engine/web_service.py:251:    evidence_context: full exposure, the shared rule; CDX3-01)."""
+src/security_plus_engine/web_service.py:256:    rows = coverage.item_status(matrix, engine.QUESTIONS, history=hist, context=context or evidence_context(hist))
+src/security_plus_engine/web_service.py:267:def _read_json_list(path):
+src/security_plus_engine/web_service.py:276:def record_pbq_attempt(pbq_item, result, confidence, attempt_id, mode="practice", path=None, interface="web"):
+src/security_plus_engine/web_service.py:296:def read_pbq_history(path=None):
+src/security_plus_engine/web_service.py:300:def read_mock_history(path=None):
+src/security_plus_engine/web_service.py:304:def save_mock_progress(state, path=None):
+src/security_plus_engine/web_service.py:315:def exposure_ledger_path(near=None):
+src/security_plus_engine/web_service.py:321:def record_mock_exposures(state, near=None, context="mock_exam"):
+src/security_plus_engine/web_service.py:324:    rows = evidence.mock_state_exposures(state, datetime.now(timezone.utc).isoformat(), context)
+src/security_plus_engine/web_service.py:328:def read_exposure_ledger(near=None):
+src/security_plus_engine/web_service.py:333:def concept_mastery(questions, history, pbq_history=(), now=None, near=None, mock_history=None, **kwargs):
+src/security_plus_engine/web_service.py:342:def exposure_map(near=None, mock_history=None):
+src/security_plus_engine/web_service.py:356:def parse_rule_lines(task_view, text):
+src/security_plus_engine/web_service.py:383:def incomplete_pbq_tasks(view, responses):
+src/security_plus_engine/web_service.py:404:def _pbq_task_value_ok(value):
+src/security_plus_engine/web_service.py:414:def _mock_progress_problem(state, question_ids, pbq_ids):
+src/security_plus_engine/web_service.py:441:    def index_ok(v):
+src/security_plus_engine/web_service.py:472:def load_mock_progress(path=None, question_ids=..., pbq_ids=...):
+src/security_plus_engine/web_service.py:491:def _load_mock_progress_locked(path, question_ids, pbq_ids, pending=None):
+src/security_plus_engine/web_service.py:528:def append_mock_record(result_record, path=None):
+src/security_plus_engine/web_service.py:540:def finish_mock(result_record, path=None, progress_path=None):
+src/security_plus_engine/progress.py:20:from security_plus_engine.learning import canonical_attempts, learning_state, schedulable_questions, \
+src/security_plus_engine/progress.py:33:def _concept_stats(history, valid, now, compatibility):
+src/security_plus_engine/progress.py:60:def build_report(questions, history, blueprint, now=None, compatibility=None, lesson_ids=(), *, context):
+src/security_plus_engine/progress.py:61:    """Return a dict describing every blueprint objective plus overall totals. `context` (CDX3, REQUIRED): an
+src/security_plus_engine/progress.py:65:    context = shared.require_context(context, "progress.build_report")
+src/security_plus_engine/progress.py:66:    now = now or context.now
+src/security_plus_engine/progress.py:82:    # CDX1/CDX3: "supported" counts only answers the shared evidence.attempt_verdict accepts, judged against the
+src/security_plus_engine/progress.py:83:    # context's full exposure (study, PBQ, mock, ledger); every attempt still shapes the review schedule.
+src/security_plus_engine/progress.py:84:    evidence = learning_state(history, valid, now, compatibility, unreviewed_ids=unreviewed_question_ids(questions),
+src/security_plus_engine/progress.py:85:                              context=context)
+src/security_plus_engine/progress.py:141:def next_steps(report, limit=5):
+src/security_plus_engine/progress.py:164:def _pct(correct, total):
+src/security_plus_engine/progress.py:168:def render_report(report):
+rg: tests/test_delayed*: No such file or directory (os error 2)
+tests/test_readiness_rm.py:7:import os as _os; _os.environ.pop("SPE_DATA_DIR", None)  # never write into a pre-set learner data dir
+tests/test_readiness_rm.py:179:                path.write_text(json.dumps(rows), encoding="utf-8")
+tests/test_codex_fixes.py:6:import os as _os; _os.environ.pop("SPE_DATA_DIR", None)  # never write into a pre-set learner data dir
+tests/test_codex_fixes.py:357:            path.write_text(json.dumps(rows), encoding="utf-8")
+tests/test_codex_fixes.py:441:    def test_save_mock_progress_writes_idempotent_exposures(self):
+tests/test_codex_fixes.py:474:            (d / "mock_cli_in_progress.json").write_text(json.dumps(state), encoding="utf-8")
+tests/test_cdx0_evidence.py:7:import os as _os; _os.environ.pop("SPE_DATA_DIR", None)  # never write into a pre-set learner data dir
+tests/test_final_audit_fixes.py:6:import os as _os; _os.environ.pop("SPE_DATA_DIR", None)  # never write into a pre-set learner data dir
+"""Mastery attainability simulation: can an honest learner reach "demonstrated" on every INTENDED dimension of every
+concept, through the REAL adaptive engine (adaptive_session.start / after_answer, which includes the real spaced-review
+queue and the shared spacing hold) and the REAL installed reviewed data (data/evidence_levels.json for item levels and
+advanced_applicable flags; data/pbq_subitems.json only matters for PBQ evidence, which no intended dimension needs:
+see "static" in the report)?
+
+For each objective, a fresh in-memory learner studies ONLY that objective (adaptive session scoped to it):
+  pace      SITTINGS_PER_DAY sittings a day (09:00 and 21:00 UTC), QUESTIONS_PER_SITTING questions each,
+            MINUTES_PER_QUESTION minutes per question, for up to --days days (stops early once every intended
+            dimension of every concept of the objective has been demonstrated at least once)
+  strong    always correct, confidence "sure"
+  improving misses with probability 0.15 on day 1, falling linearly to 0 by day IMPROVE_DAYS (wrong answers are
+            honestly "unsure"); correct answers are "sure"
+
+After every sitting the real mastery state (mastery.concept_mastery) is read; the first day each (concept, intended
+dimension) is "demonstrated" is recorded. Counters: steps where the engine had no servable item, steps whose next item
+was a spacing-held unseen item kept for later (from the engine's own explanation) and unseen items held at sitting
+start, and served repeats (split into spaced-review repeats and other repeats).
+
+Speed: reachability(), the PBQ catalog and the history-compatibility rules are static content that concept_mastery
+re-reads on every call; this tool memoizes those three pure loaders for the run only (the engine is not changed).
+--check-memo re-runs a short simulation without the memo and asserts identical results.
+
+Usage: PYTHONPATH=src python3 tools/attainability_sim.py [--days 30] [--objectives 1.1,4.2] [--variants strong] [--jobs 8]
+       -> docs/completion/mastery-repair/attainability.md / .json (only when run over every objective and variant,
+          or with --out)
+Histories are in memory only; no learner file is read or written. Simulated behaviour, not learning outcomes.
+"""
+from __future__ import annotations
+
+import argparse
+from collections import Counter, defaultdict
+from contextlib import contextmanager
+from datetime import datetime, timedelta, timezone
+import json
+from pathlib import Path
+import random
+import statistics
+import sys
+import time
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+from security_plus_engine import adaptive_session as session, history as hist_mod, mastery, sourcing  # noqa: E402
+
+START = datetime(2027, 1, 4, 9, tzinfo=timezone.utc)
+SITTINGS_PER_DAY = 2
+SITTING_HOURS = (0, 12)  # offsets from 09:00: 09:00 and 21:00
+QUESTIONS_PER_SITTING = 20
+MINUTES_PER_QUESTION = 1.5
+DEFAULT_DAYS = 30
+IMPROVE_DAYS = 10
+OUT_DIR = ROOT / "docs" / "completion" / "mastery-repair"
+
+
+def strong(day, rng):
+    return True, "sure"
+
+
+def improving(day, rng):
+    p_miss = 0.15 * max(0.0, 1 - (day - 1) / (IMPROVE_DAYS - 1))
+    return (False, "unsure") if rng.random() < p_miss else (True, "sure")
+
+
+VARIANTS = {"strong": strong, "improving": improving}
+
+
+@contextmanager
+def memoized_static_loaders():
+    """Memoize the pure static loaders concept_mastery calls on every read (content, never learner data)."""
+    orig_reach, orig_cat, orig_compat = mastery.reachability, mastery.load_pbq_catalog, \
+        mastery.load_history_compatibility
+    cache = {}
+
+    def reach(questions, policy=None, evidence_levels=None, pbqs=None, subskills=None, subitems=None):
+        # Content-keyed (policy and subskills are re-read as new objects on every call); the cached tuple keeps
+        # the keyed objects alive so their ids cannot be reused.
+        key = (id(questions), json.dumps(policy, sort_keys=True, default=str), id(evidence_levels), id(pbqs),
+               json.dumps(subskills, sort_keys=True, default=str), id(subitems))
+        if key not in cache:
+            cache[key] = (questions, evidence_levels, pbqs, subitems,
+                          orig_reach(questions, policy, evidence_levels, pbqs, subskills, subitems))
+        return cache[key][-1]
+    catalog = orig_cat()
+    compat = orig_compat()
+    mastery.reachability = reach
+    mastery.load_pbq_catalog = lambda: catalog
+    mastery.load_history_compatibility = lambda: compat
+    try:
+        yield
+    finally:
+        mastery.reachability, mastery.load_pbq_catalog, mastery.load_history_compatibility = \
+            orig_reach, orig_cat, orig_compat
+
+
+def intended_targets(questions, objective, reach=None):
+    """{concept_id: [intended dimension, ...]} for the objective's concepts (those with an assessment item)."""
+    reach = reach or mastery.reachability(questions)
+    concepts = {q.concept_id for q in questions if q.objective_id == objective and q.purpose == "assessment"}
+    return {c: list(reach[c]["intended_dimensions"]) for c in sorted(concepts) if c in reach}
+
+
+def _dim_items(questions, objective, policy, levels):
+    """(concept, dimension) -> set of reviewed, non-retired assessment item IDs that mastery counts for it."""
+    out = defaultdict(set)
+    for q in questions:
+        if q.objective_id != objective or q.purpose != "assessment" or session.learning.is_retired(q) \
+                or sourcing._status(q) not in sourcing.VALIDATED:
+            continue
+        try:
+
+exec
+/bin/bash -lc "PYTHONPATH=src PYTHONDONTWRITEBYTECODE=1 SPE_DATA_DIR=/tmp/spe-cdx4-nonexistent-938428 python3 -B - <<'PY'
+import re,os
+from pathlib import Path
+p=Path('docs/completion/codex/cycle3-result.md').read_text()
+blocks=re.findall(r'"'```bash'"\\n(.*?)"'```'"',p,re.S)
+for b in blocks:
+ code=b.split(\"<<'PY'\\n\",1)[1].rsplit('\\nPY',1)[0]
+ try: exec(code)
+ except (TypeError,ValueError) as e: print('ORIGINAL API:',type(e).__name__,str(e))
+# Re-run identical cycle3 data/assertions with mandatory context added.
+code=blocks[1].split(\"<<'PY'\\n\",1)[1].rsplit('\\nPY',1)[0]
+code=code.replace(\"coverage.item_status(m,qs,h,NOW)\",\"coverage.item_status(m,qs,h,NOW,context=evidence.build_context(qs,h,now=NOW))\")
+code=code.replace('web_service.concept_evidence(cid,h,NOW)','web_service.concept_evidence(cid,h,NOW,context=evidence.build_context(qs,h,now=NOW))')
+code=code.replace(\"progress.build_report(qs,h,bp,NOW,compatibility={})\",\"progress.build_report(qs,h,bp,NOW,compatibility={},context=evidence.build_context(qs,h,ledger=ledger,now=NOW))\")
+exec(code)
+os.environ['SPE_DATA_DIR']='/tmp/spe-cdx4-nonexistent-938428'
+PY" in /home/kassemi/projects/security-plus-engine
+ exited 1 in 105ms:
+Traceback (most recent call last):
+  File "<stdin>", line 7, in <module>
+  File "<string>", line 5
+    blocks = re.findall(r"
+                        ^
+SyntaxError: unterminated string literal (detected at line 5)
+
+exec
+/bin/bash -lc "rg -n 'def test_|TemporaryDirectory|setUp|load_context|data_dir' tests/test_cdx0_evidence.py tests/test_codex_fixes.py tests/test_final_audit_fixes.py tests/test_readiness_rm.py; rg -n 'attempt_verdict|all_exposures|learning_state\\(|review_schedule\\(' src/security_plus_engine --glob '*.py'; sed -n '100,165p' src/security_plus_engine/learning.py; sed -n '58,80p' src/security_plus_engine/mastery_v2.py; rg -n '"'^def simulate|return |print'"' tools/attainability_sim.py | tail -25" in /home/kassemi/projects/security-plus-engine
+ succeeded in 18ms:
+tests/test_readiness_rm.py:39:    def test_control_reaches_the_hedged_top_verdict(self):
+tests/test_readiness_rm.py:46:    def test_mock_of_memorised_items_does_not_qualify(self):
+tests/test_readiness_rm.py:61:    def test_items_seen_in_an_earlier_mock_make_a_later_form_stale(self):
+tests/test_readiness_rm.py:70:    def test_unseen_percent_is_recomputed_not_trusted(self):
+tests/test_readiness_rm.py:78:    def test_one_weak_domain_on_the_mocks_fails(self):
+tests/test_readiness_rm.py:96:    def test_small_domains_are_pooled(self):
+tests/test_readiness_rm.py:106:    def test_old_evidence_plus_recent_practice_does_not_pass(self):
+tests/test_readiness_rm.py:118:    def test_newest_mock_must_be_recent(self):
+tests/test_readiness_rm.py:126:    def test_two_mocks_or_a_low_mean_fail(self):
+tests/test_readiness_rm.py:136:    def test_pbq_gate_needs_eight_from_six_competencies_at_85(self):
+tests/test_readiness_rm.py:150:    def test_a_pbq_first_served_in_a_mock_has_its_first_attempt_there(self):
+tests/test_readiness_rm.py:163:    def test_report_states_bank_scope_and_unmeasured_criteria(self):
+tests/test_readiness_rm.py:172:    def test_cli_prints_the_scope_and_unmeasured_criteria(self):
+tests/test_readiness_rm.py:175:        with tempfile.TemporaryDirectory() as d:
+tests/test_readiness_rm.py:190:    def test_easy_only_history_fails_the_difficulty_gate(self):
+tests/test_readiness_rm.py:208:    def test_guess_heavy_mock_is_flagged(self):
+tests/test_readiness_rm.py:217:    def test_over_time_mock_does_not_qualify(self):
+tests/test_readiness_rm.py:228:    def test_summary_that_disagrees_with_items_does_not_qualify(self):
+tests/test_readiness_rm.py:239:    def test_retired_items_count_the_same_in_cli_and_web_pools(self):
+tests/test_codex_fixes.py:94:    def test_reproduction_task_score_credited_every_mapped_concept_under_v5(self):
+tests/test_codex_fixes.py:101:    def test_only_correct_mapped_subitems_give_evidence(self):
+tests/test_codex_fixes.py:114:    def test_no_subitem_mapping_or_no_item_results_gives_no_concept_evidence(self):
+tests/test_codex_fixes.py:120:    def test_unsure_correct_subitems_never_demonstrate_and_repeats_never_count(self):
+tests/test_codex_fixes.py:126:    def test_reachability_counts_pbqs_only_through_subitem_mappings(self):
+tests/test_codex_fixes.py:135:    def test_pbq_0073_wrong_f2_never_credits_its_concept(self):
+tests/test_codex_fixes.py:149:    def test_subitem_results_per_kind(self):
+tests/test_codex_fixes.py:163:    def test_subitem_map_validation(self):
+tests/test_codex_fixes.py:175:    def test_installed_subitem_map_is_valid_if_present(self):
+tests/test_codex_fixes.py:182:    def test_staged_reviewed_mapping_validates(self):
+tests/test_codex_fixes.py:198:    def test_reproduction_and_recovery_by_delayed_retrieval(self):
+tests/test_codex_fixes.py:206:    def test_quick_repeats_and_recent_exposures_do_not_recover(self):
+tests/test_codex_fixes.py:219:    def test_same_item_alone_never_supplies_spacing(self):
+tests/test_codex_fixes.py:230:    def test_start_second_pass_never_serves_a_held_item(self):
+tests/test_codex_fixes.py:241:    def test_after_answer_and_quiz_filters_hold_too(self):
+tests/test_codex_fixes.py:253:    def test_seen_items_are_never_held_so_reviews_are_unaffected(self):
+tests/test_codex_fixes.py:272:    def test_fingerprint_changes_with_key_text_and_is_recorded(self):
+tests/test_codex_fixes.py:278:    def test_reproduction_old_key_credit_is_exposure_only(self):
+tests/test_codex_fixes.py:292:    def test_misses_on_the_old_version_are_not_negative_evidence(self):
+tests/test_codex_fixes.py:299:    def test_retired_items_give_exposure_only_in_mastery_and_readiness(self):
+tests/test_codex_fixes.py:308:    def test_bundled_revision_ledger_is_valid_and_lists_every_applied_key_change(self):
+tests/test_codex_fixes.py:326:    def test_reviewed_overrides_are_applied_to_the_ledger(self):
+tests/test_codex_fixes.py:353:    def test_history_files_are_never_rewritten(self):
+tests/test_codex_fixes.py:354:        with tempfile.TemporaryDirectory() as d:
+tests/test_codex_fixes.py:367:    def test_reproduction_provisional_reveal_then_unseen_first_attempt(self):
+tests/test_codex_fixes.py:374:    def test_retired_and_superseded_attempts_still_mark_seen(self):
+tests/test_codex_fixes.py:382:    def test_adaptive_selection_and_mock_assembly_treat_exposures_as_seen(self):
+tests/test_codex_fixes.py:401:    def test_accessor_prefers_reviewed_level_and_flags_fallback(self):
+tests/test_codex_fixes.py:408:    def test_readiness_application_share_uses_the_reviewed_level(self):
+tests/test_codex_fixes.py:417:    def test_coverage_level_uses_the_accessor(self):
+tests/test_codex_fixes.py:441:    def test_save_mock_progress_writes_idempotent_exposures(self):
+tests/test_codex_fixes.py:443:        with tempfile.TemporaryDirectory() as d:
+tests/test_codex_fixes.py:455:    def test_abandoned_mock_items_are_not_fresh_or_unseen_later(self):
+tests/test_codex_fixes.py:465:    def test_cli_keep_aside_records_exposures(self):
+tests/test_codex_fixes.py:469:        with tempfile.TemporaryDirectory() as d:
+tests/test_codex_fixes.py:503:    def test_pbq_change_only_removes_or_relocates_pbq_items(self):
+tests/test_codex_fixes.py:538:    def test_web_mastery_uses_the_engine_exposures(self):
+tests/test_codex_fixes.py:544:        with tempfile.TemporaryDirectory() as d:
+tests/test_codex_fixes.py:556:    def test_today_plan_and_pages_pass_exposures(self):
+tests/test_final_audit_fixes.py:32:    def setUpClass(cls):
+tests/test_final_audit_fixes.py:48:    def test_audit_repro_zero_score_pbq_plus_one_mcq_is_not_demonstrated(self):
+tests/test_final_audit_fixes.py:58:    def test_omission_is_neutral_a_selected_distractor_is_a_miss(self):
+tests/test_final_audit_fixes.py:68:    def test_select_everything_gives_no_positive_evidence(self):
+tests/test_final_audit_fixes.py:78:    def test_rule_table_deny_everything_gives_no_positive_evidence(self):
+tests/test_final_audit_fixes.py:97:    def test_order_scoring_zero_gives_no_positive_evidence(self):
+tests/test_final_audit_fixes.py:109:    def test_reachability_ignores_omission_subitems(self):
+tests/test_final_audit_fixes.py:124:    def test_installed_bank_stays_complete(self):
+tests/test_final_audit_fixes.py:137:    def test_audit_repro_answer_minutes_after_own_miss_is_not_evidence(self):
+tests/test_final_audit_fixes.py:153:    def test_first_exposures_unaffected_and_delayed_retrieval_counts(self):
+tests/test_final_audit_fixes.py:165:    def test_mock_and_provisional_reveals_count_too(self):
+tests/test_final_audit_fixes.py:173:    def test_repeat_does_not_erase_earlier_evidence(self):
+tests/test_final_audit_fixes.py:178:    def test_retention_ignores_revealed_repeats(self):
+tests/test_final_audit_fixes.py:186:    def test_v7_is_only_more_conservative_than_v6(self):
+tests/test_final_audit_fixes.py:202:    def test_spacing_hold_ignores_revealed_repeats(self):
+tests/test_final_audit_fixes.py:213:    def test_all_guess_mock_never_qualifies_minority_guess_still_does(self):
+tests/test_final_audit_fixes.py:230:    def test_three_all_guess_mocks_cannot_reach_the_top_verdict(self):
+tests/test_final_audit_fixes.py:244:    def test_empty_step_says_items_are_held_and_until_when(self):
+tests/test_final_audit_fixes.py:255:    def test_a_guarded_item_no_longer_hides_the_concepts_other_servable_items(self):
+tests/test_final_audit_fixes.py:273:    def test_no_concepts_message_unchanged(self):
+tests/test_cdx0_evidence.py:35:    def test_codex_reproduction_pbq_just_after_exposure_is_not_evidence(self):
+tests/test_cdx0_evidence.py:41:    def test_control_without_prior_exposure_still_demonstrates(self):
+tests/test_cdx0_evidence.py:45:    def test_a_miss_after_exposure_still_counts(self):
+tests/test_cdx0_evidence.py:55:    def test_codex_reproduction_previously_exposed_pbqs_are_not_first_attempts(self):
+tests/test_cdx0_evidence.py:64:    def test_ledger_rows_from_the_mock_sitting_itself_are_not_prior(self):
+tests/test_cdx0_evidence.py:97:    def test_codex_reproduction_revealed_repeats_do_not_demonstrate(self):
+tests/test_cdx0_evidence.py:100:    def test_codex_reproduction_stale_evidence_does_not_demonstrate(self):
+tests/test_cdx0_evidence.py:105:    def test_control_genuine_first_attempts_demonstrate(self):
+tests/test_cdx0_evidence.py:118:    def test_codex_reproduction_superseded_mock_versions_never_qualify(self):
+tests/test_cdx0_evidence.py:126:    def test_a_mock_that_answered_the_current_version_still_qualifies(self):
+tests/test_cdx0_evidence.py:136:    def test_new_mock_records_carry_the_answered_version(self):
+tests/test_cdx0_evidence.py:150:    def test_codex_reproduction_retired_pbq_gives_no_pbq_dimension(self):
+tests/test_cdx0_evidence.py:162:    def test_codex_reproduction_revealed_correction_seeds_no_retention(self):
+tests/test_cdx0_evidence.py:171:    def test_control_genuine_earlier_answer_seeds_retention(self):
+tests/test_cdx0_evidence.py:183:    def test_codex_reproduction_retired_items_give_no_v2_state(self):
+tests/test_cdx0_evidence.py:189:    def test_superseded_versions_give_no_v2_state_and_live_items_still_do(self):
+tests/test_cdx0_evidence.py:202:    def test_codex_reproduction_revision_during_the_sitting_supersedes(self):
+tests/test_cdx0_evidence.py:219:    def test_codex_reproduction_duplicates_count_once(self):
+tests/test_cdx0_evidence.py:231:    def test_codex_reproduction_stale_answer_seeds_no_retention(self):
+tests/test_cdx0_evidence.py:238:    def test_control_in_window_answer_still_seeds(self):
+tests/test_cdx0_evidence.py:248:    def test_codex_reproduction_revealed_corrections_do_not_restore_retained(self):
+tests/test_cdx0_evidence.py:263:    def test_codex_reproduction_planner_mastery_keeps_provisional_exposure(self):
+tests/test_cdx0_evidence.py:293:    def test_codex_reproduction_coverage_needs_context_and_rejects_corrections(self):
+tests/test_cdx0_evidence.py:305:    def test_codex_reproduction_feedback_caption_needs_context_and_rejects_corrections(self):
+tests/test_cdx0_evidence.py:314:    def test_control_genuine_answers_are_supported_in_both_displays(self):
+tests/test_cdx0_evidence.py:331:    def test_codex_reproduction_ledger_showings_block_progress_support(self):
+tests/test_cdx0_evidence.py:358:    are only built by evidence.build_context / load_context. Scans src, tools and tests (AST)."""
+tests/test_cdx0_evidence.py:361:    def test_no_evidence_api_call_without_context(self):
+tests/test_cdx0_evidence.py:392:    def test_missing_context_raises(self):
+tests/test_cdx0_evidence.py:410:    def test_retired_items_never_make_a_concept_supported(self):
+tests/test_cdx0_evidence.py:487:    def test_every_consumer_agrees_with_the_shared_verdict(self):
+src/security_plus_engine/mastery.py:729:    seen = evidence.all_exposures(history, [r for r in pbq_history if isinstance(r, dict)], (), (), exposures, now)
+src/security_plus_engine/mastery.py:737:        verdict = evidence.attempt_verdict(q, attempt, kind="mcq", use="evidence", revisions=revisions,
+src/security_plus_engine/mastery.py:750:        if not verdict.eligible:  # evidence.attempt_verdict: "revealed_repeat"
+src/security_plus_engine/mastery.py:779:        if evidence.attempt_verdict(item, record, kind="pbq", use="status", revisions=revisions, policy=policy,
+src/security_plus_engine/mastery.py:795:                v = evidence.attempt_verdict(item, record, kind="pbq", use="evidence", revisions=revisions,
+src/security_plus_engine/mastery.py:873:        if evidence.attempt_verdict(item, record, kind="pbq", use="status", revisions=revisions, policy=policy,
+src/security_plus_engine/mastery.py:886:                # CDX0-02: the same revealed-repeat rule as MCQs (evidence.attempt_verdict); misses always count
+src/security_plus_engine/mastery.py:887:                if not evidence.attempt_verdict(item, record, kind="pbq", use="evidence", revisions=revisions,
+src/security_plus_engine/mastery.py:913:        if evidence.attempt_verdict(item, record, kind="pbq", use="status", revisions=revisions, policy=policy,
+src/security_plus_engine/mastery.py:937:                if not evidence.attempt_verdict(item, record, kind="pbq", use="evidence", revisions=revisions,
+src/security_plus_engine/mastery.py:955:    # CDX0-02: a first attempt blocked by evidence.attempt_verdict (a revealed repeat) is exposure only: never
+src/security_plus_engine/mastery.py:1039:                or not evidence.attempt_verdict(q, a, kind="mcq", use="evidence", revisions=revisions, policy=policy,
+src/security_plus_engine/mastery_v2.py:59:    """CDX1-07/CDX2-02: eligibility is the shared evidence.attempt_verdict (use "evidence", the engine's rule):
+src/security_plus_engine/mastery_v2.py:68:    seen = evidence.all_exposures(usable, (), (), (), exposures, now)
+src/security_plus_engine/mastery_v2.py:73:        if q is None or t is None or t > now or q.purpose != "assessment" or not evidence.attempt_verdict(
+src/security_plus_engine/mastery_v2.py:108:    shown = evidence.all_exposures((), (), mock_history or (), (), exposures, now)
+src/security_plus_engine/coverage.py:179:        evidence = learning_state(history, all_ids, now=now or context.now,
+src/security_plus_engine/readiness.py:116:    provisional, and not on a superseded version (CX-3), decided by the shared evidence.attempt_verdict. Older
+src/security_plus_engine/readiness.py:126:            and evidence.attempt_verdict(by_id[a["question_id"]], a, use=use, revisions=revisions,
+src/security_plus_engine/readiness.py:164:        verdict = evidence.attempt_verdict(q, attempt, use="first_attempt", revisions=revisions, exposures=seen,
+src/security_plus_engine/readiness.py:212:        # CDX1-06: only a sure-correct answer that IS evidence (attempt_verdict use "evidence": not a revealed
+src/security_plus_engine/readiness.py:215:        if sure_ok and evidence.attempt_verdict(q, attempt, use="evidence", revisions=revisions, exposures=seen,
+src/security_plus_engine/readiness.py:286:    """{pbq_id: item} for evidence.attempt_verdict: the bundled PBQs, or (legacy `reviewed_ids` argument) reviewed
+src/security_plus_engine/readiness.py:301:    CDX0-05: eligibility is evidence.attempt_verdict (use "first_attempt"). `exposures` ({item_id: times}: study,
+src/security_plus_engine/readiness.py:311:    seen = evidence.all_exposures((), pbq_history, mock_history, (), exposures, now)
+src/security_plus_engine/readiness.py:326:        first[r["pbq_id"]] = r if evidence.attempt_verdict(
+src/security_plus_engine/readiness.py:423:    CDX0-07: with `questions` (the bank, retired items included) every item is judged by evidence.attempt_verdict
+src/security_plus_engine/readiness.py:456:            v = evidence.attempt_verdict(target, {"timestamp": sitting, "content_fingerprint":
+src/security_plus_engine/readiness.py:576:    CDX0-06: every attempt is judged by evidence.attempt_verdict (use "evidence"): status blockers, the FA-03
+src/security_plus_engine/readiness.py:585:    seen = evidence.all_exposures(history, pbq_history, mock_history, (), exposures, now)
+src/security_plus_engine/readiness.py:591:        if stamp is not None and stamp <= now and q is not None and evidence.attempt_verdict(
+src/security_plus_engine/readiness.py:654:                        exposures=evidence.all_exposures(history, (), (), exposure_ledger, None, now))
+src/security_plus_engine/readiness.py:662:    state = learning_state(validated_attempts(questions, history, exposures=evidence.all_exposures(
+src/security_plus_engine/readiness.py:758:                               exposures=evidence.all_exposures((), (), (), exposure_ledger, shown, now),
+src/security_plus_engine/adaptive_session.py:372:                      and evidence.attempt_verdict(by_id[a["question_id"]], a, use="status", now=now).eligible),
+src/security_plus_engine/adaptive_session.py:384:    sched = learning.review_schedule(after, {question.concept_id}, now).get(question.concept_id, {}) \
+src/security_plus_engine/web_service.py:123:    return learning.learning_state(hist, {concept_id}, now or context.now,
+src/security_plus_engine/study_plan.py:40:    # it is exposure, and evidence.attempt_verdict / learning_state decide eligibility themselves). Counts labelled
+src/security_plus_engine/study_plan.py:45:             and evidence.attempt_verdict(by_id[a["question_id"]], a, use="status", now=now).eligible]
+src/security_plus_engine/study_plan.py:59:                     and evidence.attempt_verdict(by_id[a["question_id"]], a, use="status", now=now).eligible)  # CDX1
+src/security_plus_engine/learning.py:73:def review_schedule(history, valid_concept_ids, now=None, compatibility=None):
+src/security_plus_engine/learning.py:76:    non-provisional attempt shapes the schedule. Use learning_state(..., context=) for evidence."""
+src/security_plus_engine/learning.py:77:    state = _learning_state(history, valid_concept_ids, now, compatibility, None, None)
+src/security_plus_engine/learning.py:84:def learning_state(history, valid_concept_ids, now=None, compatibility=None, unreviewed_ids=None, *, context):
+src/security_plus_engine/learning.py:89:    sure-correct answer the shared evidence.attempt_verdict rejects (retired, superseded, provisional, unreviewed, a
+src/security_plus_engine/learning.py:97:    return _learning_state(history, valid_concept_ids, now or context.now, compatibility, unreviewed_ids, context.ok)
+src/security_plus_engine/learning.py:100:def _learning_state(history, valid_concept_ids, now, compatibility, unreviewed_ids, evidence_ok):
+src/security_plus_engine/learning.py:170:    state = review_schedule(history, {q.concept_id for q in questions}, now, compatibility)
+src/security_plus_engine/learning.py:184:    state = review_schedule(history, {q.concept_id for q in questions}, now, compatibility)
+src/security_plus_engine/learning.py:197:    state = review_schedule(history, {q.concept_id for q in questions}, now, compatibility)
+src/security_plus_engine/learning.py:206:    state = review_schedule(history, {q.concept_id for q in questions}, now)
+src/security_plus_engine/progress.py:82:    # CDX1/CDX3: "supported" counts only answers the shared evidence.attempt_verdict accepts, judged against the
+src/security_plus_engine/progress.py:84:    evidence = learning_state(history, valid, now, compatibility, unreviewed_ids=unreviewed_question_ids(questions),
+src/security_plus_engine/main.py:343:            evidence = learning_state(history, {question.concept_id}, unreviewed_ids=unreviewed_question_ids(QUESTIONS),
+src/security_plus_engine/evidence.py:175:    if not review_known:  # no review information at all (see attempt_verdict `unknown`): the other rules still apply
+src/security_plus_engine/evidence.py:194:def attempt_verdict(item, attempt, *, kind="mcq", use="evidence", revisions=None, policy=None, exposures=None,
+src/security_plus_engine/evidence.py:274:def all_exposures(study_history=(), pbq_history=(), mock_history=(), ledger=(), extra=None, now=None) -> dict:
+src/security_plus_engine/evidence.py:302:        """attempt_verdict for `attempt` against this context. Unknown IDs / objects without a content_review field
+src/security_plus_engine/evidence.py:307:        return attempt_verdict(item, attempt, kind=kind, use=use, revisions=self.revisions, policy=self.policy,
+src/security_plus_engine/evidence.py:342:                           all_exposures(study, pbq_rows, mocks, rows, None, now),
+def _learning_state(history, valid_concept_ids, now, compatibility, unreviewed_ids, evidence_ok):
+    unreviewed = set(unreviewed_ids or ())
+    now = now or datetime.now(timezone.utc)
+    if now.tzinfo is None:
+        raise ValueError("Review time must be timezone-aware.")
+    rows = []
+    for index, cid, attempt in canonical_attempts(history, valid_concept_ids, compatibility):
+        stamp = utc_time(attempt.get("timestamp"))
+        qid = attempt.get("question_id")
+        # Provisional practice (generated "G-" items or attempts marked provisional) never builds spaced-review evidence.
+        if stamp is not None and stamp <= now and isinstance(qid, str) and not qid.startswith("G-") \
+                and not attempt.get("provisional"):
+            rows.append((stamp, index, cid, attempt))
+    concepts = {}
+    for stamp, _, cid, attempt in sorted(rows, key=lambda row: (row[0], row[1])):
+        concept = concepts.setdefault(cid, {"questions": {}})
+        questions = concept["questions"]
+        qid = attempt["question_id"]
+        previous = questions.get(qid)
+        confidence = attempt.get("confidence")  # Missing stays unknown, never inferred.
+        strong = attempt.get("correct") is True and confidence == "sure"
+        stage = previous["stage"] if previous else 0
+        if not strong:
+            stage = 0
+        elif previous is None or stamp >= previous["due"]:
+            stage = min(stage + 1, len(INTERVAL_DAYS))
+        if attempt.get("correct") is not True or confidence == "guess":
+            interval = timedelta(minutes=10)
+        elif not strong:
+            interval = timedelta(days=1)
+        else:
+            interval = timedelta(days=INTERVAL_DAYS[max(stage - 1, 0)])
+        # Early repeats (any response before the existing due time) cannot postpone
+        # review or grow intervals; weaker responses may still shorten it.
+        due = stamp + interval
+        if previous and stamp < previous["due"]:
+            due = min(due, previous["due"])
+        strong_at = stamp if strong else None
+        strong_ok = strong and (evidence_ok is None or bool(evidence_ok(attempt)))
+        if previous and strong and stamp < previous["due"] and previous["strong_at"] is not None:
+            strong_at, strong_ok = previous["strong_at"], previous.get("strong_ok", True)
+        elif previous and strong and not strong_ok and previous["strong_at"] is not None \
+                and previous.get("strong_ok", True):
+            # CDX3: a rejected sure-correct answer (e.g. a revealed repeat) never replaces the item's earlier
+            # accepted evidence, and never counts itself
+            strong_at, strong_ok = previous["strong_at"], True
+        questions[qid] = {
+            "stage": stage,
+            "due": due,
+            "last": stamp,
+            "strong_at": strong_at,
+            "strong_ok": strong_ok,
+            "confidence": confidence if confidence in {"sure", "unsure", "guess"} else None,
+        }
+    for concept in concepts.values():
+        strong_times = [q["strong_at"] for qid, q in concept["questions"].items() if qid not in unreviewed
+                        and q["strong_at"] is not None and q.get("strong_ok", True)
+                        and now - q["strong_at"] <= timedelta(days=30)]
+        supported = len(strong_times) >= 2 and max(strong_times) - min(strong_times) >= timedelta(days=1)
+        concept["status"] = "supported" if supported else "learning"
+        concept["distinct_sure_correct"] = len(strong_times)
+        concept["due"] = min(q["due"] for q in concept["questions"].values())
+    return concepts
+
+
+def due_question_ids(questions, history, now=None, compatibility=None):
+def _eligible(questions, history, now, compatibility=None, exposures=None, revisions=None):
+    """CDX1-07/CDX2-02: eligibility is the shared evidence.attempt_verdict (use "evidence", the engine's rule):
+    provisional, unreviewed, retired and superseded-version attempts and FA-03 revealed repeats (a sure-correct
+    answer within retention_gap_days of a previous showing of the same item, mocks and ledger included) are never v2
+    evidence, because a preview shown to the learner must not count evidence the engine rejects. Misses always
+    count; v2 still marks repeats not "fresh" itself. v2 stays preview_inactive."""
+    by_id = {q.question_id: q for q in questions}
+    rows = []
+    usable = [a for a in evidence.unique_attempts(history) if isinstance(a, dict)
+              and isinstance(a.get("question_id"), str)]
+    seen = evidence.all_exposures(usable, (), (), (), exposures, now)
+    revisions = evidence.load_content_revisions() if revisions is None else revisions
+    for index, cid, a in canonical_attempts(usable, {q.concept_id for q in questions}, compatibility):
+        q = by_id.get(a["question_id"])
+        t = utc_time(a.get("timestamp"))
+        if q is None or t is None or t > now or q.purpose != "assessment" or not evidence.attempt_verdict(
+                q, a, use="evidence", revisions=revisions, exposures=seen, now=now).eligible:
+            continue
+        rows.append((t, index, cid, q, a))
+    return sorted(rows, key=lambda r: (r[0], r[1]))
+
+
+def mock_exposures(mock_history, now):
+57:    return True, "sure"
+62:    return (False, "unsure") if rng.random() < p_miss else (True, "sure")
+83:        return cache[key][-1]
+100:    return {c: list(reach[c]["intended_dimensions"]) for c in sorted(concepts) if c in reach}
+114:    return out
+117:def simulate(objective, variant="strong", days=DEFAULT_DAYS, questions=None, seed=0, per_sitting=QUESTIONS_PER_SITTING,
+192:    return {"objective": objective, "variant": variant, "days_run": days_run, "day_all_reached": day_done,
+207:        return "at_risk: threshold met but a miss is not yet cleared by fresh evidence"
+210:        return "foundational is implied only; no implying dimension demonstrated yet" if not higher else \
+213:        return "no eligible item (static gap)"
+215:        return "never served (selection did not reach this concept/dimension in the simulated time)"
+217:        return "partly served; unserved items remain (time too short or selection)"
+219:        return "2+ sure-correct items but spacing not met"
+220:    return "all items served, fewer than 2 sure-correct (misses)"
+228:    return {"concepts": s["concepts"], "complete_concepts": s["complete_concepts"],
+235:    return sorted({q.objective_id for q in questions if q.purpose == "assessment"},
+290:    return "\n".join(lines)
+301:    print(f"{variant} {obj}: {r['reached']}/{r['intended']} by day {r['day_all_reached']} "
+303:    return r
+323:        print("memo check: identical results")
+324:        return 0
+350:        print(f"wrote {base.with_suffix('.md')} and .json")
+353:    print(f"total {got}/{tot} intended dimensions reached; {round(time.time() - t0)} s")
+354:    return 0
+
+exec
+/bin/bash -lc "PYTHONPATH=src PYTHONDONTWRITEBYTECODE=1 SPE_DATA_DIR=/tmp/spe-cdx4-nonexistent-938428 python3 -B - <<'PY'
+import re,os
+from pathlib import Path
+p=Path('docs/completion/codex/cycle3-result.md').read_text()
+blocks=re.findall(r\""'^SPE_DATA_DIR=.*?python3 -B - <<'"'PY'\\n(.*?)"'^PY$",p,re.S|re.M)
+for code in blocks:
+ try: exec(code)
+ except (TypeError,ValueError) as e: print('"'ORIGINAL API:',type(e).__name__,str(e))
+code=blocks[1].replace('coverage.item_status(m,qs,h,NOW)','coverage.item_status(m,qs,h,NOW,context=evidence.build_context(qs,h,now=NOW))').replace('web_service.concept_evidence(cid,h,NOW)','web_service.concept_evidence(cid,h,NOW,context=evidence.build_context(qs,h,now=NOW))').replace('progress.build_report(qs,h,bp,NOW,compatibility={})','progress.build_report(qs,h,bp,NOW,compatibility={},context=evidence.build_context(qs,h,ledger=ledger,now=NOW))')
+exec(code)
+PY" in /home/kassemi/projects/security-plus-engine
+ exited 1 in 794ms:
+CDX0-02: emerging attempted
+CDX0-08: absent absent
+CDX0-05: 0 None not_yet
+CDX0-06: 0 weak
+CDX0-06: 100 no_evidence
+CDX0-07: 270 0 insufficient_evidence
+CDX1-06: revealed_repeat {'correct': 0, 'total': 0}
+CDX1-07: {} absent absent 0
+CDX1-08: superseded_version {}
+CDX1-09: 1 1 1
+CDX1-09: 40 1 1
+STALE SEED: None {'correct': 0, 'total': 1, 'accuracy': 0.0}
+V2 CORRECTION: revealed_repeat learning 16
+RAW: emerging
+PLAN: emerging 3
+CDX3-01 blockers: ['revealed_repeat', 'revealed_repeat']
+ORIGINAL API: ValueError coverage.item_status with history needs an evidence context (evidence.build_context / load_context): evidence is never judged without study, PBQ, mock and exposure-ledger history
+Traceback (most recent call last):
+  File "<stdin>", line 9, in <module>
+  File "<string>", line 21, in <module>
+KeyError: 'retained'
+
+exec
+/bin/bash -lc "sed -n '1,38p' tests/test_codex_fixes.py; sed -n '117,135p' tools/attainability_sim.py; sed -n '640,680p' src/security_plus_engine/readiness.py; sed -n '1,65p' src/security_plus_engine/progress.py; rg -n 'verdict =|exam.ready|bank_targets' src/security_plus_engine/readiness.py; rg -n '§13|CDX3|cycle 3' docs/completion/mastery-repair/engine-notes.md; rg --files tests | sort" in /home/kassemi/projects/security-plus-engine
+ succeeded in 17ms:
+"""Codex audit CX-1..CX-4, CX-6, CX-7 regression tests (2026-11-08; synthetic data and fixtures only).
+
+Each test reproduces the audit claim against the engine and fails on the pre-fix code (verified in a temp copy with
+the fix reverted; see docs/completion/mastery-repair/engine-notes.md section 9)."""
+import sys as _sys; from pathlib import Path as _Path; _sys.path.insert(0, str(_Path(__file__).resolve().parents[1] / "src"))  # noqa: E702
+import os as _os; _os.environ.pop("SPE_DATA_DIR", None)  # never write into a pre-set learner data dir
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta, timezone
+import glob
+import json
+from pathlib import Path
+import tempfile
+import unittest
+
+from security_plus_engine import adaptive_session as session, evidence, mastery, mock_exam, pbq, readiness
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def QUESTIONS_FOR_LEDGER():
+    from security_plus_engine.main import QUESTIONS
+    return QUESTIONS
+NOW = datetime(2026, 11, 8, 12, tzinfo=timezone.utc)
+REVIEWED = {"status": "independent_agent_reviewed"}
+POLICY = mastery.load_policy()
+
+
+def policy_v5():
+    return {**POLICY, **{k: v for k, v in POLICY["policy_v5"].items() if k in POLICY}}
+
+
+@dataclass
+class Q:
+    question_id: str
+    concept_id: str = "1.1-C01"
+    difficulty: str = "medium"
+    question_type: str = "scenario"
+    purpose: str = "assessment"
+def simulate(objective, variant="strong", days=DEFAULT_DAYS, questions=None, seed=0, per_sitting=QUESTIONS_PER_SITTING,
+             minutes=MINUTES_PER_QUESTION, stop_when_done=True):
+    """One learner on one objective. Returns a result dict (JSON-serialisable)."""
+    if questions is None:
+        from security_plus_engine.main import QUESTIONS as questions
+    behave = VARIANTS[variant]
+    rng = random.Random(f"{objective}:{variant}:{seed}")
+    policy, levels = mastery.load_policy(), mastery.load_evidence_levels()
+    targets = intended_targets(questions, objective)
+    by_id = {q.question_id: q for q in questions}
+    history = []
+    reached = {}  # (cid, dim) -> first day demonstrated
+    counters = Counter()
+    held_at_start = []
+    day_done = None
+    state = {}
+    for day in range(1, days + 1):
+        for offset in SITTING_HOURS[:SITTINGS_PER_DAY]:
+            now = START + timedelta(days=day - 1, hours=offset)
+        except (OSError, ValueError, KeyError):
+            duration_minutes = None
+    mock_history = [r for r in mock_history if isinstance(r, dict)]
+    pbq_history = clean_history(r for r in pbq_history if isinstance(r, dict) and isinstance(r.get("pbq_id"), str))
+    history = clean_history(a for a in history if isinstance(a, dict) and isinstance(a.get("question_id"), str))  # FV-02
+    window_start = now - timedelta(days=t["evidence_window_days"])  # RM-03
+    exposure_ledger = [r for r in exposure_ledger if isinstance(r, dict)]
+    shown = evidence.exposure_times((), pbq_history, mock_history, exposure_ledger, now)
+    for qid, when in mock_exposures(mock_history, now).items():
+        shown.setdefault(qid, []).append(when)
+    shown = {k: sorted(v) for k, v in shown.items()}
+    mcq = mcq_evidence(questions, history, now, compatibility, exposures=shown, window_start=window_start)
+    # CDX0-05: the PBQ gate sees every showing (ledger, mocks, study, PBQ practice): no first attempt after exposure
+    pbqs = pbq_evidence(pbq_history, now, mock_history=mock_history, window_start=window_start,
+                        exposures=evidence.all_exposures(history, (), (), exposure_ledger, None, now))
+    validated_ids = {q.question_id for q in questions
+                     if (getattr(q, "content_review", None) or {}).get("status", "agent_draft") in VALIDATED}
+    mocks = mock_evidence(mock_history, now, validated_ids, study_history=history, pbq_history=pbq_history,
+                          duration_minutes=duration_minutes, domain_of={q.question_id: q.domain for q in questions},
+                          exposure_ledger=exposure_ledger, questions=bank)
+    # shared verdict with the revealed-repeat rule: a re-answer of a just-shown item supports no concept
+    ctx = evidence.build_context(questions, history, pbq_history, mock_history, exposure_ledger, now=now)  # CDX3
+    state = learning_state(validated_attempts(questions, history, exposures=evidence.all_exposures(
+        history, (), (), (), shown, now), now=now), {q.concept_id for q in questions}, now, compatibility,
+        context=ctx)
+    domains = mcq["by_domain"]
+    weighted = None
+    if all(domains.get(d, {}).get("total") for d in weights):
+        weighted = round(sum(domains[d]["accuracy"] * w for d, w in weights.items()) / sum(weights.values()), 1)
+    latest_mocks = [m for m in mocks["results"] if m["qualifying"]][-t["min_mocks"]:]
+    mock_mean = round(sum(m["percent"] for m in latest_mocks) / len(latest_mocks), 1) if latest_mocks else None
+    newest_ok = bool(latest_mocks) and now - utc_time(latest_mocks[-1]["submitted_at"]) \
+        <= timedelta(days=t["last_mock_within_days"])
+    floor_met, floor_detail = mock_domain_floor(latest_mocks if len(latest_mocks) >= t["min_mocks"] else [])
+    unseen_total = mcq.get("unseen", {}).get("total", 0)
+    harder = mcq.get("harder", {"correct": 0, "total": 0, "accuracy": None})
+    hard = mcq.get("by_difficulty", {}).get("hard", {"correct": 0, "total": 0, "accuracy": None})
+    harder_share = _pct(harder["total"], unseen_total)
+
+    def show(value):
+        return "n/a" if value is None else f"{value}%"
+"""Learner progress report: covered, weak and untested objectives.
+
+Read-only: history is replayed in memory and never written. Statuses are a policy-v1
+study heuristic built on the same evidence rules as spaced review (`learning.py`); they
+are not an exam-readiness estimate or a pass prediction.
+
+Objective status (first matching rule wins):
+  weak          - some concept's latest answer (per question) was wrong, or correct but guessed
+  no_questions  - the bank has no assessment questions for the objective (content gap)
+  not_started   - questions exist but none has been answered
+  supported     - every concept that has questions shows policy-v1 "supported" evidence
+  learning      - otherwise (answered, no current weakness, evidence still building)
+
+"Latest" follows stored history order, which is append-only chronological. Knowledge
+checks are lesson material and are excluded, exactly as in quizzes and review.
+"""
+from datetime import datetime, timezone
+
+from security_plus_engine.history import clean_history
+from security_plus_engine.learning import canonical_attempts, learning_state, schedulable_questions, \
+    unreviewed_question_ids, utc_time
+
+STATUS_TEXT = {
+    "weak": "weak",
+    "learning": "learning",
+    "supported": "supported",
+    "not_started": "not started",
+    "no_questions": "untested (no questions yet)",
+}
+CONFIDENCES = ("sure", "unsure", "guess")
+
+
+def _concept_stats(history, valid, now, compatibility):
+    stats = {}
+    for _, cid, attempt in canonical_attempts(history, valid, compatibility):
+        stamp = utc_time(attempt.get("timestamp"))
+        if stamp is not None and stamp > now:
+            continue  # clock skew: a future record is not yet evidence
+        correct = attempt.get("correct") is True
+        confidence = attempt.get("confidence") if attempt.get("confidence") in CONFIDENCES else None
+        s = stats.setdefault(cid, {"attempts": 0, "correct": 0, "sure_wrong": 0, "latest": {},
+                                   "confidence": {c: [0, 0] for c in CONFIDENCES}})
+        s["attempts"] += 1
+        s["correct"] += correct
+        if confidence:
+            s["confidence"][confidence][0] += correct
+            s["confidence"][confidence][1] += 1
+        if confidence == "sure" and not correct:
+            s["sure_wrong"] += 1
+        if isinstance(attempt.get("question_id"), str):
+            s["latest"][attempt["question_id"]] = (correct, confidence)
+    for s in stats.values():
+        weak = [qid for qid, (ok, conf) in s["latest"].items() if not ok or conf == "guess"]
+        s["weak_questions"] = sorted(weak)
+        # A sure answer that is currently wrong is the strongest misconception signal.
+        s["misconception"] = any(not ok and conf == "sure" for ok, conf in s["latest"].values())
+    return stats
+
+
+def build_report(questions, history, blueprint, now=None, compatibility=None, lesson_ids=(), *, context):
+    """Return a dict describing every blueprint objective plus overall totals. `context` (CDX3, REQUIRED): an
+    evidence.EvidenceContext with study, PBQ, mock and exposure-ledger history; "supported" counts only answers the
+    shared rule accepts."""
+    from security_plus_engine import evidence as shared
+    context = shared.require_context(context, "progress.build_report")
+35:    external questions) are never measured, so it never says "exam-ready";
+84:TOP_VERDICT = "bank_targets_met_external_criteria_not_verified"  # RM-07: never "ready"
+164:        verdict = evidence.attempt_verdict(q, attempt, use="first_attempt", revisions=revisions, exposures=seen,
+732:        verdict = "insufficient_evidence"
+734:        verdict = TOP_VERDICT
+736:        verdict = "not_yet"
+551:## 16. Codex cycle-3 audit CDX3-01/CDX3-02: a REQUIRED evidence context (2026-11-09)
+579:- `tests/test_cdx0_evidence.py`: CDX301 (coverage and feedback caption: the Codex calls now raise; with a context
+580:  they are not supported; control supported), CDX302 (progress with ledger, and with a mock showing: 0 supported;
+tests/__init__.py
+tests/evidence_ctx.py
+tests/fixtures/source_semantic_requirements.json
+tests/test_acceptance_review_fixes.py
+tests/test_acronym_coverage.py
+tests/test_acronym_inventory.py
+tests/test_adaptive_policy.py
+tests/test_adaptive_session.py
+tests/test_answer_cues.py
+tests/test_apply_revisions.py
+tests/test_assessment_demand.py
+tests/test_attainability.py
+tests/test_b1_integrity.py
+tests/test_b2_adaptive.py
+tests/test_b3_readiness.py
+tests/test_b4_pbq_integrity.py
+tests/test_b5_reliability.py
+tests/test_backup_progress.py
+tests/test_cdx0_evidence.py
+tests/test_codex_fixes.py
+tests/test_concept_semantics.py
+tests/test_content_audit.py
+tests/test_content_backlog.py
+tests/test_content_independence.py
+tests/test_coverage.py
+tests/test_coverage_matrix.py
+tests/test_curriculum.py
+tests/test_exam_cli.py
+tests/test_expert_review_package.py
+tests/test_final_audit_fixes.py
+tests/test_final_defect_fixes.py
+tests/test_final_learner_scenarios.py
+tests/test_generation.py
+tests/test_hard_bank.py
+tests/test_history.py
+tests/test_history_compatibility.py
+tests/test_learning.py
+tests/test_lesson_overlap_tool.py
+tests/test_m9_audit_tools.py
+tests/test_main.py
+tests/test_mastery.py
+tests/test_mastery_v2.py
+tests/test_mastery_v5.py
+tests/test_mock_and_readiness.py
+tests/test_new_items.py
+tests/test_new_pbqs.py
+tests/test_objective_1_2_coverage.py
+tests/test_objective_1_2_curriculum.py
+tests/test_objective_1_3_coverage.py
+tests/test_objective_1_3_curriculum.py
+tests/test_objective_1_4_coverage.py
+tests/test_objective_1_4_curriculum.py
+tests/test_objective_2_1_coverage.py
+tests/test_objective_4_8_curriculum.py
+tests/test_objective_modules.py
+tests/test_objective_validation.py
+tests/test_objectives.py
+tests/test_overnight_r1.py
+tests/test_pbq.py
+tests/test_pbq_scoring_hardening.py
+tests/test_phase1_persistence.py
+tests/test_phase2_coverage.py
+tests/test_pilot_demo.py
+tests/test_progress.py
+tests/test_question_bank.py
+tests/test_question_identity.py
+tests/test_question_integrity.py
+tests/test_question_validation.py
+tests/test_readiness_rm.py
+tests/test_relabel_difficulty.py
+tests/test_retired_and_review_queue.py
+tests/test_simulations.py
+tests/test_sourcing.py
+tests/test_study_plan.py
+tests/test_web_app.py
+tests/test_web_br_fixes.py
+tests/test_web_final_fixes.py
+tests/test_web_phase1.py
+tests/test_web_service.py
+tests/test_workflow.py
+
+codex
+The cycle-1 and cycle-2 reproductions still show their fixes holding. The original cycle-3 calls now reject missing evidence context; I’m rerunning the same histories with that required argument and checking the remaining consumers for bypasses.
+
+exec
+/bin/bash -lc "PYTHONPATH=src PYTHONDONTWRITEBYTECODE=1 SPE_DATA_DIR=/tmp/spe-cdx4-nonexistent-938428 python3 -B - <<'PY'
+import re
+from pathlib import Path
+p=Path('docs/completion/codex/cycle3-result.md').read_text()
+cdx4_code=re.findall(r\""'^SPE_DATA_DIR=.*?python3 -B - <<'"'PY'\\n(.*?)"'^PY$",p,re.S|re.M)[1]
+cdx4_code=cdx4_code.replace('"'coverage.item_status(m,qs,h,NOW)','coverage.item_status(m,qs,h,NOW,context=evidence.build_context(qs,h,now=NOW))').replace('web_service.concept_evidence(cid,h,NOW)','web_service.concept_evidence(cid,h,NOW,context=evidence.build_context(qs,h,now=NOW))').replace('progress.build_report(qs,h,bp,NOW,compatibility={})','progress.build_report(qs,h,bp,NOW,compatibility={},context=evidence.build_context(qs,h,ledger=ledger,now=NOW))')
+exec(cdx4_code)
+PY" in /home/kassemi/projects/security-plus-engine
+ succeeded in 397ms:
+CDX3-01 blockers: ['revealed_repeat', 'revealed_repeat']
+CDX3-01 coverage: False
+CDX3-01 feedback: learning 0
+CDX3-01 readiness: 0
+CDX3-02 blockers: ['revealed_repeat', 'revealed_repeat']
+CDX3-02 progress: learning 0
+CDX3-02 readiness: 0
+
+exec
+/bin/bash -lc "PYTHONPATH=src PYTHONDONTWRITEBYTECODE=1 SPE_DATA_DIR=/tmp/spe-cdx4-nonexistent-938428 python3 -B - <<'PY'
+import importlib,unittest,os,inspect
+mods=[importlib.import_module('tests.'+m) for m in ['test_cdx0_evidence','test_codex_fixes','test_final_audit_fixes','test_readiness_rm']]
+os.environ['SPE_DATA_DIR']='/tmp/spe-cdx4-nonexistent-938428'
+def flatten(s):
+ for t in s:
+  if isinstance(t,unittest.TestSuite): yield from flatten(t)
+  else: yield t
+selected=[]; omitted=[]
+for m in mods:
+ for t in flatten(unittest.defaultTestLoader.loadTestsFromModule(m)):
+  source=inspect.getsource(getattr(type(t),t._testMethodName))
+  if 'TemporaryDirectory' in source: omitted.append(t.id())
+  else: selected.append(t)
+print('OMITTED',omitted)
+r=unittest.TextTestRunner(verbosity=1).run(unittest.TestSuite(selected))
+print('RESULT',r.testsRun,len(r.failures),len(r.errors))
+PY" in /home/kassemi/projects/security-plus-engine
+exec
+/bin/bash -lc "PYTHONPATH=src PYTHONDONTWRITEBYTECODE=1 SPE_DATA_DIR=/tmp/spe-cdx4-nonexistent-938428 python3 -B - <<'PY'
+from security_plus_engine import mastery
+from security_plus_engine.main import QUESTIONS
+from tools.attainability_sim import memoized_static_loaders,simulate
+r=mastery.reachability(QUESTIONS)
+print('REACHABILITY',mastery.reachability_summary(r))
+with memoized_static_loaders():
+ for obj in ('1.1','4.2'):
+  s=simulate(obj,days=5)
+  print('SIM', {k:s[k] for k in ('objective','reached','intended','day_all_reached','never_reached') if k in s})
+PY" in /home/kassemi/projects/security-plus-engine
+ succeeded in 7056ms:
+.................................................................................................
+----------------------------------------------------------------------
+Ran 97 tests in 6.720s
+
+OK
+OMITTED ['tests.test_codex_fixes.CX2DisplayExposureTests.test_web_mastery_uses_the_engine_exposures', 'tests.test_codex_fixes.CX3ContentVersionTests.test_history_files_are_never_rewritten', 'tests.test_codex_fixes.CX7ExposureLedgerTests.test_cli_keep_aside_records_exposures', 'tests.test_codex_fixes.CX7ExposureLedgerTests.test_save_mock_progress_writes_idempotent_exposures', 'tests.test_readiness_rm.RM07Scope.test_cli_prints_the_scope_and_unmeasured_criteria']
+RESULT 97 0 0
+
+exec
+/bin/bash -lc "sed -n '65,100p' src/security_plus_engine/progress.py; sed -n '24,49p' src/security_plus_engine/learning.py; sed -n '280,355p' tests/test_cdx0_evidence.py; sed -n '720,760p' src/security_plus_engine/mastery.py; sed -n '100,135p' src/security_plus_engine/readiness.py; sed -n '330,354p' src/security_plus_engine/web_service.py; sed -n '551,585p' docs/completion/mastery-repair/engine-notes.md" in /home/kassemi/projects/security-plus-engine
+ succeeded in 8ms:
+    context = shared.require_context(context, "progress.build_report")
+    now = now or context.now
+    if now.tzinfo is None:
+        raise ValueError("Report time must be timezone-aware.")
+    pool = [q for q in questions if getattr(q, "purpose", "assessment") != "knowledge_check"]
+    # final-run LT-02: knowledge checks are lesson material and are excluded, as in quizzes (legacy or hand-edited
+    # rows on a knowledge-check ID never count as attempts, weakness or evidence).
+    checks = {q.question_id for q in questions if getattr(q, "purpose", "assessment") == "knowledge_check"}
+    history = clean_history(a for a in history if not (isinstance(a, dict) and isinstance(a.get("question_id"), str)
+                                                       and a["question_id"] in checks))  # FV-02
+    owner = {cid: oid for oid, objective in blueprint.items() for cid in objective["concepts"]}
+    valid = set(owner)
+    bank = {}
+    for q in pool:
+        if q.concept_id in owner:
+            bank.setdefault(owner[q.concept_id], {}).setdefault(q.concept_id, []).append(q.question_id)
+    stats = _concept_stats(history, valid, now, compatibility)
+    # CDX1/CDX3: "supported" counts only answers the shared evidence.attempt_verdict accepts, judged against the
+    # context's full exposure (study, PBQ, mock, ledger); every attempt still shapes the review schedule.
+    evidence = learning_state(history, valid, now, compatibility, unreviewed_ids=unreviewed_question_ids(questions),
+                              context=context)
+    # FV-01 / O-3: only reviewed, non-retired items are ever listed as due (learning.schedulable_questions).
+    in_bank = {q.question_id for q in schedulable_questions(pool)}
+
+    objectives, weak_concepts = [], []
+    for oid, objective in blueprint.items():
+        with_questions = bank.get(oid, {})
+        concepts = [cid for cid in objective["concepts"] if cid in stats]
+        attempts = sum(stats[c]["attempts"] for c in concepts)
+        correct = sum(stats[c]["correct"] for c in concepts)
+        weak = [c for c in concepts if stats[c]["weak_questions"]]
+        supported = [c for c in with_questions if evidence.get(c, {}).get("status") == "supported"]
+        due = sorted(qid for c in objective["concepts"] for qid, q in evidence.get(c, {}).get("questions", {}).items()
+                     if q["due"] <= now and qid in in_bank)
+        if weak:
+            status = "weak"
+def canonical_attempts(history, valid_concept_ids, compatibility=None):
+    """Yield (index, current concept ID, attempt) in stored order, skipping other meanings.
+
+    Equivalent IDs are folded in memory; attempts recorded under a different semantic
+    revision are skipped, so legacy evidence never counts for a corrected concept.
+    """
+    rules = load_history_compatibility() if compatibility is None else compatibility
+    for index, attempt in enumerate(history):
+        attempt = clean_attempt(attempt)  # FV-02: list/dict field values are treated as missing, never a crash
+        raw = attempt.get("concept_id")  # a non-object row still raises: callers report malformed history
+        if not isinstance(raw, str):  # final-run LT-01: a hand-edited list/dict concept_id is skipped, never a crash
+            continue
+        cid = rules.get("equivalent_concept_ids", {}).get(raw, raw)
+        if not isinstance(cid, str):
+            continue
+        revision = rules.get("semantic_revisions", {}).get(cid)
+        if cid not in valid_concept_ids or (revision is not None and
+                (type(attempt.get("concept_revision")) is not int or attempt["concept_revision"] != revision)):
+            continue
+        yield index, cid, attempt
+
+
+VALIDATED = {"independent_agent_reviewed", "human_verified"}
+
+
+def unreviewed_question_ids(questions):
+    for q, d in zip(qs, (3, 1)):
+        t = NOW - timedelta(days=d)
+        h += [att(q, False, "unsure", at=t), att(q, at=t + timedelta(minutes=1))]
+    return qs, h
+
+
+def _cdx3_index(cid):
+    return ({cid: "1.1"}, {"1.1": "independent_agent_reviewed"}, {cid: ["independent_agent_reviewed"]}, {})
+
+
+class CDX301DisplayEvidenceTests(unittest.TestCase):
+    """CDX3-01: coverage and answer feedback called learning_state without the shared rule."""
+
+    def test_codex_reproduction_coverage_needs_context_and_rejects_corrections(self):
+        from security_plus_engine import coverage
+        qs, h = _cdx3_two_corrections()
+        cid = qs[0].concept_id
+        m = {"items": [{"item_id": "1.1-T01", "objective_id": "1.1", "text": "test", "mapping_basis": "manual",
+                        "concept_ids": [cid]}]}
+        with patch.object(coverage, "_teaching_index", return_value=_cdx3_index(cid)):
+            with self.assertRaises(ValueError):
+                coverage.item_status(m, qs, h, NOW)  # deliberate negative call (the Codex call): no context is no longer accepted
+            row = coverage.item_status(m, qs, h, NOW, context=evidence.build_context(qs, h, now=NOW))[0]
+        self.assertIs(row["evidence_supported"], False)
+
+    def test_codex_reproduction_feedback_caption_needs_context_and_rejects_corrections(self):
+        from security_plus_engine import web_service
+        qs, h = _cdx3_two_corrections()
+        with patch.object(web_service.engine, "QUESTIONS", qs):
+            with self.assertRaises(TypeError):
+                web_service.concept_evidence(qs[0].concept_id, h, NOW)  # deliberate negative call (the Codex call)
+            s = web_service.concept_evidence(qs[0].concept_id, h, NOW, context=evidence.build_context(qs, h, now=NOW))
+        self.assertEqual((s["status"], s["distinct_sure_correct"]), ("learning", 0))
+
+    def test_control_genuine_answers_are_supported_in_both_displays(self):
+        from security_plus_engine import coverage, web_service
+        qs = [Q("C1"), Q("C2")]
+        h = [att(qs[0], at=NOW - timedelta(days=3)), att(qs[1], at=NOW - timedelta(days=1))]
+        cid = qs[0].concept_id
+        m = {"items": [{"item_id": "1.1-T01", "objective_id": "1.1", "text": "t", "mapping_basis": "manual",
+                        "concept_ids": [cid]}]}
+        ctx = evidence.build_context(qs, h, now=NOW)
+        with patch.object(coverage, "_teaching_index", return_value=_cdx3_index(cid)):
+            self.assertIs(coverage.item_status(m, qs, h, NOW, context=ctx)[0]["evidence_supported"], True)
+        with patch.object(web_service.engine, "QUESTIONS", qs):
+            self.assertEqual(web_service.concept_evidence(cid, h, NOW, context=ctx)["status"], "supported")
+
+
+class CDX302ProgressExposureTests(unittest.TestCase):
+    """CDX3-02: progress built exposure from study history only (no mocks, no ledger)."""
+
+    def test_codex_reproduction_ledger_showings_block_progress_support(self):
+        from security_plus_engine import progress
+        qs = [Q("C1"), Q("C2")]
+        cid = qs[0].concept_id
+        h = [att(q, at=NOW - timedelta(days=d)) for q, d in zip(qs, (3, 1))]
+        ledger = [{"record_type": "exposure", "item_id": q.question_id,
+                   "timestamp": (NOW - timedelta(days=d, hours=1)).isoformat()} for q, d in zip(qs, (3, 1))]
+        bp = {"1.1": {"domain": "1.0", "title": "test", "concepts": {cid: {}}}}
+        with self.assertRaises(TypeError):
+            progress.build_report(qs, h, bp, NOW, compatibility={})  # deliberate negative call (the Codex call): context is required
+        o = progress.build_report(qs, h, bp, NOW, compatibility={},
+                                  context=evidence.build_context(qs, h, ledger=ledger, now=NOW))["objectives"][0]
+        self.assertEqual(o["supported_concepts"], 0)
+        self.assertNotEqual(o["status"], "supported")
+        mock = [{"record_type": "mock_exam", "started_at": (NOW - timedelta(days=4)).isoformat(),
+                 "submitted_at": (NOW - timedelta(days=4) + timedelta(minutes=30)).isoformat(),
+                 "items": [{"kind": "mcq", "id": q.question_id} for q in qs]}]
+        o = progress.build_report(qs, h, bp, NOW, compatibility={},
+                                  context=evidence.build_context(qs, h, mock_history=mock, now=NOW))["objectives"][0]
+        self.assertEqual(o["supported_concepts"], 0, "a mock showing blocks it too")
+        o = progress.build_report(qs, h, bp, NOW, compatibility={},
+                                  context=evidence.build_context(qs, h, now=NOW))["objectives"][0]
+        self.assertEqual(o["supported_concepts"], 1, "control: no prior showing")
+
+
+    subitem_basis = policy.get("pbq_evidence_basis") == "subitem_mapping"
+    subitems = (load_subitem_map() if subitems is None else subitems) if subitem_basis else {}
+    revisions = evidence.load_content_revisions() if revisions is None else revisions
+    by_id = {q.question_id: q for q in questions}
+    history = evidence.unique_attempts(history)  # CDX1-09: an exact duplicate row is one attempt
+    pbq_history = evidence.unique_attempts(pbq_history, "pbq")
+    # CX-4: exposure is tracked from EVERY attempt (provisional, unreviewed, retired, superseded) plus mock/ledger
+    # exposures, independently of whether the attempt is evidence.
+    # CDX0-02: PBQ attempts are exposures of their PBQ too, so a PBQ answered just after it was shown is a repeat.
+    seen = evidence.all_exposures(history, [r for r in pbq_history if isinstance(r, dict)], (), (), exposures, now)
+    ordered = []
+    for _, cid, attempt in canonical_attempts(history, {q.concept_id for q in questions}, rules):
+        stamp = utc_time(attempt.get("timestamp"))
+        qid = attempt.get("question_id")
+        q = by_id.get(qid) if isinstance(qid, str) else None  # final-run CS-08: unhashable IDs are skipped
+        if stamp is None or stamp > now or q is None or q.purpose != "assessment":
+            continue
+        verdict = evidence.attempt_verdict(q, attempt, kind="mcq", use="evidence", revisions=revisions,
+                                           policy=policy, exposures=seen, now=now)
+        if verdict.blocker in evidence.STATUS_BLOCKERS:
+            continue  # provisional/unreviewed practice, retired items and superseded versions: exposure only
+        ordered.append((stamp, cid, q, attempt, verdict))
+    rows = defaultdict(lambda: defaultdict(list))
+    first_strong = {}
+    wrong = defaultdict(lambda: defaultdict(list))  # concept -> question -> chosen wrong options
+    latest = defaultdict(dict)  # concept -> question -> latest correctness
+    for stamp, cid, q, attempt, verdict in sorted(ordered, key=lambda r: r[0]):
+        conf = attempt.get("confidence") if attempt.get("confidence") in {"sure", "unsure", "guess"} else None
+        ev = {"time": stamp, "question_id": q.question_id, "correct": attempt.get("correct") is True,
+              "confidence": conf, "difficulty": q.difficulty}
+        if not verdict.eligible:  # evidence.attempt_verdict: "revealed_repeat"
+            # FA-03 (policy v7): re-answering an item within retention_gap_days of a previous exposure of it (its key
+            # was revealed) is exposure only: no evidence in any dimension, and the item's earlier evidence stands.
+            # Misconception signals still see the answer (they are not mastery evidence).
+            latest[cid][q.question_id] = ev["correct"]
+            continue
+        rows[cid][dimension_for(q, policy, levels)].append(ev)
+        earlier = first_strong.get(cid)
+        if earlier is not None and stamp - earlier >= timedelta(days=policy["retention_gap_days"]):
+            rows[cid]["retention"].append(ev)
+        if ev["correct"] and conf == "sure" and earlier is None:
+
+
+def _add(bucket, ok):
+    bucket["total"] += 1
+    bucket["correct"] += bool(ok)
+
+
+def _finish(bucket):
+    return {**bucket, "accuracy": _pct(bucket["correct"], bucket["total"])}
+
+
+VALIDATED = {"independent_agent_reviewed", "human_verified"}
+
+
+def validated_attempts(questions, history, revisions=None, exposures=None, now=None):
+    """Attempts that may count as readiness evidence: on a validated, non-retired bank assessment question, not marked
+    provisional, and not on a superseded version (CX-3), decided by the shared evidence.attempt_verdict. Older
+    records on unreviewed bank items (no provisional flag) are excluded too, so every readiness measure agrees.
+    With `exposures` ({item_id: times}, every showing) the FA-03 revealed-repeat rule applies as well (use
+    "evidence"): a sure-correct answer just after a previous showing of the same item is exposure only."""
+    revisions = evidence.load_content_revisions() if revisions is None else revisions
+    by_id = {q.question_id: q for q in questions if getattr(q, "purpose", "assessment") == "assessment"}
+    use = "status" if exposures is None else "evidence"
+    return [a for a in evidence.unique_attempts(history)  # CDX1-09: an exact duplicate row is one attempt
+            if isinstance(a, dict) and isinstance(a.get("question_id"), str)  # final-run CS-08
+            and a["question_id"] in by_id
+            and evidence.attempt_verdict(by_id[a["question_id"]], a, use=use, revisions=revisions,
+                                         exposures=exposures, now=now).blocker in (None, "future")]
+
+
+def _times(value):
+    """An exposure value as a sorted list of times (accepts one datetime or an iterable of them)."""
+    if value is None:
+        return []
+    if isinstance(value, datetime):
+        return [value]
+    return _read_json_list(exposure_ledger_path(near))
+
+
+def concept_mastery(questions, history, pbq_history=(), now=None, near=None, mock_history=None, **kwargs):
+    """The ONE mastery call for every web display (Readiness stage counts, Objective Mastery, Today plan): the same
+    exposure inputs the adaptive engine gets (exposure_map: stored mocks + the exposure ledger), so a page can never
+    show "demonstrated" where the engine would not (independent verification of CX-2, review-codex-fixes.md)."""
+    from security_plus_engine import mastery
+    return mastery.concept_mastery(questions, history, pbq_history, now,
+                                   exposures=exposure_map(near, mock_history), **kwargs)
+
+
+def exposure_map(near=None, mock_history=None):
+    """{item_id: [times]} from the exposure ledger and stored mocks, for adaptive selection (CX-4/CX-7)."""
+    from security_plus_engine import evidence
+    try:
+        ledger = read_exposure_ledger(near)
+    except HistoryError:
+        ledger = []
+    try:
+        mocks = read_mock_history() if mock_history is None else mock_history
+    except HistoryError:
+        mocks = []
+    return evidence.exposure_times((), (), mocks, ledger, datetime.now(timezone.utc))
+
+## 16. Codex cycle-3 audit CDX3-01/CDX3-02: a REQUIRED evidence context (2026-11-09)
+
+Source: `docs/completion/codex/cycle3-result.md` (CDX2-01..03 VERIFIED-FIXED). Both findings REPRODUCED with the
+Codex code on a pre-cycle-3 copy (`coverage: True`, `feedback: supported 2`, `progress: supported 1` while readiness
+says 0). On the fixed code the same context-free calls are refused (ValueError/TypeError); with a context the
+displays report not supported.
+
+### Structural fix (this class cannot recur silently)
+- `evidence.EvidenceContext`: bank, every showing (study, PBQ, mock history, exposure ledger), content revisions,
+  policy, now. Constructed ONLY by `evidence.build_context(...)` (a private token makes direct construction raise);
+  `evidence.load_context(questions, study_history, now=)` reads the data dir's PBQ/mock/ledger files and calls it (a
+  malformed file raises; exposure is never silently dropped). `context.ok(attempt)` = `attempt_verdict(use=
+  "evidence")` with the full exposure map.
+- No permissive defaults: `learning.learning_state(..., *, context)` (keyword-only, required; None raises),
+  `progress.build_report(..., *, context)`, `web_service.concept_evidence(..., *, context)`, and
+  `coverage.item_status(..., context=)` required whenever `history` is given (static coverage without history needs
+  none). The old optional `evidence_ok` callback was removed.
+- Scheduling-only callers use the new `learning.review_schedule(...)`, which returns the review schedule WITHOUT
+  "status"/"distinct_sure_correct", so it cannot be shown as evidence (due queues, next review time, the adaptive
+  explanation of the next review).
+- Callers build the context with the one helper: CLI `main._evidence_context` (load_context: quiz feedback caption,
+  --coverage, --progress; a malformed file prints a message instead of partial evidence), web
+  `web_service.evidence_context` (build_context over the web's own readers: answer feedback caption, dashboard,
+  coverage summary), readiness (build_context over its inputs for the independent_concepts gate).
+- learning_state also keeps an item's earlier ACCEPTED sure-correct time when a later sure-correct answer is
+  rejected (a revealed repeat no longer erases genuine evidence).
+
+### Tests
+- `tests/test_cdx0_evidence.py`: CDX301 (coverage and feedback caption: the Codex calls now raise; with a context
+  they are not supported; control supported), CDX302 (progress with ledger, and with a mock showing: 0 supported;
+  control 1), EvidenceContextRequiredScanTests (AST scan of src, tools and tests: every learning_state /
+  concept_evidence / progress.build_report / item_status-with-history call passes `context=`, and EvidenceContext /
+  _learning_state are not used outside their modules; only 4 marked deliberate negative calls are exempt, and must
+  still exist), missing-context raises. All fail on the pre-cycle-3 copy.
+- Consistency test: learning_state, coverage, the feedback caption and progress are judged from ONE context per
+
+ succeeded in 14396ms:
+REACHABILITY {'concepts': 718, 'unreachable_concepts': [], 'unreachable_by_dimension': {'foundational': 0, 'understanding': 0, 'application': 0, 'advanced': 484}, 'reason': 'insufficient_reviewed_items'}
+SIM {'objective': '1.1', 'reached': 31, 'intended': 31, 'day_all_reached': 2, 'never_reached': []}
+SIM {'objective': '4.2', 'reached': 31, 'intended': 31, 'day_all_reached': 2, 'never_reached': []}
+
+exec
+/bin/bash -lc "PYTHONPATH=src PYTHONDONTWRITEBYTECODE=1 SPE_DATA_DIR=/tmp/spe-cdx4-nonexistent-938428 python3 -B - <<'PY'
+import os
+from datetime import timedelta
+from unittest.mock import patch
+from tests.test_codex_fixes import NOW,Q,att
+from security_plus_engine import evidence,learning,progress,web_service
+os.environ['SPE_DATA_DIR']='/tmp/spe-cdx4-nonexistent-938428'
+qs=[Q('BANK')]; cid=qs[0].concept_id
+h=[att(Q('REMOVED1'),at=NOW-timedelta(days=3)),att(Q('REMOVED2'),at=NOW-timedelta(days=1))]
+ctx=evidence.build_context(qs,h,now=NOW)
+print('unknown strict/context:',evidence.attempt_verdict(None,h[0],now=NOW).blocker,ctx.verdict(h[0]).blocker)
+print('unknown feedback:',web_service.concept_evidence(cid,h,NOW,context=ctx)['status'])
+bp={'1.1':{'domain':'1.0','title':'t','concepts':{cid:{}}}}
+print('unknown progress:',progress.build_report(qs,h,bp,NOW,compatibility={},context=ctx)['objectives'][0]['status'])
+qs=[Q('C1'),Q('C2')]
+h=[att(q,at=NOW-timedelta(days=d)) for q,d in zip(qs,(3,1))]
+ledger=[{'record_type':'exposure','item_id':q.question_id,'timestamp':(NOW-timedelta(days=d,hours=1)).isoformat()} for q,d in zip(qs,(3,1))]
+with patch.object(web_service,'read_exposure_ledger',side_effect=web_service.HistoryError('malformed ledger')),patch.object(web_service,'read_mock_history',return_value=[]):
+ shown=web_service.exposure_map()
+print('malformed map:',shown)
+print('mastery full/malformed:',*[__import__('security_plus_engine.mastery',fromlist=['concept_mastery']).concept_mastery(qs,h,(),NOW,exposures=x)[cid]['application']['level'] for x in (evidence.all_exposures(ledger=ledger),shown)])
+PY" in /home/kassemi/projects/security-plus-engine
+ exited 1 in 405ms:
+unknown strict/context: unknown_item None
+unknown feedback: supported
+unknown progress: supported
+malformed map: {}
+Traceback (most recent call last):
+  File "<stdin>", line 20, in <module>
+  File "<stdin>", line 20, in <listcomp>
+KeyError: '1.1-C01'
+
+exec
+/bin/bash -lc "nl -ba src/security_plus_engine/evidence.py | sed -n '300,310p'; nl -ba src/security_plus_engine/web_service.py | sed -n '342,354p'; sed -n '150,170p' src/security_plus_engine/evidence.py; sed -n '190,198p' tools/attainability_sim.py; rg -n 'def reachability_summary' src/security_plus_engine/mastery.py" in /home/kassemi/projects/security-plus-engine
+ succeeded in 18ms:
+   300	
+   301	    def verdict(self, attempt, use="evidence", kind="mcq", **kw) -> Verdict:
+   302	        """attempt_verdict for `attempt` against this context. Unknown IDs / objects without a content_review field
+   303	        follow the documented "no review information" convention (unreviewed_question_ids)."""
+   304	        ident = attempt.get("pbq_id" if kind == "pbq" else "question_id") if isinstance(attempt, dict) else None
+   305	        item = (self.pbqs if kind == "pbq" else self.questions).get(ident) if isinstance(ident, str) else None
+   306	        kw.setdefault("unknown", "no_review_info")
+   307	        return attempt_verdict(item, attempt, kind=kind, use=use, revisions=self.revisions, policy=self.policy,
+   308	                               exposures=self.exposures, now=self.now, **kw)
+   309	
+   310	    def ok(self, attempt) -> bool:
+   342	def exposure_map(near=None, mock_history=None):
+   343	    """{item_id: [times]} from the exposure ledger and stored mocks, for adaptive selection (CX-4/CX-7)."""
+   344	    from security_plus_engine import evidence
+   345	    try:
+   346	        ledger = read_exposure_ledger(near)
+   347	    except HistoryError:
+   348	        ledger = []
+   349	    try:
+   350	        mocks = read_mock_history() if mock_history is None else mock_history
+   351	    except HistoryError:
+   352	        mocks = []
+   353	    return evidence.exposure_times((), (), mocks, ledger, datetime.now(timezone.utc))
+   354	
+
+def item_id(item, kind="mcq"):
+    return _field(item, "pbq_id") if kind == "pbq" else _field(item, "question_id")
+
+
+def pbq_reviewed(item) -> bool:
+    return isinstance(item, dict) and (item.get("content_review") or {}).get("status", "agent_draft") in VALIDATED
+
+
+def _has_review_info(item) -> bool:
+    return ("content_review" in item) if isinstance(item, dict) else hasattr(item, "content_review")
+
+
+def _status_blocker(item, attempt, kind, revisions, policy, review_known=True):
+    if kind == "pbq":
+        if attempt.get("provisional"):
+            return "provisional"
+        if not pbq_reviewed(item):
+            return "unreviewed"
+        if policy.get("retired_items_exposure_only", True) and (item.get("retired") or is_retired(item)):
+            return "retired"
+            rows.append(row)
+    days_reached = [r["day_reached"] for r in rows if r["day_reached"] is not None]
+    return {"objective": objective, "variant": variant, "days_run": days_run, "day_all_reached": day_done,
+            "concepts": len(targets), "intended": len(rows), "reached": len(days_reached),
+            "median_day": statistics.median(days_reached) if days_reached else None,
+            "max_day": max(days_reached) if days_reached else None,
+            "counters": dict(counters), "held_at_sitting_start_max": max(held_at_start, default=0),
+            "held_at_sitting_start_total": sum(held_at_start),
+            "by_dimension": {d: {"intended": sum(r["dimension"] == d for r in rows),
+657:def reachability_summary(reach: dict) -> dict:
+
+codex
+Both cycle-3 findings are VERIFIED-FIXED, and all 97 selected regression tests passed. I found two additional paths to probe: display contexts accept unknown question IDs, and the web mastery helper silently discards malformed exposure history. Both attainability simulations reached all 31 intended dimensions by day 2.
+
+exec
+/bin/bash -lc "PYTHONPATH=src PYTHONDONTWRITEBYTECODE=1 SPE_DATA_DIR=/tmp/spe-cdx4-nonexistent-938428 python3 -B - <<'PY'
+import os
+from datetime import timedelta
+from unittest.mock import patch
+from tests.test_codex_fixes import NOW,Q,att
+from security_plus_engine import evidence,mastery,web_service
+os.environ['SPE_DATA_DIR']='/tmp/spe-cdx4-nonexistent-938428'
+qs=[Q('C1'),Q('C2')]; cid=qs[0].concept_id
+h=[att(q,at=NOW-timedelta(days=d)) for q,d in zip(qs,(3,1))]
+ledger=[{'record_type':'exposure','item_id':q.question_id,'timestamp':(NOW-timedelta(days=d,hours=1)).isoformat()} for q,d in zip(qs,(3,1))]
+def level(shown):
+ return mastery.concept_mastery(qs,h,(),NOW,exposures=shown).get(cid,{}).get('application',{}).get('level','absent')
+print('full ledger:',level(evidence.all_exposures(ledger=ledger)))
+with patch.object(web_service,'read_exposure_ledger',side_effect=web_service.HistoryError('malformed ledger')),patch.object(web_service,'read_mock_history',return_value=[]):
+ print('malformed ledger:',level(web_service.exposure_map()))
+from security_plus_engine.main import QUESTIONS
+r=mastery.reachability(QUESTIONS)
+print('reach sample',next(iter(r.values())))
+print('complete',sum(x.get('complete',False) for x in r.values()))
+PY" in /home/kassemi/projects/security-plus-engine
+ succeeded in 395ms:
+full ledger: absent
+malformed ledger: demonstrated
+reach sample {'foundational': {'reachable': True, 'basis': 'implied', 'reviewed_items': 1, 'mcq_items': 1, 'pbq_items': 0, 'fallback_items': 0, 'needed': 2, 'intended': True, 'not_applicable': False, 'reason': None, 'implied_by': ['understanding', 'application']}, 'understanding': {'reachable': True, 'basis': 'own', 'reviewed_items': 2, 'mcq_items': 2, 'pbq_items': 0, 'fallback_items': 0, 'needed': 2, 'intended': True, 'not_applicable': False, 'reason': None}, 'application': {'reachable': True, 'basis': 'own', 'reviewed_items': 4, 'mcq_items': 2, 'pbq_items': 2, 'fallback_items': 0, 'needed': 2, 'intended': True, 'not_applicable': False, 'reason': None}, 'advanced': {'reachable': False, 'basis': None, 'reviewed_items': 0, 'mcq_items': 0, 'pbq_items': 0, 'fallback_items': 0, 'needed': 2, 'intended': False, 'not_applicable': True, 'reason': 'insufficient_reviewed_items'}, 'reachable_dimensions': ['foundational', 'understanding', 'application'], 'reachable': True, 'reason': None, 'intended_dimensions': ['foundational', 'understanding', 'application'], 'advanced_applicable': False, 'complete': True, 'incomplete_dimensions': []}
+complete 718
+
+codex
+**Overall verdict: FAIL.** Both cycle-3 findings are VERIFIED-FIXED. Two new medium findings remain.
+
+No files were modified or `data/user/` contents read. Probes used synthetic in-memory histories, `PYTHONPATH=src`, `PYTHONDONTWRITEBYTECODE=1`, and nonexistent `SPE_DATA_DIR` paths. Fixture imports clear that variable; probes restored it before evaluation.
+
+**Previous findings**
+
+I reran the prior audit’s own reproduction code. Cycle-3’s original calls now reject missing context. Adding only the required context argument to the same reproduction produced:
+
+```text
+CDX3-01 blockers: ['revealed_repeat', 'revealed_repeat']
+CDX3-01 coverage: False
+CDX3-01 feedback: learning 0
+CDX3-01 readiness: 0
+CDX3-02 blockers: ['revealed_repeat', 'revealed_repeat']
+CDX3-02 progress: learning 0
+CDX3-02 readiness: 0
+```
+
+| Findings | Status |
+|---|---|
+| CDX3-01: coverage/feedback eligibility bypass | VERIFIED-FIXED |
+| CDX3-02: progress lacks external exposure | VERIFIED-FIXED |
+| CDX2-01: stale retention seed | VERIFIED-FIXED |
+| CDX2-02: revealed corrections restore v2 retention | VERIFIED-FIXED |
+| CDX2-03: planner removes provisional exposure | VERIFIED-FIXED |
+| CDX1-06/07/08/09 | VERIFIED-FIXED |
+| CDX0-02/05/06/07/08 spot checks | VERIFIED-FIXED |
+
+Cycle-1/2 reproduction output:
+
+```text
+CDX1-06: revealed_repeat {'correct': 0, 'total': 0}
+CDX1-07: {} absent absent 0
+CDX1-08: superseded_version {}
+CDX1-09: 1 1 1
+CDX1-09: 40 1 1
+STALE SEED: None {'correct': 0, 'total': 1, 'accuracy': 0.0}
+V2 CORRECTION: revealed_repeat learning 16
+RAW: emerging
+PLAN: emerging 3
+```
+
+**CDX4-01 — medium — OPEN: unknown items establish displayed support**
+
+Location: [evidence.py:306](/home/kassemi/projects/security-plus-engine/src/security_plus_engine/evidence.py:306).
+
+`EvidenceContext.verdict` unconditionally selects `unknown="no_review_info"`. Consequently, an ID absent from the bank receives evidence eligibility, bypassing the normal `unknown_item` blocker. Two such history entries establish “supported” feedback and progress for a current concept.
+
+This can preserve unsupported claims from removed or otherwise unresolvable items. I did not establish an overall readiness-gate bypass.
+
+Exact reproduction:
+
+```bash
+PYTHONPATH=src PYTHONDONTWRITEBYTECODE=1 \
+SPE_DATA_DIR=/tmp/spe-cdx4-nonexistent-938428 python3 -B - <<'PY'
+import os
+from datetime import timedelta
+from tests.test_codex_fixes import NOW, Q, att
+from security_plus_engine import evidence, progress, web_service
+
+os.environ['SPE_DATA_DIR']='/tmp/spe-cdx4-nonexistent-938428'
+qs=[Q('BANK')]
+cid=qs[0].concept_id
+h=[
+    att(Q('REMOVED1'),at=NOW-timedelta(days=3)),
+    att(Q('REMOVED2'),at=NOW-timedelta(days=1)),
+]
+ctx=evidence.build_context(qs,h,now=NOW)
+print('unknown strict/context:',
+      evidence.attempt_verdict(None,h[0],now=NOW).blocker,
+      ctx.verdict(h[0]).blocker)
+print('unknown feedback:',
+      web_service.concept_evidence(cid,h,NOW,context=ctx)['status'])
+bp={'1.1':{'domain':'1.0','title':'t','concepts':{cid:{}}}}
+print('unknown progress:',progress.build_report(
+    qs,h,bp,NOW,compatibility={},context=ctx
+)['objectives'][0]['status'])
+PY
+```
+
+Exact output:
+
+```text
+unknown strict/context: unknown_item None
+unknown feedback: supported
+unknown progress: supported
+```
+
+The legacy exception should distinguish a known object lacking review metadata from an ID absent from the catalog.
+
+**CDX4-02 — medium — OPEN: malformed exposure history fails open in web mastery**
+
+Location: [web_service.py:347](/home/kassemi/projects/security-plus-engine/src/security_plus_engine/web_service.py:347), also the mock-history handler at line 351. Mastery caller: [web_service.py:338](/home/kassemi/projects/security-plus-engine/src/security_plus_engine/web_service.py:338).
+
+`exposure_map` catches `HistoryError` and replaces malformed ledger or mock history with an empty list. This removes exposures needed by `attempt_verdict`. Answers that should be rejected as revealed repeats can then demonstrate application mastery.
+
+The probe injects the reader’s error without creating or reading a learner file.
+
+Exact reproduction:
+
+```bash
+PYTHONPATH=src PYTHONDONTWRITEBYTECODE=1 \
+SPE_DATA_DIR=/tmp/spe-cdx4-nonexistent-938428 python3 -B - <<'PY'
+import os
+from datetime import timedelta
+from unittest.mock import patch
+from tests.test_codex_fixes import NOW, Q, att
+from security_plus_engine import evidence, mastery, web_service
+
+os.environ['SPE_DATA_DIR']='/tmp/spe-cdx4-nonexistent-938428'
+qs=[Q('C1'),Q('C2')]
+cid=qs[0].concept_id
+h=[att(q,at=NOW-timedelta(days=d)) for q,d in zip(qs,(3,1))]
+ledger=[{
+    'record_type':'exposure',
+    'item_id':q.question_id,
+    'timestamp':(NOW-timedelta(days=d,hours=1)).isoformat(),
+} for q,d in zip(qs,(3,1))]
+
+def level(shown):
+    return mastery.concept_mastery(
+        qs,h,(),NOW,exposures=shown
+    ).get(cid,{}).get('application',{}).get('level','absent')
+
+print('full ledger:',level(evidence.all_exposures(ledger=ledger)))
+with patch.object(
+    web_service,'read_exposure_ledger',
+    side_effect=web_service.HistoryError('malformed ledger')
+), patch.object(web_service,'read_mock_history',return_value=[]):
+    print('malformed ledger:',level(web_service.exposure_map()))
+PY
+```
+
+Exact output:
+
+```text
+full ledger: absent
+malformed ledger: demonstrated
+```
+
+The helper should propagate malformed-history errors so callers cannot make mastery claims using incomplete exposure.
+
+**Brief requirement recheck**
+
+I ran **97 regression tests**, all passing, across `test_cdx0_evidence`, `test_codex_fixes`, `test_final_audit_fixes`, and `test_readiness_rm`. Five tests using temporary directories were excluded before execution.
+
+| Requirement | Result |
+|---|---|
+| FA-02 / CX-1: PBQ blank/partial evidence | Selected omission, distractor, selection, rule-table, ordering and mapping tests pass. |
+| FA-03: revealed repeats | Original reproductions pass; additional exposure-loss path is CDX4-02. |
+| FA-04: guess-heavy mocks | Qualification and top-verdict regression tests pass. |
+| FA-05 / CX-2: spacing holds | Selection, explanation and delayed-retrieval recovery tests pass. |
+| CX-3: revisions/retirement | Reproductions and regression tests pass, including revisions during mocks. |
+| CX-4: exposure independent of eligibility | Normal paths pass; malformed-history residual is CDX4-02. |
+| CX-5: intended-level reachability | 718/718 concepts complete. |
+| CX-6: shared cognitive levels | Selected accessor and consumer tests pass. |
+| CX-7: abandoned mocks | Synthetic exposure-consumption tests pass; persistence-writing tests excluded. |
+
+The readiness branches at [readiness.py:732](/home/kassemi/projects/security-plus-engine/src/security_plus_engine/readiness.py:732) remain:
+
+```text
+insufficient_evidence
+bank_targets_met_external_criteria_not_verified
+not_yet
+```
+
+The genuine top-verdict control passed. No branch returns “exam ready.”
+
+**Attainability**
+
+`mastery.reachability` reports all **718 concepts complete**. Its 484 unreachable advanced dimensions are explicitly non-intended; they are not attainment failures.
+
+I ran `tools.attainability_sim.simulate` in memory with memoized static loaders, the strong learner, and a five-day limit:
+
+| Objective | Intended dimensions reached | Day all reached | Never reached |
+|---|---:|---:|---:|
+| 1.1 | 31/31 | 2 | 0 |
+| 4.2 | 31/31 | 2 | 0 |
+
+| Summary | Result |
+|---|---|
+| Cycle-3 findings | 2 VERIFIED-FIXED |
+| Cycle-1/2 spot checks | VERIFIED-FIXED |
+| CDX4-01 | Medium, OPEN |
+| CDX4-02 | Medium, OPEN |
+| Selected regression tests | 97 passed |
+| Filesystem-dependent tests | 5 excluded |
+| Attainability regressions observed | None |
+| Overall verdict | **FAIL** |
+tokens used
+49,162
+**Overall verdict: FAIL.** Both cycle-3 findings are VERIFIED-FIXED. Two new medium findings remain.
+
+No files were modified or `data/user/` contents read. Probes used synthetic in-memory histories, `PYTHONPATH=src`, `PYTHONDONTWRITEBYTECODE=1`, and nonexistent `SPE_DATA_DIR` paths. Fixture imports clear that variable; probes restored it before evaluation.
+
+**Previous findings**
+
+I reran the prior audit’s own reproduction code. Cycle-3’s original calls now reject missing context. Adding only the required context argument to the same reproduction produced:
+
+```text
+CDX3-01 blockers: ['revealed_repeat', 'revealed_repeat']
+CDX3-01 coverage: False
+CDX3-01 feedback: learning 0
+CDX3-01 readiness: 0
+CDX3-02 blockers: ['revealed_repeat', 'revealed_repeat']
+CDX3-02 progress: learning 0
+CDX3-02 readiness: 0
+```
+
+| Findings | Status |
+|---|---|
+| CDX3-01: coverage/feedback eligibility bypass | VERIFIED-FIXED |
+| CDX3-02: progress lacks external exposure | VERIFIED-FIXED |
+| CDX2-01: stale retention seed | VERIFIED-FIXED |
+| CDX2-02: revealed corrections restore v2 retention | VERIFIED-FIXED |
+| CDX2-03: planner removes provisional exposure | VERIFIED-FIXED |
+| CDX1-06/07/08/09 | VERIFIED-FIXED |
+| CDX0-02/05/06/07/08 spot checks | VERIFIED-FIXED |
+
+Cycle-1/2 reproduction output:
+
+```text
+CDX1-06: revealed_repeat {'correct': 0, 'total': 0}
+CDX1-07: {} absent absent 0
+CDX1-08: superseded_version {}
+CDX1-09: 1 1 1
+CDX1-09: 40 1 1
+STALE SEED: None {'correct': 0, 'total': 1, 'accuracy': 0.0}
+V2 CORRECTION: revealed_repeat learning 16
+RAW: emerging
+PLAN: emerging 3
+```
+
+**CDX4-01 — medium — OPEN: unknown items establish displayed support**
+
+Location: [evidence.py:306](/home/kassemi/projects/security-plus-engine/src/security_plus_engine/evidence.py:306).
+
+`EvidenceContext.verdict` unconditionally selects `unknown="no_review_info"`. Consequently, an ID absent from the bank receives evidence eligibility, bypassing the normal `unknown_item` blocker. Two such history entries establish “supported” feedback and progress for a current concept.
+
+This can preserve unsupported claims from removed or otherwise unresolvable items. I did not establish an overall readiness-gate bypass.
+
+Exact reproduction:
+
+```bash
+PYTHONPATH=src PYTHONDONTWRITEBYTECODE=1 \
+SPE_DATA_DIR=/tmp/spe-cdx4-nonexistent-938428 python3 -B - <<'PY'
+import os
+from datetime import timedelta
+from tests.test_codex_fixes import NOW, Q, att
+from security_plus_engine import evidence, progress, web_service
+
+os.environ['SPE_DATA_DIR']='/tmp/spe-cdx4-nonexistent-938428'
+qs=[Q('BANK')]
+cid=qs[0].concept_id
+h=[
+    att(Q('REMOVED1'),at=NOW-timedelta(days=3)),
+    att(Q('REMOVED2'),at=NOW-timedelta(days=1)),
+]
+ctx=evidence.build_context(qs,h,now=NOW)
+print('unknown strict/context:',
+      evidence.attempt_verdict(None,h[0],now=NOW).blocker,
+      ctx.verdict(h[0]).blocker)
+print('unknown feedback:',
+      web_service.concept_evidence(cid,h,NOW,context=ctx)['status'])
+bp={'1.1':{'domain':'1.0','title':'t','concepts':{cid:{}}}}
+print('unknown progress:',progress.build_report(
+    qs,h,bp,NOW,compatibility={},context=ctx
+)['objectives'][0]['status'])
+PY
+```
+
+Exact output:
+
+```text
+unknown strict/context: unknown_item None
+unknown feedback: supported
+unknown progress: supported
+```
+
+The legacy exception should distinguish a known object lacking review metadata from an ID absent from the catalog.
+
+**CDX4-02 — medium — OPEN: malformed exposure history fails open in web mastery**
+
+Location: [web_service.py:347](/home/kassemi/projects/security-plus-engine/src/security_plus_engine/web_service.py:347), also the mock-history handler at line 351. Mastery caller: [web_service.py:338](/home/kassemi/projects/security-plus-engine/src/security_plus_engine/web_service.py:338).
+
+`exposure_map` catches `HistoryError` and replaces malformed ledger or mock history with an empty list. This removes exposures needed by `attempt_verdict`. Answers that should be rejected as revealed repeats can then demonstrate application mastery.
+
+The probe injects the reader’s error without creating or reading a learner file.
+
+Exact reproduction:
+
+```bash
+PYTHONPATH=src PYTHONDONTWRITEBYTECODE=1 \
+SPE_DATA_DIR=/tmp/spe-cdx4-nonexistent-938428 python3 -B - <<'PY'
+import os
+from datetime import timedelta
+from unittest.mock import patch
+from tests.test_codex_fixes import NOW, Q, att
+from security_plus_engine import evidence, mastery, web_service
+
+os.environ['SPE_DATA_DIR']='/tmp/spe-cdx4-nonexistent-938428'
+qs=[Q('C1'),Q('C2')]
+cid=qs[0].concept_id
+h=[att(q,at=NOW-timedelta(days=d)) for q,d in zip(qs,(3,1))]
+ledger=[{
+    'record_type':'exposure',
+    'item_id':q.question_id,
+    'timestamp':(NOW-timedelta(days=d,hours=1)).isoformat(),
+} for q,d in zip(qs,(3,1))]
+
+def level(shown):
+    return mastery.concept_mastery(
+        qs,h,(),NOW,exposures=shown
+    ).get(cid,{}).get('application',{}).get('level','absent')
+
+print('full ledger:',level(evidence.all_exposures(ledger=ledger)))
+with patch.object(
+    web_service,'read_exposure_ledger',
+    side_effect=web_service.HistoryError('malformed ledger')
+), patch.object(web_service,'read_mock_history',return_value=[]):
+    print('malformed ledger:',level(web_service.exposure_map()))
+PY
+```
+
+Exact output:
+
+```text
+full ledger: absent
+malformed ledger: demonstrated
+```
+
+The helper should propagate malformed-history errors so callers cannot make mastery claims using incomplete exposure.
+
+**Brief requirement recheck**
+
+I ran **97 regression tests**, all passing, across `test_cdx0_evidence`, `test_codex_fixes`, `test_final_audit_fixes`, and `test_readiness_rm`. Five tests using temporary directories were excluded before execution.
+
+| Requirement | Result |
+|---|---|
+| FA-02 / CX-1: PBQ blank/partial evidence | Selected omission, distractor, selection, rule-table, ordering and mapping tests pass. |
+| FA-03: revealed repeats | Original reproductions pass; additional exposure-loss path is CDX4-02. |
+| FA-04: guess-heavy mocks | Qualification and top-verdict regression tests pass. |
+| FA-05 / CX-2: spacing holds | Selection, explanation and delayed-retrieval recovery tests pass. |
+| CX-3: revisions/retirement | Reproductions and regression tests pass, including revisions during mocks. |
+| CX-4: exposure independent of eligibility | Normal paths pass; malformed-history residual is CDX4-02. |
+| CX-5: intended-level reachability | 718/718 concepts complete. |
+| CX-6: shared cognitive levels | Selected accessor and consumer tests pass. |
+| CX-7: abandoned mocks | Synthetic exposure-consumption tests pass; persistence-writing tests excluded. |
+
+The readiness branches at [readiness.py:732](/home/kassemi/projects/security-plus-engine/src/security_plus_engine/readiness.py:732) remain:
+
+```text
+insufficient_evidence
+bank_targets_met_external_criteria_not_verified
+not_yet
+```
+
+The genuine top-verdict control passed. No branch returns “exam ready.”
+
+**Attainability**
+
+`mastery.reachability` reports all **718 concepts complete**. Its 484 unreachable advanced dimensions are explicitly non-intended; they are not attainment failures.
+
+I ran `tools.attainability_sim.simulate` in memory with memoized static loaders, the strong learner, and a five-day limit:
+
+| Objective | Intended dimensions reached | Day all reached | Never reached |
+|---|---:|---:|---:|
+| 1.1 | 31/31 | 2 | 0 |
+| 4.2 | 31/31 | 2 | 0 |
+
+| Summary | Result |
+|---|---|
+| Cycle-3 findings | 2 VERIFIED-FIXED |
+| Cycle-1/2 spot checks | VERIFIED-FIXED |
+| CDX4-01 | Medium, OPEN |
+| CDX4-02 | Medium, OPEN |
+| Selected regression tests | 97 passed |
+| Filesystem-dependent tests | 5 excluded |
+| Attainability regressions observed | None |
+| Overall verdict | **FAIL** |

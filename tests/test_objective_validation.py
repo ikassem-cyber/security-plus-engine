@@ -1,4 +1,5 @@
 """Malformed JSON values must be reported with a concept and field, not crash."""
+import os as _os; _os.environ.pop("SPE_DATA_DIR", None)  # CS-03/FV-03: never write into a pre-set learner data dir
 from copy import deepcopy
 import json
 from pathlib import Path

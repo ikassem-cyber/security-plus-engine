@@ -2,7 +2,9 @@
 
 All histories here are synthetic; private progress is never read or written.
 """
+import os as _os; _os.environ.pop("SPE_DATA_DIR", None)  # CS-03/FV-03: never write into a pre-set learner data dir
 import unittest
+from tests.evidence_ctx import ctx as _ctx  # CDX3: required evidence context
 from copy import deepcopy
 from datetime import datetime, timedelta, timezone
 from io import StringIO
@@ -39,7 +41,8 @@ def attempt(qid, cid, correct, confidence="sure", ago=timedelta(days=2), **extra
 
 
 def report(history, bank=BANK, blueprint=BLUEPRINT, rules=NO_RULES, lessons=("9.1",)):
-    return progress.build_report(bank, history, blueprint, now=NOW, compatibility=rules, lesson_ids=set(lessons))
+    return progress.build_report(bank, history, blueprint, now=NOW, compatibility=rules, lesson_ids=set(lessons),
+                                 context=_ctx(history, NOW, bank))
 
 
 def by_id(result):
@@ -117,7 +120,7 @@ class StatusTests(unittest.TestCase):
 
     def test_report_time_must_be_timezone_aware(self):
         with self.assertRaises(ValueError):
-            progress.build_report(BANK, [], BLUEPRINT, now=datetime(2026, 6, 1))
+            progress.build_report(BANK, [], BLUEPRINT, now=datetime(2026, 6, 1), context=_ctx([], NOW, BANK))
 
 
 class CompatibilityTests(unittest.TestCase):
@@ -130,15 +133,21 @@ class CompatibilityTests(unittest.TestCase):
 
     def test_other_semantic_revisions_never_count(self):
         rules = {"equivalent_concept_ids": {}, "semantic_revisions": {"9.2-C01": 2}}
-        history = [attempt("B1", "9.2-C01", False), attempt("B1", "9.2-C01", False, concept_revision=1)]
+        # round 14 (B1, CYC13-03): distinct times; rows on one item at one instant with different payloads are one
+        # contradictory identity group and are all rejected
+        history = [attempt("B1", "9.2-C01", False, ago=timedelta(days=3)),
+                   attempt("B1", "9.2-C01", False, concept_revision=1, ago=timedelta(days=2, hours=12))]
         self.assertEqual(by_id(report(history, rules=rules))["9.2"]["status"], "not_started")
         history.append(attempt("B1", "9.2-C01", False, concept_revision=2))
         self.assertEqual(by_id(report(history, rules=rules))["9.2"]["status"], "weak")
 
     def test_production_https_alias_reports_under_4_5(self):
         blueprint = curriculum.load_blueprint()
-        old = attempt("Q0001", "4.1-C01", False)
-        objectives = by_id(progress.build_report(QUESTIONS, [old], blueprint, now=NOW))
+        q = next(x for x in QUESTIONS if x.question_id == "Q0001")
+        # round 14 (owner OQ-2 / Q5): the record carries the answer every writer stores (a stored miss without its
+        # answer is rejected and no longer counted as practice)
+        old = attempt("Q0001", "4.1-C01", False, answer=q.correct_answer % len(q.options) + 1)
+        objectives = by_id(progress.build_report(QUESTIONS, [old], blueprint, now=NOW, context=_ctx([old], NOW)))
         self.assertEqual(objectives["4.5"]["status"], "weak")
         self.assertEqual(objectives["4.1"]["attempts"], 0)
 
@@ -161,11 +170,13 @@ class NextStepTests(unittest.TestCase):
         self.assertIn("Not yet practicable here (1 objectives, no assessment questions authored): 9.3", text)
 
     def test_production_report_covers_all_28_objectives(self):
-        result = progress.build_report(QUESTIONS, [], curriculum.load_blueprint(), now=NOW, lesson_ids={"1.1", "1.2"})
+        result = progress.build_report(QUESTIONS, [], curriculum.load_blueprint(), now=NOW, lesson_ids={"1.1", "1.2"},
+                                        context=_ctx([], NOW))
         self.assertEqual(len(result["objectives"]), 28)
         questioned = {o["objective_id"] for o in result["objectives"] if o["status"] == "not_started"}
         self.assertEqual(questioned, {q.objective_id for q in QUESTIONS if q.purpose == "assessment"})
-        self.assertEqual(by_id(result)["1.1"]["questions"], 20)
+        from tests.test_curriculum import installed_count
+        self.assertEqual(by_id(result)["1.1"]["questions"], 24 + installed_count("1.1"))  # 20 module + 4 hard-bank + completion batches
 
 
 class DueReviewTests(unittest.TestCase):
@@ -192,7 +203,10 @@ def args(**overrides):
 
 def real_attempt(qid, correct, confidence, ago):
     q = next(q for q in QUESTIONS if q.question_id == qid)
+    # round 13 (owner Q5): every writer stores the answer; a stored outcome without it is rejected, so the fixture
+    # carries the answer that gives this outcome
     return {"question_id": qid, "concept_id": q.concept_id, "objective_id": q.objective_id, "correct": correct,
+            "answer": q.correct_answer if correct else q.correct_answer % len(q.options) + 1,
             "confidence": confidence, "timestamp": (datetime.now(timezone.utc) - ago).isoformat()}
 
 
@@ -200,7 +214,7 @@ class CliTests(unittest.TestCase):
     def test_progress_reads_but_never_writes(self):
         history = [real_attempt("Q0034", False, "sure", timedelta(hours=1))]
         with patch("security_plus_engine.main.load_history", return_value=history), \
-                patch("security_plus_engine.main.save_history") as save, \
+                patch("security_plus_engine.main.save_quiz_attempt") as save, \
                 patch("security_plus_engine.history.save_history") as save2, \
                 patch("sys.stdout", new_callable=StringIO) as out:
             self.assertEqual(cli_main(args(progress=True)), 0)
@@ -213,7 +227,7 @@ class CliTests(unittest.TestCase):
     def test_progress_reports_unreadable_or_malformed_history(self):
         for failure in (dict(side_effect=ValueError("bad json")), dict(return_value=[{"correct": True}, 5])):
             with self.subTest(failure=failure), patch("security_plus_engine.main.load_history", **failure), \
-                    patch("security_plus_engine.main.save_history") as save, \
+                    patch("security_plus_engine.main.save_quiz_attempt") as save, \
                     patch("sys.stdout", new_callable=StringIO) as out:
                 self.assertEqual(cli_main(args(progress=True)), 1)
             save.assert_not_called()
@@ -242,7 +256,7 @@ class CliTests(unittest.TestCase):
                    real_attempt("Q0034", True, "sure", timedelta(hours=1)),    # not due
                    real_attempt("Q0036", False, "sure", timedelta(hours=1))]   # due, weakest
         with patch("security_plus_engine.main.load_history", return_value=list(history)), \
-                patch("security_plus_engine.main.save_history") as save, \
+                patch("security_plus_engine.main.save_quiz_attempt") as save, \
                 patch("builtins.input", side_effect=["1", "sure"] * 2), \
                 patch("sys.stdout", new_callable=StringIO) as out:
             self.assertEqual(cli_main(args(review=True)), 0)

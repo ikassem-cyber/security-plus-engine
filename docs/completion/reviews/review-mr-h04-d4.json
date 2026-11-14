@@ -1,0 +1,390 @@
+{
+ "reviewer": "independent AI agent (not human/SME)",
+ "batch": "mr-h04-d4 (staged-mr-h04-d4.json, Q6300-Q6336)",
+ "items": [
+  {
+   "question_id": "Q6300",
+   "verdict": "approve",
+   "issues": [
+    "Two requirements plus self-hosting each remove a distractor; moving the combined server (option 2) is the tempting one-constraint pass. Split DNS with a public-only authoritative server in the screened subnet is standard practice (AI judgement; consistent with NIST SP 800-81-2 guidance on separating internal and external DNS). Mapping 4.5-C05 fits. Distinct from Q0743/Q0744/Q3242 (placement of web/mail, DMZ-to-DB flow, SFTP pull design)."
+   ],
+   "edits": [],
+   "evidence_level": "advanced"
+  },
+  {
+   "question_id": "Q6301",
+   "verdict": "approve_with_minor_edits",
+   "issues": [
+    "Log evidence (dl2/cdn hosts) plus the shared-CDN constraint remove IP and category blocks; precedence distractor is a good same-family trap. Cue: 'and the filter supports wildcard entries' states the enabling capability of the key; removed by edit (domain-plus-subdomain matching is a normal filter feature). Distinct from Q0761/Q0762 (single domain block, precedence)."
+   ],
+   "edits": [
+    {
+     "field": "prompt",
+     "from": "The domain's servers sit on a shared CDN address range that also serves many legitimate sites, and the filter supports wildcard entries.",
+     "to": "The domain's servers sit on a shared CDN address range that also serves many legitimate sites."
+    }
+   ],
+   "evidence_level": "advanced"
+  },
+  {
+   "question_id": "Q6302",
+   "verdict": "approve",
+   "issues": [
+    "Evidence (logs show only hostname) plus three constraints (site must stay usable, path-level block, inspection approved). Accurate: without decryption a proxy sees CONNECT host/SNI, not the path. No existing 4.5-C12 item on path visibility; Q2529/Q2269 are different decisions."
+   ],
+   "edits": [],
+   "evidence_level": "advanced"
+  },
+  {
+   "question_id": "Q6303",
+   "verdict": "revise",
+   "issues": [
+    "Key correct (SNMPv3 authPriv = authentication + privacy, RFC 3414) but one fact decides it: knowing the three SNMPv3 security levels; the two requirements simply restate authPriv's definition and 'the switches support SNMPv3' removes any trade-off. Real level application, not advanced. Install as medium/application or rework with a genuine competing constraint (e.g. a tool that supports only authNoPriv, or legacy devices)."
+   ],
+   "edits": [],
+   "evidence_level": "application"
+  },
+  {
+   "question_id": "Q6304",
+   "verdict": "approve",
+   "issues": [
+    "Genuine trade-off: close insecure-only ports while keeping the one StartTLS dependency, narrowed to one source. Accurate (StartTLS on 389, directory can require it). Distinct from Q4557 (close 389 when nothing needs it) and Q0774 (which ports for secure mail): here 389 must stay for one host."
+   ],
+   "edits": [],
+   "evidence_level": "advanced"
+  },
+  {
+   "question_id": "Q6305",
+   "verdict": "approve",
+   "issues": [
+    "Troubleshooting with two constraints; encrypted control channel hides PASV replies from the FTP helper, so a fixed passive range is the standard fix (AI judgement; consistent with RFC 4217 and vendor firewall guidance). SFTP distractor removed by partner constraint, wide range by policy. No existing FTPS-passive item."
+   ],
+   "edits": [],
+   "evidence_level": "advanced"
+  },
+  {
+   "question_id": "Q6306",
+   "verdict": "approve",
+   "issues": [
+    "Record/report analysis: sp=none exempts subdomains (RFC 7489 sec. 6.3); news.example.com alignment makes sp=reject safe. Distractors plausible and correctly explained. Distinct from Q0782 (premature p=reject breaks unaligned sender) and Q2507 (alignment via vendor DKIM)."
+   ],
+   "edits": [],
+   "evidence_level": "advanced"
+  },
+  {
+   "question_id": "Q6307",
+   "verdict": "revise",
+   "issues": [
+    "Key correct (new selector with overlap; RFC 6376 selectors, M3AAWG key-rotation practice) but a single principle decides it: old signatures must still find the old public key. Options 2-4 all fail that same rule; the 'several days' clause is the only discriminator between 1 and 4. Real level application. Also close to Q5537 (domain_4_mastery_a06: compromised DKIM key -> new selector, switch, retire old key). Distinct from Q2508 (unpublished new selector)."
+   ],
+   "edits": [],
+   "evidence_level": "application"
+  },
+  {
+   "question_id": "Q6308",
+   "verdict": "approve",
+   "issues": [
+    "Authentication-results evidence: smtp.mailfrom is a subdomain with no SPF record; parent include is irrelevant and subdomains do not inherit SPF (RFC 7208). Gate similar_items Q0781/Q0785/Q2507 checked: Q0785 is recall-level 'update SPF', Q2507 is a DMARC alignment fix with SPF already passing; different decisions."
+   ],
+   "edits": [],
+   "evidence_level": "advanced"
+  },
+  {
+   "question_id": "Q6309",
+   "verdict": "approve_with_minor_edits",
+   "issues": [
+    "Two constraints (close shared-platform pass, keep deliverability); -all distractor correctly shown irrelevant to passing mail. Inconsistency: option 3's explanation relies on 'DKIM is not yet set up for the application', which the stem never states; without it, relying on aligned DKIM is arguably defensible under DMARC. Fact added to the stem by edit. Distinct from Q3209 (10-lookup limit)."
+   ],
+   "edits": [
+    {
+     "field": "prompt",
+     "from": "The application has two dedicated outbound IP addresses.",
+     "to": "The application has two dedicated outbound IP addresses and does not yet sign its mail with DKIM."
+    }
+   ],
+   "evidence_level": "advanced"
+  },
+  {
+   "question_id": "Q6310",
+   "verdict": "approve",
+   "issues": [
+    "Three goals each remove one distractor (power-off loses memory, port shutdown loses EDR channel, process kill alone not reliable). EDR network isolation preserving the agent channel is documented vendor behaviour (AI judgement). Q0795 is a recall-level 'EDR fits'; different."
+   ],
+   "edits": [],
+   "evidence_level": "advanced"
+  },
+  {
+   "question_id": "Q6311",
+   "verdict": "approve",
+   "issues": [
+    "Low-and-slow insider pattern under thresholds plus alert-volume constraint; cumulative context-weighted risk scoring is the UEBA answer. Distinct from Q0797 (sudden spike), Q3211 (benign shift change), Q3248 (no-baseline new accounts)."
+   ],
+   "edits": [],
+   "evidence_level": "advanced"
+  },
+  {
+   "question_id": "Q6312",
+   "verdict": "revise",
+   "issues": [
+    "Accurate and genuinely constrained (beacon on allowed 443 removes port limits), but against the CURRENT bank it repeats Q5542 (same concept 4.5-C29, installed in domain_4_mastery_a06: servers with any-any outbound that need only specific destinations -> allow only those, deny the rest) and Q5131 (2.1-C10, same decision). The 443-beacon evidence is the only addition. Revise to a different egress facet or drop. Gate similar Q2528 (rule order) is different."
+   ],
+   "edits": [],
+   "evidence_level": "advanced"
+  },
+  {
+   "question_id": "Q6313",
+   "verdict": "approve",
+   "issues": [
+    "Log interpretation (no matching session on B) -> asymmetric routing; fix by symmetric return path or state sync, both links kept. Accurate. Q0736 is the recall-level stateful property; no asymmetric-routing item exists."
+   ],
+   "edits": [],
+   "evidence_level": "advanced"
+  },
+  {
+   "question_id": "Q6314",
+   "verdict": "approve",
+   "issues": [
+    "End-to-end mTLS, no interception, must block: host IPS after decryption. Note: this is the constraint mirror of Q3247 (TLS terminated at a load balancer, no software allowed -> network IPS behind the LB); judged distinct because the scenario and deciding constraint differ, but worth separating in sessions."
+   ],
+   "edits": [],
+   "evidence_level": "advanced"
+  },
+  {
+   "question_id": "Q6315",
+   "verdict": "approve",
+   "issues": [
+    "Three facts (authentic compromised sender, clean at delivery, legit mail must flow) eliminate DMARC, attachment sandboxing and blanket quarantine; time-of-click URL rewriting is accurate. Q0763 only uses time-of-click as a distractor in a reputation item."
+   ],
+   "edits": [],
+   "evidence_level": "advanced"
+  },
+  {
+   "question_id": "Q6316",
+   "verdict": "approve",
+   "issues": [
+    "Root-cause analysis: SAML-only plus local passwords bypass IdP deactivation; SCIM plus disabling local sign-in prevents recurrence. Gate similar Q2530 (federate partner users) is a different decision; Q3249/Q0930 differ."
+   ],
+   "edits": [],
+   "evidence_level": "advanced"
+  },
+  {
+   "question_id": "Q6317",
+   "verdict": "revise",
+   "issues": [
+    "Three constraints are genuine, but against the CURRENT bank it repeats Q5544 (same concept 4.6-C02, domain_4_mastery_a06: contractors need write access to a project share for a fixed engagement -> project group with expiring membership). Approval and audit add constraints but not a different decision. Revise or drop."
+   ],
+   "edits": [],
+   "evidence_level": "advanced"
+  },
+  {
+   "question_id": "Q6318",
+   "verdict": "revise",
+   "issues": [
+    "Key correct, but the decision is the single least-privilege principle applied to an obvious policy: option 1 is the only one scoped on both actions and resources, the others visibly keep '*'. Little genuine configuration analysis or trade-off. Real level application. Distinct from Q0962/Q3250."
+   ],
+   "edits": [],
+   "evidence_level": "application"
+  },
+  {
+   "question_id": "Q6319",
+   "verdict": "approve",
+   "issues": [
+    "Genuine trade-off: opposite error priorities at two readers with per-reader thresholds. Accurate (FAR/FRR move inversely). Distinct from Q0964 (single reader, lower FAR), Q5602 (cafeteria, lower threshold for FRR) and Q3007 (compare CER): it combines those two single-use decisions, but the per-reader trade-off between opposite priorities is the new facet; consider separating it from Q0964/Q5602 in sessions."
+   ],
+   "edits": [],
+   "evidence_level": "advanced"
+  },
+  {
+   "question_id": "Q6320",
+   "verdict": "revise",
+   "issues": [
+    "Key correct (liveness / presentation attack detection, ISO/IEC 30107 terminology) but one principle decides it: matching is not liveness; the remote constraint removes only the branch option. Real level application. No repeat (Q1025 is PAD recall on 4.6-C23)."
+   ],
+   "edits": [],
+   "evidence_level": "application"
+  },
+  {
+   "question_id": "Q6321",
+   "verdict": "revise",
+   "issues": [
+    "Repeats the decision of Q0968 (real-time relay of one-time codes by a fake login page -> FIDO2), adding only a number-matching distractor. One principle (origin binding) decides it; real level application. Rework to a different facet (e.g. relay plus a constraint such as shared kiosks or legacy protocols) or drop."
+   ],
+   "edits": [],
+   "evidence_level": "application"
+  },
+  {
+   "question_id": "Q6322",
+   "verdict": "revise",
+   "issues": [
+    "Structure is genuinely advanced (three constraints each eliminate one option), but option 4 is defensible: SY0-701 objective 4.6 lists 'somewhere you are' among MFA factors, and password plus a location check works without mobile signal or internet, so a CompTIA-prepared candidate can pick it. The explanation's 'not one of the three core factor types' relies on the project's lesson wording, not the official objective. Fix: replace option 4 with e.g. 'Password plus a push approval from a cloud-hosted authenticator app' (fails the no-mobile-network and internet-down constraints) and update its explanation, the overall explanation and selection_explanation (Source: CompTIA SY0-701 objectives v5.0, 4.6)."
+   ],
+   "edits": [],
+   "evidence_level": "advanced"
+  },
+  {
+   "question_id": "Q6323",
+   "verdict": "revise",
+   "issues": [
+    "Accurate, but per its own selection_explanation the deciding constraint is access during a PAM outage -> sealed, monitored break-glass, which is the decision of Q5612 (same concept 4.6-C36, domain_4_mastery_a07: PAM vault unreachable -> HA plus sealed break-glass, alert on use) and Q3252 (4.6-C33). The JIT element is covered by Q1000/Q3698-adjacent items. Revise to a different PAM facet or drop."
+   ],
+   "edits": [],
+   "evidence_level": "advanced"
+  },
+  {
+   "question_id": "Q6324",
+   "verdict": "approve",
+   "issues": [
+    "Evidence interpretation across four log records; only B shows successful access plus attacker action. Accurate. Distinct from Q2538 (containment FIRST for a sending compromised account) and Q0389 (triage approach)."
+   ],
+   "edits": [],
+   "evidence_level": "advanced"
+  },
+  {
+   "question_id": "Q6325",
+   "verdict": "approve",
+   "issues": [
+    "Audit-log evidence of a surviving attacker-created access key after password reset; eradication of all created credentials. Accurate. Distinct from Q0397 (reset compromised credentials) and Q3871 (coordinated removal); Q2512 is pipeline key design."
+   ],
+   "edits": [],
+   "evidence_level": "advanced"
+  },
+  {
+   "question_id": "Q6326",
+   "verdict": "revise",
+   "issues": [
+    "Key correct (long high-entropy subdomains to one domain in resolver logs), but only one option describes tunneling behaviour at all; 'no packet capture' and 'no alerts' remove nothing, and options 2 and 4 are weak. Single principle decides; real level application. Distinct from Q0391/Q2275/Q2276."
+   ],
+   "edits": [],
+   "evidence_level": "application"
+  },
+  {
+   "question_id": "Q6327",
+   "verdict": "approve",
+   "issues": [
+    "Two facts (negative result, 30% telemetry blind spot) push in opposite directions and remove options 1 and 2; closing with coverage stated plus detection engineering is accurate hunt practice. Option 4 is weak but harmless. No existing hunt-closeout item."
+   ],
+   "edits": [],
+   "evidence_level": "advanced"
+  },
+  {
+   "question_id": "Q6328",
+   "verdict": "approve",
+   "issues": [
+    "FDE without escrowed key plus court use: live memory and logical acquisition before any power state change; hibernation correctly explained. Accurate (AI judgement; consistent with NIST SP 800-86 on volatile data and encryption). Distinct from Q2521 (fileless malware, isolate then capture) and Q0414 (dead-box image)."
+   ],
+   "edits": [],
+   "evidence_level": "advanced"
+  },
+  {
+   "question_id": "Q6329",
+   "verdict": "revise",
+   "issues": [
+    "Timeline analysis is accurate, but against the CURRENT bank it repeats Q5638 (same concept 4.8-C19, domain_4_mastery_a07: ransomware restored from backup, re-encrypted next day through the same access path -> eradication skipped before recovery). Revise to a different process-failure facet or drop."
+   ],
+   "edits": [],
+   "evidence_level": "advanced"
+  },
+  {
+   "question_id": "Q6330",
+   "verdict": "revise",
+   "issues": [
+    "Key correct, but the stem states the cause outright ('because nobody on shift believed they had authority'), so the decision reduces to fixing the stated cause; distractors are unrelated to it. Real level application. To be advanced the learner should have to infer the bottleneck from evidence."
+   ],
+   "edits": [],
+   "evidence_level": "application"
+  },
+  {
+   "question_id": "Q6331",
+   "verdict": "approve",
+   "issues": [
+    "Weighs two different properties (hash integrity vs custody record) and rejects both overclaims. Accurate. Mapping 4.8-C20 acceptable; 4.8-C14 (chain of custody) would also fit. Distinct from existing custody items (Q0417/Q0419/Q2535)."
+   ],
+   "edits": [],
+   "evidence_level": "advanced"
+  },
+  {
+   "question_id": "Q6332",
+   "verdict": "approve",
+   "issues": [
+    "Log interpretation with known legitimate SMB destinations and patch source given, ruling out each benign explanation. Accurate. Distinct from Q3722/Q0445 (outbound denies, beaconing)."
+   ],
+   "edits": [],
+   "evidence_level": "advanced"
+  },
+  {
+   "question_id": "Q6333",
+   "verdict": "approve",
+   "issues": [
+    "Evidence-limits analysis: shared CDN IP with no decryption makes the firewall log inconclusive; next step hostname sources. Accurate. Distinct from Q0444 (which source shows connections)."
+   ],
+   "edits": [],
+   "evidence_level": "advanced"
+  },
+  {
+   "question_id": "Q6334",
+   "verdict": "revise",
+   "issues": [
+    "Key correct (Windows 'Include command line in process creation events' policy for event 4688; Microsoft documentation), but one fact decides it and the 'no new software' constraint eliminates no option (none proposes installing Sysmon/EDR). Real level application. Add a tempting new-software option (e.g. deploy Sysmon) for the constraint to bite, or install as application."
+   ],
+   "edits": [],
+   "evidence_level": "application"
+  },
+  {
+   "question_id": "Q6335",
+   "verdict": "approve",
+   "issues": [
+    "Evidence comparison across four alert/response pairs; 200 with response far above baseline is strongest evidence of data return. Option 3 hedged correctly ('generic error page'). Distinct from Q0447 and Q3878."
+   ],
+   "edits": [],
+   "evidence_level": "advanced"
+  },
+  {
+   "question_id": "Q6336",
+   "verdict": "approve",
+   "issues": [
+    "Evidence-quality analysis: scan log shows credentialed checks failed, so clean results are weak; use patch/package records. Accurate. Distinct from Q2539 (choose archived credentialed scans) and Q4725 (understanding-level limits of clean scans). Close in idea to Q5512 (4.3-C31, remediation rescan with auth failure on 12 servers), but that is a different concept and decision (verify remediation vs judge pre-breach exposure)."
+   ],
+   "edits": [],
+   "evidence_level": "advanced"
+  }
+ ],
+ "summary": {
+  "verdict_counts": {
+   "approve": 22,
+   "approve_with_minor_edits": 2,
+   "revise": 13
+  },
+  "installable_after_review": 24,
+  "evidence_level_counts": {
+   "advanced": 29,
+   "application": 8
+  },
+  "relabel_to_application": [
+   "Q6303",
+   "Q6307",
+   "Q6318",
+   "Q6320",
+   "Q6321",
+   "Q6326",
+   "Q6330",
+   "Q6334"
+  ],
+  "gate_dry_run": "Run against the CURRENT bank (4,571 items) on 2026-11-08. Full staged file: passed (no item or batch problems). With the 2 edits applied in memory to the 24 approve/approve_with_minor_edits items (allow_demand recall/understanding/application/advanced): passed; no item problems, no batch problems, no same_concept_key_warnings. similar_items left: Q6308~Q0781/Q0785/Q2507, Q6316~Q2530, Q6336~Q5512, all judged different decisions. Note: the gate passed Q6312/Q6317/Q6323/Q6329 even though they repeat recently installed items (Q5542/Q5544/Q5612/Q5638); lexical similarity does not catch these.",
+  "most_serious": [
+   "Q6322: option 4 (password + location) is defensible under SY0-701 4.6, which lists 'somewhere you are' as an MFA factor: revise.",
+   "Q6321 repeats Q0968 (real-time OTP relay -> FIDO2): revise.",
+   "Q6303, Q6307, Q6318, Q6320, Q6326, Q6330, Q6334 are decided by one principle (or the stem states the cause): real level application, revise.",
+   "Q6309 option-3 explanation relied on an unstated fact (no DKIM); added to stem.",
+   "Q6301 stem stated the key's enabling capability (wildcard support); removed.",
+   "Q6312, Q6317, Q6323, Q6329 repeat items installed since the batch was drafted (Q5542, Q5544, Q5612, Q5638 in domain_4_mastery_a06/a07): revise.",
+   "Q6314 is the constraint mirror of Q3247; judged distinct."
+  ],
+  "note": "Duplicates searched across all src/security_plus_engine/data/questions/*.json (assessments and knowledge checks) by concept and by decision keywords, including gate similar_items and the 303 mastery items (a01-a07, r01) installed since the batch was drafted (current bank 4,571 items). Target level advanced: items decided by a single principle were relabelled application and marked revise. Every selection_explanation names its deciding constraints; Q6322 is the only item where a second option is defensible under all stated constraints (official 'somewhere you are'), and Q6309 was made consistent by edit. Review is by an independent AI agent, not a human SME; nothing here is human-verified.",
+  "checks": {
+   "Q6306": "sp tag governs subdomain policy (RFC 7489): correct",
+   "Q6303": "SNMPv3 authPriv = auth + privacy (RFC 3414): correct",
+   "Q6334": "'Include command line in process creation events' policy for 4688: correct",
+   "Q6313": "asymmetric routing through stateful firewalls: correct"
+  }
+ }
+}

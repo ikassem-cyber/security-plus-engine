@@ -3,6 +3,7 @@
 Added after an independent review found knowledge checks whose `correct_answer` pointed at a distractor
 (a generator placed options twice). These checks are structural; they cannot prove factual accuracy.
 """
+import os as _os; _os.environ.pop("SPE_DATA_DIR", None)  # CS-03/FV-03: never write into a pre-set learner data dir
 import json
 from pathlib import Path
 import re

@@ -1,0 +1,285 @@
+{
+ "batch": "mr-r4-d3",
+ "target": "domain_3_mastery_r4.json",
+ "allow_demand": [
+  "recall",
+  "understanding",
+  "application",
+  "advanced"
+ ],
+ "note": "Mastery-repair round 4 (r4): candidate items (2 per needed item) at each concept's target level; each tests a facet not covered by existing items or knowledge checks on the concept. The reviewer keeps the best `count` per concept.",
+ "evidence_levels": {
+  "Q6618": "advanced",
+  "Q6619": "advanced",
+  "Q6620": "advanced",
+  "Q6621": "advanced",
+  "Q6622": "advanced",
+  "Q6623": "advanced",
+  "Q6624": "advanced",
+  "Q6625": "advanced",
+  "Q6626": "advanced",
+  "Q6627": "advanced"
+ },
+ "items": [
+  {
+   "question_id": "Q6618",
+   "domain": "3.0",
+   "objective_id": "3.1",
+   "concept_id": "3.1-C30",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "A hospital has four devices that cannot be patched and budget to move one into a tightly filtered segment this quarter. Device A: a lab PC with a wormable SMB flaw, on the flat user VLAN of 3,000 hosts. Device B: a building controller whose flaw needs physical access to its serial console, in a locked plant room. Device C: a badge printer with a web flaw, already on a VLAN reachable from one admin PC. Device D: an imaging workstation whose flaw can be exploited only by a user signed in at its console. Which device should be segmented first?",
+   "options": [
+    "Device D, because patient-facing imaging has the highest impact if it fails",
+    "Device B, because building systems can affect the whole site if they fail",
+    "Device C, because web flaws are among the easiest to exploit remotely",
+    "Device A, because a wormable network flaw is exposed to thousands of hosts"
+   ],
+   "correct_answer": 4,
+   "explanation": "Compensating controls for unpatchable systems should be matched to how each flaw can actually be reached.",
+   "option_explanations": [
+    "Its flaw needs a user signed in at the console, so network segmentation does little to reduce it; physical and account controls matter more.",
+    "Its flaw needs physical access to the serial console in a locked room, so a network segment does not address it.",
+    "Device C is already on a VLAN reachable from a single admin PC, so it is already compensated.",
+    "Correct. Segmentation reduces network reachability. Device A's flaw is exploitable over the network, needs no user action and is exposed to 3,000 hosts, so filtering its segment removes the most risk."
+   ],
+   "selection_explanation": "The exploit path of each device decides it: physical access (B) and console sign-in (D) are not reduced by a network segment, and C is already filtered. Only A's network-reachable, wormable flaw on a large flat VLAN is reduced by the control on offer.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q6619",
+   "domain": "3.0",
+   "objective_id": "3.1",
+   "concept_id": "3.1-C30",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "An internet-facing FTP server runs software whose vendor has stopped issuing fixes, and a remote flaw in it is now public. Three partners upload files to it, some too large for email. Two can switch to the company's supported SFTP service this week; the third needs six months to change its systems and uploads from two fixed addresses. The server holds only inbound partner files. Which plan BEST fits?",
+   "options": [
+    "Move two partners to SFTP now, limit FTP to the third partner's addresses, and retire it after six months",
+    "Shut the FTP server down today, and have the third partner email its files until it is able to move to SFTP",
+    "Keep the FTP server open to the internet and add an IPS signature for the published flaw",
+    "Move the FTP server into the internal network so it is no longer directly exposed to the internet"
+   ],
+   "correct_answer": 1,
+   "explanation": "When a system cannot be patched, reducing who can reach it and planning its retirement are often better than adding controls around it indefinitely.",
+   "option_explanations": [
+    "Correct. Moving two partners removes most of the use, restricting the server to two known addresses removes its exposure to the rest of the internet, and a fixed retirement date ends the unpatchable risk.",
+    "Some files are too large for email, so the third partner could not keep delivering them.",
+    "The server stays exposed to the whole internet with a public flaw; a signature may miss variants and other unfixed flaws.",
+    "Partners would then need a path into the internal network to reach a server with a public flaw, which makes the risk worse."
+   ],
+   "selection_explanation": "The third partner's file sizes and timeline rule out shutting down today (option 1); the public remote flaw rules out keeping internet-wide exposure (option 3); moving it inside would expose the internal network (option 4). Restriction plus retirement meets every constraint.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q6620",
+   "domain": "3.0",
+   "objective_id": "3.2",
+   "concept_id": "3.2-C03",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "A retailer's checkout page loads 14 third-party scripts: analytics, chat, A/B testing, ad tags and the payment provider's fraud-detection script. A sector alert describes card skimmers injected through compromised third-party scripts. Marketing needs analytics and ad tags on product pages, and the payment provider requires its fraud script on the checkout page. Which change BEST reduces the checkout page's attack surface?",
+   "options": [
+    "Remove each third-party script from the whole site, including the fraud script",
+    "Keep the scripts but place a WAF in front of the web servers to inspect requests",
+    "On checkout alone, load just the fraud script, under a content security policy and integrity checks",
+    "Keep the scripts on checkout, and add a content security policy that lists each of their current domains"
+   ],
+   "correct_answer": 3,
+   "explanation": "Attack surface includes client-side code a page loads from other parties; PCI DSS v4.0 requires payment-page scripts to be authorized and integrity-checked.",
+   "option_explanations": [
+    "This breaks marketing's product-page needs and the payment provider's requirement for its fraud script.",
+    "Skimmers in third-party scripts load from other hosts and run in the customer's browser, so a WAF on the retailer's servers never sees them.",
+    "Correct. Each third-party script on the checkout page is a way to inject a skimmer. Keeping only the required fraud script there, with a content security policy and integrity checks, removes 13 entry points while leaving the product pages' marketing scripts in place.",
+    "A policy that allows each current script domain keeps all 14 entry points; it reduces nothing."
+   ],
+   "selection_explanation": "Marketing's needs rule out removing the scripts site-wide (option 1); the browser-side nature of skimming rules out a server-side WAF (option 2); a CSP that allows each script keeps the full exposure (option 4). Only trimming checkout to the required script reduces the surface within the constraints.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q6621",
+   "domain": "3.0",
+   "objective_id": "3.2",
+   "concept_id": "3.2-C03",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "After the ISP enabled IPv6 on the company's internet link, an external scan over IPv6 reaches RDP and SMB on 30 internal servers, which picked up global IPv6 addresses from the router's prefix. The edge firewall's rules were written only for IPv4. The public website must also be reachable over IPv6 for mobile customers. Which change BEST reduces the attack surface?",
+   "options": [
+    "Disable IPv6 on the internet link, so the website is reachable over IPv4 alone",
+    "Apply an inbound IPv6 policy at the edge that denies by default and allows only the website",
+    "Add IPv4 deny rules for RDP and SMB from the internet to the 30 servers",
+    "Rely on the very large size of the IPv6 address space to keep the 30 servers from being found by scanning"
+   ],
+   "correct_answer": 2,
+   "explanation": "Every enabled protocol path is part of the attack surface; adding IPv6 without matching policy opens a parallel path around IPv4 controls.",
+   "option_explanations": [
+    "The website must be reachable over IPv6 for mobile customers, so this breaks a requirement.",
+    "Correct. The servers are exposed because IPv6 traffic is not covered by the IPv4 rules. A default-deny IPv6 policy that permits only the website removes the new exposure while keeping the site reachable over IPv6.",
+    "The exposure is over IPv6; more IPv4 rules do not touch it.",
+    "The scan has already found them, so the address space offers no real protection."
+   ],
+   "selection_explanation": "The scan evidence shows the exposure is IPv6-only, which rules out IPv4 rules (option 2) and reliance on address-space size (option 3); the mobile customers' need rules out disabling IPv6 (option 1).",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q6622",
+   "domain": "3.0",
+   "objective_id": "3.2",
+   "concept_id": "3.2-C03",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "A Spring Boot customer API exposes management endpoints on its public port: /actuator/health, which an external uptime service polls; /actuator/env; /actuator/heapdump; and /actuator/loggers. A heap dump can contain secrets such as database passwords. The operations team reads metrics from an internal monitoring server. Which change BEST reduces the attack surface?",
+   "options": [
+    "Disable the actuator module entirely, including the health endpoint",
+    "Require HTTP basic authentication on the actuator endpoints, and keep them on the existing public port for convenience",
+    "Keep only health on the public port, and serve the others on a management port open to the monitoring server",
+    "Block /actuator/heapdump at the WAF and leave the other endpoints public"
+   ],
+   "correct_answer": 3,
+   "explanation": "Management and diagnostic interfaces are a common, avoidable part of an application's attack surface; expose only what external users need.",
+   "option_explanations": [
+    "The external uptime service and the operations team both rely on actuator endpoints, so this breaks monitoring.",
+    "The sensitive endpoints stay reachable from the internet, protected only by a password that can be guessed or leaked.",
+    "Correct. Only the health endpoint needs internet exposure, for the uptime service. Moving the other endpoints to a separate management port reachable only from the internal monitoring server removes the sensitive ones from the internet without losing operations data.",
+    "The env and loggers endpoints can also reveal configuration or change behaviour, so they stay exposed."
+   ],
+   "selection_explanation": "The uptime service's need rules out disabling the module (option 1); keeping sensitive endpoints internet-reachable rules out authentication alone and a single WAF block (options 2 and 4).",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q6623",
+   "domain": "3.0",
+   "objective_id": "3.2",
+   "concept_id": "3.2-C03",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "A software inventory finds three remote-support tools on the company's 1,200 laptops: the approved tool the help desk uses, and two free remote-desktop tools that staff installed themselves. A government advisory warns that attackers use legitimate remote-support tools to keep access without triggering malware alerts. The help desk must keep remote support, and staff have no business need for the other two tools. Which change BEST reduces the attack surface?",
+   "options": [
+    "Remove the three tools and have the help desk support users in person or by phone",
+    "Keep the three tools and add EDR alerts whenever one of them starts a session",
+    "Block the two unapproved tools' websites at the web proxy, so that staff cannot download, reinstall or update them again later",
+    "Remove and block the two unapproved tools with allowlisting, and limit the approved tool to help-desk accounts"
+   ],
+   "correct_answer": 4,
+   "explanation": "Unneeded software, especially software designed for remote control, is part of the attack surface even when it is legitimate (CISA advisory AA23-025A on remote monitoring and management tools).",
+   "option_explanations": [
+    "This breaks the requirement that the help desk keeps remote support.",
+    "Alerts detect use but keep the exposure, and legitimate help-desk sessions would flood the alerts.",
+    "Copies already installed on laptops still run, so the existing exposure remains.",
+    "Correct. Removing and blocking the tools nobody needs closes two ways in, and limiting the approved tool to help-desk accounts narrows the one that must stay."
+   ],
+   "selection_explanation": "The help desk's need rules out removing the approved tool (option 1); the advisory's point that these tools evade malware alerts and the installed copies rule out monitoring or download blocking alone (options 2 and 3).",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q6624",
+   "domain": "3.0",
+   "objective_id": "3.2",
+   "concept_id": "3.2-C23",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "The vendor of the company's SSL VPN appliance patched a flaw that let attackers read memory holding valid session tokens; the patch was applied last night. This morning, logs show sessions for 14 users coming from hosting-provider addresses at the same time as those users' own sessions, with no new sign-ins recorded. The vendor's advisory says tokens stolen before patching stay valid until their sessions end. Which action BEST fits?",
+   "options": [
+    "Terminate all active and persistent VPN sessions, then review the 14 users' activity for misuse",
+    "Take no further action, since the patch closes the flaw that exposed the session tokens",
+    "Reset the 14 affected users' passwords, and require each of them to complete MFA at their next sign-in",
+    "Block the hosting-provider addresses seen in the logs and keep monitoring the sessions"
+   ],
+   "correct_answer": 1,
+   "explanation": "Securing remote access includes the sessions it issues: after a token-exposing flaw, patching must be followed by invalidating existing sessions.",
+   "option_explanations": [
+    "Correct. Stolen tokens let attackers ride existing sessions without signing in. Ending every active and persistent session invalidates the stolen tokens, and the 14 users' activity shows what the attackers reached.",
+    "The patch stops new theft, but the advisory says tokens stolen earlier remain valid, and the logs show them in use.",
+    "The attackers did not sign in; they reused existing session tokens, which a password reset does not end.",
+    "Attackers can switch addresses, and other users' stolen tokens may not have been used yet."
+   ],
+   "selection_explanation": "The advisory and the logs (no new sign-ins) rule out treating the patch as enough (option 1) and password resets (option 2); possible unused stolen tokens and address changes rule out blocking the seen addresses (option 4).",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q6625",
+   "domain": "3.0",
+   "objective_id": "3.2",
+   "concept_id": "3.2-C23",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "Company laptops use an always-on VPN that blocks all traffic until the tunnel is up. Travelling staff report they cannot get online in hotels because the hotel's sign-in page cannot load before the tunnel connects, and some have started using personal laptops for work. Policy requires that company laptops send nothing outside the tunnel except what is strictly needed to establish it. Roaming mobile data is not funded. Which change BEST fits?",
+   "options": [
+    "Let staff switch the VPN to manual connection while travelling and back afterwards",
+    "Enable captive-portal handling in the VPN client, allowing only hotel sign-in traffic until the tunnel connects",
+    "Switch the travelling staff's laptops to split tunneling for internet traffic",
+    "Tell staff to connect through their phones' mobile hotspots instead of hotel Wi-Fi"
+   ],
+   "correct_answer": 2,
+   "explanation": "Remote access controls that block legitimate use push users to worse workarounds; the fix is the narrowest exception the policy allows.",
+   "option_explanations": [
+    "Laptops would then send traffic outside the tunnel whenever users leave the VPN disconnected, which policy forbids.",
+    "Correct. A narrow, temporary exception for the hotel's sign-in page is what is strictly needed to establish the tunnel; once it connects, all traffic is tunneled again, so staff no longer turn to personal laptops.",
+    "Internet traffic would then leave outside the tunnel at each hotel, which the policy forbids.",
+    "Roaming mobile data is not funded, so many staff abroad could not use this."
+   ],
+   "selection_explanation": "The policy's 'strictly needed to establish it' clause rules out turning the VPN off and split tunneling (options 1 and 3); unfunded roaming rules out phone hotspots (option 4); the shift to personal laptops shows why doing nothing is not acceptable.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q6626",
+   "domain": "3.0",
+   "objective_id": "3.2",
+   "concept_id": "3.2-C30",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "Port security on developer desk ports allows one MAC address and shuts the port down on a violation. Several ports shut down this week; each log shows a second source MAC beginning 00:50:56, an OUI registered to VMware, appearing seconds after a developer started a virtual machine in bridged mode. The VMs only make outbound connections to internal code repositories. Security wants each port to admit one physical device. Which change BEST fits?",
+   "options": [
+    "Raise the port-security maximum on developer ports to four MAC addresses",
+    "Disable port security on the developer ports and rely on the EDR agents installed on the developers' laptops",
+    "Configure the developers' VMs to use NAT mode, so their traffic leaves with the laptop's MAC",
+    "Change the violation action from shutdown to restrict on developer ports"
+   ],
+   "correct_answer": 3,
+   "explanation": "Port security counts MAC addresses, so virtual machines in bridged mode look like extra devices.",
+   "option_explanations": [
+    "This would also admit extra physical devices, for example through a small switch, which security does not want.",
+    "EDR on the laptops does nothing to stop an unknown device being plugged into the port.",
+    "Correct. In NAT mode the VM's traffic is sent from the host's own network adapter and MAC, so the port still sees one device. Outbound connections to the repositories keep working.",
+    "Restrict drops the VMs' frames, so the VMs would lose their repository access while the ports stay up."
+   ],
+   "selection_explanation": "The log evidence (a VMware OUI after starting a bridged VM) shows the cause; the one-physical-device rule rules out raising the maximum (option 1) and disabling the control (option 2); the VMs' need for repository access rules out restrict (option 4). NAT mode works because the VMs make only outbound connections.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q6627",
+   "domain": "3.0",
+   "objective_id": "3.2",
+   "concept_id": "3.2-C30",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "On Monday, port 14 at a finance desk went error-disabled as soon as the desk PC connected. The port's sticky MAC entry matches no device in the asset inventory. The switch rebooted after a power cut on Saturday, and its startup configuration holds no sticky entries. The port allows one sticky MAC with shutdown on violation. Which explanation and fix BEST fit?",
+   "options": [
+    "Sticky entries expire after a period of no traffic, so the PC's entry aged out over the weekend; disable aging on the port",
+    "A maximum of one address is too low for finance desks; raise it to two so both devices can connect",
+    "Shutdown mode caused the port to learn the wrong address; change the violation action to restrict",
+    "The reboot erased unsaved sticky entries and another device was learned; investigate it, then save and reconcile entries"
+   ],
+   "correct_answer": 4,
+   "explanation": "Sticky learning trusts the first device it sees, so unsaved entries create a window after each reboot.",
+   "option_explanations": [
+    "The startup configuration had no sticky entries at all, which points to the reboot, not to aging; the unknown MAC also needs investigating.",
+    "This would admit an unknown device to a finance port instead of investigating it.",
+    "The violation action only decides what happens after a violation; it has no effect on which address is learned.",
+    "Correct. Sticky MACs are added to the running configuration. Without a save, the reboot erased them, the port learned whatever connected first, and the real PC then caused a violation. The unknown device needs investigating, and saved entries should be reconciled with inventory."
+   ],
+   "selection_explanation": "The empty startup configuration points to lost sticky entries rather than aging (option 2); the unknown MAC on a finance port rules out admitting it (option 3); the violation action does not affect learning (option 4).",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  }
+ ]
+}

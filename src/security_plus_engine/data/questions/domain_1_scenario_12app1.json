@@ -1,0 +1,715 @@
+[
+ {
+  "question_id": "Q3047",
+  "domain": "1.0",
+  "objective_id": "1.2",
+  "concept_id": "1.2-C03",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "A clinic's online booking service was unusable for several hours on two occasions this year. The first outage began when its TLS certificate expired unnoticed; the second began when its log partition filled and the database stopped accepting writes. Neither event involved an attacker, and no data was exposed or altered. Which action BEST prevents a repeat?",
+  "options": [
+   "Re-issue the certificate with a longer key and a stronger hash",
+   "Monitor certificate expiry and disk space with alerts ahead of limits",
+   "Encrypt the booking database and its log partition at rest",
+   "Hash each log file daily so that later tampering can be detected"
+  ],
+  "correct_answer": 2,
+  "explanation": "No data was exposed or changed, so confidentiality and integrity were not the issue. The service was unusable when needed, an availability failure, and the fix is to catch the causes before they interrupt service.",
+  "option_explanations": [
+   "A stronger key improves cryptographic strength, but the new certificate would still expire unnoticed and the disk would still fill.",
+   "Correct. Both outages were availability failures caused by limits nobody was watching; alerts before the certificate expires or the disk fills let staff act while the service is still usable.",
+   "Encryption at rest protects confidentiality; it does nothing about expiring certificates or full disks.",
+   "Hashing supports integrity of the logs, which was not affected; the problem was that the service stopped."
+  ],
+  "selection_explanation": "Re-issuing the certificate is the tempting fix for the first outage, but it addresses key strength rather than expiry and ignores the disk; monitoring both limits prevents both outages.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "1.2-app-c1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3048",
+  "domain": "1.0",
+  "objective_id": "1.2",
+  "concept_id": "1.2-C07",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "An external auditor asks a company to prove which administrator ran each privileged command on its Linux servers. Administrators sign in over SSH with individual accounts and then use sudo, and sudo writes its records to a local log file on each server that the administrators themselves can edit. Which change BEST satisfies the auditor?",
+  "options": [
+   "Require MFA with hardware keys for each SSH sign-in to the servers",
+   "Limit sudo rights to a smaller group of senior administrators",
+   "Forward the sudo records to a central log server admins cannot alter",
+   "Rotate the root account password on a weekly schedule"
+  ],
+  "correct_answer": 3,
+  "explanation": "Accounting means a trustworthy record of what each authenticated subject did. Records that the subjects can alter do not prove anything, so the fix is to protect the log, not to change sign-in or rights.",
+  "option_explanations": [
+   "MFA strengthens authentication, but it does not change the fact that the record of commands can be edited by the people it is meant to hold accountable.",
+   "Fewer privileged users is good authorization hygiene, but the remaining administrators could still edit the records, so the auditor's question is not answered.",
+   "Correct. The commands are already tied to individual accounts; sending the records off the server to a store the administrators cannot change makes the trail trustworthy evidence of who did what.",
+   "Root password rotation does not record or protect the history of commands run through sudo."
+  ],
+  "selection_explanation": "Narrowing sudo rights reduces risk but leaves the editable log in place; only central, protected logging makes the existing per-user records usable as proof.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "1.2-app-c1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3049",
+  "domain": "1.0",
+  "objective_id": "1.2",
+  "concept_id": "1.2-C08",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "On a design firm's file server, whoever creates a folder owns it and can edit its permission list. An intern who created a folder of client contracts gave read access to a friend in another department, and nothing in IT's setup would have stopped it. The firm has no data classification labels, and project members need to keep sharing files within their own project team. Which change BEST prevents a repeat?",
+  "options": [
+   "Grant folder access through centrally managed project roles",
+   "Label each file and require matching clearances to open it",
+   "Keep owner-managed permissions and train owners on sharing rules",
+   "Keep owner-managed permissions and review them once a year"
+  ],
+  "correct_answer": 1,
+  "explanation": "The server uses discretionary access control, where owners decide access. Role-based access control replaces owner choice with central role assignments that match how the firm works.",
+  "option_explanations": [
+   "Correct. Moving from owner-controlled (discretionary) permissions to role-based access lets IT tie access to project membership, so owners can no longer hand access to outsiders while project teams still share.",
+   "Mandatory access control would stop owner grants, but the firm has no classification labels, and clearance levels do not fit sharing by project team.",
+   "Training helps, but owners would still be able to grant access to anyone, which is how this happened.",
+   "An annual review finds over-sharing months later and leaves the discretionary model unchanged."
+  ],
+  "selection_explanation": "Mandatory access control also removes owner discretion, but it depends on labels and clearances the firm does not have; project roles fix the weakness and fit the requirement.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "1.2-app-c1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3050",
+  "domain": "1.0",
+  "objective_id": "1.2",
+  "concept_id": "1.2-C09",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "A manufacturer compared its current security practices with the target profile it chose from the NIST Cybersecurity Framework. The resulting report lists 14 outcomes the company does not yet achieve, including missing asset inventory for factory systems and no tested incident response plan. What should the security manager do NEXT?",
+  "options": [
+   "Repeat the comparison against a second framework, such as ISO/IEC 27001",
+   "Book an external audit against the framework for next month",
+   "Buy a separate security product to close each listed gap",
+   "Rank the gaps by risk and plan remediation with owners and dates"
+  ],
+  "correct_answer": 4,
+  "explanation": "A gap analysis identifies what is missing between current and target state. Its value comes from turning that list into a prioritized remediation plan.",
+  "option_explanations": [
+   "A second comparison produces another list of gaps but does not start closing the 14 already found.",
+   "Auditing now would mostly confirm the known gaps; they need to be addressed first.",
+   "Gaps are often process gaps, such as an untested plan, and buying tools without prioritizing wastes budget.",
+   "Correct. The output of a gap analysis feeds a prioritized roadmap: each gap gets a risk ranking, an owner and a target date so the organization moves toward the target state."
+  ],
+  "selection_explanation": "Buying products may close some gaps, but without risk ranking and ownership it is not a plan; the remediation roadmap is the step that uses the analysis.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "1.2-app-c1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3051",
+  "domain": "1.0",
+  "objective_id": "1.2",
+  "concept_id": "1.2-C10",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "An attacker who compromised a reporting container in a company's Kubernetes cluster called the internal payments API directly and pulled customer card tokens. The payments API accepts any request that comes from the cluster's internal address range. The company has committed to a zero trust architecture. Which change BEST fits that commitment?",
+  "options": [
+   "Move the payments API to its own VLAN with an ACL for the cluster range",
+   "Authenticate each calling service and authorize every request it makes",
+   "Put a web application firewall at the internet edge of the cluster",
+   "Scan the cluster's container images for vulnerabilities each week"
+  ],
+  "correct_answer": 2,
+  "explanation": "The flaw is implicit trust in internal addresses. Zero trust replaces it with per-request authentication and authorization of the subject, here a workload identity.",
+  "option_explanations": [
+   "This is still trust based on network location: the compromised container sits inside the allowed cluster range, so it could keep calling the API.",
+   "Correct. Zero trust removes trust based on network location; each service proves its own identity and each call is checked against least-privilege policy, so a reporting container cannot call the payments API.",
+   "The attack came from inside the cluster, so an edge firewall never sees the request.",
+   "Scanning may reduce future compromises but leaves the API trusting any internal caller."
+  ],
+  "selection_explanation": "The VLAN and ACL also narrow access, but they still grant it by location and include the compromised container; per-request identity checks remove that trust.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "1.2-app-c1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3052",
+  "domain": "1.0",
+  "objective_id": "1.2",
+  "concept_id": "1.2-C11",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "A design review of a zero trust deployment finds that the policy administrator's interface for instructing enforcement points is reachable on the same network segment that carries user application traffic. A tester on an ordinary employee laptop was able to connect to that interface. Which change BEST addresses this finding?",
+  "options": [
+   "Move decision-component traffic onto a separate, restricted path",
+   "Encrypt the application traffic between users and services with TLS",
+   "Let enforcement points cache decisions for 24 hours to reduce calls",
+   "Place a second policy administrator in the user segment for resilience"
+  ],
+  "correct_answer": 1,
+  "explanation": "NIST SP 800-207 separates the control plane (decision and session-setup traffic) from the data plane (application traffic). Exposing the control plane to subjects lets an attacker interfere with access decisions.",
+  "option_explanations": [
+   "Correct. The policy engine and administrator communicate on the control plane, which should be logically or physically separate from the data plane so ordinary subjects cannot reach or tamper with access decisions.",
+   "TLS protects user data in transit but leaves the administrator's interface reachable from user laptops.",
+   "Caching reduces traffic to the administrator but weakens per-request decisions and does not hide the interface.",
+   "Adding another administrator on the user segment exposes more of the control plane, not less."
+  ],
+  "selection_explanation": "Encryption is useful, but the finding is that subjects can reach the decision components at all; separating the control plane removes that exposure.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "1.2-app-c1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3053",
+  "domain": "1.0",
+  "objective_id": "1.2",
+  "concept_id": "1.2-C12",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "Leadership wants staff to read company email from personal tablets while travelling. The security team worries that sensitive attachments will be stored on devices the company does not manage. Sign-ins from managed laptops should keep full access. Which approach BEST meets both needs?",
+  "options": [
+   "Block email access from each device that is not enrolled in MDM",
+   "Grant full mailbox access whenever the user passes MFA",
+   "Offer browser-only email without downloads on unmanaged devices",
+   "Require a password change before each sign-in from a personal tablet"
+  ],
+  "correct_answer": 3,
+  "explanation": "Adaptive identity changes not only how strongly a user is verified but also what the session may do, based on real-time context such as device management status.",
+  "option_explanations": [
+   "This removes the risk but fails leadership's requirement that staff can read email from personal tablets.",
+   "A successful MFA check proves identity but ignores the device risk, so attachments would still land on unmanaged tablets.",
+   "Correct. Access adapts to the context of the sign-in: an unmanaged device gets a reduced capability set, while managed laptops keep full access.",
+   "Frequent password changes add friction and do nothing to keep attachments off the unmanaged device."
+  ],
+  "selection_explanation": "Blocking unmanaged devices is the safer static rule but breaks a stated requirement; limiting what the session can do on those devices meets both goals.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "1.2-app-c1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3054",
+  "domain": "1.0",
+  "objective_id": "1.2",
+  "concept_id": "1.2-C14",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "A contractor whose engagement ended last month still had working access to three of the company's seven internal applications. Each application team maintains its own allowlist inside its application, and the lists follow different rules about contractors and device requirements. Which change BEST prevents this from recurring?",
+  "options": [
+   "Run a quarterly manual review of the allowlist in each application",
+   "Place the applications behind one VPN that requires MFA",
+   "Send each application team a list of departing contractors",
+   "Check each request against one central policy fed by HR status"
+  ],
+  "correct_answer": 4,
+  "explanation": "Policy-driven access control evaluates each access request against centrally defined policies instead of scattered, locally maintained lists.",
+  "option_explanations": [
+   "Reviews catch stale access after the fact and keep seven inconsistent rule sets; access could remain for up to three months.",
+   "The VPN decides by network entry, not by the request; a contractor with valid credentials could still reach each application.",
+   "This still depends on seven teams editing seven separate lists correctly, which is what failed here.",
+   "Correct. One central policy evaluates identity status, device and resource for every request, so ending the engagement in HR removes access to each application at once."
+  ],
+  "selection_explanation": "Notifying teams helps, but it keeps the inconsistent local lists that caused the problem; a central policy removes that dependency.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "1.2-app-c1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3056",
+  "domain": "1.0",
+  "objective_id": "1.2",
+  "concept_id": "1.2-C16",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "A company routes employee access to internal applications through its zero trust deployment. Next quarter, video-conference traffic between employees and the internal meeting service is expected to grow tenfold, while the number of new session requests per hour stays about the same. A network engineer is planning capacity. Which part of the architecture should receive more capacity?",
+  "options": [
+   "The policy engine that evaluates each session request",
+   "The enforcement points and paths that carry the session traffic",
+   "The policy administrator that sets up and tears down sessions",
+   "The identity provider that supplies attributes to the policy engine"
+  ],
+  "correct_answer": 2,
+  "explanation": "Data-plane load scales with application traffic; control-plane load scales with access requests and decisions. Separating the planes lets each be sized for its own load.",
+  "option_explanations": [
+   "Session requests are not increasing, so the decision load on the policy engine stays about the same.",
+   "Correct. The growth is in application data, which travels on the data plane through the enforcement points; they and their network paths carry the extra load.",
+   "The administrator handles session setup, which is not growing; it does not relay the video itself.",
+   "Identity lookups follow session requests, which stay flat, so the identity provider's load does not change much."
+  ],
+  "selection_explanation": "The policy administrator is the closest alternative because it touches every session, but only at setup and teardown; the enforcement points carry the tenfold growth in video data.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "1.2-app-c1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3057",
+  "domain": "1.0",
+  "objective_id": "1.2",
+  "concept_id": "1.2-C17",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "In a zero trust deployment, an employee on her managed, compliant laptop opens the document repository in the approved browser and is allowed in. Minutes later, an unapproved file-sync tool on the same laptop, signed in with her account, is denied when it tries to reach the same repository. Which explanation BEST accounts for the different outcomes?",
+  "options": [
+   "The repository counts as a different resource for each client tool",
+   "The sync tool's requests travel on the control plane, not the data plane",
+   "The requesting application is part of the subject being evaluated",
+   "Her identity is verified once, at the first browser session"
+  ],
+  "correct_answer": 3,
+  "explanation": "Access decisions in zero trust are made about the subject as a whole. Changing the application changes the subject, so policy can treat it differently.",
+  "option_explanations": [
+   "The resource is the same repository in both cases; what changed is the requesting side.",
+   "Both clients send application requests on the data plane; the plane does not explain the denial.",
+   "Correct. NIST SP 800-207 treats an approved subject as a combination of user, application and device; the unapproved sync tool makes a different subject even with the same user and laptop.",
+   "Zero trust evaluates each request; the user was verified, and the denial reflects the application, not a skipped identity check."
+  ],
+  "selection_explanation": "A per-resource explanation is the most tempting alternative, but the repository did not change; only the application part of the subject did.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "1.2-app-c1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3058",
+  "domain": "1.0",
+  "objective_id": "1.2",
+  "concept_id": "1.2-C18",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "HR disabled a terminated employee's account at 09:00. At 09:40 the zero trust system granted that account a session to the finance application. Logs show that the enforcement point opened the session exactly as the policy administrator instructed, and that the administrator relayed the grant it received without changes. Where should the investigation focus FIRST?",
+  "options": [
+   "The enforcement point's session-handling configuration",
+   "The encryption settings on the data plane between user and application",
+   "The policy administrator's token-issuing process",
+   "The policy engine and the identity data it used for the decision"
+  ],
+  "correct_answer": 4,
+  "explanation": "The policy engine decides, the administrator executes the decision, and the enforcement point applies it. When the later stages acted correctly, the wrong decision originated at the engine or its inputs.",
+  "option_explanations": [
+   "The enforcement point behaved as instructed; it carried out a grant made elsewhere.",
+   "Encryption affects confidentiality of the session, not whether a disabled account should have been granted access.",
+   "The logs show the administrator passed the decision on unchanged, so it did not create the wrong grant.",
+   "Correct. The policy engine makes the grant or deny decision from policy and external inputs; a grant for a disabled account points to the engine's logic or stale identity data."
+  ],
+  "selection_explanation": "The administrator handled the grant and is the next suspect, but the logs show it relayed the decision unchanged; the decision itself came from the policy engine.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "1.2-app-c1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3059",
+  "domain": "1.0",
+  "objective_id": "1.2",
+  "concept_id": "1.2-C20",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "To avoid adding latency, an architect proposes that the zero trust enforcement point for a claims application receive a mirrored copy of the application's traffic from a switch SPAN port. It would report each session to the policy engine, while the application keeps accepting connections directly from users. What should the security team require instead?",
+  "options": [
+   "Mirror both directions of traffic so each session copy is complete",
+   "Put the enforcement point inline so it can allow, block and end sessions",
+   "Keep the mirror and have an IDS alert on sessions the policy would deny",
+   "Host the policy engine on the switch so its decisions arrive faster"
+  ],
+  "correct_answer": 2,
+  "explanation": "In NIST SP 800-207 the policy enforcement point enables, monitors and terminates connections, which requires it to be in the traffic path. A passive tap leaves the resource open to direct connections.",
+  "option_explanations": [
+   "A complete copy is still only a copy; the enforcement point could see sessions but not allow, block or end them.",
+   "Correct. An enforcement point must sit in the path between subject and resource so it can enable, monitor and terminate each connection; a mirror port can only observe.",
+   "Alerts detect unapproved sessions after they start, but the application still accepts them, so nothing is enforced.",
+   "Faster decisions do not help when no component in the traffic path can act on them."
+  ],
+  "selection_explanation": "IDS alerting is the closest alternative because it adds visibility, but it is detective; only an inline enforcement point can stop or end a session the policy denies.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "1.2-app-c1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3060",
+  "domain": "1.0",
+  "objective_id": "1.2",
+  "concept_id": "1.2-C21",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "After a ram-raid at another branch, a retailer installed steel bollards along its glass storefront. During a walk-through, a consultant records four observations. Which observation MOST undermines the purpose of the bollards?",
+  "options": [
+   "A 3-metre gap was left for a planter that was never installed",
+   "Shoppers with prams can pass easily between the posts at each end",
+   "The posts are not connected to the store's alarm system",
+   "The posts are painted yellow and lit by lamps at night"
+  ],
+  "correct_answer": 1,
+  "explanation": "Bollards are physical preventive controls whose job is to stop vehicles while letting people through. A gap wide enough for a vehicle defeats that job.",
+  "option_explanations": [
+   "Correct. Bollards work only if the spacing stops a vehicle; a 3-metre gap lets a car or van drive straight through to the glass.",
+   "Letting pedestrians pass is intended; bollards are spaced to block vehicles, not people.",
+   "Bollards are a physical barrier; they do not need an alarm connection to stop a vehicle.",
+   "Visibility helps drivers avoid the posts and reinforces deterrence; it does not weaken the barrier."
+  ],
+  "selection_explanation": "Lack of alarm integration might look like a weakness, but bollards are barriers, not detectors; the vehicle-sized gap is what defeats them.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "1.2-app-c1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3061",
+  "domain": "1.0",
+  "objective_id": "1.2",
+  "concept_id": "1.2-C23",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "Pedestrians from a nearby train station regularly cut across a company's open car park and walk up to the staff side entrance, where several have followed employees inside. The company wants to keep people off the grounds and send each visitor through the reception desk at the main entrance. Which control BEST meets this goal?",
+  "options": [
+   "Bollards along the edge of the car park facing the station",
+   "Motion-activated lighting installed across the whole car park",
+   "Perimeter fencing with a pedestrian gate leading to reception",
+   "Additional cameras covering the staff side entrance"
+  ],
+  "correct_answer": 3,
+  "explanation": "Fencing marks and enforces a boundary and directs people to controlled entry points, which addresses both the trespassing and the tailgating at the side door.",
+  "option_explanations": [
+   "Bollards stop vehicles but are spaced so people can walk between them, so pedestrians would keep cutting across.",
+   "Lighting deters at night but does not physically keep anyone off the grounds by day.",
+   "Correct. Fencing marks the boundary, keeps casual trespassers off the grounds and channels foot traffic to the one entry point the company chooses.",
+   "Cameras record people following employees inside but do not stop them reaching the door."
+  ],
+  "selection_explanation": "Cameras at the side door address the tailgating evidence, but only after the fact; fencing stops people reaching the door and routes them to reception.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "1.2-app-c1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3062",
+  "domain": "1.0",
+  "objective_id": "1.2",
+  "concept_id": "1.2-C25",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "A warehouse's night-shift guard spends the entire shift at the lobby desk watching camera feeds. Last week an intruder entered through a rear loading door that no camera covers and left with stock; the theft was found the next morning. Which change to the guard arrangement BEST addresses this?",
+  "options": [
+   "Add a second guard at the lobby desk to watch the feeds",
+   "Replace the staff badges with smart cards that resist cloning",
+   "Keep the camera recordings for 90 days instead of 30",
+   "Add patrols at varied times that check the rear doors"
+  ],
+  "correct_answer": 4,
+  "explanation": "Guards add value by patrolling, inspecting and responding in person. A guard fixed at a desk is limited to what the cameras show.",
+  "option_explanations": [
+   "A second guard watching the same feeds still cannot see the uncovered rear door.",
+   "The intruder did not use a badge, so stronger badges do not address this entry.",
+   "Longer retention helps investigations but does not detect or stop the next intrusion.",
+   "Correct. Patrolling lets the guard check areas that cameras do not cover, and varying the times makes the patrols hard for an intruder to predict."
+  ],
+  "selection_explanation": "A second desk guard adds watching capacity, but the gap is an area cameras cannot show; patrols cover it.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "1.2-app-c1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3063",
+  "domain": "1.0",
+  "objective_id": "1.2",
+  "concept_id": "1.2-C27",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "A new camera watches a vehicle gate at night. The floodlight for the gate was mounted on the far gatepost and points back toward the camera. Night footage shows bright flare, and drivers' faces appear as dark silhouettes. Which change BEST fixes the footage?",
+  "options": [
+   "Re-aim the light to shine on the approach from beside the camera",
+   "Replace the floodlight with a brighter lamp mounted in the same spot",
+   "Raise the camera's frame rate for night recording",
+   "Use a motion-activated lamp on the far gatepost"
+  ],
+  "correct_answer": 1,
+  "explanation": "Lighting supports cameras only when it falls on the subject. Lights aimed into a lens create glare and silhouettes instead of usable images.",
+  "option_explanations": [
+   "Correct. Light aimed into the lens causes glare and backlighting; light from the camera's side falls on the faces the camera needs to see.",
+   "A brighter lamp pointed at the lens makes the flare and silhouettes worse.",
+   "Frame rate affects motion smoothness, not glare or backlighting.",
+   "The light would still point into the lens whenever it switches on."
+  ],
+  "selection_explanation": "A motion-activated lamp saves energy and deters, but it keeps the same bad angle; re-aiming the light fixes the cause.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "1.2-app-c1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3064",
+  "domain": "1.0",
+  "objective_id": "1.2",
+  "concept_id": "1.2-C28",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "A telecom company's remote equipment shed has a locked steel door and a camera whose recordings are reviewed once a month. Thieves broke in and removed backup batteries, and the theft went unnoticed for three weeks. Which addition BEST closes the gap this incident exposed?",
+  "options": [
+   "A heavier lock and a reinforced door frame on the shed",
+   "Door contacts and motion sensors that alert a monitoring center",
+   "Camera recording kept for six months instead of one",
+   "A warning sign stating that the site is under video surveillance"
+  ],
+  "correct_answer": 2,
+  "explanation": "The weakness was timely detection. Physical sensors convert presence or entry into an immediate alert, which periodic video review does not provide.",
+  "option_explanations": [
+   "Stronger hardware may delay the next break-in, but the gap exposed was that nobody knew for three weeks.",
+   "Correct. Sensors detect entry and movement and raise an alert at once, so responders learn of a break-in while it is happening.",
+   "Longer retention keeps more evidence, but recordings would still be reviewed weeks after the event.",
+   "A sign may deter some thieves but detects nothing."
+  ],
+  "selection_explanation": "A stronger door is the tempting choice, but the incident showed a detection delay, not just a weak door; sensors with monitored alerts address that delay.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "1.2-app-c1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3065",
+  "domain": "1.0",
+  "objective_id": "1.2",
+  "concept_id": "1.2-C29",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "A warehouse without air conditioning reaches about 36 degrees Celsius on summer afternoons. Walk tests show that its passive infrared detectors catch people reliably in the morning but miss people walking through in the afternoon. What is the MOST likely reason?",
+  "options": [
+   "Sunlight interferes with the radio signals the detectors emit",
+   "Heat expands the detectors' beams so their receivers misalign",
+   "Warm surroundings shrink the heat contrast of a person moving",
+   "Moving air from fans changes the pattern of reflected sound"
+  ],
+  "correct_answer": 3,
+  "explanation": "Passive infrared sensors depend on a temperature difference between a person and the background, so detection falls off when the room is near body temperature.",
+  "option_explanations": [
+   "Passive infrared detectors emit nothing; they only receive infrared energy.",
+   "Transmitter and receiver beams belong to active infrared systems; these are passive detectors.",
+   "Correct. PIR detectors sense changes in heat as a warm body moves; when the background is close to body temperature, the change is too small to detect.",
+   "Reflected sound is how ultrasonic sensors work; PIR detectors do not use sound."
+  ],
+  "selection_explanation": "Sunlight is a known source of PIR false alarms, but these detectors are missing people, and PIR detectors emit no radio signals; the shrinking heat contrast explains the missed detections.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "1.2-app-c1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3066",
+  "domain": "1.0",
+  "objective_id": "1.2",
+  "concept_id": "1.2-C29",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "A passive infrared detector in an open-plan office faces a glass wall, behind which is a small server room. A walk test shows that it detects people moving in the office but not people moving inside the server room, even though they are clearly visible through the glass. Which change BEST fixes this?",
+  "options": [
+   "Raise the detector's sensitivity setting so it reaches farther",
+   "Re-aim the detector so its lens faces the glass squarely",
+   "Add brighter lighting in the server room so the lens can see in",
+   "Install a detector inside the server room itself"
+  ],
+  "correct_answer": 4,
+  "explanation": "PIR detectors sense infrared heat energy, which ordinary glass blocks even though visible light passes. Seeing a room through glass does not mean a PIR detector can.",
+  "option_explanations": [
+   "Range is not the problem; the glass blocks the energy the detector senses, whatever the sensitivity.",
+   "Facing the glass more directly changes nothing, because the glass still blocks the heat energy.",
+   "PIR detectors sense heat, not visible light, so extra lighting does not help.",
+   "Correct. Ordinary glass blocks the long-wave infrared (heat) energy that PIR sensors detect, so the server room needs its own detector."
+  ],
+  "selection_explanation": "Raising sensitivity is the common first idea, but no setting lets the detector sense heat through glass; a detector inside the room solves it.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "1.2-app-c1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3067",
+  "domain": "1.0",
+  "objective_id": "1.2",
+  "concept_id": "1.2-C30",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "Motion sensors inside a records archive keep alarming at night, and a pest-control visit confirms that rats move through the room. People can enter the archive only through one narrow corridor. The facility manager wants an alarm when a person walks in, not when small animals move. Which sensor BEST fits?",
+  "options": [
+   "A corridor pressure mat that triggers at a person's weight",
+   "A microwave sensor covering the corridor and archive",
+   "An ultrasonic sensor mounted in the archive room",
+   "A passive infrared sensor set to its highest sensitivity"
+  ],
+  "correct_answer": 1,
+  "explanation": "Pressure sensors respond to weight or force, so a weight threshold separates people from small animals, and a narrow single entry route gives a place where each person must step.",
+  "option_explanations": [
+   "Correct. A pressure sensor reacts to force on a surface; setting it to trigger at a person's weight ignores rats, and the single corridor means each person must cross it.",
+   "Microwave sensors detect any moving object, rats included, and can also react to movement beyond the walls.",
+   "Ultrasonic sensors detect any movement that changes reflected sound, so rats would still trigger them.",
+   "Rats are warm bodies; at the highest sensitivity a PIR sensor is even more likely to alarm on them."
+  ],
+  "selection_explanation": "Motion sensors can be tuned, but the stated goal is to ignore small animals; a weight-triggered mat on the only route in meets it most directly.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "1.2-app-c1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3068",
+  "domain": "1.0",
+  "objective_id": "1.2",
+  "concept_id": "1.2-C31",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "A microwave motion sensor in a bank branch lobby raises alarms after hours when people walk past outside the glass front doors. Inside the lobby, it detects intruders correctly during tests. Which adjustment BEST reduces these false alarms while keeping detection in the lobby?",
+  "options": [
+   "Tint the glass doors so less light passes through them",
+   "Reduce the sensor's range and aim it away from the glass doors",
+   "Increase the sensor's sensitivity so it can tell passers-by apart",
+   "Add a second microwave sensor that also faces the doors"
+  ],
+  "correct_answer": 2,
+  "explanation": "Microwave sensors detect motion from reflected radio signals, which pass through glass. Setting range and direction to match the protected room prevents alarms from outside movement.",
+  "option_explanations": [
+   "Microwave sensors use radio-frequency energy, not light, so cutting the light through the glass does not stop the signal reaching the street.",
+   "Correct. Microwave energy passes through glass and other non-metallic materials, so limiting range and aiming away from the doors keeps the detection zone inside the lobby.",
+   "Higher sensitivity extends the detection zone and would make the outside false alarms worse.",
+   "Another sensor covering the same doors would add a second source of the same false alarms."
+  ],
+  "selection_explanation": "Raising sensitivity sounds like better detection, but it enlarges the zone that already reaches outside; reducing range and re-aiming confines it.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "1.2-app-c1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3070",
+  "domain": "1.0",
+  "objective_id": "1.2",
+  "concept_id": "1.2-C34",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "A company runs an isolated set of decoy servers and workstations that imitates its engineering network. Logs show that an intruder compromised one decoy, dumped cached credentials, and used them with a remote-administration tool to sign in to three other decoys. The decoy network's outbound traffic is restricted and monitored. Which action BEST uses this evidence?",
+  "options": [
+   "Shut the decoy network down at once and rebuild it from clean images",
+   "Patch the vulnerabilities the intruder used on the decoys",
+   "Build detections for the observed techniques and hunt for them on production",
+   "Add the intruder's source address to the firewall blocklist and close the case"
+  ],
+  "correct_answer": 3,
+  "explanation": "A honeynet's value lies in what it reveals about attacker behaviour across systems. Applying those findings to production defences is how the organization benefits.",
+  "option_explanations": [
+   "The decoys are contained and still producing intelligence; shutting them down discards that value without protecting production.",
+   "Hardening decoys makes them less useful for observation and does nothing for production systems.",
+   "Correct. A network of decoys exists to reveal how attackers move between systems; turning the observed credential dumping and tool use into detections and hunts protects the real environment.",
+   "Blocking one address is easily evaded, and closing the case ignores the techniques that could already be used against production."
+  ],
+  "selection_explanation": "Blocking the source address is a reasonable quick step, but it is easily evaded; detections built on observed techniques protect production against the same intruder from any address.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "1.2-app-c1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3071",
+  "domain": "1.0",
+  "objective_id": "1.2",
+  "concept_id": "1.2-C37",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "A small branch office keeps its network switch and file server on an open shelf in the break room, which cleaners and visitors use. The server has full-disk encryption and the switch management interface has a strong password. Which change BEST improves protection of this equipment?",
+  "options": [
+   "Move the equipment into a locked cabinet with controlled keys",
+   "Turn on MFA for administrative sign-in to the server and the switch",
+   "Mount a camera in the break room that records the shelf",
+   "Encrypt the backups that are copied from the file server"
+  ],
+  "correct_answer": 1,
+  "explanation": "Technical controls cannot stop someone who can physically reach, unplug or remove equipment. Physical security starts with restricting physical access.",
+  "option_explanations": [
+   "Correct. The weakness is physical: anyone in the break room can unplug, damage, steal or plug into the equipment. A locked enclosure stops that access.",
+   "MFA protects logical sign-in, which is already strong; it does not stop someone unplugging or stealing the hardware.",
+   "A camera records tampering or theft afterwards but does not prevent anyone reaching the equipment.",
+   "Backup encryption protects copies elsewhere; the exposed equipment on the shelf stays reachable."
+  ],
+  "selection_explanation": "The camera is a physical control too, but it only detects; a locked enclosure prevents the access in the first place.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "1.2-app-c1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ }
+]

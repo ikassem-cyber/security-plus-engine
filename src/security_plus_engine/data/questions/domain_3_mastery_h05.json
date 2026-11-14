@@ -1,0 +1,281 @@
+[
+ {
+  "question_id": "Q6431",
+  "domain": "3.0",
+  "objective_id": "3.1",
+  "concept_id": "3.1-C01",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "An access key for a cloud account was published in a public code repository. The team has deactivated that key. The provider's audit log shows these events made with it in the past six hours: CreateUser 'backup-admin'; AttachUserPolicy AdministratorAccess to backup-admin; CreateAccessKey for backup-admin; RunInstances (24 large instances in two unused regions). The account holds customer data in object storage, and finance reports the instance charges so far are small. What should the team do NEXT?",
+  "options": [
+   "Delete the backup-admin user and its access key, then review what that key has done",
+   "Terminate the 24 instances in the two unused regions to stop the charges growing",
+   "Enable MFA on the account's root user and set a billing alert for unusual spending",
+   "Rotate the credentials of the CI pipeline that originally used the leaked key"
+  ],
+  "correct_answer": 1,
+  "explanation": "Deactivating the leaked key does not remove the attacker's access, because the attacker created a new administrator user with its own key. Removing that persistence comes first, given the customer data in the account; the instances can then be cleaned up.",
+  "option_explanations": [
+   "Correct. It removes the attacker's remaining administrator access, which survives deactivation of the leaked key.",
+   "The charges are small so far, and terminating instances leaves the attacker's administrator key active, with access to customer data.",
+   "Root MFA and billing alerts are good hygiene but do not affect the IAM user and key the attacker created.",
+   "The leaked key is already deactivated; the CI pipeline needs a new key, but that does not touch the attacker's backdoor."
+  ],
+  "selection_explanation": "Reading the log decides it: the CreateUser and CreateAccessKey events show persistence that survives the deactivation, the small charges and the customer data make the backdoor a higher priority than the instances, and root MFA and CI rotation do not touch the attacker's new key.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "mr-h05-d3",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q6432",
+  "domain": "3.0",
+  "objective_id": "3.1",
+  "concept_id": "3.1-C01",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "A company runs an order application in one cloud region, spread across three availability zones. Requirements: keep working through the loss of the whole region; recover within one hour (RTO) with no more than five minutes of data loss (RPO); and keep costs well below running two full production copies. Which design BEST meets these requirements?",
+  "options": [
+   "Add a fourth availability zone within the same region and spread the instances evenly across the four zones",
+   "Run the application active-active on two providers' clouds, with traffic split between them",
+   "Copy nightly backups to a second region and restore them there when the first region fails",
+   "Run a scaled-down standby in a second region with continuous database replication, scaled up on failover"
+  ],
+  "correct_answer": 4,
+  "explanation": "A warm standby in a second region survives a regional outage, continuous replication keeps data loss to minutes, and a small standby that scales up on failover can recover within an hour at a fraction of the cost of a second full copy.",
+  "option_explanations": [
+   "Availability zones are within one region, so a regional outage would take all four zones down.",
+   "Two full production copies across providers exceed the cost limit and add significant complexity.",
+   "Nightly backups lose up to a day of data and restoring a full environment can take many hours, failing both the RPO and the RTO.",
+   "Correct. It meets the region, RTO, RPO and cost requirements together."
+  ],
+  "selection_explanation": "The regional-outage requirement removes more zones in one region, the RPO and RTO remove nightly cross-region backups, and the cost limit removes active-active across providers. A warm standby meets all four requirements.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "mr-h05-d3",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q6433",
+  "domain": "3.0",
+  "objective_id": "3.1",
+  "concept_id": "3.1-C14",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "A company uses a SaaS HR platform. The provider's responsibility matrix states: the provider monitors and secures the platform infrastructure; the customer is responsible for its users, their access and the review of tenant activity; tenant audit logs are kept by the provider for 30 days and can be streamed to a customer system. Company policy requires one year of admin-activity logs, correlated with on-premises logs in the company's SIEM. Which action BEST meets the company's side of the matrix?",
+  "options": [
+   "Rely on the provider's security operations center, which monitors the platform for suspicious activity",
+   "Request logs from the provider's support team whenever an investigation needs older activity",
+   "Stream the tenant audit logs to the company's SIEM and retain them there for one year",
+   "Upgrade to the provider's premium tier, which keeps tenant audit logs for one year on the platform"
+  ],
+  "correct_answer": 3,
+  "explanation": "The matrix places review of tenant activity with the customer, and the provider keeps logs for only 30 days. Streaming them into the company's SIEM meets the one-year retention and allows correlation with on-premises logs.",
+  "option_explanations": [
+   "The matrix gives the provider infrastructure monitoring, not review of the company's tenant activity.",
+   "The provider keeps logs for 30 days, so older activity would no longer exist to be requested.",
+   "Correct. It meets retention and correlation, and fulfils the customer's review duty.",
+   "Platform-side retention meets the year but not the requirement to correlate the logs in the company's SIEM."
+  ],
+  "selection_explanation": "The matrix's split removes relying on the provider's SOC, the 30-day provider retention removes requesting logs later, and the SIEM-correlation requirement removes the premium tier. Streaming to the SIEM satisfies all three.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "mr-h05-d3",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q6434",
+  "domain": "3.0",
+  "objective_id": "3.1",
+  "concept_id": "3.1-C15",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "A company runs a cloud analytics application on data that is also used on-premises. A regulator requires that the company generate and control the encryption key material and be able to revoke the cloud's use of it. The application must keep running if the link to the company's data center fails, and the cloud services must be able to process the data, not just store it. Which key arrangement BEST fits these requirements?",
+  "options": [
+   "Keys generated and fully managed by the cloud provider in its key management service",
+   "Data encrypted on-premises before upload, with keys never leaving the data center",
+   "Keys held solely in the on-premises HSM, called over the link for each decryption the cloud needs",
+   "Keys generated in the company's HSM and imported into the provider's key management service"
+  ],
+  "correct_answer": 4,
+  "explanation": "Bring-your-own-key lets the company generate key material in its own HSM and import it, keeping control and the ability to delete or disable the imported key. The cloud services can still decrypt and process data without depending on the link to the data center.",
+  "option_explanations": [
+   "Provider-generated keys do not meet the requirement that the company generate and control the key material.",
+   "Client-side encryption keeps the cloud from reading the data, so the cloud services could not process it.",
+   "Depending on an on-premises HSM for each decryption stops the application whenever the link fails.",
+   "Correct. It meets the control requirement and keeps working when the data center link fails."
+  ],
+  "selection_explanation": "The key-control requirement removes provider-managed keys, the link-failure requirement removes the on-premises-held keys, and the processing requirement removes encryption before upload. Imported customer keys are the option that meets all three.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "mr-h05-d3",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q6435",
+  "domain": "3.0",
+  "objective_id": "3.1",
+  "concept_id": "3.1-C15",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "A company is connecting its data center to its cloud environment. It needs steady throughput of about 5 Gbps with predictable latency for database replication. Policy requires encryption of data in transit between environments. Several legacy applications that will talk across the link use plaintext protocols and cannot be changed. Which connectivity design BEST fits?",
+  "options": [
+   "A site-to-site IPsec VPN over the public internet between the two environments",
+   "A dedicated private circuit with IPsec or MACsec encryption running over it",
+   "A dedicated private circuit to the provider, relying on its isolation from the internet",
+   "Public internet connectivity, with TLS added to each application that crosses the link"
+  ],
+  "correct_answer": 2,
+  "explanation": "A dedicated circuit gives consistent bandwidth and latency, but such connections are not encrypted by default. Adding network-layer encryption over the circuit protects all traffic, including the plaintext legacy protocols, without changing the applications.",
+  "option_explanations": [
+   "An internet VPN is encrypted but its throughput and latency depend on the public internet, so they are not predictable.",
+   "Correct. It provides predictable throughput and encrypts every protocol crossing the link.",
+   "A private circuit is isolated but not encrypted by default, so it fails the encryption policy.",
+   "The legacy applications cannot be changed to use TLS, and internet paths do not give predictable latency."
+  ],
+  "selection_explanation": "The predictable-throughput requirement removes the internet VPN and per-app TLS, the encryption policy removes the bare private circuit, and the unchangeable plaintext applications remove per-app TLS again. Encryption over a private circuit meets all three.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "mr-h05-d3",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q6439",
+  "domain": "3.0",
+  "objective_id": "3.2",
+  "concept_id": "3.2-C16",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "After the RADIUS server's certificate was renewed from a newly created internal CA, wired desktops fail 802.1X. RADIUS logs show 'client rejected server certificate: unknown CA'. The desktops are wired-only and get policy updates from the management server only once on the network. The previous issuing CA is still valid. Security will not let clients skip server certificate validation or let failed devices onto internal networks. Which fix BEST restores access?",
+  "options": [
+   "Reissue the RADIUS certificate from the previous CA, and distribute the new CA before changing again",
+   "Push the new CA certificate to the desktops through the management server's policy",
+   "Disable server certificate validation in the desktops' 802.1X profile until the new CA has become trusted",
+   "Configure the switch ports to place failed devices in a fallback VLAN with internal access"
+  ],
+  "correct_answer": 1,
+  "explanation": "The clients trust only the old CA, so a certificate from the new CA is rejected. Reissuing from the trusted CA restores authentication at once; the new CA can be distributed while desktops are online, before the next certificate change.",
+  "option_explanations": [
+   "Correct. It restores trust immediately and plans the CA change so clients are ready for it.",
+   "The desktops cannot reach the management server until 802.1X succeeds, so they cannot receive the new CA.",
+   "Skipping validation is forbidden, and it would let a rogue authentication server collect credentials.",
+   "Giving failed devices internal access defeats 802.1X and breaks the security rule."
+  ],
+  "selection_explanation": "The no-skip-validation rule removes disabling validation, the wired-only desktops' dependence on network access removes pushing the CA now, and the no-access-for-failed-devices rule removes a fallback VLAN. Reissuing from the trusted CA meets each constraint.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "mr-h05-d3",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q6440",
+  "domain": "3.0",
+  "objective_id": "3.2",
+  "concept_id": "3.2-C20",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "An NGFW enforces user- and group-based rules using user-to-IP mappings from directory sign-in events. On the 12 shared terminal servers, each hosting about 40 users, staff receive the access of whichever user signed in most recently, so finance rules sometimes apply to non-finance staff. Group-based policy must be kept, and there is no budget for more servers. Which change BEST fixes this?",
+  "options": [
+   "Replace the group rules for the terminal servers with IP-address rules for each server",
+   "Deploy the vendor's terminal-server agent, which maps each user's sessions to distinct source ports",
+   "Shorten the user-to-IP mapping timeout so the mapping refreshes after each new user sign-in on the shared servers",
+   "Give each user a dedicated virtual desktop so that each user has a unique IP address"
+  ],
+  "correct_answer": 2,
+  "explanation": "When many users share one IP address, an IP-based user mapping can hold one user at a time. A terminal-server agent assigns each user a distinct range of source ports and reports it, so the NGFW can identify the user per connection and keep group-based rules.",
+  "option_explanations": [
+   "IP rules on shared servers give each user the same access and abandon the group-based policy.",
+   "Correct. It identifies each user on a shared address, keeping group rules without new servers.",
+   "A shorter timeout still maps one user to the shared IP at a time, so the wrong user's rules still apply.",
+   "Dedicated desktops would need new infrastructure, which there is no budget for."
+  ],
+  "selection_explanation": "The keep-group-policy requirement removes IP rules, the budget removes dedicated desktops, and the shared-address problem removes shorter timeouts. The terminal-server agent is the option that meets all three.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "mr-h05-d3",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q6441",
+  "domain": "3.0",
+  "objective_id": "3.2",
+  "concept_id": "3.2-C22",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "A partner's site-to-site IPsec tunnel stopped passing traffic after the company changed its settings. The VPN log shows: 'IKE phase 1 SA established with 203.0.113.9' followed by 'phase 2 (quick mode) negotiation failed: no proposal chosen'. The company's phase 2 now offers AES-GCM with PFS using DH group 20. The partner's older device supports AES-GCM and PFS with DH group 14 only. Policy requires PFS with a DH group of at least 2048 bits. Which change BEST restores the tunnel?",
+  "options": [
+   "Replace the pre-shared key on both gateways and re-establish the tunnel",
+   "Disable PFS on the company's phase 2 settings so the partner's proposal can be accepted",
+   "Set both sides' phase 2 to AES-GCM with PFS using DH group 14",
+   "Change both sides' phase 1 encryption and DH group so they match each other"
+  ],
+  "correct_answer": 3,
+  "explanation": "Phase 1 succeeded, so authentication and phase 1 settings are fine. 'No proposal chosen' in phase 2 means the two sides' phase 2 proposals do not overlap. DH group 14 is 2048-bit, so using it for PFS on both sides meets policy and the partner's capability.",
+  "option_explanations": [
+   "The pre-shared key is used in phase 1, which established successfully.",
+   "Disabling PFS would breach the policy requiring it.",
+   "Correct. It makes the phase 2 proposals match while meeting the 2048-bit PFS requirement.",
+   "Phase 1 is already established, so its settings are not the cause."
+  ],
+  "selection_explanation": "The log removes the key and phase 1 options (phase 1 succeeded), and the policy removes disabling PFS. Group 14 is the overlap that meets both the partner's limit and the 2048-bit requirement.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "mr-h05-d3",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q6443",
+  "domain": "3.0",
+  "objective_id": "3.2",
+  "concept_id": "3.2-C23",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "Twelve administrators work from home and need SSH access to 200 internal Linux servers. After a departed administrator's personal SSH key was found still authorised on dozens of servers, the CISO set three requirements: no long-lived administrator keys stored on the servers; every administrative session recorded for audit; and the servers not reachable from the internet. An MFA-protected VPN already exists. Which design BEST meets the requirements?",
+  "options": [
+   "Connect through the VPN, then SSH directly to the servers using short-lived certificates from an internal SSH CA",
+   "Connect through the VPN to a recording bastion that signs in to the servers with short-lived SSH certificates",
+   "Connect through the VPN to a recording bastion, with each administrator's public key copied to the 200 servers",
+   "Expose SSH on each server to the internet, with password and one-time-code authentication through PAM"
+  ],
+  "correct_answer": 2,
+  "explanation": "Short-lived certificates signed by an internal CA mean servers trust the CA rather than storing each administrator's key, and access lapses on its own. Routing sessions through a recording bastion reached over the existing VPN gives the audit trail and keeps the servers off the internet.",
+  "option_explanations": [
+   "Direct SSH from the VPN avoids stored keys but bypasses any recording point, so sessions are not recorded.",
+   "Correct. It records sessions, stores no long-lived keys on servers and keeps the servers internal.",
+   "Copying personal public keys to each server recreates the long-lived keys that caused the offboarding problem.",
+   "Exposing SSH makes the servers reachable from the internet, which the requirements forbid."
+  ],
+  "selection_explanation": "The recording requirement removes direct SSH from the VPN, the no-long-lived-keys requirement removes copying public keys, and the no-internet-exposure requirement removes exposed SSH. The bastion with short-lived certificates meets all three.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "mr-h05-d3",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ }
+]

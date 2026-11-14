@@ -1,0 +1,1748 @@
+{
+ "batch": "d4b",
+ "items": [
+  {
+   "draft_id": "d4b-1",
+   "objective_id": "4.5",
+   "concept_id": "4.5-C02",
+   "difficulty": "medium",
+   "prompt": "A company's firewall allows TCP 22 from any internet source to a Linux bastion host so administrators can reach internal servers. Logs show thousands of password-guessing attempts every day. Administrators work from home on changing IP addresses, and each already has a company VPN client with MFA. The team wants to shrink exposure without blocking legitimate administration. Which firewall change is BEST?",
+   "options": [
+    "Move SSH to a high, nonstandard port and keep the rule open to internet sources",
+    "Allow TCP 22 from the VPN client address pool and remove the internet rule",
+    "Allow TCP 22 from each administrator's current home IP address listed in the rule",
+    "Keep the internet rule and add an IPS signature that blocks repeated failed SSH logins"
+   ],
+   "correct_answer": 2,
+   "explanation": "Restricting the SSH rule's source to the VPN address pool removes the bastion from direct internet exposure while still letting administrators connect. Administrators reach the VPN pool only after MFA, so the firewall rule inherits that stronger authentication. Removing the any-source rule eliminates the password-guessing surface instead of just slowing it.",
+   "option_explanations": [
+    "Changing the port is obscurity; scanners find the new port and the service stays exposed to the whole internet.",
+    "Correct. Limiting the source to the MFA-protected VPN pool removes internet exposure and keeps legitimate access working.",
+    "Source restriction is the right idea, but home IP addresses change, so this rule would break access and need constant edits.",
+    "An IPS can throttle guessing, but the service remains reachable by the entire internet, which the team wants to shrink."
+   ],
+   "selection_explanation": "Both source restriction options narrow exposure, but the stated changing home IPs make a per-address list unworkable, while the existing MFA VPN gives a stable, already-authenticated source range.",
+   "hard_criteria": [
+    {
+     "code": "H1",
+     "why": "Per-IP allow list and IPS blocking are each partly right; the dynamic-IP and existing-VPN constraints decide."
+    },
+    {
+     "code": "H3",
+     "why": "Exposure reduction must be weighed against keeping remote administration working."
+    }
+   ],
+   "sources": [
+    "agent knowledge"
+   ],
+   "status": "accepted",
+   "review_a": {
+    "verdict": "relabel",
+    "hard_criteria_confirmed": [
+     "H1"
+    ],
+    "issues": [
+     "Each competing option is eliminated by a direct stem sentence (changing home IPs kills option 3; 'shrink exposure' kills options 1 and 4): one reading step, not trade-off weighing.",
+     "Cue: 'VPN' appears in the stem and only the key echoes it, which points straight at the answer.",
+     "Key is technically correct (source-restrict to the MFA VPN pool)."
+    ],
+    "recommended_difficulty": "medium"
+   },
+   "original_difficulty_claim": "hard",
+   "review_b": {
+    "verdict": "relabel",
+    "hard_criteria_confirmed": [
+     "H1"
+    ],
+    "issues": [
+     "Agree with reviewer A: key correct (source-restrict SSH to the MFA VPN pool); changing home IPs and 'shrink exposure' eliminate each competitor directly, and only the key echoes 'VPN'. Medium."
+    ],
+    "recommended_difficulty": "medium"
+   },
+   "hard_confirmed": false,
+   "patches": [
+    {
+     "label": "length-balance",
+     "issues": [
+      "length balance: key rank shortest -> longest; option 2 (key) 74->89 chars"
+     ]
+    },
+    {
+     "label": "final-verification",
+     "issues": [
+      "Length-balancing left the key the uniquely longest/most qualified option; trimmed key to match distractor length (no meaning change)."
+     ]
+    }
+   ],
+   "question_id": "Q2504"
+  },
+  {
+   "draft_id": "d4b-2",
+   "objective_id": "4.5",
+   "concept_id": "4.5-C30",
+   "difficulty": "hard",
+   "prompt": "A company placed a network IDS sensor on the internet-facing segment in front of its load balancer. The load balancer terminates TLS and forwards plain HTTP to the web servers. Penetration testers report successful SQL injection against the web application, yet the IDS raised no alerts, even though its SQL injection signatures are current and enabled. What is the MOST likely reason, and the BEST fix?",
+   "options": [
+    "The signatures are outdated; subscribe to a faster signature update feed from the vendor",
+    "The IDS is passive; replace it with an inline IPS placed at the same network location",
+    "The sensor sees encrypted traffic; monitor the segment after the TLS termination point",
+    "The attack was too slow for signatures; enable anomaly-based trend detection on the sensor"
+   ],
+   "correct_answer": 3,
+   "explanation": "In front of the load balancer the HTTP requests are still inside TLS, so payload signatures such as SQL injection patterns cannot match. Placing the sensor (or a tap) between the load balancer and the web servers, where traffic is plain HTTP, lets the existing signatures inspect the requests.",
+   "option_explanations": [
+    "The stem states the signatures are current and enabled, so update frequency is not the problem.",
+    "An inline IPS at the same point would also see only ciphertext and would miss the same attacks.",
+    "Correct. Payload signatures need decrypted traffic, which exists only after the load balancer terminates TLS.",
+    "Nothing indicates a slow attack; the failure is visibility of encrypted payloads, which trend detection does not fix."
+   ],
+   "selection_explanation": "Switching to IPS is tempting because it adds blocking, but the deciding detail is TLS termination at the load balancer: any sensor upstream of that point is blind to payloads regardless of mode.",
+   "hard_criteria": [
+    {
+     "code": "H2",
+     "why": "The learner must infer the encryption blind spot from the topology before choosing the fix."
+    },
+    {
+     "code": "H4",
+     "why": "Diagnosis from the symptom of no alerts despite current signatures and a confirmed attack."
+    }
+   ],
+   "sources": [
+    "agent knowledge"
+   ],
+   "status": "rejected",
+   "reason": "Duplicate of existing hard item Q2319 (3.2-C13, domain_3_acronym_batch_netproto.json): same topology (TLS terminates at a proxy/load balancer that forwards plain HTTP) and the same deciding insight (the sensor must sit after TLS termination; an inline IPS in front of the proxy is blind too).; Key itself is technically correct; option 4 (slow attack) is a weak distractor.; If kept, it would need a different deciding insight (e.g. TLS decryption on the load balancer versus a mirror port), not a re-skin.",
+   "review_a": {
+    "verdict": "reject",
+    "hard_criteria_confirmed": [],
+    "issues": [
+     "Duplicate of existing hard item Q2319 (3.2-C13, domain_3_acronym_batch_netproto.json): same topology (TLS terminates at a proxy/load balancer that forwards plain HTTP) and the same deciding insight (the sensor must sit after TLS termination; an inline IPS in front of the proxy is blind too).",
+     "Key itself is technically correct; option 4 (slow attack) is a weak distractor.",
+     "If kept, it would need a different deciding insight (e.g. TLS decryption on the load balancer versus a mirror port), not a re-skin."
+    ],
+    "recommended_difficulty": "hard"
+   },
+   "original_difficulty_claim": "hard"
+  },
+  {
+   "draft_id": "d4b-3",
+   "objective_id": "4.5",
+   "concept_id": "4.5-C10",
+   "difficulty": "hard",
+   "prompt": "Employees use a well-known cloud file-sharing service every day for legitimate client work. Attackers have started uploading malware to accounts on that same service and emailing the links to staff. The web filter allows the file-sharing category, and the service's domain has an excellent reputation score, so the downloads are not blocked. Which web filtering capability would MOST effectively stop these downloads without disrupting client work?",
+   "options": [
+    "URL scanning that inspects each link and downloaded file when it is accessed",
+    "A category block rule that denies the file-sharing category across the company",
+    "Reputation filtering with a stricter score threshold applied to the file-sharing service's domain",
+    "DNS filtering that blocks resolution of domains associated with recent malware campaigns"
+   ],
+   "correct_answer": 1,
+   "explanation": "The malicious content sits on a trusted domain, so controls that judge only the domain or its category cannot separate good from bad files. URL scanning evaluates the specific link and the content returned when a user clicks, so malware can be blocked while ordinary use of the service continues.",
+   "option_explanations": [
+    "Correct. Inspecting the exact URL and the downloaded file catches malware hosted on an otherwise trusted service.",
+    "Blocking the whole category stops the attack but also stops the legitimate client work the company depends on.",
+    "The domain's reputation is excellent, so a stricter threshold either still passes it or blocks the whole service.",
+    "DNS filtering acts on domain names; the legitimate service domain would not be listed, or blocking it would disrupt work."
+   ],
+   "selection_explanation": "Category blocking and domain-level filtering each partly address the risk, but the constraint that the same trusted domain carries both business files and malware means only per-URL, per-file inspection meets both goals.",
+   "hard_criteria": [
+    {
+     "code": "H1",
+     "why": "Category block and DNS/reputation filtering are real controls that would work against a malicious domain."
+    },
+    {
+     "code": "H3",
+     "why": "Stopping malware must be balanced against keeping a business-critical service available."
+    }
+   ],
+   "sources": [
+    "agent knowledge"
+   ],
+   "status": "accepted",
+   "review_a": {
+    "verdict": "pass_hard",
+    "hard_criteria_confirmed": [
+     "H1",
+     "H3"
+    ],
+    "issues": [
+     "Key correct: malware hosted on a trusted, well-reputed domain can only be separated from business files by per-URL and per-file inspection; category, reputation and DNS controls act on the whole domain.",
+     "Category blocking would stop the attack and is partly right; the stated dependence on the service for client work decides.",
+     "Borderline: the domain-versus-URL granularity insight is the single key step, but two competing controls are genuinely plausible, so it meets H1 and H3 as written.",
+     "Distinct from existing 4.5-C10 medium items (newly created phishing pages; link rewriting)."
+    ],
+    "recommended_difficulty": "hard"
+   },
+   "original_difficulty_claim": "hard",
+   "review_b": {
+    "verdict": "pass_hard",
+    "hard_criteria_confirmed": [
+     "H1",
+     "H3"
+    ],
+    "issues": [
+     "Agree: key correct; malware on a trusted, well-reputed domain needs per-URL/per-file inspection, while category, reputation and DNS controls act on the whole domain.",
+     "Category block is a real partly-right competitor decided by the stated dependence on the service.",
+     "Borderline: the three distractors share one flaw (domain-level granularity), and 'downloaded file' mildly echoes the stem's 'downloads'; not enough to downgrade.",
+     "Not a duplicate of the existing 4.5-C10 medium item (newly created phishing pages)."
+    ],
+    "recommended_difficulty": "hard"
+   },
+   "hard_confirmed": true,
+   "question_id": "Q2505"
+  },
+  {
+   "draft_id": "d4b-4",
+   "objective_id": "4.5",
+   "concept_id": "4.5-C19",
+   "difficulty": "hard",
+   "prompt": "DNS filtering logs show a workstation's lookups for a known command-and-control domain being blocked every hour. However, EDR telemetry shows the same workstation still exchanging data over HTTPS with 198.51.100.23. That address appears in no DNS answer the filter returned, and firewall logs show no traffic from the workstation to any public DNS or DNS over HTTPS resolver. Outbound HTTPS is allowed to any destination. What BEST explains the continued communication, and what should be added?",
+   "options": [
+    "The filter's cache has not expired; shorten its update interval so the block applies sooner",
+    "The workstation uses DNS over HTTPS; block known public DoH resolvers at the firewall",
+    "The domain was misclassified; add it to the web filter's category block rules as well",
+    "The malware connects by IP address; add egress firewall blocks for the attacker's addresses"
+   ],
+   "correct_answer": 4,
+   "explanation": "DNS filtering stops name resolution, but malware that falls back to a hard-coded IP address never needs a lookup. The connection target appears in no DNS answer and no alternative resolver was contacted, so the malware is skipping DNS, and open outbound HTTPS lets it succeed. Egress firewall rules (and IP reputation blocking) for the attacker's addresses close the path while the host is handled through incident response.",
+   "option_explanations": [
+    "The logs already show the block working on every lookup, so the filter's timing is not the issue.",
+    "DoH is a real DNS-filter bypass, but firewall logs show no traffic to any DNS over HTTPS resolver.",
+    "The domain is already blocked; the traffic is not using the domain at all, so more domain rules add nothing.",
+    "Correct. A connection to an address that no lookup returned means DNS is bypassed, so blocking must happen at the network layer."
+   ],
+   "selection_explanation": "DoH is the best-known way around DNS filtering, but the stated firewall evidence rules it out; an address that no DNS answer supplied shows the malware is connecting by IP, which only an IP-level egress control addresses.",
+   "hard_criteria": [
+    {
+     "code": "H2",
+     "why": "The learner must infer the bypass mechanism from the logs before choosing the added control."
+    },
+    {
+     "code": "H4",
+     "why": "Diagnosis combines DNS filter logs, EDR telemetry and malware analysis."
+    }
+   ],
+   "sources": [
+    "agent knowledge"
+   ],
+   "status": "accepted",
+   "review_a": {
+    "verdict": "revise_hard",
+    "hard_criteria_confirmed": [
+     "H2",
+     "H4"
+    ],
+    "issues": [
+     "As drafted, the stem states 'the malware also contains several hard-coded IP addresses' and the key repeats it, so the diagnosis is handed to the learner.",
+     "Revised stem replaces the giveaway with evidence (an address that appears in no DNS answer, no traffic to public DNS/DoH resolvers), so the learner must infer direct-IP fallback and rule out DoH from the logs.",
+     "Key correct."
+    ],
+    "recommended_difficulty": "hard"
+   },
+   "original_difficulty_claim": "hard",
+   "review_b": {
+    "verdict": "pass_hard",
+    "hard_criteria_confirmed": [
+     "H2",
+     "H4"
+    ],
+    "issues": [
+     "Agree: the revised stem requires inferring direct-IP fallback from an address absent from any DNS answer and ruling out DoH from firewall evidence; key correct.",
+     "Minor: default-deny egress or a proxy would be a stronger long-term control than per-address blocks, but it is not offered and the key is best among the options."
+    ],
+    "recommended_difficulty": "hard"
+   },
+   "hard_confirmed": true,
+   "question_id": "Q2506"
+  },
+  {
+   "draft_id": "d4b-5",
+   "objective_id": "4.5",
+   "concept_id": "4.5-C20",
+   "difficulty": "hard",
+   "prompt": "A company's support tickets are sent by a SaaS helpdesk using the From address support@example.com. Receiving servers report: SPF pass for the bounce domain helpdesk-vendor.net, DKIM pass with signing domain helpdesk-vendor.net, DMARC fail. The company recently changed its DMARC policy to quarantine, and many tickets now land in spam. Which change BEST resolves the problem while keeping the DMARC policy?",
+   "options": [
+    "Add the vendor's sending servers to the SPF record published for example.com",
+    "Have the vendor sign messages with a DKIM key published under example.com",
+    "Change the DMARC policy back to none until the vendor's servers are trusted",
+    "Ask receiving organizations to allow-list helpdesk-vendor.net for inbound mail"
+   ],
+   "correct_answer": 2,
+   "explanation": "DMARC requires that SPF or DKIM pass for a domain aligned with the visible From domain. Here both pass, but only for helpdesk-vendor.net, so neither aligns with example.com. Having the vendor sign with a DKIM key published in example.com's DNS produces an aligned DKIM pass and satisfies DMARC.",
+   "option_explanations": [
+    "SPF is evaluated against the bounce (envelope) domain, which is the vendor's domain, so editing example.com's SPF does not create alignment.",
+    "Correct. An example.com DKIM signature aligns with the From domain and lets DMARC pass.",
+    "Returning to p=none hides the symptom but abandons the spoofing protection the company deliberately enabled.",
+    "The company cannot control every receiver, and allow-listing the vendor's domain does not fix DMARC alignment."
+   ],
+   "selection_explanation": "Adding the vendor to SPF looks like the standard fix, but the results show SPF is checked against the vendor's own bounce domain; alignment, not authentication, is failing, and aligned DKIM fixes it without weakening policy.",
+   "hard_criteria": [
+    {
+     "code": "H4",
+     "why": "The learner must interpret pass/pass/fail authentication results."
+    },
+    {
+     "code": "H2",
+     "why": "Requires inferring the alignment failure before choosing the fix."
+    },
+    {
+     "code": "H1",
+     "why": "The SPF option is the usual fix in a different situation."
+    }
+   ],
+   "sources": [
+    "agent knowledge"
+   ],
+   "status": "accepted",
+   "review_a": {
+    "verdict": "revise_hard",
+    "hard_criteria_confirmed": [
+     "H2",
+     "H4",
+     "H1"
+    ],
+    "issues": [
+     "Technically sound: SPF and DKIM pass only for helpdesk-vendor.net, so neither aligns with the From domain example.com; an aligned d=example.com DKIM signature fixes DMARC. (A vendor custom bounce domain under example.com would be another valid fix, but it is not offered, so the key is unique.)",
+     "Not a duplicate of the existing hard 4.5-C20 item: that one asks what mistake was made (enforcing before senders were aligned); this one requires reading pass/pass/fail results and choosing the alignment fix.",
+     "LENGTH CUE fixed: key trimmed from 81 to 65 characters so it is no longer uniquely longest."
+    ],
+    "recommended_difficulty": "hard"
+   },
+   "original_difficulty_claim": "hard",
+   "review_b": {
+    "verdict": "pass_hard",
+    "hard_criteria_confirmed": [
+     "H1",
+     "H2",
+     "H4"
+    ],
+    "issues": [
+     "Agree: technically accurate. SPF is evaluated against the envelope (bounce) domain helpdesk-vendor.net and DKIM d=helpdesk-vendor.net, so neither aligns with example.com; a vendor DKIM signature with d=example.com (key published under example.com) gives an aligned pass.",
+     "Adding vendor IPs to example.com's SPF is the common misconception and is genuinely tempting; correctly explained.",
+     "Distinct from the existing hard 4.5-C20 item (enforcing p=reject before aligning senders)."
+    ],
+    "recommended_difficulty": "hard"
+   },
+   "hard_confirmed": true,
+   "patches": [
+    {
+     "label": "length-balance",
+     "issues": [
+      "length balance: key rank shortest -> longest; option 2 (key) 64->93 chars"
+     ]
+    },
+    {
+     "label": "final-verification",
+     "issues": [
+      "Length-balancing left the key the uniquely longest/most qualified option; trimmed key to match distractor length (no meaning change)."
+     ]
+    }
+   ],
+   "question_id": "Q2507"
+  },
+  {
+   "draft_id": "d4b-6",
+   "objective_id": "4.5",
+   "concept_id": "4.5-C21",
+   "difficulty": "medium",
+   "prompt": "A company moved outbound email from its on-premises server to a cloud mail provider. Since the move, receiving servers report SPF pass but DKIM fail for every message. The provider's console shows DKIM signing enabled with a newly generated selector, and the old server's public key is still published in DNS under the old selector. What is the MOST likely cause?",
+   "options": [
+    "The provider's IP addresses are missing from the company's published SPF record",
+    "The old server's private key must be copied to the provider before signing works",
+    "The public key for the provider's new selector has not been published in DNS",
+    "The DMARC record must be updated to list the new DKIM selector before it is trusted"
+   ],
+   "correct_answer": 3,
+   "explanation": "Receivers verify a DKIM signature by looking up the public key at the selector named in the signature. The provider signs with a new selector, but only the old selector's key exists in DNS, so verification fails. Publishing the new selector's public key fixes it.",
+   "option_explanations": [
+    "SPF already passes, so the provider's IPs are authorized; SPF is not the failing check.",
+    "The provider generated its own key pair; copying the old key is unnecessary and would spread a private key.",
+    "Correct. The signature points at a selector whose public key receivers cannot find.",
+    "DMARC records do not list DKIM selectors, so changing DMARC cannot make the signature verify."
+   ],
+   "selection_explanation": "Several options sound like migration checklist items, but only a missing public key at the new selector explains SPF passing while every DKIM check fails.",
+   "hard_criteria": [
+    {
+     "code": "H4",
+     "why": "Troubleshooting from authentication results after a migration."
+    },
+    {
+     "code": "H2",
+     "why": "The learner must reason through how receivers locate DKIM keys."
+    }
+   ],
+   "sources": [
+    "agent knowledge"
+   ],
+   "status": "accepted",
+   "review_a": {
+    "verdict": "relabel",
+    "hard_criteria_confirmed": [
+     "H4"
+    ],
+    "issues": [
+     "Sound and technically correct (receivers fetch the public key at the selector named in the signature).",
+     "Not hard: the stem says the provider uses a newly generated selector and that only the old selector's key is in DNS, which nearly states the answer; this is one application of the fact tested by the existing medium 4.5-C21 item ('Where does a receiving server find the key...').",
+     "No second criterion: no competing option survives the stem."
+    ],
+    "recommended_difficulty": "medium"
+   },
+   "original_difficulty_claim": "hard",
+   "review_b": {
+    "verdict": "relabel",
+    "hard_criteria_confirmed": [
+     "H4"
+    ],
+    "issues": [
+     "Agree: technically correct (receivers fetch the public key at <selector>._domainkey); the stem nearly states the cause by saying only the old selector's key is published. Medium."
+    ],
+    "recommended_difficulty": "medium"
+   },
+   "hard_confirmed": false,
+   "question_id": "Q2508"
+  },
+  {
+   "draft_id": "d4b-7",
+   "objective_id": "4.5",
+   "concept_id": "4.5-C26",
+   "difficulty": "medium",
+   "prompt": "A hospital is deploying NAC with 802.1X across its wired network. Managed laptops authenticate with certificates, but several hundred printers and medical-device gateways cannot run an 802.1X supplicant or a NAC agent. Clinical staff need these devices working, and the security team knows MAC addresses can be spoofed. Which approach BEST handles these devices?",
+   "options": [
+    "Admit them by MAC address with device profiling into a restricted segment",
+    "Exempt the switch ports used by these devices from NAC so clinical work continues",
+    "Install a dissolvable NAC agent on each device during its next maintenance window",
+    "Admit them by MAC address onto the same network segment as the managed laptops"
+   ],
+   "correct_answer": 1,
+   "explanation": "MAC-based admission (MAC authentication bypass) with profiling lets devices without supplicants connect. Because MAC addresses can be spoofed, the devices are placed in a restricted segment that allows only the traffic they need, limiting what an impersonator could reach.",
+   "option_explanations": [
+    "Correct. It keeps the devices working and limits the damage if a spoofed MAC is admitted.",
+    "Exempting ports leaves open, uncontrolled network access, which is the gap NAC is meant to close.",
+    "The stem states the devices cannot run a NAC agent, including temporary ones.",
+    "MAC admission is reasonable, but on the laptop segment a spoofed MAC would gain broad internal access."
+   ],
+   "selection_explanation": "Both MAC-admission options keep devices working; the stated spoofing risk decides that admitted devices must land in a restricted segment rather than with trusted laptops.",
+   "hard_criteria": [
+    {
+     "code": "H1",
+     "why": "Two MAC-based options are partly right; segmentation decides."
+    },
+    {
+     "code": "H3",
+     "why": "Clinical availability is weighed against the spoofing weakness of agentless admission."
+    }
+   ],
+   "sources": [
+    "agent knowledge"
+   ],
+   "status": "rejected",
+   "review_a": {
+    "verdict": "revise_hard",
+    "hard_criteria_confirmed": [
+     "H1",
+     "H3"
+    ],
+    "issues": [
+     "Key correct: MAC authentication bypass with profiling plus a restricted segment is the standard handling for supplicant-less devices; the stated spoofing risk decides between the two MAC options.",
+     "LENGTH CUE fixed: key trimmed from 85 to 73 characters; option 4 (78) is now longest.",
+     "Option 3 (dissolvable agent) is contradicted directly by the stem; acceptable as a misconception distractor."
+    ],
+    "recommended_difficulty": "hard"
+   },
+   "original_difficulty_claim": "hard",
+   "review_b": {
+    "verdict": "relabel",
+    "hard_criteria_confirmed": [
+     "H1"
+    ],
+    "issues": [
+     "Disagree with reviewer A's hard rating. Key correct (MAC authentication bypass with profiling into a restricted segment is standard handling for supplicant-less devices).",
+     "Only option 4 competes, and the stem states the deciding fact outright ('the security team knows MAC addresses can be spoofed'); option 3 is directly contradicted by the stem ('cannot run ... a NAC agent') and option 2 is a clear anti-pattern. This is the same one-reading-step pattern for which d4b-1 was relabeled.",
+     "H3 not confirmed: availability is preserved by both MAC options, so no trade-off is actually weighed.",
+     "Possible path to hard (not required): drop the spoofing sentence so the learner must supply that knowledge, and replace option 3 with a real competitor such as static device VLANs on the ports without admission checks."
+    ],
+    "recommended_difficulty": "medium"
+   },
+   "hard_confirmed": false,
+   "reason": "duplicate review: duplicate of new item d3-16: Both: 802.1X rollout, printers/devices with no supplicant -> admit by MAC into a restricted VLAN/segment. Same decision and key. d3-16 is labelled hard."
+  },
+  {
+   "draft_id": "d4b-8",
+   "objective_id": "4.5",
+   "concept_id": "4.5-C27",
+   "difficulty": "hard",
+   "prompt": "The SOC's EDR raises dozens of alerts each day for PsExec, which IT operations runs from two jump servers using one dedicated admin account. Attackers in recent industry incidents have also used PsExec for lateral movement. Analysts want to reduce alert fatigue. Which EDR tuning change BEST reduces noise while still detecting attacker use?",
+   "options": [
+    "Exclude PsExec by file name from EDR monitoring, including on the jump servers",
+    "Lower PsExec alerts to informational severity whenever the admin account runs it",
+    "Block PsExec execution on endpoints and require IT staff to sign in to each server manually",
+    "Suppress the alert for the admin account when it runs from the two jump servers"
+   ],
+   "correct_answer": 4,
+   "explanation": "A narrowly scoped exception for the known-good combination of account and source hosts removes the routine noise. Any PsExec use from another host or account still alerts, which is exactly the pattern attacker lateral movement would produce.",
+   "option_explanations": [
+    "A global exclusion blinds EDR to PsExec everywhere, including attacker use.",
+    "Scoping by account alone still hides attacker use of a stolen admin account from any other host.",
+    "Blocking stops attacker use but breaks a legitimate operations workflow the scenario wants to keep.",
+    "Correct. The exception covers only the expected source and account, so other use still alerts."
+   ],
+   "selection_explanation": "Lowering severity for the admin account and blocking PsExec each partly address the noise, but attackers commonly steal admin accounts, so only an exception scoped to both the known account and the two known hosts keeps attacker use from other hosts alerting while IT's workflow continues.",
+   "hard_criteria": [
+    {
+     "code": "H1",
+     "why": "Severity reduction and blocking are partly reasonable."
+    },
+    {
+     "code": "H3",
+     "why": "Alert fatigue, detection coverage and operational impact are in tension."
+    }
+   ],
+   "sources": [
+    "agent knowledge"
+   ],
+   "status": "accepted",
+   "review_a": {
+    "verdict": "revise_hard",
+    "hard_criteria_confirmed": [
+     "H1",
+     "H3"
+    ],
+    "issues": [
+     "As drafted only the key echoed 'admin account' and 'jump servers', which cues the answer; options 1 and 2 were also unscoped and easy to dismiss.",
+     "Revision makes option 2 partly scoped (by account only), so the learner must see that the host-plus-account combination is what keeps attacker use visible.",
+     "Key correct and defensible (a narrowly scoped exception is the standard tuning approach)."
+    ],
+    "recommended_difficulty": "hard"
+   },
+   "original_difficulty_claim": "hard",
+   "review_b": {
+    "verdict": "pass_hard",
+    "hard_criteria_confirmed": [
+     "H1",
+     "H3"
+    ],
+    "issues": [
+     "Agree: option 2 (account-only scoping) is genuinely partly right and loses because a stolen admin account used from another host would be hidden; key scoped to account plus source hosts is standard tuning practice.",
+     "Residual risk (attacker on a jump server) is acceptable and does not create a better option."
+    ],
+    "recommended_difficulty": "hard"
+   },
+   "hard_confirmed": true,
+   "question_id": "Q2509"
+  },
+  {
+   "draft_id": "d4b-9",
+   "objective_id": "4.6",
+   "concept_id": "4.6-C10",
+   "difficulty": "hard",
+   "prompt": "Employees sign in to a payroll SaaS through SAML single sign-on. The identity provider's token-signing certificate was renewed on schedule because the old one expires next week, and the next morning every sign-in fails. The service provider's error log reports that the assertion signature could not be validated. Clocks on both sides are synchronized, and users still authenticate to the identity provider successfully. What is the BEST fix?",
+   "options": [
+    "Resynchronize the service provider's clock with an internal NTP server and retry",
+    "Update the service provider's trust settings with the identity provider's new signing certificate",
+    "Switch the identity provider back to its previous certificate until that one expires",
+    "Replace SAML with LDAP binds from the payroll service to the corporate directory"
+   ],
+   "correct_answer": 2,
+   "explanation": "A SAML service provider trusts assertions by validating their signature with the identity provider's signing certificate it has on file. After renewal the IdP signs with a new key, so the SP still holds the old certificate and rejects every assertion. Uploading the new certificate or refreshed metadata restores trust.",
+   "option_explanations": [
+    "The stem says clocks are synchronized, and time errors produce validity-window failures rather than signature failures.",
+    "Correct. The SP must trust the renewed signing certificate to validate assertions.",
+    "Reverting restores sign-ins briefly, but the old certificate expires next week, so the same outage returns.",
+    "Exposing the directory to a SaaS provider adds risk and does not fix a trust configuration step."
+   ],
+   "selection_explanation": "Reverting to the old certificate would make sign-ins work again, so it is partly right, but the stated expiry next week means it only postpones the outage; clock skew is excluded by the synchronized clocks, leaving the SP's stale copy of the signing certificate as the cause to fix.",
+   "hard_criteria": [
+    {
+     "code": "H4",
+     "why": "Diagnosis from an error message and the timing of a change."
+    },
+    {
+     "code": "H1",
+     "why": "Clock resynchronization is the right fix for a different SAML failure."
+    }
+   ],
+   "sources": [
+    "agent knowledge"
+   ],
+   "status": "accepted",
+   "review_a": {
+    "verdict": "revise_hard",
+    "hard_criteria_confirmed": [
+     "H1",
+     "H4"
+    ],
+    "issues": [
+     "Technically correct: the SP validates assertion signatures with the IdP signing certificate it has on file; after renewal it must be given the new certificate or refreshed metadata.",
+     "As drafted every distractor was ruled out by a direct stem sentence (clocks synced, users authenticate fine) and LDAP was implausible, so the item was medium.",
+     "Revision replaces the password-reset distractor with a genuinely working short-term fix (reverting to the old certificate) and adds the stem detail that the old certificate expires next week, which decides against it."
+    ],
+    "recommended_difficulty": "hard"
+   },
+   "original_difficulty_claim": "hard",
+   "review_b": {
+    "verdict": "pass_hard",
+    "hard_criteria_confirmed": [
+     "H1",
+     "H4"
+    ],
+    "issues": [
+     "Agree: technically correct; the SP validates assertion signatures against the IdP signing certificate in its metadata, so after renewal it must receive the new certificate or refreshed metadata.",
+     "Reverting is a real short-term fix that loses on the stated expiry next week; clock skew is excluded by the stem and would produce validity-window errors.",
+     "Borderline: option 4 (LDAP) is weak, but diagnosis from the signature error plus timing and the revert competitor give two criteria."
+    ],
+    "recommended_difficulty": "hard"
+   },
+   "hard_confirmed": true,
+   "patches": [
+    {
+     "label": "length-balance",
+     "issues": [
+      "length balance: key rank tied-shortest -> longest; option 2 (key) 80->97 chars"
+     ]
+    }
+   ],
+   "question_id": "Q2510"
+  },
+  {
+   "draft_id": "d4b-10",
+   "objective_id": "4.6",
+   "concept_id": "4.6-C02",
+   "difficulty": "medium",
+   "prompt": "Alex transferred from Finance to Sales, and the identity team removed Alex's account from every Finance group the same day. A month later, file-share audit logs show Alex's account still opening payroll spreadsheets. The share's permissions list the Finance group, a backup service account, and several individual user entries added during past help-desk tickets. What is the MOST likely cause?",
+   "options": [
+    "Group membership changes can take a month to replicate to file servers",
+    "Alex's new Sales role inherits Finance permissions through the role hierarchy",
+    "An individual permission entry for Alex remains on the share outside group control",
+    "Alex is signing in with the backup service account's credentials to reach the share"
+   ],
+   "correct_answer": 3,
+   "explanation": "Removing someone from groups only removes group-granted access. The share also holds individual user entries from old tickets, and an entry for Alex would keep granting access after the transfer. Assigning permissions to groups or roles rather than individuals avoids this kind of leftover access.",
+   "option_explanations": [
+    "Group changes take effect at the next sign-in or token refresh, not a month later.",
+    "The share's permissions do not list any Sales group, so no inherited path is shown.",
+    "Correct. A direct user entry survives group removal and explains the continued access.",
+    "The audit log records Alex's own account, not the backup service account."
+   ],
+   "selection_explanation": "Several leftover-access paths are possible in general, but the stated permission list and the audit log showing Alex's own account leave a direct user entry as the only explanation consistent with the evidence.",
+   "hard_criteria": [
+    {
+     "code": "H2",
+     "why": "The learner must infer the access path from the permission list."
+    },
+    {
+     "code": "H4",
+     "why": "Diagnosis from audit logs and an ACL description."
+    }
+   ],
+   "sources": [
+    "agent knowledge"
+   ],
+   "status": "accepted",
+   "review_a": {
+    "verdict": "relabel",
+    "hard_criteria_confirmed": [
+     "H4"
+    ],
+    "issues": [
+     "Key correct, but the stem lists 'several individual user entries added during past help-desk tickets' and states the log shows Alex's own account, so each distractor is eliminated by a direct statement (month-long replication is implausible; no Sales group is listed).",
+     "Overlaps the existing medium 4.6-C02 item (finance-to-marketing transfer keeps access); this is a variant cause, not a harder decision."
+    ],
+    "recommended_difficulty": "medium"
+   },
+   "original_difficulty_claim": "hard",
+   "review_b": {
+    "verdict": "relabel",
+    "hard_criteria_confirmed": [
+     "H4"
+    ],
+    "issues": [
+     "Agree: key correct, but the stem lists individual entries and that the log shows Alex's own account, eliminating each distractor; overlaps the existing medium 4.6-C02 transfer item."
+    ],
+    "recommended_difficulty": "medium"
+   },
+   "hard_confirmed": false,
+   "question_id": "Q2511"
+  },
+  {
+   "draft_id": "d4b-11",
+   "objective_id": "4.6",
+   "concept_id": "4.6-C20",
+   "difficulty": "hard",
+   "prompt": "A payment card call center bans personal and company phones on its floor. Agents hot-desk across shared workstations and sign in to a web-based CRM that attackers repeatedly target with real-time phishing proxies that relay one-time codes. The company needs a second factor that works under these constraints. Which option is BEST?",
+   "options": [
+    "FIDO2 security keys issued to each agent and registered to their CRM account",
+    "Hardware key-fob tokens issued to each agent that display rotating one-time numeric codes",
+    "Authenticator app push notifications with number matching on company phones",
+    "SMS one-time codes sent to each agent's registered mobile phone number"
+   ],
+   "correct_answer": 1,
+   "explanation": "FIDO2 security keys need no phone and travel with the agent between desks. They bind the authentication to the real site's origin, so a phishing proxy cannot relay the result, which defeats the stated attack.",
+   "option_explanations": [
+    "Correct. Portable, phone-free and phishing-resistant, so it fits every constraint.",
+    "Fobs avoid phones and work at any desk, but their codes can be typed into a proxy and relayed.",
+    "Push with number matching resists fatigue attacks but requires phones, which are banned.",
+    "SMS needs a phone, which is banned, and its codes can also be relayed by a proxy."
+   ],
+   "selection_explanation": "Hardware OTP fobs satisfy the no-phone and hot-desk constraints, so they are partly right; the deciding constraint is the real-time relay attack, which only origin-bound FIDO2 authentication resists.",
+   "hard_criteria": [
+    {
+     "code": "H1",
+     "why": "OTP fobs meet two of three constraints."
+    },
+    {
+     "code": "H3",
+     "why": "Phone ban, hot-desking and phishing resistance must all be satisfied."
+    }
+   ],
+   "sources": [
+    "agent knowledge"
+   ],
+   "status": "rejected",
+   "reason": "Near-duplicate of the existing medium 4.6-C20 item ('fake login pages that relay one-time codes... which MFA BEST resists this' -> FIDO2). After the phone ban and hot-desking remove push and SMS, the remaining choice (OTP fob versus FIDO2) is decided by exactly the same real-time-relay fact.; Key is technically correct (FIDO2 is origin-bound and needs no phone).; A rework would need a different deciding constraint (e.g. workstation USB/NFC restrictions or account recovery) to be a new item.",
+   "review_a": {
+    "verdict": "reject",
+    "hard_criteria_confirmed": [],
+    "issues": [
+     "Near-duplicate of the existing medium 4.6-C20 item ('fake login pages that relay one-time codes... which MFA BEST resists this' -> FIDO2). After the phone ban and hot-desking remove push and SMS, the remaining choice (OTP fob versus FIDO2) is decided by exactly the same real-time-relay fact.",
+     "Key is technically correct (FIDO2 is origin-bound and needs no phone).",
+     "A rework would need a different deciding constraint (e.g. workstation USB/NFC restrictions or account recovery) to be a new item."
+    ],
+    "recommended_difficulty": "hard"
+   },
+   "original_difficulty_claim": "hard"
+  },
+  {
+   "draft_id": "d4b-12",
+   "objective_id": "4.6",
+   "concept_id": "4.6-C34",
+   "difficulty": "hard",
+   "prompt": "A build pipeline deploys to a cloud account using a long-lived access key stored as a pipeline secret. An incident review finds the key was printed in a debug log, copied by an attacker and used for three weeks. The pipeline platform can issue each run a signed identity token, and the cloud provider can be configured to trust tokens from that platform. Which change BEST reduces the impact of a future credential leak?",
+   "options": [
+    "Rotate the access key monthly and mask secrets in pipeline log output",
+    "Move the access key into a secrets vault that the pipeline reads at run time",
+    "Require MFA for the access key's cloud user before a deployment can run",
+    "Have each run obtain temporary cloud credentials instead of a stored key"
+   ],
+   "correct_answer": 4,
+   "explanation": "Configuring the cloud provider to trust the pipeline platform's tokens (federation) lets each run exchange its identity for temporary cloud credentials that expire within minutes or hours. With no long-lived key to store or print, a leaked credential has little value, which addresses the three-week misuse window directly.",
+   "option_explanations": [
+    "Masking closes this one leak path and rotation shortens the window, but any leaked key would still work for up to 30 days.",
+    "A vault protects the key at rest, yet the long-lived key can still leak at run time and stay valid.",
+    "MFA does not apply to programmatic access keys used by an unattended pipeline.",
+    "Correct. Short-lived credentials obtained through federation remove the long-lived secret, so any leak expires quickly."
+   ],
+   "selection_explanation": "Masking and rotation fix this leak path and shorten the window, and vaulting protects the key at rest, but the stated token trust between the platform and the cloud provider means the long-lived key can be eliminated, so any future leak expires quickly.",
+   "hard_criteria": [
+    {
+     "code": "H1",
+     "why": "Rotation and vaulting are both partly right."
+    },
+    {
+     "code": "H3",
+     "why": "Weighs reducing exposure of a static secret against eliminating it with available features."
+    }
+   ],
+   "sources": [
+    "agent knowledge"
+   ],
+   "status": "accepted",
+   "review_a": {
+    "verdict": "revise_hard",
+    "hard_criteria_confirmed": [
+     "H1",
+     "H2"
+    ],
+    "issues": [
+     "Close to the existing medium 4.6-C34 item (short-lived tokens versus a vaulted non-expiring token), but the incident framing adds masking/rotation, which directly addresses the leak path, as a strong competitor; with the revision it is distinct enough.",
+     "As drafted the stem said 'support identity federation' and only the key said 'federation' (echo cue). Revision describes the capability (signed identity token the cloud provider can trust) so the learner must infer that it enables credential exchange.",
+     "Question reworded to 'reduces the impact of a future credential leak' so masking (fixes only this path) is clearly partly right rather than arguably best.",
+     "LENGTH CUE fixed: key 78 -> 68 characters; option 2 (76) is now longest."
+    ],
+    "recommended_difficulty": "hard"
+   },
+   "original_difficulty_claim": "hard",
+   "review_b": {
+    "verdict": "revise_hard",
+    "hard_criteria_confirmed": [
+     "H1",
+     "H2"
+    ],
+    "issues": [
+     "Key correct: federated workload identity yields short-lived credentials, removing the long-lived secret; masking/rotation and vaulting are genuinely partly right.",
+     "ECHO CUE remains: the stem's 'signed identity token' is echoed only by the key ('each run's identity token'), which points straight to the answer. Rewording the key to describe the outcome forces the learner to infer that token trust enables temporary credentials (H2).",
+     "New key is 72 characters; option 2 (76) remains longest."
+    ],
+    "recommended_difficulty": "hard"
+   },
+   "hard_confirmed": true,
+   "question_id": "Q2512"
+  },
+  {
+   "draft_id": "d4b-13",
+   "objective_id": "4.6",
+   "concept_id": "4.6-C36",
+   "difficulty": "medium",
+   "prompt": "An outside vendor needs occasional remote access to a production database server for support. The requirements are: the vendor must never learn the server's administrator password, each session must be approved for a specific window and recorded, and access must end automatically afterward. Which solution BEST meets all requirements?",
+   "options": [
+    "A vendor VPN account with MFA plus a shared administrator password sent per session",
+    "A PAM tool that brokers approved, recorded sessions and injects the credential itself",
+    "A password vault checkout that gives the vendor the password and rotates it afterward",
+    "A jump server with screen recording where the vendor uses a permanent local admin account"
+   ],
+   "correct_answer": 2,
+   "explanation": "A privileged access management tool can require approval, open the session for the vendor while inserting the credential without revealing it, record the session and close access when the window ends. That meets every stated requirement in one control.",
+   "option_explanations": [
+    "MFA protects the VPN, but the vendor learns the password and access does not end on its own.",
+    "Correct. Brokered sessions with credential injection meet the secrecy, approval, recording and expiry requirements.",
+    "Rotation limits reuse, but the vendor still sees the password, breaking the first requirement.",
+    "Recording is met, but a permanent account means access does not end and the vendor knows its credentials."
+   ],
+   "selection_explanation": "Vault checkout with rotation and a recorded jump server each satisfy part of the list; only credential injection keeps the password hidden while also giving approval, recording and automatic expiry.",
+   "hard_criteria": [
+    {
+     "code": "H1",
+     "why": "Two options meet some requirements each."
+    },
+    {
+     "code": "H3",
+     "why": "Vendor support needs must be balanced against several access constraints."
+    }
+   ],
+   "sources": [
+    "agent knowledge"
+   ],
+   "status": "accepted",
+   "review_a": {
+    "verdict": "relabel",
+    "hard_criteria_confirmed": [
+     "H1"
+    ],
+    "issues": [
+     "Key correct (PAM brokered sessions with credential injection).",
+     "Not hard: it is a requirements checklist, and the key echoes the stem's 'approved' and 'recorded' and adds 'injects the credential'; each distractor visibly misses one listed requirement, so this is matching rather than weighing.",
+     "Different enough from the existing 4.6-C36 recall items to keep as medium."
+    ],
+    "recommended_difficulty": "medium"
+   },
+   "original_difficulty_claim": "hard",
+   "review_b": {
+    "verdict": "relabel",
+    "hard_criteria_confirmed": [
+     "H1"
+    ],
+    "issues": [
+     "Agree: key correct (PAM brokered sessions with credential injection); a requirements-matching checklist where the key echoes 'approved' and 'recorded'. Medium."
+    ],
+    "recommended_difficulty": "medium"
+   },
+   "hard_confirmed": false,
+   "question_id": "Q2513"
+  },
+  {
+   "draft_id": "d4b-14",
+   "objective_id": "4.6",
+   "concept_id": "4.6-C05",
+   "difficulty": "hard",
+   "prompt": "A company disabled a departing employee's identity provider account at 17:00 on the last day. The SaaS CRM is configured for SSO, yet its audit log shows the former employee exported customer lists two days later. The log records those sign-ins as username-and-password logins on the CRM's own login page, with no identity provider redirect. Which remediation BEST addresses the cause?",
+   "options": [
+    "Shorten the identity provider's session lifetime so its tokens expire within one hour",
+    "Require MFA at the identity provider for CRM users and administrators",
+    "Enforce identity provider sign-in on the CRM and disable its local password accounts",
+    "Add the CRM to quarterly access reviews so managers confirm each user's need"
+   ],
+   "correct_answer": 3,
+   "explanation": "The log shows the former employee bypassed the identity provider entirely by using a local CRM password. Disabling the IdP account cannot stop a login that never touches the IdP. Enforcing SSO-only sign-in and removing local credentials makes the IdP the single control point for access.",
+   "option_explanations": [
+    "Session lifetime affects IdP-issued sessions, but these logins never used the IdP.",
+    "MFA at the IdP is useful, but the attacker path skipped the IdP, so it would not apply.",
+    "Correct. Removing the local login path makes IdP deprovisioning effective.",
+    "Quarterly reviews might eventually catch the account but leave a months-long window."
+   ],
+   "selection_explanation": "Session and MFA changes strengthen the IdP, which looks like the obvious place to act, but the log detail showing direct local logins means only closing that bypass fixes the cause.",
+   "hard_criteria": [
+    {
+     "code": "H2",
+     "why": "The learner must infer the SSO bypass from log details."
+    },
+    {
+     "code": "H4",
+     "why": "Diagnosis from audit log evidence."
+    },
+    {
+     "code": "H1",
+     "why": "IdP-side controls are partly right in general."
+    }
+   ],
+   "sources": [
+    "agent knowledge"
+   ],
+   "status": "accepted",
+   "review_a": {
+    "verdict": "pass_hard",
+    "hard_criteria_confirmed": [
+     "H1",
+     "H2",
+     "H4"
+    ],
+    "issues": [
+     "Key correct: the log shows local CRM password logins that never touch the IdP, so IdP deprovisioning cannot stop them; enforcing SSO and removing local accounts fixes the cause.",
+     "Session lifetime is the usual explanation for access after deprovisioning and is genuinely tempting; the stated log detail decides.",
+     "Minor: the log sentence is fairly explicit, but the learner still must infer that SSO-configured SaaS can retain local accounts."
+    ],
+    "recommended_difficulty": "hard"
+   },
+   "original_difficulty_claim": "hard",
+   "review_b": {
+    "verdict": "pass_hard",
+    "hard_criteria_confirmed": [
+     "H1",
+     "H2",
+     "H4"
+    ],
+    "issues": [
+     "Agree: key correct; logins on the CRM's own page with no IdP redirect show local accounts bypass SSO, so IdP deprovisioning, session lifetime and MFA cannot stop them.",
+     "Borderline: the log sentence is explicit, but session lifetime is the usual explanation for post-deprovisioning access and is a real competitor."
+    ],
+    "recommended_difficulty": "hard"
+   },
+   "hard_confirmed": true,
+   "question_id": "Q2514"
+  },
+  {
+   "draft_id": "d4b-15",
+   "objective_id": "4.6",
+   "concept_id": "4.6-C09",
+   "difficulty": "hard",
+   "prompt": "A user clicked a link and approved a consent screen that granted an unfamiliar app permission to read and send mail on the user's behalf. The security team reset the user's password and required MFA re-registration, but mailbox logs show the app still reading messages hours later through the mail API. What should the team do NEXT?",
+   "options": [
+    "Revoke the app's authorization and its tokens, then require admin approval for new apps",
+    "Reset the user's password again and require a longer, stronger passphrase together with MFA",
+    "Disable the user's account during the investigation, then re-enable it unchanged",
+    "Block the sign-in IP addresses the app used through identity provider conditional access"
+   ],
+   "correct_answer": 1,
+   "explanation": "OAuth consent gives the app its own delegated authorization and tokens, which can keep working after the user's password changes. Revoking the consent grant and its tokens cuts off the app, and requiring admin approval for new apps closes the path the attacker used.",
+   "option_explanations": [
+    "Correct. It removes the app's delegated access and prevents the same consent trick.",
+    "The app never used the password; its access comes from the consent grant, so another reset changes nothing.",
+    "Disabling may pause the app, but the consent grant survives, so the app can regain access once the account is re-enabled.",
+    "Cloud-hosted apps can change addresses easily, and the grant itself remains valid."
+   ],
+   "selection_explanation": "Account-level actions feel decisive and disabling the account may pause the app, but the evidence that access survived a password reset shows the app holds its own authorization, which persists until the grant itself is revoked.",
+   "hard_criteria": [
+    {
+     "code": "H2",
+     "why": "The learner must infer that delegated OAuth tokens are independent of the password."
+    },
+    {
+     "code": "H4",
+     "why": "Diagnosis from mailbox logs after an attempted fix."
+    },
+    {
+     "code": "H5",
+     "why": "Choosing the correct next step after a failed first response."
+    }
+   ],
+   "sources": [
+    "agent knowledge"
+   ],
+   "status": "accepted",
+   "review_a": {
+    "verdict": "revise_hard",
+    "hard_criteria_confirmed": [
+     "H2",
+     "H4"
+    ],
+    "issues": [
+     "Flagged concern confirmed: in common IdPs, disabling the account would also stop the app's delegated tokens, so the original option 3 ('disable permanently and issue a replacement account') also works for this user and is only worse because it is disruptive; that makes the key less clearly unique.",
+     "Revised option 3 (disable, then re-enable unchanged) is partly right but loses for a substantive reason: the consent grant persists.",
+     "Stem simplified to a password reset only; 'signed out the user's sessions' was removed because, in some IdPs, revoking sessions also revokes the app's refresh tokens, which would make the stated observation contradictory to knowledgeable learners.",
+     "H5 not confirmed: NEXT here is a choice of control, not an ordering decision.",
+     "LENGTH CUE fixed: key 92 -> 83 characters; option 2 (91) is now longest."
+    ],
+    "recommended_difficulty": "hard"
+   },
+   "original_difficulty_claim": "hard",
+   "review_b": {
+    "verdict": "revise_hard",
+    "hard_criteria_confirmed": [
+     "H2",
+     "H4"
+    ],
+    "issues": [
+     "Uniqueness fix confirmed: revised option 3 (disable then re-enable unchanged) is partly right but leaves the grant in place; the key is now uniquely best. Consistent with agent knowledge that third-party (confidential client) app tokens commonly survive a user password change in major IdPs.",
+     "ECHO CUE: the stem's 'consent screen' is echoed only by the key ('consent grant'); reword the key.",
+     "OE3 overstated that the app 'resumes' after re-enable; in some IdPs disabling also invalidates refresh tokens, so hedge to 'can regain access'.",
+     "H5 not confirmed (agree with reviewer A). New key 87 characters; option 2 (91) remains longest."
+    ],
+    "recommended_difficulty": "hard"
+   },
+   "hard_confirmed": true,
+   "question_id": "Q2515"
+  },
+  {
+   "draft_id": "d4b-16",
+   "objective_id": "4.7",
+   "concept_id": "4.7-C03",
+   "difficulty": "hard",
+   "prompt": "A SOAR playbook automatically adds every IP address from a commercial threat intelligence feed to the perimeter firewall's block list. One morning the feed mistakenly included addresses belonging to the company's payment processor, and online checkout failed for two hours before anyone noticed. Leadership wants to keep fast automated blocking. Which change BEST addresses the risk?",
+   "options": [
+    "Disable the playbook and have analysts review and enter each feed address by hand",
+    "Add guard rails: a critical-partner allow list and approval for unusual volumes",
+    "Replace the feed with another vendor that advertises a lower false-positive rate",
+    "Make each automated block expire after one hour unless an analyst confirms it"
+   ],
+   "correct_answer": 2,
+   "explanation": "Guard rails let automation keep acting quickly on routine indicators while preventing it from taking high-impact actions without checks. An allow list for critical partners and a human approval step when volume or targets look unusual would have stopped the outage without slowing normal blocking.",
+   "option_explanations": [
+    "Manual entry avoids this error but gives up the speed leadership wants to keep.",
+    "Correct. Guard rails keep automation fast while preventing high-impact mistakes.",
+    "Every feed can be wrong; changing vendors does not add protection against the next bad entry.",
+    "Expiring blocks keeps automation fast and limits damage, but checkout would still fail for up to an hour each time."
+   ],
+   "selection_explanation": "Manual review and expiring blocks each reduce the risk, but the stated need to keep fast blocking rules out manual entry, and expiry still lets a bad entry break checkout; only guard rails stop high-impact blocks before they take effect while routine blocking stays automatic.",
+   "hard_criteria": [
+    {
+     "code": "H3",
+     "why": "Reaction speed is weighed against the operational risk of automated errors."
+    },
+    {
+     "code": "H1",
+     "why": "Manual review and logging are partly reasonable responses."
+    }
+   ],
+   "sources": [
+    "agent knowledge"
+   ],
+   "status": "accepted",
+   "review_a": {
+    "verdict": "revise_hard",
+    "hard_criteria_confirmed": [
+     "H1",
+     "H3"
+    ],
+    "issues": [
+     "As drafted the distractors were weak: manual entry is ruled out by the stated speed requirement, a new vendor and extra logging prevent nothing, so it was medium.",
+     "Revision replaces logging with auto-expiring blocks, which keeps speed and limits damage and is genuinely partly right; guard rails win because they stop the high-impact block from happening at all.",
+     "LENGTH CUE fixed: key 86 -> 80 characters; option 1 (81) is now longest.",
+     "Key correct; distinct from existing 4.7-C03 items (public bucket guard rail)."
+    ],
+    "recommended_difficulty": "hard"
+   },
+   "original_difficulty_claim": "hard",
+   "review_b": {
+    "verdict": "pass_hard",
+    "hard_criteria_confirmed": [
+     "H1",
+     "H3"
+    ],
+    "issues": [
+     "Agree: auto-expiring blocks are a genuine partly-right competitor (keeps speed, limits damage) that still lets a bad entry break checkout; guard rails prevent the high-impact block. Key correct; distinct from existing 4.7-C03 items."
+    ],
+    "recommended_difficulty": "hard"
+   },
+   "hard_confirmed": true,
+   "question_id": "Q2516"
+  },
+  {
+   "draft_id": "d4b-17",
+   "objective_id": "4.7",
+   "concept_id": "4.7-C10",
+   "difficulty": "medium",
+   "prompt": "A three-analyst SOC can automate one process this quarter. The candidates are: phishing reports (about 150 a day, each needing the same URL reputation lookups and a ticket), annual firewall rule recertification, wiping endpoints flagged by any single EDR alert, and quarterly executive risk briefings. The team wants the largest time savings with the lowest risk of automated mistakes. Which should it automate FIRST?",
+   "options": [
+    "Annual firewall rule recertification, because each review is long and tedious",
+    "Endpoint wiping on a single EDR alert, because it gives the fastest reaction time",
+    "Quarterly executive risk briefings, because they consume senior analysts' time",
+    "Phishing report enrichment and ticketing, because it is frequent and rule-based"
+   ],
+   "correct_answer": 4,
+   "explanation": "Automation pays off most on high-volume, repetitive tasks that follow fixed rules, because the savings repeat many times a day and the steps need little judgment. Phishing enrichment and ticketing fits both goals, while the other candidates are rare, judgment-heavy or dangerous to automate.",
+   "option_explanations": [
+    "It happens once a year and depends on judgment about each rule, so savings are small.",
+    "Fast, but destructive action on a single alert risks wiping hosts on false positives.",
+    "Briefings are infrequent and depend on human interpretation, so automation saves little.",
+    "Correct. High frequency and fixed steps give large savings with low risk."
+   ],
+   "selection_explanation": "Each option has a real appeal (tedium, speed, senior time), but the stated twin goals of maximum savings and minimum mistake risk point to the frequent, rule-based task.",
+   "hard_criteria": [
+    {
+     "code": "H3",
+     "why": "Time savings are weighed against the risk of automated error."
+    },
+    {
+     "code": "H5",
+     "why": "Prioritizing which task to automate first based on stated goals."
+    }
+   ],
+   "sources": [
+    "agent knowledge"
+   ],
+   "status": "accepted",
+   "review_a": {
+    "verdict": "relabel",
+    "hard_criteria_confirmed": [
+     "H3"
+    ],
+    "issues": [
+     "Key correct, but the stem itself labels the candidates (about 150 a day and 'the same' lookups versus annual, quarterly, wipe on a single alert), so each distractor's reason fails at a glance.",
+     "Overlaps the existing medium 4.7-C10 item on frequency as the deciding consideration."
+    ],
+    "recommended_difficulty": "medium"
+   },
+   "original_difficulty_claim": "hard",
+   "review_b": {
+    "verdict": "relabel",
+    "hard_criteria_confirmed": [
+     "H3"
+    ],
+    "issues": [
+     "Agree: the stem labels candidates by frequency and risk so each distractor fails at a glance; overlaps existing medium 4.7-C10 item."
+    ],
+    "recommended_difficulty": "medium"
+   },
+   "hard_confirmed": false,
+   "question_id": "Q2517"
+  },
+  {
+   "draft_id": "d4b-18",
+   "objective_id": "4.7",
+   "concept_id": "4.7-C21",
+   "difficulty": "medium",
+   "prompt": "An engineer who has since left wrote a script that disables accounts when HR marks employees as terminated. Two months ago the HR system changed its API, and the script has failed silently ever since; nobody noticed until an audit found 40 active accounts for former staff. The script has no documentation or named owner. Which action BEST addresses the underlying automation risk?",
+   "options": [
+    "Rerun the script manually each week after confirming HR's API has not changed",
+    "Rewrite the script in a newer language so current engineers find it easier to read",
+    "Assign an owner, document the script, and alert on failures or zero processed records",
+    "Return deprovisioning to a manual help-desk process so automation cannot fail silently"
+   ],
+   "correct_answer": 3,
+   "explanation": "The incident shows an ongoing supportability problem: no owner, no documentation and no monitoring meant an integration break went unnoticed for months. Assigning ownership, documenting dependencies and alerting on failures or suspicious zero-result runs makes future breaks visible quickly.",
+   "option_explanations": [
+    "Manual reruns add effort and still depend on someone remembering to check the API.",
+    "A rewrite might help readability but leaves the lack of ownership and failure alerts unaddressed.",
+    "Correct. Ownership, documentation and failure alerting fix why the break went unnoticed.",
+    "Manual processes caused the original delays; this gives up the benefit instead of fixing supportability."
+   ],
+   "selection_explanation": "Abandoning or rewriting the automation are plausible reactions, but the deciding detail is that the failure was silent and ownerless, so the fix is making the automation supportable and observable.",
+   "hard_criteria": [
+    {
+     "code": "H2",
+     "why": "The learner must infer the underlying risk (supportability) from the failure story."
+    },
+    {
+     "code": "H1",
+     "why": "Returning to manual work is partly right as a risk reduction."
+    }
+   ],
+   "sources": [
+    "agent knowledge"
+   ],
+   "status": "accepted",
+   "review_a": {
+    "verdict": "relabel",
+    "hard_criteria_confirmed": [
+     "H2"
+    ],
+    "issues": [
+     "Key correct, but the stem states 'no documentation or named owner' and 'failed silently', and the key lists exactly those fixes (echo cue).",
+     "Overlaps the existing medium 4.7-C21 item (no team assigned to own playbooks)."
+    ],
+    "recommended_difficulty": "medium"
+   },
+   "original_difficulty_claim": "hard",
+   "review_b": {
+    "verdict": "relabel",
+    "hard_criteria_confirmed": [
+     "H2"
+    ],
+    "issues": [
+     "Agree: the stem names the missing owner, documentation and alerting, and the key lists exactly those fixes; overlaps existing medium 4.7-C21 item."
+    ],
+    "recommended_difficulty": "medium"
+   },
+   "hard_confirmed": false,
+   "question_id": "Q2518"
+  },
+  {
+   "draft_id": "d4b-19",
+   "objective_id": "4.8",
+   "concept_id": "4.8-C04",
+   "difficulty": "medium",
+   "prompt": "At 09:10, file servers in three departments begin encrypting. Logs show a single domain admin account, used from one compromised workstation, launching the encryptor remotely on each server over SMB. Offline backups are intact, and management wants to limit damage while keeping evidence. Which containment action should the team take FIRST?",
+   "options": [
+    "Disable the compromised admin account and isolate the source workstation from the network",
+    "Power off the servers in the three departments to stop the encryption immediately",
+    "Begin restoring the encrypted file servers from the offline backups right away",
+    "Isolate the first encrypted file server and capture its memory for later analysis"
+   ],
+   "correct_answer": 1,
+   "explanation": "The attack spreads from one workstation using one privileged account, so cutting off that account and source stops new servers from being hit. It keeps the affected servers running for evidence collection instead of losing volatile data; isolating those servers from the network is the immediate follow-up, because encryptors already launched keep running locally.",
+   "option_explanations": [
+    "Correct. It stops the spread at its source while preserving evidence on the servers.",
+    "Powering off halts encryption on those servers but destroys volatile evidence, and the source can still reach others.",
+    "Restoring before containment lets the attacker encrypt the restored data again.",
+    "Memory capture is valuable, but isolating one server leaves the source free to encrypt the rest."
+   ],
+   "selection_explanation": "Isolating one server and powering everything off each stop part of the damage, but the stated single account and single source mean disabling them stops all spread with less evidence loss.",
+   "hard_criteria": [
+    {
+     "code": "H5",
+     "why": "Correct first action follows from where the attack originates."
+    },
+    {
+     "code": "H1",
+     "why": "Power-off and single-server isolation are partly right."
+    }
+   ],
+   "sources": [
+    "agent knowledge"
+   ],
+   "status": "accepted",
+   "review_a": {
+    "verdict": "revise_hard",
+    "hard_criteria_confirmed": [
+     "H5",
+     "H1"
+    ],
+    "issues": [
+     "Key defensible: one account from one workstation is launching the encryptor, so cutting off both stops new servers being hit without destroying volatile evidence.",
+     "Caveat added to the explanation: encryptor processes already running on the three servers are not stopped by disabling the account, so network isolation of those servers follows immediately.",
+     "Related to the existing medium 4.8-C04 item (disable a compromised service account plus isolation), but the ransomware first-action decision against power-off and single-server isolation is distinct.",
+     "LENGTH CUE fixed: key 87 -> 72 characters; options 2 and 4 (81) are now longest."
+    ],
+    "recommended_difficulty": "hard"
+   },
+   "original_difficulty_claim": "hard",
+   "review_b": {
+    "verdict": "pass_hard",
+    "hard_criteria_confirmed": [
+     "H1",
+     "H5"
+    ],
+    "issues": [
+     "Agree: key defensible as FIRST; one account from one workstation drives the spread, so disabling both stops new servers being hit without the evidence loss of power-off.",
+     "Caveat (already in the explanation): encryptors already running on the three servers continue, so isolating those servers follows immediately; an expert might do both at once, but no option offers that and option 4 isolates only one server.",
+     "Distinct from the existing medium 4.8 'ransomware spreading from one laptop' FIRST item because power-off and single-server isolation are the competitors here."
+    ],
+    "recommended_difficulty": "hard"
+   },
+   "hard_confirmed": false,
+   "patches": [
+    {
+     "label": "length-balance",
+     "issues": [
+      "length balance: key rank shortest -> longest; option 1 (key) 72->89 chars"
+     ]
+    },
+    {
+     "label": "duplicate-review relabel",
+     "issues": [
+      "over-used template (Contain the compromised credential/account first (disable or revoke, then isolate))"
+     ]
+    }
+   ],
+   "question_id": "Q2519"
+  },
+  {
+   "draft_id": "d4b-20",
+   "objective_id": "4.8",
+   "concept_id": "4.8-C04",
+   "difficulty": "hard",
+   "prompt": "A cloud billing alert reveals 60 new GPU instances mining cryptocurrency. Logs show they were launched with an access key belonging to a developer's automation user, from an unfamiliar IP address, and the key is still making API calls. The company may need evidence for law enforcement. Which response order is BEST?",
+   "options": [
+    "Terminate the 60 instances, then deactivate the access key, then review the logs",
+    "Reset the developer's console password, then terminate the instances, then rotate the key",
+    "Deactivate the access key, then snapshot and isolate the instances, then terminate them",
+    "Snapshot each instance, then deactivate the access key, then contact the cloud provider"
+   ],
+   "correct_answer": 3,
+   "explanation": "The active key is the attacker's means of control, so deactivating it first stops new launches. Snapshotting and isolating the instances preserves evidence, and terminating them afterward ends the cost and misuse.",
+   "option_explanations": [
+    "Terminating first destroys evidence, and the active key could launch replacements meanwhile.",
+    "The attacker uses an access key, not the console password, so this delays the real containment.",
+    "Correct. It removes attacker control first, then preserves evidence before eradication.",
+    "Preserving evidence is right, but snapshotting 60 instances first leaves the key active during that time."
+   ],
+   "selection_explanation": "Snapshot-first preserves evidence but leaves the attacker in control; the deciding detail is that the key is still being used, so revoking it must come before slower evidence steps.",
+   "hard_criteria": [
+    {
+     "code": "H5",
+     "why": "Order follows from the attacker's ongoing use of the key."
+    },
+    {
+     "code": "H1",
+     "why": "The snapshot-first sequence is partly right."
+    },
+    {
+     "code": "H3",
+     "why": "Evidence preservation is weighed against continuing misuse and cost."
+    }
+   ],
+   "sources": [
+    "agent knowledge"
+   ],
+   "status": "accepted",
+   "review_a": {
+    "verdict": "pass_hard",
+    "hard_criteria_confirmed": [
+     "H5",
+     "H1",
+     "H3"
+    ],
+    "issues": [
+     "Key correct: the actively used key is the attacker's control path, so deactivate it first, then preserve evidence (snapshot/isolate), then terminate.",
+     "Snapshot-first is a genuinely partly-right competitor; the stated ongoing API use decides.",
+     "Minor: in practice responders also look for other credentials the attacker created; not needed for the key."
+    ],
+    "recommended_difficulty": "hard"
+   },
+   "original_difficulty_claim": "hard",
+   "review_b": {
+    "verdict": "pass_hard",
+    "hard_criteria_confirmed": [
+     "H1",
+     "H3",
+     "H5"
+    ],
+    "issues": [
+     "Agree: the actively used key is the attacker's control path, so deactivate first, then snapshot/isolate for evidence, then terminate; snapshot-first is a real competitor decided by the stated ongoing API calls."
+    ],
+    "recommended_difficulty": "hard"
+   },
+   "hard_confirmed": true,
+   "question_id": "Q2520"
+  },
+  {
+   "draft_id": "d4b-21",
+   "objective_id": "4.8",
+   "concept_id": "4.8-C15",
+   "difficulty": "hard",
+   "prompt": "EDR shows a finance server sending roughly 50 MB per minute to an unknown external host. Analysts suspect fileless malware that exists only in memory, and legal counsel wants evidence preserved for possible prosecution. The server can tolerate a network outage but should not be rebooted. Which sequence BEST balances stopping the data loss with preserving evidence?",
+   "options": [
+    "Power off the server, then create a forensic disk image, then analyze the image",
+    "Isolate the server from the network, then capture memory, then image the disk",
+    "Capture memory and image the disk first, then isolate the server from the network",
+    "Isolate the server, then reboot it into safe mode, then capture its memory"
+   ],
+   "correct_answer": 2,
+   "explanation": "Network isolation stops the exfiltration immediately without touching the running system. Memory, which holds the fileless malware, is the most volatile evidence and is captured next, followed by the less volatile disk image.",
+   "option_explanations": [
+    "Powering off destroys the memory where the malware lives.",
+    "Correct. Isolation stops the loss, and acquisition follows the order of volatility.",
+    "The acquisition order is right, but data keeps leaving at 50 MB per minute until isolation.",
+    "A reboot wipes memory before it is captured, losing the key evidence."
+   ],
+   "selection_explanation": "Capturing evidence first follows order of volatility, but the stated active exfiltration and the tolerance for network outage mean isolation can and should come first without harming memory evidence.",
+   "hard_criteria": [
+    {
+     "code": "H5",
+     "why": "The sequence follows from ongoing loss and evidence volatility."
+    },
+    {
+     "code": "H1",
+     "why": "Evidence-first is partly right."
+    },
+    {
+     "code": "H3",
+     "why": "Stopping loss is weighed against preserving volatile evidence."
+    }
+   ],
+   "sources": [
+    "agent knowledge"
+   ],
+   "status": "accepted",
+   "review_a": {
+    "verdict": "pass_hard",
+    "hard_criteria_confirmed": [
+     "H5",
+     "H1",
+     "H3"
+    ],
+    "issues": [
+     "Key correct: network isolation stops exfiltration without touching memory, then memory before disk per order of volatility; the stem states outage is tolerable and reboot is not.",
+     "Evidence-first (option 3) is a real competitor that loses on the stated active 50 MB/min exfiltration.",
+     "Distinct from existing 4.8-C15 medium items (RAM before shutdown) because ordering against containment is the decision."
+    ],
+    "recommended_difficulty": "hard"
+   },
+   "original_difficulty_claim": "hard",
+   "review_b": {
+    "verdict": "pass_hard",
+    "hard_criteria_confirmed": [
+     "H1",
+     "H3",
+     "H5"
+    ],
+    "issues": [
+     "Agree: isolation stops the stated 50 MB/min exfiltration without touching memory, then memory before disk per order of volatility; the stem states outage is tolerable and reboot is not. Evidence-first (option 3) is a real competitor.",
+     "Minor: isolating can lose live connection state, but the stated active data loss justifies isolation first."
+    ],
+    "recommended_difficulty": "hard"
+   },
+   "hard_confirmed": true,
+   "question_id": "Q2521"
+  },
+  {
+   "draft_id": "d4b-22",
+   "objective_id": "4.8",
+   "concept_id": "4.8-C17",
+   "difficulty": "medium",
+   "prompt": "Attackers defaced a company's public web server and planted a web shell. Law enforcement has asked the company to preserve evidence, while the marketing director wants the site restored within an hour. A clean, patched standby web server can take over traffic within minutes. What is the BEST course of action?",
+   "options": [
+    "Rebuild the compromised server from the golden image right away to restore the site",
+    "Leave the compromised server serving traffic until law enforcement finishes examining it",
+    "Delete the web shell and defaced pages, then return the compromised server to service",
+    "Fail over to the standby, then image the compromised server under chain of custody"
+   ],
+   "correct_answer": 4,
+   "explanation": "Failing over to the clean standby restores the site within the deadline, which removes the pressure to touch the compromised server. The original can then be preserved through forensic imaging with chain-of-custody records, meeting the law enforcement request.",
+   "option_explanations": [
+    "Rebuilding restores service but destroys the evidence law enforcement asked the company to preserve.",
+    "Leaving it live keeps the defacement public and the web shell usable by the attacker.",
+    "Deleting files alters evidence, and a server with a web shell may hold other persistence.",
+    "Correct. The standby meets the business deadline and the original is preserved as evidence."
+   ],
+   "selection_explanation": "Rebuilding meets the business deadline and leaving the server untouched preserves evidence, but the available standby lets the company meet both goals at once.",
+   "hard_criteria": [
+    {
+     "code": "H3",
+     "why": "Business recovery time and legal preservation are in tension."
+    },
+    {
+     "code": "H1",
+     "why": "Two options each satisfy one of the two goals."
+    }
+   ],
+   "sources": [
+    "agent knowledge"
+   ],
+   "status": "accepted",
+   "review_a": {
+    "verdict": "relabel",
+    "hard_criteria_confirmed": [
+     "H3"
+    ],
+    "issues": [
+     "Key correct, but the stem supplies a clean standby that 'can take over traffic within minutes', which makes the key the obvious way to meet both goals; option 2 (leave it serving traffic) is weak.",
+     "Only one criterion is genuinely exercised."
+    ],
+    "recommended_difficulty": "medium"
+   },
+   "original_difficulty_claim": "hard",
+   "review_b": {
+    "verdict": "relabel",
+    "hard_criteria_confirmed": [
+     "H3"
+    ],
+    "issues": [
+     "Agree: the clean standby that takes over 'within minutes' makes the key the obvious way to meet both goals. Medium."
+    ],
+    "recommended_difficulty": "medium"
+   },
+   "hard_confirmed": false,
+   "question_id": "Q2522"
+  },
+  {
+   "draft_id": "d4b-23",
+   "objective_id": "4.8",
+   "concept_id": "4.8-C11",
+   "difficulty": "medium",
+   "prompt": "The same phishing email, carrying a document with a malicious macro, reached staff in four departments. Users opened it in all four, but only Engineering was infected. Investigation shows Engineering's computers sit in a directory container where Group Policy still allows macros in files from the internet, while the other departments block them. Endpoint antivirus versions are identical everywhere. Which finding explains why only Engineering was infected?",
+   "options": [
+    "A policy exception allowing internet-origin macros on Engineering's computers",
+    "Engineering users opening an attachment from an unexpected external sender",
+    "Antivirus signatures that did not yet detect the malicious macro payload",
+    "The email gateway's failure to quarantine the phishing message before it was delivered"
+   ],
+   "correct_answer": 1,
+   "explanation": "Root cause analysis looks for the factor that explains the difference in outcome. All four departments received and opened the email with the same antivirus, so only the Group Policy macro exception separates the infected department from the rest.",
+   "option_explanations": [
+    "Correct. It is the only condition unique to the infected department.",
+    "Users opened the file in all four departments, so this does not explain why only one was infected.",
+    "Antivirus was identical everywhere, so it cannot explain the different outcomes.",
+    "The gateway missed the email for every department, yet three were not infected."
+   ],
+   "selection_explanation": "The gateway miss, user behaviour and antivirus gap are all real contributing factors, but the stated comparison across departments shows each was shared, leaving the policy exception as the deciding cause.",
+   "hard_criteria": [
+    {
+     "code": "H2",
+     "why": "Requires reasoning from a comparison to isolate the root cause."
+    },
+    {
+     "code": "H1",
+     "why": "Gateway and user actions are partly right as contributing causes."
+    }
+   ],
+   "sources": [
+    "agent knowledge"
+   ],
+   "status": "accepted",
+   "review_a": {
+    "verdict": "relabel",
+    "hard_criteria_confirmed": [
+     "H2"
+    ],
+    "issues": [
+     "Flag confirmed: the stem states that only Engineering's Group Policy allows internet macros and that antivirus is identical, so the answer is read off the stem (comparison is already done for the learner).",
+     "Key correct.",
+     "LENGTH CUE fixed: option 4 lengthened (69 -> 87 characters) so the key is no longer uniquely longest."
+    ],
+    "recommended_difficulty": "medium"
+   },
+   "original_difficulty_claim": "hard",
+   "review_b": {
+    "verdict": "relabel",
+    "hard_criteria_confirmed": [
+     "H2"
+    ],
+    "issues": [
+     "Agree: the stem performs the cross-department comparison, so the answer is read off the stem. Medium."
+    ],
+    "recommended_difficulty": "medium"
+   },
+   "hard_confirmed": false,
+   "question_id": "Q2523"
+  },
+  {
+   "draft_id": "d4b-24",
+   "objective_id": "4.8",
+   "concept_id": "4.8-C03",
+   "difficulty": "medium",
+   "prompt": "At 02:00 the IDS raises a high-severity SQL injection alert for requests to the company's marketing site. The site is static HTML served from a storage bucket with no database or server-side code. The source is a scanner that also probed hundreds of other organizations overnight. What should the analyst do NEXT?",
+   "options": [
+    "Declare a security incident and activate the full incident response team immediately",
+    "Disable the SQL injection signature because it produces false alerts on this site",
+    "Check access logs to confirm the requests failed, then document and lower priority",
+    "Take the marketing site offline until a vulnerability scan confirms it is not affected"
+   ],
+   "correct_answer": 3,
+   "explanation": "A static site with no database cannot be exploited by SQL injection, and an untargeted scanner suggests opportunistic probing. Analysis should confirm that conclusion with evidence, such as error or not-found responses in access logs, then record it and adjust priority instead of escalating.",
+   "option_explanations": [
+    "The evidence suggests an unsuccessful, untargeted probe, so full activation wastes response capacity.",
+    "The alert is accurate about the attempt, and the signature still protects dynamic applications elsewhere.",
+    "Correct. It validates the low-impact conclusion with evidence before downgrading.",
+    "Taking a site offline for an attack that cannot work causes unnecessary business impact."
+   ],
+   "selection_explanation": "Disabling the signature also reduces noise, but the alert reflects a real attempt and the signature protects other sites; verifying the outcome and reprioritizing handles this alert without losing coverage.",
+   "hard_criteria": [
+    {
+     "code": "H2",
+     "why": "The learner must infer the attack cannot succeed from the site's architecture."
+    },
+    {
+     "code": "H5",
+     "why": "Choosing the proper next analysis step instead of escalation or disruption."
+    }
+   ],
+   "sources": [
+    "agent knowledge"
+   ],
+   "status": "accepted",
+   "review_a": {
+    "verdict": "relabel",
+    "hard_criteria_confirmed": [
+     "H2"
+    ],
+    "issues": [
+     "Flag confirmed: the stem states the site has no database or server-side code and the source is an untargeted scanner, so escalation, takedown and global signature disabling are each dismissed directly; one inference step.",
+     "Key correct and good practice (validate the outcome before downgrading).",
+     "LENGTH CUE fixed: key 88 -> 82 characters; option 4 (86) is now longest."
+    ],
+    "recommended_difficulty": "medium"
+   },
+   "original_difficulty_claim": "hard",
+   "review_b": {
+    "verdict": "relabel",
+    "hard_criteria_confirmed": [
+     "H2"
+    ],
+    "issues": [
+     "Agree: static site with no database plus an untargeted scanner dismisses each alternative directly. Medium."
+    ],
+    "recommended_difficulty": "medium"
+   },
+   "hard_confirmed": false,
+   "question_id": "Q2524"
+  },
+  {
+   "draft_id": "d4b-25",
+   "objective_id": "4.9",
+   "concept_id": "4.9-C02",
+   "difficulty": "medium",
+   "prompt": "A confidential pricing file has appeared on a competitor's website. The file is stored in the company's SaaS file-sharing platform, and investigators suspect someone created a public sharing link for it. Employees reach the platform from managed laptops and personal phones, and all traffic to it is TLS-encrypted without inspection. Which data source BEST shows who created the link and when?",
+   "options": [
+    "Firewall logs showing which internal hosts connected to the platform that week",
+    "The platform's application audit logs recording sharing actions by user account",
+    "Packet captures of traffic between corporate laptops and the platform's servers",
+    "Endpoint logs from managed laptops showing file access and browser activity"
+   ],
+   "correct_answer": 2,
+   "explanation": "The sharing action happens inside the SaaS application, so the application's own audit log records which account created a link, for which file and when. It also covers actions taken from personal phones that never touch company networks.",
+   "option_explanations": [
+    "Firewall logs show connections, not in-app actions, and miss phones off the corporate network.",
+    "Correct. The application log records the sharing action, the account and the time.",
+    "The traffic is encrypted without inspection, so captures cannot reveal the action.",
+    "Endpoint logs help on laptops but cannot see phones and do not record in-app sharing events reliably."
+   ],
+   "selection_explanation": "Endpoint logs are partly useful, but the stated use of personal phones and encrypted traffic means only the application itself sees every sharing action.",
+   "hard_criteria": [
+    {
+     "code": "H1",
+     "why": "Endpoint logs are partly right."
+    },
+    {
+     "code": "H2",
+     "why": "The learner must reason about where the action is recorded given device and encryption constraints."
+    }
+   ],
+   "sources": [
+    "agent knowledge"
+   ],
+   "status": "accepted",
+   "review_a": {
+    "verdict": "relabel",
+    "hard_criteria_confirmed": [
+     "H1"
+    ],
+    "issues": [
+     "Key correct, but the decision (in-app action -> application audit log) is the same as the existing medium 4.9-C02 item about an attacker's activity inside a cloud accounting app; the phone and TLS details simply eliminate the other sources."
+    ],
+    "recommended_difficulty": "medium"
+   },
+   "original_difficulty_claim": "hard",
+   "review_b": {
+    "verdict": "relabel",
+    "hard_criteria_confirmed": [
+     "H1"
+    ],
+    "issues": [
+     "Agree: same decision as the existing medium 4.9-C02 cloud-app audit log item; phone and TLS details eliminate alternatives."
+    ],
+    "recommended_difficulty": "medium"
+   },
+   "hard_confirmed": false,
+   "question_id": "Q2525"
+  },
+  {
+   "draft_id": "d4b-26",
+   "objective_id": "4.9",
+   "concept_id": "4.9-C04",
+   "difficulty": "medium",
+   "prompt": "An alert says IP address 10.8.4.27 accessed a restricted HR share at 14:05. The analyst has already used DHCP logs to map that address to a shared Windows workstation in the warehouse, where several employees use their own domain accounts during each shift. Packet captures are not kept for that segment. Which data source should the analyst examine NEXT to identify the person responsible?",
+   "options": [
+    "Firewall logs for the warehouse segment around 14:05 showing the workstation's connections",
+    "A vulnerability scan report for the workstation showing its missing patches that week",
+    "Network logs from the warehouse switch port the workstation was connected to at the time",
+    "The workstation's Windows Security log showing which account logged on around 14:05"
+   ],
+   "correct_answer": 4,
+   "explanation": "The network sources have already identified the device; on a shared computer the next question is which account was signed in. The operating system's security log records logon and logoff events by account and time, linking the activity to a user.",
+   "option_explanations": [
+    "Firewall logs show traffic between addresses and would repeat what is already known, not the user.",
+    "Missing patches do not show who used the workstation at a given time.",
+    "Switch port data confirms the device's location, which is already known, but not the user.",
+    "Correct. Logon events tie a specific domain account to the shared workstation at that time."
+   ],
+   "selection_explanation": "Network sources are the right first step for mapping an IP to a device, but because that step is complete and the workstation is shared, only OS logon records answer who was using it.",
+   "hard_criteria": [
+    {
+     "code": "H5",
+     "why": "The NEXT source follows from what has already been established."
+    },
+    {
+     "code": "H2",
+     "why": "The learner must recognize that the device is shared, so device identity is not user identity."
+    }
+   ],
+   "sources": [
+    "agent knowledge"
+   ],
+   "status": "accepted",
+   "review_a": {
+    "verdict": "relabel",
+    "hard_criteria_confirmed": [
+     "H5"
+    ],
+    "issues": [
+     "Key correct, but distractors are weak (a vulnerability scan cannot identify a user; firewall and switch data re-identify a device the stem says is already known).",
+     "Minor: the key names the Windows Security log while the stem never says the workstation runs Windows; the changes add that."
+    ],
+    "recommended_difficulty": "medium"
+   },
+   "original_difficulty_claim": "hard",
+   "review_b": {
+    "verdict": "relabel",
+    "hard_criteria_confirmed": [
+     "H5"
+    ],
+    "issues": [
+     "Agree: key correct and the stem now states Windows; distractors (vulnerability scan, re-identifying the known device) are weak. Medium."
+    ],
+    "recommended_difficulty": "medium"
+   },
+   "hard_confirmed": false,
+   "question_id": "Q2526"
+  },
+  {
+   "draft_id": "d4b-27",
+   "objective_id": "4.9",
+   "concept_id": "4.9-C06",
+   "difficulty": "medium",
+   "prompt": "Investigators believe a compromised workstation sent data to an external IP address over the past three weeks. Full packet captures are kept for only 72 hours, the perimeter firewall logs only denied connections, and the internet edge router exports flow records that are retained for 90 days. Which source BEST estimates how much data was sent over the whole period?",
+   "options": [
+    "Flow records from the edge router summarizing bytes sent between the two addresses",
+    "Full packet captures, which show the exact contents and size of each transfer",
+    "Perimeter firewall logs, which record connections crossing the internet edge",
+    "DNS query logs for the workstation showing each lookup of the external host's name"
+   ],
+   "correct_answer": 1,
+   "explanation": "Flow records summarize each conversation, including byte counts, and are retained for 90 days, covering the full three weeks. They do not show content, but the question asks how much data left, which is exactly what flow data answers.",
+   "option_explanations": [
+    "Correct. Flow data covers the whole period and includes byte counts.",
+    "Captures would be precise, but they cover only the last 72 hours of the three weeks.",
+    "The firewall logs only denied connections, so allowed transfers are not recorded.",
+    "The destination is an IP address, and DNS lookups would not show data volume in any case."
+   ],
+   "selection_explanation": "Packet captures give the most detail, but the stated 72-hour retention rules them out for a three-week question; flow records trade detail for coverage and still answer volume.",
+   "hard_criteria": [
+    {
+     "code": "H1",
+     "why": "Packet capture is the best source in a shorter time window."
+    },
+    {
+     "code": "H3",
+     "why": "Detail versus retention coverage must be weighed."
+    }
+   ],
+   "sources": [
+    "agent knowledge"
+   ],
+   "status": "accepted",
+   "review_a": {
+    "verdict": "relabel",
+    "hard_criteria_confirmed": [
+     "H1"
+    ],
+    "issues": [
+     "Key correct (flow records carry byte counts and cover 90 days).",
+     "Each alternative is eliminated by a stated retention or logging fact (72-hour captures, deny-only firewall logs, IP destination for DNS), so this is a single elimination step; overlaps existing 4.4-C19/4.9-C06 NetFlow items."
+    ],
+    "recommended_difficulty": "medium"
+   },
+   "original_difficulty_claim": "hard",
+   "review_b": {
+    "verdict": "relabel",
+    "hard_criteria_confirmed": [
+     "H1"
+    ],
+    "issues": [
+     "Agree: each alternative is eliminated by a stated retention or logging fact; overlaps existing NetFlow items. Medium."
+    ],
+    "recommended_difficulty": "medium"
+   },
+   "hard_confirmed": false,
+   "question_id": "Q2527"
+  }
+ ]
+}

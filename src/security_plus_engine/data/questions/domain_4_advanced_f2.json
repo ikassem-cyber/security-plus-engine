@@ -1,0 +1,560 @@
+[
+ {
+  "question_id": "Q3860",
+  "domain": "4.0",
+  "objective_id": "4.1",
+  "concept_id": "4.1-C31",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "A software company signs its desktop installers with a code-signing certificate, and every signature carries a trusted timestamp. The private key was kept as a file on the build server. Investigators find that attackers controlled that server from 3 March until it was rebuilt on 24 March and could have signed their own files. Thousands of customers still install releases signed last year, and those installers must keep working without security warnings. The certificate does not expire for eight months. Which response BEST handles the key compromise?",
+  "options": [
+   "Keep using the certificate, because a valid signature shows only who signed a file, not that the file is safe",
+   "Have the CA revoke the certificate back to its issue date, and move future signing to a new key held in an HSM",
+   "Have the CA revoke it as of 3 March, then rebuild and re-sign March's releases with a new HSM key",
+   "Stop signing with the certificate and let it expire in eight months, signing new releases with a replacement"
+  ],
+  "correct_answer": 3,
+  "explanation": "When a signing key may have been misused, the certificate must be revoked so that files the attacker signed stop validating. For timestamped code signatures, clients compare the signature's timestamp with the revocation date: signatures timestamped before that date stay valid, later ones fail. Setting the revocation date to the start of the compromise protects customers without breaking older releases, and a new key in an HSM keeps it from being copied again.",
+  "option_explanations": [
+   "Anything the attackers signed in March would still validate as the company's software. Signing does not prove safety, but that is exactly why a misused key must be revoked.",
+   "Revoking is the right control, but this date is wrong. Revoking back to the issue date makes every earlier signature fail, so last year's installers would show warnings, which the stem rules out.",
+   "Correct. Signatures timestamped before 3 March remain trusted, anything signed during or after the compromise fails, and the March releases are rebuilt from verified source and signed with a key that cannot be copied off disk.",
+   "Expiry does not invalidate timestamped signatures, so files the attackers signed would stay trusted indefinitely. Only revocation stops them."
+  ],
+  "selection_explanation": "The attacker's possible signatures rule out keeping or merely retiring the certificate; the requirement that last year's installers keep working rules out revoking from the issue date. Only revocation dated to the start of the compromise satisfies both.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "adv-d4f",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3861",
+  "domain": "4.0",
+  "objective_id": "4.1",
+  "concept_id": "4.1-C32",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "A company's email gateway runs every attachment in a sandbox for about six minutes before it delivers the message, and executives complain that urgent messages arrive late. Executives were the main targets of two spear-phishing campaigns this year. Last quarter, several attachments the sandbox caught did nothing malicious until they had run for more than two minutes. After a user opened a malicious file before the gateway could pull back an already delivered message, policy now says no attachment may reach a mailbox before its sandbox verdict. Which change BEST addresses the complaint?",
+  "options": [
+   "Deliver the message text at once with a placeholder, adding the file once the sandbox clears it",
+   "Exempt the executive group from sandbox analysis so that their messages are delivered without delay",
+   "Deliver messages immediately and pull back any message whose attachment the sandbox later flags as malicious",
+   "Shorten the sandbox run for every attachment to 30 seconds so that all mail is delivered faster"
+  ],
+  "correct_answer": 1,
+  "explanation": "Some gateways can deliver the message text immediately and hold only the attachment until detonation finishes (often called dynamic delivery). Readers get urgent text without delay, and no file reaches the mailbox before its verdict.",
+  "option_explanations": [
+   "Correct. The text arrives at once, which answers the complaint, while the attachment still waits for a full-length sandbox run, so the policy is met and evasive samples are still caught.",
+   "Executives are the people attackers target most, so removing their protection increases risk where it is highest.",
+   "This is the post-delivery removal that already failed: a user can open the file before it is pulled back, and policy now forbids delivering attachments before a verdict.",
+   "Last quarter's malicious samples waited more than two minutes before acting, so a 30-second run would miss them."
+  ],
+  "selection_explanation": "Targeting rules out exempting executives, the no-delivery-before-verdict policy rules out remove-later, and the delayed behaviour of real samples rules out a short run. Only delivering the text first while holding the attachment meets all three.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "adv-d4f",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3862",
+  "domain": "4.0",
+  "objective_id": "4.1",
+  "concept_id": "4.1-C02",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "A company is establishing hardening baselines from the CIS Benchmark for two groups of Windows 11 machines: 3,000 office laptops running many business applications, and 40 privileged access workstations that run only a few management tools and hold the most powerful administrator credentials. The help desk cannot absorb a wave of broken applications on the office fleet, and auditors require each baseline to be traceable to a recognized benchmark. Which approach BEST establishes the baselines?",
+  "options": [
+   "Apply the Level 2 profile to both groups so that every machine in the company receives the strongest settings",
+   "Use Level 1 for the office laptops and Level 2 for the admin workstations, after testing their tools",
+   "Apply the Level 1 profile to both groups so that one baseline covers the whole fleet",
+   "Write an in-house baseline from scratch using only settings the help desk already supports"
+  ],
+  "correct_answer": 2,
+  "explanation": "CIS Level 1 settings are meant to be practical with little effect on functionality; Level 2 adds defense-in-depth settings for high-security uses and can break features. Establishing a baseline means choosing the starting point that fits each group, tailoring and testing it, then approving it.",
+  "option_explanations": [
+   "Level 2 can break applications, and the office fleet runs many business applications the help desk cannot support through a wave of failures.",
+   "Correct. Level 1 protects the office fleet with low breakage, and the high-value admin workstations, which run only a few tools, get Level 2 once those tools are tested.",
+   "This leaves the workstations that hold the most powerful credentials at the lighter profile, although their small toolset makes the stricter one practical.",
+   "An in-house list built from scratch is not traceable to a recognized benchmark, which the auditors require."
+  ],
+  "selection_explanation": "Help-desk capacity rules out Level 2 everywhere, the value of the admin workstations argues against Level 1 everywhere, and the audit requirement rules out a home-made baseline. Labelled medium: once the two CIS profile levels are known, the split follows directly.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "adv-d4f",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3864",
+  "domain": "4.0",
+  "objective_id": "4.4",
+  "concept_id": "4.4-C09",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "At 01:10 the SIEM alerts that database server DB-07 sent 40 GB over HTTPS to an IP address owned by the company's cloud storage provider. DB-07 runs a nightly backup at 01:00 that uploads to the company's own storage account with that provider. The provider serves all of its customers' storage from the same shared address ranges, which the company's other servers and its file-sync service also use. DB-07's owner cannot be reached until 08:00. What should the on-call analyst do FIRST?",
+  "options": [
+   "Close the alert as the nightly backup, because the address belongs to the company's own provider",
+   "Check DB-07's backup job log and process records for the process, account and destination used",
+   "Block the provider's address ranges at the firewall until the owner can confirm the transfer",
+   "Leave the alert open and ask DB-07's owner to confirm the transfer when they arrive at 08:00"
+  ],
+  "correct_answer": 2,
+  "explanation": "Validating an alert means confirming from evidence whether it is a true or false positive before closing or acting on it. Here the destination address cannot tell a backup from exfiltration, so the analyst checks which process and credentials made the transfer and where it went, and escalates if they do not match the approved backup.",
+  "option_explanations": [
+   "The ranges are shared by every customer of the provider, so an attacker's own storage account would show the same addresses.",
+   "Correct. The job log and process records show whether the backup agent sent the data to the company's account; a different process or destination turns it into a confirmed incident.",
+   "The same ranges carry backups for other servers and the file-sync service, so blocking them causes a wide outage before anyone knows whether there is an incident.",
+   "Waiting seven hours leaves a possible exfiltration unchecked when the evidence to validate it is available now."
+  ],
+  "selection_explanation": "Shared ranges rule out closing on the address, the dependence of other services rules out a blanket block, and the owner's absence rules out waiting. Checking the server's own records validates the alert immediately.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "adv-d4f",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3865",
+  "domain": "4.0",
+  "objective_id": "4.4",
+  "concept_id": "4.4-C08",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "A company must keep security logs for seven years in storage that prevents alteration. Its incident standard requires analysts to be able to search the last 13 months of logs within an hour, and the budget covers SIEM hot storage for only 30 days. Restoring from the company's cold archive tier takes about 12 hours. Which retention design BEST meets these requirements?",
+  "options": [
+   "Keep all seven years of logs in SIEM hot storage so that every search returns quickly",
+   "Keep 30 days in the SIEM, then move logs to the immutable cold archive for seven years",
+   "Keep 30 days in the SIEM, write all logs to immutable storage searchable for 13 months, then go cold",
+   "Keep 30 days in the SIEM and 13 months in a searchable lower-cost tier, then delete older logs to save money"
+  ],
+  "correct_answer": 3,
+  "explanation": "Archiving moves logs that are no longer actively searched to cheaper, protected storage while keeping them retrievable for the retention period. Tiers are chosen by how quickly each age of data must be searchable.",
+  "option_explanations": [
+   "Seven years of hot SIEM storage far exceeds a budget that covers only 30 days.",
+   "Logs older than 30 days would take about 12 hours to restore, missing the one-hour search requirement for the first 13 months.",
+   "Correct. Recent logs stay in the SIEM, every log is protected from alteration, the first 13 months remain searchable within an hour at lower cost, and older logs move to the cold tier until year seven.",
+   "Deleting logs after 13 months breaks the seven-year retention requirement."
+  ],
+  "selection_explanation": "Budget rules out hot storage for everything, the one-hour search rules out moving straight to cold archive, and seven-year immutable retention rules out deletion. Labelled medium: each option fails one stated requirement, so this is careful matching rather than weighing.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "adv-d4f",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3866",
+  "domain": "4.0",
+  "objective_id": "4.4",
+  "concept_id": "4.4-C07",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "The monthly security monitoring report shows failed VPN sign-ins rising from about 2,000 to 41,000. During the same month the team began forwarding the VPN concentrator's own authentication logs to the SIEM; before that, only failures that reached the identity provider were counted. Account lockouts and confirmed account compromises were unchanged. The board wants a report it can compare month to month. What should the security team do with this month's report?",
+  "options": [
+   "Show the new source's events separately, note the coverage change, and keep a like-for-like trend",
+   "Report a twentyfold rise in attacks against the VPN and ask the board for emergency security funding",
+   "Stop forwarding the concentrator's logs so that the monthly figures stay comparable",
+   "Remove failed sign-ins from the report and show only lockouts and confirmed compromises"
+  ],
+  "correct_answer": 1,
+  "explanation": "Reports are only as good as their inputs. When a new data source is added, a raw count can jump without any change in the threat, so the report should show the coverage change and keep a comparable series.",
+  "option_explanations": [
+   "Correct. The board gets a comparable trend, the new visibility is shown rather than hidden, and the jump is explained by the added source.",
+   "The jump comes from counting a new source; lockouts and compromises did not change, so claiming a twentyfold rise in attacks misleads the board.",
+   "Dropping a useful source to keep a chart tidy throws away visibility the SOC now needs.",
+   "Failed sign-ins are an early warning of password attacks; removing them hides useful information instead of explaining it."
+  ],
+  "selection_explanation": "The board's need for comparability and the unchanged outcome measures together point to separating the new source and noting the coverage change. Labelled medium: one clear principle decides it.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "adv-d4f",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3867",
+  "domain": "4.0",
+  "objective_id": "4.7",
+  "concept_id": "4.7-C08",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "A team deploys its customer web application from a CI/CD pipeline about 20 times a day. A full dynamic application security test (DAST) of the application takes about three hours. Policy forbids active scanning of production, where scans could create real orders, and says a known high-severity flaw may not stay in production for more than a day. Which testing design BEST fits these constraints?",
+  "options": [
+   "Run the full DAST scan on every commit and hold each deployment until that scan has finished",
+   "Run the full DAST scan against production each night, when customer traffic is at its lowest",
+   "Rely on the annual penetration test of production and remove the slower security checks from the pipeline",
+   "Run static and dependency checks per commit and a full DAST of staging nightly, fixing highs next day"
+  ],
+  "correct_answer": 4,
+  "explanation": "Continuous integration places fast security checks on every change and runs slower tests on a schedule against a production-like environment. That keeps delivery moving while still finding flaws quickly.",
+  "option_explanations": [
+   "At three hours per scan and 20 deployments a day, deployments would queue far beyond the working day.",
+   "Policy forbids active scanning of production, however quiet the hour.",
+   "A yearly test leaves flaws in production for months, far beyond the one-day limit.",
+   "Correct. Quick static and dependency checks keep each commit moving, and a nightly full DAST of staging finds runtime flaws within a day without touching production."
+  ],
+  "selection_explanation": "Scan duration rules out per-commit DAST, the production rule rules out nightly production scans, and the one-day limit rules out relying on an annual test. Only the split design meets all three.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "adv-d4f",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3868",
+  "domain": "4.0",
+  "objective_id": "4.7",
+  "concept_id": "4.7-C18",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "A SOAR playbook sends every email attachment the company receives to a commercial sandbox service that bills per submission, and this quarter's bill is three times the budget. About 80% of submissions are copies of a few hundred identical files, such as signature logos and recurring statement templates. Policy says no attachment may be delivered unless the sandbox has judged that exact file safe, and this includes internal mail, because the last breach began with a compromised internal mailbox. Which change BEST brings the cost back within budget?",
+  "options": [
+   "Keep each file's hash with its verdict, and submit only files whose hash has no stored verdict",
+   "Stop submitting attachments from internal senders and keep submitting every attachment from outside",
+   "Cap submissions at the budgeted number per day and deliver any remaining files unanalyzed",
+   "Have analysts choose by hand each morning which attachments should be submitted"
+  ],
+  "correct_answer": 1,
+  "explanation": "Automation has ongoing costs that must be weighed against its benefits. Identical files have identical hashes, so a stored verdict can be reused for every later copy, cutting submissions sharply without skipping analysis of any new file.",
+  "option_explanations": [
+   "Correct. The repeated files are analyzed once and their verdicts reused, so about 80% of the paid submissions disappear while every exact file still has a sandbox verdict before delivery.",
+   "The last breach came through an internal mailbox, and policy explicitly covers internal mail.",
+   "Files beyond the cap would be delivered without a verdict, which the policy forbids.",
+   "Manual selection delays mail, adds analyst workload, and still leaves unanalyzed files to deliver or hold."
+  ],
+  "selection_explanation": "The internal-mail rule rules out skipping internal senders, the verdict-before-delivery rule rules out a cap, and delivery speed and staffing rule out manual selection. Reusing verdicts by hash meets the policy and the budget.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "adv-d4f",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3869",
+  "domain": "4.0",
+  "objective_id": "4.7",
+  "concept_id": "4.7-C09",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "A SaaS HR platform calls a webhook URL on the company's SOAR platform whenever an employee is terminated, and the playbook then disables that person's accounts. A review notes that anyone who learns the URL could post a fake termination and lock out executives. The URL has already appeared once in a proxy log shared with a vendor. The HR platform sends its calls from its cloud provider's shared address ranges, which change without notice. Which control BEST protects the webhook?",
+  "options": [
+   "Replace the URL with a new, longer random one and keep it out of any logs that are shared with vendors",
+   "Accept webhook calls only from the address ranges that the HR platform uses today",
+   "Verify an HMAC signature and timestamp on each call, using a secret shared with the platform",
+   "Accept calls only over HTTPS, with a valid certificate on the SOAR platform's endpoint"
+  ],
+  "correct_answer": 3,
+  "explanation": "An API integration that triggers actions must authenticate the caller. Signing each request with a shared secret (an HMAC over the body and a timestamp) proves the call came from the HR platform and was not altered or replayed, even if the URL becomes known.",
+  "option_explanations": [
+   "A secret URL is not authentication; it has already leaked once, and logs, proxies and browsers can expose it again.",
+   "The ranges are shared with other cloud customers and change without notice, so the rule would admit others and break when the platform moves.",
+   "Correct. Without the secret, nobody can produce a valid signature, the timestamp blocks replays of a captured call, and the control does not depend on the URL or addresses staying private.",
+   "HTTPS proves the SOAR endpoint's identity to the caller and protects the call in transit, but it does not prove who the caller is."
+  ],
+  "selection_explanation": "The earlier leak rules out relying on a hidden URL, shared and changing ranges rule out an address allow list, and HTTPS authenticates only the server. Only a signed request authenticates the sender.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "adv-d4f",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3870",
+  "domain": "4.0",
+  "objective_id": "4.7",
+  "concept_id": "4.7-C02",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "Developers create cloud sandbox environments through a self-service portal and need them within minutes. An audit found several forgotten sandboxes still running months after their projects ended, one with an unpatched database open to the internet, and finance cannot tell who owns about a third of the sandbox spending. The platform team will not add an approval step to the portal. Which provisioning change BEST addresses the audit findings?",
+  "options": [
+   "Require a manager's approval ticket before the portal creates any sandbox environment",
+   "Have the operations team review all sandboxes every month and delete any that look unused",
+   "Require owner and project tags on each sandbox so that finance can charge the spending to each team",
+   "Use templates that set an owner and an expiry date on each sandbox and delete it on expiry"
+  ],
+  "correct_answer": 4,
+  "explanation": "Resource provisioning automation can attach ownership and a lifetime to every resource it creates, so cleanup happens by design rather than by memory.",
+  "option_explanations": [
+   "The platform team ruled out an approval step, and it would slow developers who need sandboxes within minutes.",
+   "Monthly reviews still let sandboxes run for weeks, and reviewers cannot tell what is unused when owners are unknown.",
+   "Tags fix the billing question but nothing removes a forgotten sandbox.",
+   "Correct. Every sandbox has a named owner for finance and an expiry date that removes it automatically, so forgotten environments no longer linger, and creation stays instant."
+  ],
+  "selection_explanation": "The no-approval rule rules out tickets, the months-long lingering rules out periodic manual review, and tags alone leave forgotten sandboxes running. Labelled medium: each distractor fails one stated finding in turn.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "adv-d4f",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3871",
+  "domain": "4.0",
+  "objective_id": "4.8",
+  "concept_id": "4.8-C05",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "Responders have scoped an intrusion: the attacker has footholds on nine servers and controls two service accounts. Twice this week, when an administrator removed a single implant, the attacker installed new ones on other servers within an hour. EDR shows the attacker compressing engineering files into archives on one server. The team believes it has now found every foothold. Which eradication approach is BEST?",
+  "options": [
+   "Remove each implant as soon as it is confirmed, starting with the server that holds the archives",
+   "Remove all footholds and reset both accounts in one coordinated action, then watch for re-entry",
+   "Keep watching for several more weeks without acting, to learn more about the attacker's tools",
+   "Reset both service accounts now, then remove the implants one server at a time over the next week"
+  ],
+  "correct_answer": 2,
+  "explanation": "When an attacker reacts to partial cleanup, eradication should be planned and carried out at once across all known footholds and compromised credentials, so the attacker has no remaining access to rebuild from. Monitoring afterwards confirms that nothing was missed.",
+  "option_explanations": [
+   "Piecemeal removal is what triggered new implants twice this week; each removal warns the attacker while other footholds remain.",
+   "Correct. Removing every known foothold and resetting the accounts together leaves the attacker nothing to rebuild from, and monitoring catches any missed access.",
+   "The attacker is already packaging engineering files, so waiting weeks risks losing the data.",
+   "Resetting the accounts first warns the attacker while nine implants still give access, repeating the piecemeal problem."
+  ],
+  "selection_explanation": "The attacker's reaction to single removals rules out piecemeal and staged approaches, and active data staging rules out waiting. With scope believed complete, a single coordinated action is the only option that meets both.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "adv-d4f",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3872",
+  "domain": "4.0",
+  "objective_id": "4.8",
+  "concept_id": "4.8-C18",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "Counsel asks IT to collect two years of email and chat about a disputed supplier contract from five custodians. One custodian is the employee accused of steering the contract. Company privacy policy limits collection to what the matter needs, and opposing counsel is expected to challenge any record whose sender, recipients or timestamps may have been changed. Which collection approach BEST fits?",
+  "options": [
+   "Ask each of the five custodians to forward the relevant messages and chats to a shared legal mailbox",
+   "Export every mailbox and chat archive in the company for the two years and send it to counsel",
+   "Have IT print the relevant threads to PDF and hand them to counsel with a signed cover note",
+   "Run an e-discovery search of the five custodians' data for the period, exporting with metadata"
+  ],
+  "correct_answer": 4,
+  "explanation": "E-discovery collection should be defensible: targeted to the matter, performed by someone other than the people involved, and done with tools that keep original metadata and record what was collected.",
+  "option_explanations": [
+   "Self-collection lets the accused employee decide what to hand over, and forwarding changes the sender and timestamps of each message.",
+   "Collecting everyone's mail and chat goes far beyond what the matter needs, breaching the privacy policy and adding review cost.",
+   "Printed PDFs lose the original metadata, such as headers and timestamps, that the other side is expected to challenge.",
+   "Correct. The search is limited to the named custodians and period, IT rather than the custodians performs it, and the export keeps the original metadata with a record of the search."
+  ],
+  "selection_explanation": "The accused custodian rules out self-collection, the privacy limit rules out a company-wide export, and the expected metadata challenge rules out printouts. Only a targeted tool-based collection meets all three.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "adv-d4f",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3873",
+  "domain": "4.0",
+  "objective_id": "4.8",
+  "concept_id": "4.8-C17",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "A cloud VM running the company's order API was compromised with a stolen access key that gave the attacker administrator rights in the production cloud account. Investigators have not yet confirmed that all of the attacker's access is gone. The business needs the API back within two hours, and the VM's 4 TB disk would take about two days to download to the on-premises forensics lab. Which step BEST preserves the disk evidence?",
+  "options": [
+   "Snapshot the disk and copy the snapshot into a separate forensics account with restricted access",
+   "Snapshot the disk and keep the snapshot in the production account with a 'do not delete' tag on it",
+   "Download a full image of the disk to the on-premises forensics lab before restoring the order API",
+   "Rebuild the VM in place from last night's image, then review the cloud logs for the intrusion"
+  ],
+  "correct_answer": 1,
+  "explanation": "Preservation means protecting evidence from change or loss. In the cloud, a snapshot captures the disk quickly; copying it to an isolated account keeps it out of reach of anyone holding the compromised production credentials.",
+  "option_explanations": [
+   "Correct. The snapshot is quick, so the API can be restored on time, and the copy sits in an account the attacker's production rights cannot reach.",
+   "The attacker may still hold administrator rights in the production account, so a tag would not stop them deleting or altering the snapshot.",
+   "Two days of download time misses the two-hour recovery requirement.",
+   "Rebuilding in place overwrites the compromised disk and destroys the evidence it held."
+  ],
+  "selection_explanation": "The attacker's possible remaining access rules out keeping the snapshot in production, the two-hour target rules out a long download, and the need for the disk rules out rebuilding in place. Only an isolated snapshot copy meets all three.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "adv-d4f",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3874",
+  "domain": "4.0",
+  "objective_id": "4.9",
+  "concept_id": "4.9-C11",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "Investigators need a complete, lossless capture of the traffic to and from a file server they believe is compromised, because the case may go to court. The server's 1 Gbps full-duplex link often runs near capacity in both directions, and the access switch can mirror ports only to another 1 Gbps port. A two-minute interruption to the server's link is acceptable during tonight's maintenance window. Which capture method is BEST?",
+  "options": [
+   "Mirror the server's switch port to the capture appliance with a SPAN session on the access switch",
+   "Run a capture tool on the file server and copy the capture files off it each day",
+   "Fit a network tap on the link tonight, sending both directions to the capture appliance",
+   "Collect flow records for the server's traffic exported from the core router"
+  ],
+  "correct_answer": 3,
+  "explanation": "A network tap copies every frame in both directions at line rate, without depending on switch resources or on the monitored host. Fitting it briefly interrupts the link, which the maintenance window allows.",
+  "option_explanations": [
+   "Both directions of a busy 1 Gbps full-duplex link can total close to 2 Gbps, more than a 1 Gbps mirror port can carry, so the SPAN would drop packets.",
+   "A capture made on a compromised host could be altered by the attacker and would be hard to defend in court.",
+   "Correct. The tap gives a complete copy of both directions independent of the server, and the brief interruption to fit it falls within tonight's window.",
+   "Flow records summarize connections but contain no packet contents, so they are not a packet capture."
+  ],
+  "selection_explanation": "Link load rules out the mirror port, the compromised host rules out capturing on the server, and the need for full packets rules out flow data. The allowed interruption removes the only obstacle to a tap.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "adv-d4f",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3875",
+  "domain": "4.0",
+  "objective_id": "4.9",
+  "concept_id": "4.9-C04",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "Investigators need to know which servers a stolen domain account accessed during the past 30 days. The domain uses Kerberos, and NTLM is disabled. Each member server keeps its Security log locally, where it fills and overwrites in about two days. Only the domain controllers' Security logs are forwarded to the SIEM, which keeps them for 90 days. Which records BEST answer the question?",
+  "options": [
+   "Logon events (4624) for the account in each member server's local Security log",
+   "Kerberos service ticket requests (4769) for the account in the domain controllers' logs",
+   "Kerberos ticket-granting ticket requests (4768) for the account in the domain controllers' logs",
+   "NTLM credential validation events (4776) for the account in the domain controllers' logs"
+  ],
+  "correct_answer": 2,
+  "explanation": "To use a server with Kerberos, the account first asks a domain controller for a service ticket for that server, and the DC logs event 4769 with the account, the service it asked for and the client address. Because the DC logs are kept centrally for 90 days, they cover the whole 30-day period. Tickets are reused for several hours, so 4769 shows which servers were accessed rather than every individual connection.",
+  "option_explanations": [
+   "These would show each logon, but the local logs overwrite in about two days, so most of the 30 days is gone.",
+   "Correct. Each service ticket request names the server the account wanted to use, and the DCs' logs are kept in the SIEM for the whole period.",
+   "A TGT request records that the account authenticated to the domain and from where, but not which servers it went on to use.",
+   "NTLM is disabled, so there are no NTLM validations to find."
+  ],
+  "selection_explanation": "Log rollover rules out the member servers' records, disabled NTLM rules out 4776, and only service ticket requests, not TGT requests, name the target servers.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "adv-d4f",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3876",
+  "domain": "4.0",
+  "objective_id": "4.9",
+  "concept_id": "4.9-C07",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "A former engineer claims she wrote a design document before joining the company, so it belongs to her. Her copy is on a USB drive, and its file system creation time is last month. The 'Created' property stored inside the document shows a date three years ago, before she was hired. While employed she had edit rights to the file on the company's document management system, which records the account and server time of every saved version. Which metadata is MOST reliable for testing her claim?",
+  "options": [
+   "The file system creation time of the copy stored on her USB drive",
+   "The 'Created' property stored inside the document file",
+   "The date written in the document's own revision table",
+   "The server-recorded account and time of its first saved version"
+  ],
+  "correct_answer": 4,
+  "explanation": "Metadata differs in how easily it can be changed. Values stored in the file can be edited by anyone who can edit the file, file system times change when a file is copied, and records written by a server the user does not control are the most trustworthy.",
+  "option_explanations": [
+   "Copying a file to another drive normally gives the copy a new creation time, so last month's date shows when it was copied, not written.",
+   "This property travels inside the file, and she had edit rights, so it can be changed with ordinary tools; it supports her claim but cannot confirm it.",
+   "A revision table is part of the document's content and can be typed by anyone editing it.",
+   "Correct. The server recorded who saved the first version and when, outside the control of any document editor, so it shows whether the document entered the company's system from her account or someone else's."
+  ],
+  "selection_explanation": "Copying rules out the USB timestamp, her edit rights rule out the properties and text inside the file, and only the server-side version record is outside her control.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "adv-d4f",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3877",
+  "domain": "4.0",
+  "objective_id": "4.9",
+  "concept_id": "4.9-C09",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "Each Monday the SIEM emails every department manager an automated report of failed sign-ins for their staff, listed by username. An analyst notices that some of the listed usernames are actually passwords that users typed into the username field by mistake. Managers rely on the report to spot staff who are being targeted, and the SOC needs the full raw events in the SIEM for investigations. Policy forbids showing credentials to anyone outside the SOC. Which change to the report is BEST?",
+  "options": [
+   "List failed sign-ins only for usernames that match a real account, and show the rest as a count",
+   "Stop sending the report and let managers ask the SOC whenever they suspect their staff are under attack",
+   "Encrypt the report emails so that only the named manager can open each one",
+   "Delete failed sign-in events from the SIEM whenever the username matches no account"
+  ],
+  "correct_answer": 1,
+  "explanation": "Automated reports should give each audience what it needs and nothing more. Usernames that match no account are often mistyped passwords, so the report can show them only as a number while the SOC keeps the raw events.",
+  "option_explanations": [
+   "Correct. Managers still see which of their staff are being targeted, no mistyped password reaches them, and the raw events stay in the SIEM for the SOC.",
+   "Managers rely on the weekly report, and waiting for them to suspect an attack removes the early warning.",
+   "Encryption protects the email in transit, but the managers who open it would still see the mistyped passwords.",
+   "The SOC needs the raw events, and deleting them destroys records that may matter in an investigation."
+  ],
+  "selection_explanation": "The managers' need rules out stopping the report, the credential policy rules out sending the data encrypted, and the SOC's need rules out deleting events. Filtering the report meets all three.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "adv-d4f",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3878",
+  "domain": "4.0",
+  "objective_id": "4.9",
+  "concept_id": "4.9-C05",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "Overnight, two network sensors logged the same command-and-control signature, which has been reliable in the past. Sensor INLINE-1 recorded 46 events from workstation WS-12, each with the action 'drop'. Sensor TAP-3, which receives a copy of the finance segment's traffic from a network tap, recorded 3 events from workstation FIN-04, each with the action 'alert'. Which response is BEST?",
+  "options": [
+   "Handle WS-12 first, because it generated far more events than FIN-04 did",
+   "Investigate only FIN-04, because the inline sensor stopped every one of WS-12's attempts",
+   "Treat both hosts as infected and handle FIN-04 first, because its traffic got through",
+   "Close both events as false positives until host antivirus confirms an infection"
+  ],
+  "correct_answer": 3,
+  "explanation": "IPS/IDS logs record what the sensor did as well as what it saw. A 'drop' from an inline sensor means the traffic was blocked; an 'alert' from a sensor fed by a tap means it was only observed and not stopped by that sensor. Both show a host trying to reach a C2 server.",
+  "option_explanations": [
+   "Event counts reflect retries, not impact. WS-12's attempts were blocked, while FIN-04's fewer attempts were not stopped.",
+   "A blocked beacon still means WS-12 is running malware that is trying to reach its controller, perhaps by other routes, so it must be investigated too.",
+   "Correct. A reliable C2 signature on both hosts indicates infection, and FIN-04's traffic was not stopped, because a tap-fed sensor cannot block, so it is the more urgent case.",
+   "The signature is reliable, and waiting for host antivirus leaves a likely active infection unhandled."
+  ],
+  "selection_explanation": "The 'drop' and 'alert' actions, together with inline versus tap placement, show which beacons succeeded, ruling out count-based priority; signature reliability rules out ignoring WS-12 or both hosts.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "adv-d4f",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ }
+]

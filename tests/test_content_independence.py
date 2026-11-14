@@ -6,6 +6,7 @@ recall of the lesson rather than understanding. Concept evidence requires two di
 questions, so near-copies undermine it. This is a word-overlap heuristic, not a
 judgment of question quality.
 """
+import os as _os; _os.environ.pop("SPE_DATA_DIR", None)  # CS-03/FV-03: never write into a pre-set learner data dir
 import re
 import unittest
 

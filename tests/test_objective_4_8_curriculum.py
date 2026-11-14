@@ -3,6 +3,7 @@
 Structural and statistical guards only; they cannot prove accuracy. The module's review record states what
 review happened (AI agent review, not human/SME verification).
 """
+import os as _os; _os.environ.pop("SPE_DATA_DIR", None)  # CS-03/FV-03: never write into a pre-set learner data dir
 from collections import Counter
 from io import StringIO
 import json
@@ -55,7 +56,10 @@ class ModuleTests(unittest.TestCase):
 
     def test_definition_basis_is_honest(self):
         basis = {c["concept_id"]: c["definition_basis"] for c in self.module["concepts"]}
-        self.assertEqual({c for c, b in basis.items() if b == "primary_source"}, PRIMARY)
+        c1 = Path(__file__).resolve().parents[1] / "docs" / "phase3" / "c1"
+        upgraded = {c for p in sorted(c1.glob("applied*.json"))  # documented C1 source upgrades
+                    for c in json.loads(p.read_text(encoding="utf-8"))["applied"]["upgraded"] if c.startswith("4.8-")}
+        self.assertEqual({c for c, b in basis.items() if b == "primary_source"}, PRIMARY | upgraded)
         caveats = " ".join(self.module["caveats"]).lower()
         for concept in self.module["concepts"]:
             if concept["definition_basis"] == "official_term_only":
@@ -66,7 +70,12 @@ class ModuleTests(unittest.TestCase):
     def test_sources_are_official_or_fetched_primary_references(self):
         self.assertEqual(Counter(s["authority"] for s in self.module["sources"])["official_objective"], 1)
         for source in self.module["sources"]:
-            self.assertTrue(source["url"].startswith(("https://csrc.nist.gov/", "https://assets.ctfassets.net/")), source["id"])
+            allowed = ("https://csrc.nist.gov/", "https://assets.ctfassets.net/")
+            if re.match(r"c1(b\d+)?-", source["id"]):  # any Phase 3 C1 batch  # Phase 3 C1 fetched primary publishers
+                allowed += ("https://nvlpubs.nist.gov/", "https://www.archives.gov/", "https://www.law.cornell.edu/",
+                            "https://www.rfc-editor.org/", "https://learn.microsoft.com/", "https://attack.mitre.org/",
+                            "https://cwe.mitre.org/", "https://owasp.org/", "https://eur-lex.europa.eu/")
+            self.assertTrue(source["url"].startswith(allowed), source["id"])
 
     def test_sections_and_question_lists(self):
         self.assertEqual([q for s in self.module["sections"] for q in s["knowledge_checks"]], CHECK_IDS)
@@ -146,7 +155,7 @@ class IntegrationTests(unittest.TestCase):
     def test_cli_exercises_run_and_save_nothing(self):
         module = curriculum.load_module("4.8")
         replies = [str(e["axes"][0]["options"].index(i["accepted"][0][0]) + 1) for e in module["exercises"] for i in e["items"]]
-        with patch("builtins.input", side_effect=replies), patch("security_plus_engine.main.save_history") as save, \
+        with patch("builtins.input", side_effect=replies), patch("security_plus_engine.main.save_quiz_attempt") as save, \
                 patch("security_plus_engine.history.save_history") as save2, patch("sys.stdout", new_callable=StringIO) as out:
             self.assertEqual(cli_main(args(exercise="4.8")), 0)
         save.assert_not_called()

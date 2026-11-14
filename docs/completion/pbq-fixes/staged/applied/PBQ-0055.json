@@ -1,0 +1,708 @@
+{
+ "pbq": {
+  "pbq_id": "PBQ-0055",
+  "title": "Cloud network design review: subnets, gateways and endpoints",
+  "competency": "cloud_security",
+  "objective_ids": [
+   "3.1",
+   "3.2"
+  ],
+  "concept_ids": [
+   "3.1-C01",
+   "3.1-C19",
+   "3.1-C13",
+   "3.1-C22",
+   "3.2-C01",
+   "3.2-C02",
+   "3.2-C03",
+   "3.2-C14",
+   "3.2-C15",
+   "3.2-C29",
+   "3.2-C25"
+  ],
+  "acronym_ids": [
+   "ACR-311",
+   "ACR-165",
+   "ACR-002",
+   "ACR-285",
+   "ACR-106",
+   "ACR-010",
+   "ACR-123"
+  ],
+  "difficulty": "medium",
+  "estimated_minutes": 12,
+  "source": "Original Security+ SY0-701 practice PBQ (Claude Code, 2026-11-08); not a CompTIA item",
+  "scenario": "Fernhill Tax Online, a tax-return preparation service, is moving its customer portal into a virtual private cloud (VPC) at a public cloud provider. A contractor has drafted the network design. Before it is built with infrastructure as code, you place each component, list the design errors against the company's cloud network requirements and choose a fix for each error.",
+  "constraints": [
+   "Cloud network requirements (policy): (R1) only the load balancer accepts connections from the internet; (R2) application containers must reach operating-system package mirrors and the payment processor's API on the internet but must not be reachable from it; (R3) the database subnets have no route to or from the internet, and the database's security group admits only the application tier; (R4) traffic from the VPC to the provider's object storage, which holds customers' tax documents, must not cross the internet or the NAT gateway; (R5) the design, including outbound access, must keep working if one availability zone fails; (R6) flow logs are kept for every subnet for 90 days.",
+   "The provider uses the common AWS-style VPC model. Subnets: pub-a 10.40.0.0/24; pub-b 10.40.1.0/24; app-a 10.40.10.0/24; app-b 10.40.11.0/24; data-a 10.40.20.0/24; data-b 10.40.21.0/24.",
+   "Outside the draft under review: security group sg-app and the network ACL on app-a and app-b allow inbound TCP 8443, the application's listening port, from any address, so that the load balancer's nodes can reach it."
+  ],
+  "exhibits": [
+   {
+    "title": "Draft network design",
+    "type": "table",
+    "columns": [
+     "Row",
+     "Component",
+     "Draft setting"
+    ],
+    "rows": [
+     [
+      "D01",
+      "VPC",
+      "10.40.0.0/16 in two availability zones (a and b); internet gateway igw-1 attached"
+     ],
+     [
+      "D02",
+      "Route table rt-public (pub-a, pub-b)",
+      "10.40.0.0/16 local; 0.0.0.0/0 to igw-1"
+     ],
+     [
+      "D03",
+      "Route table rt-app (app-a, app-b)",
+      "10.40.0.0/16 local; 0.0.0.0/0 to igw-1"
+     ],
+     [
+      "D04",
+      "Application containers (app-a, app-b)",
+      "Auto-assigned public IP addresses 'so they can reach the package mirrors'"
+     ],
+     [
+      "D05",
+      "NAT gateway",
+      "nat-a in pub-a is the only NAT gateway"
+     ],
+     [
+      "D06",
+      "Route table rt-data (data-a, data-b)",
+      "10.40.0.0/16 local; 0.0.0.0/0 to nat-a 'so the database can download engine updates'"
+     ],
+     [
+      "D07",
+      "Object storage (bucket tax-docs)",
+      "Containers reach the storage service's public endpoint through nat-a"
+     ],
+     [
+      "D08",
+      "Application load balancer",
+      "Nodes in pub-a and pub-b; HTTPS listener on 443 with the site certificate (TLS); listener on 80 only redirects to HTTPS"
+     ],
+     [
+      "D09",
+      "Security group sg-db",
+      "Inbound TCP 5432 from 0.0.0.0/0"
+     ],
+     [
+      "D10",
+      "Network ACL on data-a and data-b",
+      "Inbound: TCP 5432 from 10.40.10.0/23 and all traffic from 10.40.20.0/23; outbound: TCP 1024-65535 to 10.40.10.0/23 and all traffic to 10.40.20.0/23; everything else denied"
+     ],
+     [
+      "D11",
+      "Flow logs",
+      "Enabled on pub-a, pub-b, app-a and app-b; retained 30 days"
+     ],
+     [
+      "D12",
+      "Managed PostgreSQL",
+      "Primary and synchronous standby both in data-a; the provider applies engine updates"
+     ]
+    ]
+   }
+  ],
+  "tasks": [
+   {
+    "task_id": "T1",
+    "kind": "match",
+    "points": 4,
+    "prompt": "Choose where each component belongs in a design that meets R1 to R5. A choice may be used more than once or not at all.",
+    "items": [
+     {
+      "id": "alb",
+      "label": "Application load balancer"
+     },
+     {
+      "id": "nat",
+      "label": "NAT gateway(s)"
+     },
+     {
+      "id": "igw",
+      "label": "Internet gateway"
+     },
+     {
+      "id": "app",
+      "label": "Application containers"
+     },
+     {
+      "id": "db",
+      "label": "PostgreSQL primary and standby"
+     },
+     {
+      "id": "obj",
+      "label": "Bucket tax-docs"
+     }
+    ],
+    "choices": [
+     {
+      "id": "pub",
+      "label": "Public subnets: default route to the internet gateway"
+     },
+     {
+      "id": "appsub",
+      "label": "Private application subnets: default route to a NAT gateway"
+     },
+     {
+      "id": "data",
+      "label": "Private data subnets: no default route, only the local VPC route"
+     },
+     {
+      "id": "vpc",
+      "label": "Attached to the VPC as a whole, not placed in a subnet"
+     },
+     {
+      "id": "ep",
+      "label": "A provider-managed regional service outside the subnets, reached through a private endpoint"
+     },
+     {
+      "id": "onprem",
+      "label": "The company's office server room, reached over a site-to-site VPN"
+     },
+     {
+      "id": "pubip",
+      "label": "Public subnets with a public IP address on every instance, protected only by security groups"
+     }
+    ],
+    "solution": {
+     "alb": "pub",
+     "nat": "pub",
+     "igw": "vpc",
+     "app": "appsub",
+     "db": "data",
+     "obj": "ep"
+    },
+    "explanations": {
+     "alb": "The load balancer is the only component the internet may reach (R1), so it sits in the public subnets, one node per availability zone.",
+     "nat": "A NAT gateway forwards outbound connections from private subnets to the internet, so it must sit in a public subnet whose route reaches the internet gateway. It does not accept connections started from the internet.",
+     "igw": "The internet gateway attaches to the VPC itself; public subnets use it through their route table. It has no subnet of its own.",
+     "app": "Routing 0.0.0.0/0 to a NAT gateway lets the containers start outbound connections to package mirrors and the payment API while staying unreachable from the internet (R2).",
+     "db": "R3 forbids any internet route, so the data subnets keep only the local route. The managed database is patched by the provider and is reached only from the application tier.",
+     "obj": "Object storage is a regional managed service, not something placed in a subnet. A private endpoint keeps the traffic on the provider's network, off the internet and off the NAT gateway (R4). The office server room and VPN do not meet the storage need and add a dependency on the office link."
+    }
+   },
+   {
+    "task_id": "T2",
+    "kind": "multi_select",
+    "points": 4,
+    "prompt": "Select EVERY row of the draft design that breaks one of the requirements R1 to R6.",
+    "choices": [
+     {
+      "id": "D01",
+      "label": "D01: VPC: 10.40.0.0/16 in two availability zones (a and b); internet gateway igw-1 attached"
+     },
+     {
+      "id": "D02",
+      "label": "D02: Route table rt-public (pub-a, pub-b): 10.40.0.0/16 local; 0.0.0.0/0 to igw-1"
+     },
+     {
+      "id": "D03",
+      "label": "D03: Route table rt-app (app-a, app-b): 10.40.0.0/16 local; 0.0.0.0/0 to igw-1"
+     },
+     {
+      "id": "D04",
+      "label": "D04: Application containers (app-a, app-b): Auto-assigned public IP addresses 'so they can reach the package mirrors'"
+     },
+     {
+      "id": "D05",
+      "label": "D05: NAT gateway: nat-a in pub-a is the only NAT gateway"
+     },
+     {
+      "id": "D06",
+      "label": "D06: Route table rt-data (data-a, data-b): 10.40.0.0/16 local; 0.0.0.0/0 to nat-a 'so the database can download engine updates'"
+     },
+     {
+      "id": "D07",
+      "label": "D07: Object storage (bucket tax-docs): Containers reach the storage service's public endpoint through nat-a"
+     },
+     {
+      "id": "D08",
+      "label": "D08: Application load balancer: Nodes in pub-a and pub-b; HTTPS listener on 443 with the site certificate (TLS); listener on 80 only redirects to HTTPS"
+     },
+     {
+      "id": "D09",
+      "label": "D09: Security group sg-db: Inbound TCP 5432 from 0.0.0.0/0"
+     },
+     {
+      "id": "D10",
+      "label": "D10: Network ACL on data-a and data-b: Inbound: TCP 5432 from 10.40.10.0/23 and all traffic from 10.40.20.0/23; outbound: TCP 1024-65535 to 10.40.10.0/23 and all traffic to 10.40.20.0/23; everything else denied"
+     },
+     {
+      "id": "D11",
+      "label": "D11: Flow logs: Enabled on pub-a, pub-b, app-a and app-b; retained 30 days"
+     },
+     {
+      "id": "D12",
+      "label": "D12: Managed PostgreSQL: Primary and synchronous standby both in data-a; the provider applies engine updates"
+     }
+    ],
+    "solution": [
+     "D03",
+     "D04",
+     "D05",
+     "D06",
+     "D07",
+     "D11",
+     "D09",
+     "D12"
+    ],
+    "explanations": {
+     "D01": "Correct: one VPC spanning two availability zones with an internet gateway is the normal base for R1 and R5.",
+     "D02": "Correct: public subnets route to the internet gateway; that is what makes them public.",
+     "D03": "Error: a default route to the internet gateway makes the application subnets public. Combined with D04's public addresses and sg-app's inbound rule from any address (constraints), the containers can be reached from the internet, breaking R2; without public addresses they could not reach the internet at all.",
+     "D04": "Error: public IP addresses, with D03's internet-gateway route and sg-app's inbound rule from any address, make every container directly reachable from the internet, enlarging the attack surface and breaking R2. Outbound access should go through a NAT gateway.",
+     "D05": "Error: if availability zone a fails, nat-a fails with it and the containers in zone b lose outbound access to the payment API (R5). A single NAT gateway is a single point of failure.",
+     "D06": "Error: R3 forbids an internet route from the data subnets, and the reason given is false: D12 says the provider applies engine updates to the managed database.",
+     "D07": "Error: R4 says storage traffic must not cross the internet or the NAT gateway. Sending tax documents to the public endpoint through NAT also adds NAT data-processing cost.",
+     "D08": "Correct: TLS on 443 terminates at the load balancer, and port 80 only redirects to HTTPS.",
+     "D09": "Error: R3 requires the database's security group to admit only the application tier. A rule from 0.0.0.0/0 admits any source that can route to the database; reference sg-app instead.",
+     "D10": "Correct: 10.40.10.0/23 covers exactly app-a (10.40.10.0/24) and app-b (10.40.11.0/24), and 10.40.20.0/23 covers exactly the two data subnets, so replication between primary and standby still works. Network ACLs are stateless, so the outbound ephemeral-port rule is needed for replies to the application tier.",
+     "D11": "Error: R6 needs flow logs on every subnet for 90 days. The data subnets are not logged, and 30 days of retention is too short.",
+     "D12": "Error: with the primary and the standby both in zone a, a zone a failure takes the database down, breaking R5. The standby belongs in the other zone."
+    }
+   },
+   {
+    "task_id": "T3",
+    "kind": "match",
+    "points": 4,
+    "prompt": "Choose the action for each row of the draft design: the fix if it breaks R1 to R6, or no change if it already meets them. A choice may be used more than once or not at all.",
+    "items": [
+     {
+      "id": "D02",
+      "label": "D02: rt-public routes"
+     },
+     {
+      "id": "D01",
+      "label": "D01: VPC and gateway attachment"
+     },
+     {
+      "id": "D03",
+      "label": "D03: rt-app default route"
+     },
+     {
+      "id": "D04",
+      "label": "D04: container public IP addresses"
+     },
+     {
+      "id": "D05",
+      "label": "D05: NAT gateway"
+     },
+     {
+      "id": "D06",
+      "label": "D06: rt-data default route"
+     },
+     {
+      "id": "D07",
+      "label": "D07: object storage path"
+     },
+     {
+      "id": "D09",
+      "label": "D09: sg-db inbound rule"
+     },
+     {
+      "id": "D10",
+      "label": "D10: network ACL on the data subnets"
+     },
+     {
+      "id": "D11",
+      "label": "D11: flow logs"
+     },
+     {
+      "id": "D12",
+      "label": "D12: database standby placement"
+     },
+     {
+      "id": "D08",
+      "label": "D08: load balancer listeners"
+     }
+    ],
+    "choices": [
+     {
+      "id": "f_nat",
+      "label": "Give each zone its own application route table that sends 0.0.0.0/0 to the NAT gateway in the same zone"
+     },
+     {
+      "id": "f_noip",
+      "label": "Turn off public IP assignment for the containers"
+     },
+     {
+      "id": "f_nat2",
+      "label": "Add a second NAT gateway in pub-b"
+     },
+     {
+      "id": "f_local",
+      "label": "Delete the default route, leaving only the local VPC route"
+     },
+     {
+      "id": "f_ep",
+      "label": "Create a private endpoint for the object storage service for the application subnets, and let the bucket policy accept requests only through that endpoint"
+     },
+     {
+      "id": "f_logs",
+      "label": "Enable flow logs for the whole VPC (all six subnets) with 90-day retention"
+     },
+     {
+      "id": "f_igw2",
+      "label": "Attach a second internet gateway to the VPC for zone b"
+     },
+     {
+      "id": "f_pubdb",
+      "label": "Move the database into the public subnets so that it can download updates directly"
+     },
+     {
+      "id": "f_open",
+      "label": "Make the bucket publicly readable so that containers do not need the NAT gateway to read it"
+     },
+     {
+      "id": "f_sg",
+      "label": "Change sg-db's inbound rule to allow TCP 5432 only from sg-app"
+     },
+     {
+      "id": "f_az",
+      "label": "Move the standby to data-b in availability zone b"
+     },
+     {
+      "id": "f_none",
+      "label": "No change needed: the row already meets R1 to R6"
+     }
+    ],
+    "solution": {
+     "D03": "f_nat",
+     "D04": "f_noip",
+     "D05": "f_nat2",
+     "D06": "f_local",
+     "D07": "f_ep",
+     "D11": "f_logs",
+     "D09": "f_sg",
+     "D10": "f_none",
+     "D12": "f_az",
+     "D01": "f_none",
+     "D02": "f_none",
+     "D08": "f_none"
+    },
+    "explanations": {
+     "D03": "Routing outbound traffic to the NAT gateway in the same zone gives outbound-only access (R2) and stops zone b depending on zone a (R5).",
+     "D04": "Without public addresses the containers cannot be reached from the internet; the NAT gateway handles their outbound connections.",
+     "D05": "A NAT gateway in each zone removes the single point of failure. A second internet gateway is not the answer: in this provider's AWS-style model a VPC can have only one internet gateway, and the provider runs it as a redundant, horizontally scaled service.",
+     "D06": "With only the local route, the data subnets have no internet path. The provider's updates to the managed database do not need one.",
+     "D07": "A private endpoint keeps storage traffic on the provider's network (R4), and limiting the bucket to that endpoint stops the documents being reached any other way. A public bucket would expose every customer's tax return.",
+     "D11": "Logging every subnet, including the data subnets, for 90 days meets R6 and records connections to the database tier for investigations.",
+     "D09": "Referencing sg-app limits the database port to the application tier, whatever addresses the containers get, which is what R3 requires.",
+     "D10": "No change: the stateless ACL already allows exactly the application subnets (10.40.10.0/23) to reach 5432, allows their ephemeral-port replies, and allows replication within the data subnets (10.40.20.0/23). It has no internet path, so R3 is met.",
+     "D12": "A synchronous standby in data-b keeps the database available if zone a fails (R5); the provider's patching needs no internet route from the data subnets.",
+     "D01": "No change: the VPC spans both zones and has one internet gateway attached, which is the provider's model for public access; nothing here breaks R1 to R6.",
+     "D02": "No change: a public route table that sends 0.0.0.0/0 to the internet gateway is exactly what the public subnets (load balancer, NAT gateways) need.",
+     "D08": "No change: nodes in both public subnets, HTTPS with the site certificate, and HTTP only redirecting to HTTPS already meet the requirements."
+    }
+   }
+  ],
+  "debrief": "In a VPC, a subnet is public or private because of its route table. Put only internet-facing entry points (the load balancer) and the NAT gateways in public subnets. Give application subnets outbound-only access through a NAT gateway in their own availability zone, and give data subnets no internet route at all. Reach managed services such as object storage through private endpoints, not through NAT or the internet. Then check the design for a single zone's failure and for complete flow logging.",
+  "content_review": {
+   "batch": "pbq-c9b",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ "subskills": {
+  "T1": [
+   "3.2-C01",
+   "3.2-C02",
+   "3.1-C19",
+   "3.2-C14",
+   "3.1-C01"
+  ],
+  "T2": [
+   "3.2-C03",
+   "3.2-C02",
+   "3.1-C13",
+   "3.1-C22",
+   "3.2-C15",
+   "3.2-C25",
+   "3.1-C19"
+  ],
+  "T3": [
+   "3.2-C29",
+   "3.1-C13",
+   "3.1-C22",
+   "3.2-C15",
+   "3.2-C01",
+   "3.2-C02",
+   "3.1-C19"
+  ]
+ },
+ "reason": "State the application ingress that makes D03/D04 reachable (ADVP-10) and turn D09/D12 into real errors so 'no change' no longer dominates T3 (ADVP-14).",
+ "invalidates_prior_evidence": true,
+ "findings": [
+  "ADVP-10",
+  "ADVP-14"
+ ],
+ "changes": [
+  {
+   "path": "constraints",
+   "before": [
+    "Cloud network requirements (policy): (R1) only the load balancer accepts connections from the internet; (R2) application containers must reach operating-system package mirrors and the payment processor's API on the internet but must not be reachable from it; (R3) the database subnets have no route to or from the internet; (R4) traffic from the VPC to the provider's object storage, which holds customers' tax documents, must not cross the internet or the NAT gateway; (R5) the design, including outbound access, must keep working if one availability zone fails; (R6) flow logs are kept for every subnet for 90 days.",
+    "The provider uses the common AWS-style VPC model. Subnets: pub-a 10.40.0.0/24; pub-b 10.40.1.0/24; app-a 10.40.10.0/24; app-b 10.40.11.0/24; data-a 10.40.20.0/24; data-b 10.40.21.0/24."
+   ],
+   "after": [
+    "Cloud network requirements (policy): (R1) only the load balancer accepts connections from the internet; (R2) application containers must reach operating-system package mirrors and the payment processor's API on the internet but must not be reachable from it; (R3) the database subnets have no route to or from the internet, and the database's security group admits only the application tier; (R4) traffic from the VPC to the provider's object storage, which holds customers' tax documents, must not cross the internet or the NAT gateway; (R5) the design, including outbound access, must keep working if one availability zone fails; (R6) flow logs are kept for every subnet for 90 days.",
+    "The provider uses the common AWS-style VPC model. Subnets: pub-a 10.40.0.0/24; pub-b 10.40.1.0/24; app-a 10.40.10.0/24; app-b 10.40.11.0/24; data-a 10.40.20.0/24; data-b 10.40.21.0/24.",
+    "Outside the draft under review: security group sg-app and the network ACL on app-a and app-b allow inbound TCP 8443, the application's listening port, from any address, so that the load balancer's nodes can reach it."
+   ],
+   "finding": "ADVP-10",
+   "source": "AWS VPC security groups (https://docs.aws.amazon.com/vpc/latest/userguide/vpc-security-groups.html); R3 extended so the new D09 error breaks a stated requirement"
+  },
+  {
+   "path": "exhibits[0].rows[8][2]",
+   "before": "Inbound TCP 5432 from sg-app only",
+   "after": "Inbound TCP 5432 from 0.0.0.0/0",
+   "finding": "ADVP-14",
+   "source": "Codex ADVP-14 exact correction (answer-distribution cue)"
+  },
+  {
+   "path": "exhibits[0].rows[11][2]",
+   "before": "Primary in data-a, synchronous standby in data-b; the provider applies engine updates",
+   "after": "Primary and synchronous standby both in data-a; the provider applies engine updates",
+   "finding": "ADVP-14",
+   "source": "Codex ADVP-14 exact correction (answer-distribution cue)"
+  },
+  {
+   "path": "tasks[T2].choices[D09].label",
+   "before": "D09: Security group sg-db: Inbound TCP 5432 from sg-app only",
+   "after": "D09: Security group sg-db: Inbound TCP 5432 from 0.0.0.0/0",
+   "finding": "ADVP-14",
+   "source": "Codex ADVP-14 exact correction (answer-distribution cue)"
+  },
+  {
+   "path": "tasks[T2].choices[D12].label",
+   "before": "D12: Managed PostgreSQL: Primary in data-a, synchronous standby in data-b; the provider applies engine updates",
+   "after": "D12: Managed PostgreSQL: Primary and synchronous standby both in data-a; the provider applies engine updates",
+   "finding": "ADVP-14",
+   "source": "Codex ADVP-14 exact correction (answer-distribution cue)"
+  },
+  {
+   "path": "tasks[T2].solution",
+   "before": [
+    "D03",
+    "D04",
+    "D05",
+    "D06",
+    "D07",
+    "D11"
+   ],
+   "after": [
+    "D03",
+    "D04",
+    "D05",
+    "D06",
+    "D07",
+    "D11",
+    "D09",
+    "D12"
+   ],
+   "finding": "ADVP-14",
+   "source": "Codex ADVP-14 exact correction (answer-distribution cue)"
+  },
+  {
+   "path": "tasks[T2].explanations.D03",
+   "before": "Error: a default route to the internet gateway makes the application subnets public. Combined with D04 the containers can be reached from the internet, breaking R2; without public addresses they could not reach the internet at all.",
+   "after": "Error: a default route to the internet gateway makes the application subnets public. Combined with D04's public addresses and sg-app's inbound rule from any address (constraints), the containers can be reached from the internet, breaking R2; without public addresses they could not reach the internet at all.",
+   "finding": "ADVP-10",
+   "source": "AWS VPC security groups (https://docs.aws.amazon.com/vpc/latest/userguide/vpc-security-groups.html)"
+  },
+  {
+   "path": "tasks[T2].explanations.D04",
+   "before": "Error: public IP addresses make every container directly addressable from the internet, enlarging the attack surface and breaking R2. Outbound access should go through a NAT gateway.",
+   "after": "Error: public IP addresses, with D03's internet-gateway route and sg-app's inbound rule from any address, make every container directly reachable from the internet, enlarging the attack surface and breaking R2. Outbound access should go through a NAT gateway.",
+   "finding": "ADVP-10",
+   "source": "AWS VPC security groups (https://docs.aws.amazon.com/vpc/latest/userguide/vpc-security-groups.html)"
+  },
+  {
+   "path": "tasks[T2].explanations.D09",
+   "before": "Correct: referencing the application security group limits the database port to the application tier, whatever addresses the containers get.",
+   "after": "Error: R3 requires the database's security group to admit only the application tier. A rule from 0.0.0.0/0 admits any source that can route to the database; reference sg-app instead.",
+   "finding": "ADVP-14",
+   "source": "AWS VPC security groups (https://docs.aws.amazon.com/vpc/latest/userguide/vpc-security-groups.html)"
+  },
+  {
+   "path": "tasks[T2].explanations.D12",
+   "before": "Correct: a synchronous standby in the second zone keeps the database available if one zone fails (R5).",
+   "after": "Error: with the primary and the standby both in zone a, a zone a failure takes the database down, breaking R5. The standby belongs in the other zone.",
+   "finding": "ADVP-14",
+   "source": "Codex ADVP-14 exact correction (answer-distribution cue)"
+  },
+  {
+   "path": "tasks[T3].choices",
+   "before": [
+    {
+     "id": "f_nat",
+     "label": "Give each zone its own application route table that sends 0.0.0.0/0 to the NAT gateway in the same zone"
+    },
+    {
+     "id": "f_noip",
+     "label": "Turn off public IP assignment for the containers"
+    },
+    {
+     "id": "f_nat2",
+     "label": "Add a second NAT gateway in pub-b"
+    },
+    {
+     "id": "f_local",
+     "label": "Delete the default route, leaving only the local VPC route"
+    },
+    {
+     "id": "f_ep",
+     "label": "Create a private endpoint for the object storage service for the application subnets, and let the bucket policy accept requests only through that endpoint"
+    },
+    {
+     "id": "f_logs",
+     "label": "Enable flow logs for the whole VPC (all six subnets) with 90-day retention"
+    },
+    {
+     "id": "f_igw2",
+     "label": "Attach a second internet gateway to the VPC for zone b"
+    },
+    {
+     "id": "f_pubdb",
+     "label": "Move the database into the public subnets so that it can download updates directly"
+    },
+    {
+     "id": "f_open",
+     "label": "Make the bucket publicly readable so that containers do not need the NAT gateway to read it"
+    },
+    {
+     "id": "f_none",
+     "label": "No change needed: the row already meets R1 to R6"
+    }
+   ],
+   "after": [
+    {
+     "id": "f_nat",
+     "label": "Give each zone its own application route table that sends 0.0.0.0/0 to the NAT gateway in the same zone"
+    },
+    {
+     "id": "f_noip",
+     "label": "Turn off public IP assignment for the containers"
+    },
+    {
+     "id": "f_nat2",
+     "label": "Add a second NAT gateway in pub-b"
+    },
+    {
+     "id": "f_local",
+     "label": "Delete the default route, leaving only the local VPC route"
+    },
+    {
+     "id": "f_ep",
+     "label": "Create a private endpoint for the object storage service for the application subnets, and let the bucket policy accept requests only through that endpoint"
+    },
+    {
+     "id": "f_logs",
+     "label": "Enable flow logs for the whole VPC (all six subnets) with 90-day retention"
+    },
+    {
+     "id": "f_igw2",
+     "label": "Attach a second internet gateway to the VPC for zone b"
+    },
+    {
+     "id": "f_pubdb",
+     "label": "Move the database into the public subnets so that it can download updates directly"
+    },
+    {
+     "id": "f_open",
+     "label": "Make the bucket publicly readable so that containers do not need the NAT gateway to read it"
+    },
+    {
+     "id": "f_sg",
+     "label": "Change sg-db's inbound rule to allow TCP 5432 only from sg-app"
+    },
+    {
+     "id": "f_az",
+     "label": "Move the standby to data-b in availability zone b"
+    },
+    {
+     "id": "f_none",
+     "label": "No change needed: the row already meets R1 to R6"
+    }
+   ],
+   "finding": "ADVP-14",
+   "source": "Codex ADVP-14 exact correction (answer-distribution cue)"
+  },
+  {
+   "path": "tasks[T3].solution.D09",
+   "before": "f_none",
+   "after": "f_sg",
+   "finding": "ADVP-14",
+   "source": "Codex ADVP-14 exact correction (answer-distribution cue)"
+  },
+  {
+   "path": "tasks[T3].solution.D12",
+   "before": "f_none",
+   "after": "f_az",
+   "finding": "ADVP-14",
+   "source": "Codex ADVP-14 exact correction (answer-distribution cue)"
+  },
+  {
+   "path": "tasks[T3].explanations.D09",
+   "before": "No change: allowing TCP 5432 only from sg-app limits the database to the application tier. Deleting a route or adding an endpoint would not improve it.",
+   "after": "Referencing sg-app limits the database port to the application tier, whatever addresses the containers get, which is what R3 requires.",
+   "finding": "ADVP-14",
+   "source": "AWS VPC security groups (https://docs.aws.amazon.com/vpc/latest/userguide/vpc-security-groups.html)"
+  },
+  {
+   "path": "tasks[T3].explanations.D12",
+   "before": "No change: a synchronous standby in the second zone already keeps the database available if one zone fails (R5), and the provider's patching needs no internet route from the data subnets.",
+   "after": "A synchronous standby in data-b keeps the database available if zone a fails (R5); the provider's patching needs no internet route from the data subnets.",
+   "finding": "ADVP-14",
+   "source": "Codex ADVP-14 exact correction (answer-distribution cue)"
+  }
+ ],
+ "probes": [
+  {
+   "task": "T2",
+   "response": [
+    "D03",
+    "D04",
+    "D05",
+    "D06",
+    "D07",
+    "D11"
+   ],
+   "partial": true,
+   "expect": {
+    "max_fraction": 0.75
+   },
+   "why": "The old T2 key misses the two new errors D09 and D12."
+  },
+  {
+   "task": "T3",
+   "response": {
+    "D03": "f_none",
+    "D04": "f_none",
+    "D05": "f_none",
+    "D06": "f_none",
+    "D07": "f_none",
+    "D11": "f_none",
+    "D09": "f_none",
+    "D10": "f_none",
+    "D12": "f_none",
+    "D01": "f_none",
+    "D02": "f_none",
+    "D08": "f_none"
+   },
+   "partial": true,
+   "expect": {
+    "max_fraction": 0.34
+   },
+   "why": "Codex ADVP-14 probe: all 'no change' earned 2/4 live; now 4 of 12."
+  }
+ ]
+}

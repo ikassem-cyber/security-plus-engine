@@ -1,0 +1,182 @@
+{
+ "batch": "rev2-d3",
+ "target": "domain_3_scenario_rev2.json",
+ "items": [
+  {
+   "question_id": "Q2919",
+   "domain": "3.0",
+   "objective_id": "3.2",
+   "concept_id": "3.2-C09",
+   "difficulty": "medium",
+   "question_type": "scenario",
+   "prompt": "A SOC's IDS receives traffic from a SPAN port and is configured to send TCP resets when it detects an exploit. Its logs show it alerted on every attempt in a test. For TCP-based exploits that need several packets after the handshake, the resets ended the sessions before the exploit completed. A single-datagram UDP exploit against an SNMP service still succeeded. What explains the difference?",
+   "options": [
+    "The SPAN port drops UDP under load, so the IDS missed the SNMP exploit datagram",
+    "A reset ends a TCP session; the lone UDP datagram had already reached its target",
+    "The IDS lacks current SNMP signatures, so it did not recognize the UDP exploit",
+    "SNMP traffic is encrypted, so the IDS could not inspect the UDP exploit payload"
+   ],
+   "correct_answer": 2,
+   "explanation": "A passive sensor can respond only after it sees a copy of traffic, typically by injecting TCP resets to tear down a session. That can interrupt a multi-packet TCP attack, but a connectionless one-packet UDP attack has no session to reset and is delivered before any response.",
+   "option_explanations": [
+    "The logs show the IDS alerted on every attempt, including the UDP one, so it did see the datagram.",
+    "Correct. Resets tear down TCP connections, so they can stop an attack that still needs more packets; the UDP exploit was one connectionless datagram, already delivered by the time the IDS reacted.",
+    "The IDS alerted on the UDP attempt, so its signatures recognized the exploit; detection was not the problem.",
+    "The IDS matched the exploit, which shows it could read the traffic; the difference lies in how its response works for each protocol."
+   ],
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q2920",
+   "domain": "3.0",
+   "objective_id": "3.2",
+   "concept_id": "3.2-C10",
+   "difficulty": "medium",
+   "question_type": "scenario",
+   "prompt": "A network sensor was moved from a switch SPAN port to an inline position in prevention mode in front of the ERP servers. While SPAN-fed, its weekly signature-update reboot caused only a short gap in alerts. Since the move, each reboot cuts users off from the ERP system for about three minutes. The team wants to keep prevention. What should the engineer do?",
+   "options": [
+    "Return the sensor to the SPAN port so that its reboots cause only gaps in alerts",
+    "Keep it inline and add a SPAN session that carries ERP traffic during reboots",
+    "Keep it inline but switch it to detection-only mode during business hours",
+    "Keep it inline and schedule its update reboots in the ERP maintenance window"
+   ],
+   "correct_answer": 4,
+   "explanation": "An inline device is part of the forwarding path, so when it restarts, the traffic through it stops; a monitor-port device only receives a copy, so its restart affects visibility, not users. Inline devices need their disruptive maintenance planned like any other in-path network change.",
+   "option_explanations": [
+    "Moving back to the SPAN port removes the outages, but the team has decided to keep prevention, which the sensor provides only in the path.",
+    "A SPAN session sends a copy of traffic to a monitoring port; it does not forward production traffic, so it cannot carry ERP sessions around the rebooting sensor.",
+    "Detection-only mode changes what the sensor does with traffic, but it is still in the path, so a reboot still interrupts ERP access.",
+    "Correct. The outages happen because the inline sensor forwards the ERP traffic; scheduling its reboots in the maintenance window keeps prevention while avoiding interruptions during working hours."
+   ],
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q2923",
+   "domain": "3.0",
+   "objective_id": "3.2",
+   "concept_id": "3.2-C12",
+   "difficulty": "medium",
+   "question_type": "scenario",
+   "prompt": "Company laptops use an explicit web proxy configured by policy, which filters sites by category and logs each destination. A warehouse is adding 150 handheld scanners and cameras whose firmware has no proxy setting, and they need HTTPS access to the vendor's cloud service. Policy requires their web traffic to be filtered and logged in the same way. What should the network team deploy?",
+   "options": [
+    "A transparent proxy that intercepts the devices' web traffic at the warehouse gateway",
+    "The laptops' proxy policy pushed to the devices through the device-management tool",
+    "A reverse proxy placed in front of the devices to receive their outbound web requests",
+    "Firewall rules that block web traffic from the device VLAN except traffic sent to the proxy"
+   ],
+   "correct_answer": 1,
+   "explanation": "An explicit proxy requires each client to be configured to use it. A transparent proxy intercepts traffic on the network path without client settings, which suits devices that cannot be configured.",
+   "option_explanations": [
+    "Correct. A transparent proxy intercepts the traffic on its way out, so the devices need no proxy setting and their web traffic is still filtered and logged.",
+    "The devices' firmware has no proxy setting, so a pushed proxy policy has nothing to apply to.",
+    "A reverse proxy sits in front of servers to handle inbound requests from clients; it does not handle devices' outbound requests to internet services.",
+    "The devices cannot be set to send traffic to the explicit proxy, so these rules would just block their connections to the vendor's cloud and break them."
+   ],
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q2926",
+   "domain": "3.0",
+   "objective_id": "3.2",
+   "concept_id": "3.2-C17",
+   "difficulty": "medium",
+   "question_type": "scenario",
+   "prompt": "A company's Wi-Fi uses 802.1X with EAP-TLS and a device certificate on each laptop. A laptop was stolen on Monday; IT revoked its certificate, and the CA published the revocation an hour later. On Wednesday, RADIUS logs show that laptop successfully joining the Wi-Fi from the parking lot. What should the network team fix?",
+   "options": [
+    "Reset the laptop user's directory password so the device can no longer authenticate",
+    "Issue a new server certificate to the RADIUS server and update the clients to trust it",
+    "Have the RADIUS server check each client certificate's revocation status via CRL or OCSP",
+    "Rotate the Wi-Fi pre-shared key and give the new key to each remaining managed laptop"
+   ],
+   "correct_answer": 3,
+   "explanation": "In EAP-TLS the RADIUS server authenticates the client by validating its certificate. Revocation protects the network only if the server checks the certificate's revocation status during each authentication.",
+   "option_explanations": [
+    "EAP-TLS authenticates with the device certificate, not a password, so resetting the password does not stop the laptop from joining.",
+    "The server certificate proves the RADIUS server to clients; replacing it does not stop the server from accepting the stolen laptop's still-valid-looking client certificate.",
+    "Correct. The certificate was revoked, but the laptop still joins, so the RADIUS server is not checking revocation; checking the CRL or OCSP will make it reject the revoked certificate.",
+    "The network uses 802.1X with EAP-TLS, not a pre-shared key, so there is no shared key to rotate."
+   ],
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q2929",
+   "domain": "3.0",
+   "objective_id": "3.2",
+   "concept_id": "3.2-C19",
+   "difficulty": "medium",
+   "question_type": "scenario",
+   "prompt": "A branch office relies on one UTM appliance for its firewall, VPN, IPS and web filtering. Last month the appliance's power supply failed, and the branch lost internet access, VPN and filtering for six hours until a replacement arrived. Management now requires that one device failure not cut the branch off, and wants to keep a single management console. What should the network team do?",
+   "options": [
+    "Replace the UTM with separate firewall, VPN, IPS and filter devices from different vendors",
+    "Add a second identical UTM and configure the two appliances as a high-availability pair",
+    "Configure the UTM to fail open so that traffic bypasses inspection whenever the unit fails",
+    "Move web filtering to a cloud service so the single UTM has fewer functions to handle"
+   ],
+   "correct_answer": 2,
+   "explanation": "A UTM concentrates many functions in one device, so that device is a single point of failure. Redundancy, such as an HA pair of identical units, removes it while keeping one management model.",
+   "option_explanations": [
+    "Separate devices add consoles to manage, and each one is still a single point of failure for its own function; the firewall alone failing would still cut the branch off.",
+    "Correct. With an HA pair, the second unit takes over when one fails, so one device failure no longer cuts off the branch, and both units are managed from the same console.",
+    "The UTM is the branch's gateway; when it loses power it forwards nothing, so there is no traffic to pass through. Fail-open settings cannot help a unit that is down.",
+    "Offloading filtering lightens the UTM's load, but the branch still depends on that one unit for internet and VPN access."
+   ],
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q2934",
+   "domain": "3.0",
+   "objective_id": "3.2",
+   "concept_id": "3.2-C27",
+   "difficulty": "medium",
+   "question_type": "scenario",
+   "prompt": "A group of 12 veterinary clinics uses SD-WAN with two links per clinic: fiber and an LTE modem with a 20 GB monthly data cap. Voice calls on the cloud phone system break up during busy afternoons, when fiber loss and jitter rise although the link stays up. Large software updates also run in the afternoons. Which SD-WAN policy should the engineer configure?",
+   "options": [
+    "Steer voice by measured loss and jitter, and keep bulk updates off the LTE link",
+    "Send each type of traffic over LTE during busy hours, as it is the less congested link",
+    "Balance sessions round-robin across both links, whatever the application type",
+    "Use LTE only after the fiber link fails, and keep voice traffic on the fiber link"
+   ],
+   "correct_answer": 1,
+   "explanation": "SD-WAN applies central, application-aware policy that measures link quality and chooses a path per application. Policies should weigh both performance needs and link limits, such as a capped LTE plan.",
+   "option_explanations": [
+    "Correct. Measuring loss and jitter lets voice move to the better link when fiber degrades, while keeping bulk updates off LTE protects the 20 GB cap.",
+    "Moving all traffic, including large updates, to LTE would exhaust the 20 GB cap quickly and could make LTE congested as well.",
+    "Round-robin ignores link quality, so half of the voice sessions would still use the degraded fiber, and updates would consume LTE data.",
+    "The fiber link degrades without going down, so failover-only use of LTE never triggers and calls keep breaking up."
+   ],
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q2937",
+   "domain": "3.0",
+   "objective_id": "3.2",
+   "concept_id": "3.2-C29",
+   "difficulty": "medium",
+   "question_type": "scenario",
+   "prompt": "A 25-person charity with one part-time IT administrator must improve detection of intrusions on its laptops and cloud email. Its risk review notes that attacks often begin at night or on weekends, when no one is working. The board will fund one option. The administrator proposes a self-hosted SIEM. Which option BEST fits the charity?",
+   "options": [
+    "A self-hosted SIEM collecting logs from the laptops and email, using default alert rules",
+    "An IDS on a tap at the office internet link, sending alerts to the administrator's inbox",
+    "A managed detection and response service that monitors the endpoints and email 24x7",
+    "An annual penetration test of the laptops and cloud email, with a remediation report"
+   ],
+   "correct_answer": 3,
+   "explanation": "Effective control selection considers whether the organization can operate the control. A detection tool only works if someone reviews and acts on its alerts, so an organization without staff to do that needs a control that includes monitoring.",
+   "option_explanations": [
+    "A SIEM produces alerts that need tuning and someone to review them; with one part-time administrator, night and weekend alerts would sit unread.",
+    "An office-link IDS does not see laptops used elsewhere or cloud email traffic, and its alerts would still wait in an inbox until the administrator returns.",
+    "Correct. An MDR service supplies the round-the-clock analysts the charity lacks, covering the laptops and cloud email where attacks start, so intrusions are acted on when they happen.",
+    "A penetration test finds weaknesses at one point in time; it does not detect intrusions as they occur."
+   ],
+   "selection_explanation": "The self-hosted SIEM is the next-best option because it collects the right logs, but the charity has no one to watch its alerts at night or on weekends; MDR includes that monitoring and response.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  }
+ ]
+}

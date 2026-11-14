@@ -1,0 +1,176 @@
+{
+ "batch": "mr-h05-d1",
+ "target": "domain_1_mastery_h05.json",
+ "allow_demand": [
+  "recall",
+  "understanding",
+  "application",
+  "advanced"
+ ],
+ "evidence_levels": {
+  "Q6400": "advanced",
+  "Q6401": "advanced",
+  "Q6402": "advanced",
+  "Q6403": "advanced",
+  "Q6404": "advanced",
+  "Q6405": "advanced"
+ },
+ "items": [
+  {
+   "question_id": "Q6400",
+   "domain": "1.0",
+   "objective_id": "1.2",
+   "concept_id": "1.2-C08",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "A contract repository uses attribute-based access control with one rule: permit read if subject.department equals resource.owning_department, subject.clearance is at least resource.sensitivity, and the device is managed. A corporate counsel (department Legal, clearance High, managed laptop) is denied a Sales contract rated Medium. Legal must read contracts owned by each department; Legal must not gain access to HR personnel files, which also carry Medium or lower ratings; and staff in other departments must keep seeing only their own department's records. Which policy change BEST meets these requirements?",
+   "options": [
+    "Add a rule permitting read when subject.department is Legal and resource.type is contract, keeping the clearance and device checks",
+    "Raise the counsel's clearance attribute to the top level so that the sensitivity comparison is satisfied for each contract request she makes",
+    "Remove the department-match condition from the rule, keeping the clearance and managed-device conditions in place",
+    "Set the counsel's department attribute to each owning department in turn whenever a contract review is requested"
+   ],
+   "correct_answer": 1,
+   "explanation": "The decision log shows the request failed on the department condition, not on clearance or device. A narrowly scoped additional rule for Legal on contract resources grants the cross-department need while keeping clearance and device checks, and it does not touch HR personnel files (not contracts) or other departments' access.",
+   "option_explanations": [
+    "Correct. It adds the one missing grant, limited to Legal and to contract resources, while clearance and device checks still apply.",
+    "The counsel's High clearance already exceeds the Medium rating, so raising it changes nothing; the department condition is what failed.",
+    "Removing the department condition would let staff in every department read other departments' records, breaking the third requirement.",
+    "Rewriting the counsel's department attribute misstates who she is, and doing it for HR would open personnel files that Legal must not read."
+   ],
+   "selection_explanation": "Three constraints decide it. The counsel already passes clearance, which removes raising clearance. Other departments must stay limited to their own records, which removes deleting the department condition. HR files must stay closed to Legal, which removes reassigning her department attribute. Only a Legal-plus-contract rule satisfies all three.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q6401",
+   "domain": "1.0",
+   "objective_id": "1.2",
+   "concept_id": "1.2-C08",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "On a company's collaboration file share, each project lead creates project folders and decides who can open them; team membership changes several times a week. An access review found 30 percent of folders shared with the Everyone group or with external guest accounts. The business insists that project leads keep deciding membership without waiting on IT. IT has two administrators and cannot process weekly access requests. The CISO requires that folders become impossible to share with Everyone or guest accounts, rather than being found and fixed later. Which change BEST fits?",
+   "options": [
+    "Move the share to mandatory access control, with a security officer assigning a sensitivity label to each folder",
+    "Keep owner-managed sharing, with a platform policy that blocks Everyone and guest grants on the share",
+    "Keep owner-managed sharing and add a quarterly access review that removes Everyone and guest grants it finds",
+    "Replace owner sharing with IT-managed project roles, changed through access request tickets submitted by the leads"
+   ],
+   "correct_answer": 2,
+   "explanation": "Owner-controlled (discretionary) sharing meets the business need for project leads to decide membership. Its weakness, owners granting overly broad access, can be closed with a centrally enforced restriction that the owners cannot override, so the bad grants are prevented rather than detected.",
+   "option_explanations": [
+    "Mandatory labels assigned by a security officer take the membership decision away from project leads and add central work IT cannot absorb.",
+    "Correct. Leads still decide membership themselves, while the platform-level block prevents the two dangerous grants outright.",
+    "A quarterly review finds and fixes the problem after the fact; the CISO wants such sharing prevented, and exposure would last up to a quarter.",
+    "IT-managed roles via tickets would need IT to process frequent changes, which two administrators cannot do, and leads would wait on IT."
+   ],
+   "selection_explanation": "The leads-decide requirement removes mandatory labels, the IT-capacity limit removes ticket-driven roles, and the prevent-not-detect requirement removes the quarterly review. A discretionary model with a central guardrail is the one that survives all three.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q6402",
+   "domain": "1.0",
+   "objective_id": "1.2",
+   "concept_id": "1.2-C10",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "Under its zero trust program, a company must protect a legacy HR web application that supports only its own username-and-password login, and its code cannot be modified. Today, office users reach it directly over the internal network, and remote users reach it through the VPN. The program requires that access decisions use the user's identity with MFA and the device's compliance state on each request, and that no user be trusted because of network location. Which design BEST meets these requirements?",
+   "options": [
+    "Integrate the application with the company's identity provider through SAML, applying conditional access rules at sign-in",
+    "Place an identity-aware proxy in front of the app for remote users, while office users keep reaching the app directly",
+    "An identity-aware proxy checking identity, MFA and device state per request, with the app reachable via the proxy alone",
+    "Place an identity-aware proxy that checks MFA when a user first signs in and then trusts the session for the rest of that day"
+   ],
+   "correct_answer": 3,
+   "explanation": "A policy enforcement point in front of the unmodifiable application can apply identity, MFA and device checks on each request. Restricting the application so it accepts connections from the proxy alone removes the trust that office network location currently gives.",
+   "option_explanations": [
+    "SAML integration needs changes to the application, which cannot be modified.",
+    "Leaving the office path open trusts users because they are on the internal network, which the program forbids.",
+    "Correct. It needs no application change, evaluates each request, and closes the direct network path.",
+    "Checking once and trusting the session for a day does not re-evaluate device state and identity on each request."
+   ],
+   "selection_explanation": "The no-modification constraint removes SAML, the no-location-trust constraint removes the office bypass, and the per-request requirement removes the once-a-day session. Only the fully fronted proxy meets all three.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q6403",
+   "domain": "1.0",
+   "objective_id": "1.2",
+   "concept_id": "1.2-C37",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "An unstaffed equipment building holds network gear. Its outer door has an alarm that alerts the monitoring center the moment the door is forced. A red-team test forced the door in 3 minutes and then removed a router from its open rack in 10 more minutes. The contracted guard service reaches the site 25 minutes after an alarm. Funding covers one improvement. Which improvement would BEST stop equipment being removed before guards arrive?",
+   "options": [
+    "A second guard contract that commits to arrival within 15 minutes of an alarm being raised",
+    "Motion sensors inside the equipment room, linked to the same monitoring center as the door alarm",
+    "Cameras covering the door and racks, with recordings kept for 90 days for investigation",
+    "Locked steel cages around the racks, rated to resist forced entry for at least 20 minutes"
+   ],
+   "correct_answer": 4,
+   "explanation": "Detection already happens when the door is forced, so the gap is delay versus response. Intruders currently need about 10 minutes after entry; guards need 25. Adding at least 20 minutes of delay at the racks brings the intruders' time to about 30 minutes, which exceeds the response time.",
+   "option_explanations": [
+    "A 15-minute response still arrives after the roughly 10 minutes intruders need after entry.",
+    "Motion sensors add detection inside, but the door alarm already detects the intrusion at the start; they add no delay.",
+    "Cameras help identify intruders afterwards but neither delay them nor speed the response.",
+    "Correct. The cage delay pushes the intruders' total time past the 25-minute response."
+   ],
+   "selection_explanation": "The deciding constraints are the existing door alarm (so more detection adds nothing), the 25-minute response time and the 10 minutes intruders need after entry. Faster response at 15 minutes still loses; only adding more than 15 minutes of delay closes the gap.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q6404",
+   "domain": "1.0",
+   "objective_id": "1.3",
+   "concept_id": "1.3-C04",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "A change request proposes disabling NTLM authentication across the domain next weekend to stop relay attacks seen in a recent incident. The impact analysis ran NTLM auditing for 30 days and found three sources of NTLM use: 400 workstations that open file shares by IP address, which falls back to NTLM; a copier fleet whose firmware supports NTLM alone until replacement next year; and a monitoring service account that can be switched to Kerberos. Scanning to the file server must keep working. What should the impact analysis recommend to the CAB?",
+   "options": [
+    "Defer the change until the copier fleet is replaced next year, so that no system loses the ability to authenticate",
+    "Phase it: move shares to name paths and the monitoring account to Kerberos, then disable NTLM with a copier exception",
+    "Approve the change for next weekend as written, and handle failures through the incident process once they appear",
+    "Approve the change with exceptions for the workstations, the copier fleet and the monitoring server, to avoid disruption"
+   ],
+   "correct_answer": 2,
+   "explanation": "Impact analysis weighs both the effects of a change and the risk of not making it. Two of the three NTLM sources can be moved to Kerberos before the change; the copiers cannot, so a narrow exception keeps scanning working. This removes NTLM almost everywhere without breaking a required function.",
+   "option_explanations": [
+    "Deferring a year leaves the relay risk that prompted the change in place everywhere; the analysis must count the risk of not changing.",
+    "Correct. It fixes what can be fixed, limits the exception to the one system that cannot change, and still delivers the security goal.",
+    "Going ahead as written ignores the evidence: workstation shares and scanning would break when the analysis already shows how to prevent it.",
+    "Exempting the workstations and monitoring server as well keeps NTLM in wide use when both can be moved to Kerberos."
+   ],
+   "selection_explanation": "The active relay risk eliminates a year's deferral, the scanning requirement eliminates the change as written, and the fact that two sources can move to Kerberos eliminates the broad exception list. Phasing with one narrow exception is the one plan consistent with all three.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q6405",
+   "domain": "1.0",
+   "objective_id": "1.4",
+   "concept_id": "1.4-C21",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "A retailer stores vault tokens in place of card numbers. Analysts now need to count repeat purchases by the same card across the order and loyalty databases, without anyone converting tokens back to card numbers. Security requires that a stolen copy of the analytics data set reveal no card numbers and that its values be useless for charging at the payment processor, which accepts the retailer's payment tokens. Which approach BEST meets these needs?",
+   "options": [
+    "Issue a separate stable token per card for analytics from the vault, distinct from the payment token",
+    "Reuse the payment tokens in the analytics data, since each card already maps to one stable value",
+    "Replace each card number with its unsalted SHA-256 hash, so that one card yields one repeatable value",
+    "Issue a new random token for each transaction, so that no two records ever share the same value"
+   ],
+   "correct_answer": 1,
+   "explanation": "Counting repeat use needs a value that is the same for the same card (deterministic, multi-use). Keeping it in its own token domain, separate from the payment token, means a stolen analytics set cannot be used for charges, and because it comes from the vault it has no mathematical path back to the card number.",
+   "option_explanations": [
+    "Correct. It is stable for matching, has no relationship to the card number, and is not accepted for payment.",
+    "Payment tokens are stable but are accepted by the processor, so a stolen analytics set could be used for charges.",
+    "Card numbers have a small, structured value space, so unsalted hashes can be reversed by computing hashes of candidate numbers.",
+    "Per-transaction random tokens cannot be matched across records, so repeat purchases cannot be counted."
+   ],
+   "selection_explanation": "The matching requirement removes per-transaction tokens, the no-charging requirement removes reuse of payment tokens, and the no-card-numbers requirement removes unsalted hashing of a guessable number space. Only a separate analytics token domain passes all three.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  }
+ ]
+}

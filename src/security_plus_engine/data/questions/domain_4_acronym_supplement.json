@@ -1,0 +1,126 @@
+[
+ {
+  "question_id": "Q2217",
+  "domain": "4.0",
+  "objective_id": "4.1",
+  "concept_id": "4.1-C25",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "A packet capture between a wireless controller and its 802.1X authentication server shows usernames, NAS addresses and VLAN assignment attributes in readable form, but no passwords. The capture was taken on an ordinary user VLAN. What is the BEST interpretation and response?",
+  "options": [
+   "TACACS+ is in use; enable per-command authorization to hide the attributes",
+   "RADIUS is behaving normally; move the traffic to a protected management path or RADIUS over TLS",
+   "RADIUS is misconfigured; switch the controller to PAP so the password is hashed",
+   "Kerberos is in use; lengthen the ticket lifetime so fewer exchanges are captured"
+  ],
+  "correct_answer": 2,
+  "explanation": "RADIUS hides only password-type attributes; usernames, NAS and VLAN attributes are readable, so the transport path must be protected. (In 802.1X the credential travels inside EAP.)",
+  "source": "Original Security+ SY0-701 practice question",
+  "option_explanations": [
+   "TACACS+ obfuscates the whole body, but the readable attributes and the 802.1X context point to RADIUS; per-command authorization is for device administration.",
+   "Correct. Readable usernames, NAS and VLAN attributes are normal RADIUS behaviour. The fix is to keep AAA traffic on a protected management network or wrap it in TLS (RadSec).",
+   "PAP sends the password in clear text to the authenticator, which makes things worse, not better.",
+   "Kerberos is not the 802.1X back-end protocol, and ticket lifetime has nothing to do with what this capture exposes."
+  ],
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "acronym-supplement-v1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  },
+  "selection_explanation": "BEST: the answer must both identify the protocol correctly and give a response that addresses the exposure."
+ },
+ {
+  "question_id": "Q2218",
+  "domain": "4.0",
+  "objective_id": "4.1",
+  "concept_id": "4.1-C27",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "A remote-access server offers four authentication methods for contractors connecting over the internet: PAP, CHAP, MS-CHAPv2 without a tunnel, and EAP-TLS. Contractors already have company-issued device certificates. Which method should be required?",
+  "options": [
+   "CHAP, because the password is never sent across the link",
+   "MS-CHAPv2, because it is newer than CHAP and supports mutual authentication",
+   "EAP-TLS, using the existing certificates for mutual authentication",
+   "PAP, because the VPN will encrypt the password afterwards anyway"
+  ],
+  "correct_answer": 3,
+  "explanation": "EAP-TLS uses certificates on both sides and resists the offline cracking that affects password-based methods.",
+  "source": "Original Security+ SY0-701 practice question",
+  "option_explanations": [
+   "CHAP avoids sending the password, but its MD5 challenge-response can be attacked offline from a capture and needs a stored shared secret.",
+   "Captured MS-CHAPv2 exchanges can be cracked offline; it should only be used inside a protected tunnel such as PEAP.",
+   "Correct. Certificate-based mutual authentication is the strongest option and the certificates already exist.",
+   "PAP exposes the clear-text password on any segment not already protected and relies entirely on another layer; it is the weakest choice."
+  ],
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "acronym-supplement-v1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  },
+  "selection_explanation": "The stem says certificates already exist, which removes the deployment-cost argument against EAP-TLS."
+ },
+ {
+  "question_id": "Q2219",
+  "domain": "4.0",
+  "objective_id": "4.6",
+  "concept_id": "4.6-C05",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "Users can no longer open shares on three virtual file servers hosted on one virtualization host, although their passwords work everywhere else. The file servers' event logs show Kerberos errors, and their system clocks read 09:51 while the domain controllers, which act as the Kerberos KDCs, read 10:00. What should the administrator do FIRST?",
+  "options": [
+   "Reset the krbtgt account password twice",
+   "Raise the maximum ticket-granting ticket lifetime",
+   "Re-synchronize the servers' clocks with the domain's NTP source",
+   "Enable NTLM fallback for the file servers"
+  ],
+  "correct_answer": 3,
+  "explanation": "Kerberos tickets are time-stamped; outside the allowed clock skew (five minutes by default in Active Directory) they are rejected.",
+  "source": "Original Security+ SY0-701 practice question",
+  "option_explanations": [
+   "Resetting krbtgt is a golden-ticket response; nothing here suggests ticket forgery.",
+   "Ticket lifetime does not affect clock-skew validation.",
+   "Correct. Fixing time synchronization restores Kerberos validation without weakening security.",
+   "Falling back to NTLM would hide the symptom by using a weaker, relayable protocol."
+  ],
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "acronym-supplement-v1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  },
+  "selection_explanation": "FIRST: fix the root cause that is directly indicated (time) before considering any change to authentication policy."
+ },
+ {
+  "question_id": "Q2220",
+  "domain": "4.0",
+  "objective_id": "4.6",
+  "concept_id": "4.6-C05",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "After an attacker's access to a domain controller was removed, investigators find the attacker still authenticating as arbitrary accounts using forged ticket-granting tickets (TGTs). Forcing every user to change their password had no effect. Which step MOST directly invalidates the forged tickets?",
+  "options": [
+   "Reset the krbtgt account password twice, waiting between the resets",
+   "Rebuild the domain controller from a known-good image",
+   "Disable NTLM authentication throughout the domain",
+   "Lower the account lockout threshold to three attempts"
+  ],
+  "correct_answer": 1,
+  "explanation": "Forged TGTs that survive user password changes indicate a stolen krbtgt key (golden ticket); changing that key twice, because the previous key is also honoured, invalidates them.",
+  "source": "Original Security+ SY0-701 practice question",
+  "option_explanations": [
+   "Correct. Two resets retire both the current and previous krbtgt keys, so forged TGTs stop validating.",
+   "Rebuilding removes the attacker's foothold but restores the same krbtgt key from the directory, so forged TGTs keep working.",
+   "The attack uses Kerberos tickets, so disabling NTLM does not affect it.",
+   "Forged tickets involve no password guessing, so lockout settings are irrelevant."
+  ],
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "acronym-supplement-v1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  },
+  "selection_explanation": "MOST directly: several steps belong in recovery, but only the krbtgt reset defeats the forged tickets themselves."
+ }
+]

@@ -1,0 +1,479 @@
+{
+ "pbq": {
+  "pbq_id": "PBQ-0024",
+  "title": "Forensic evidence handling in an insider case",
+  "competency": "incident_response",
+  "objective_ids": [
+   "4.8"
+  ],
+  "concept_ids": [
+   "4.8-C20",
+   "4.8-C13",
+   "4.8-C14",
+   "4.8-C15",
+   "4.8-C16",
+   "4.8-C17",
+   "4.8-C18"
+  ],
+  "acronym_ids": [
+   "ACR-254",
+   "ACR-126"
+  ],
+  "difficulty": "medium",
+  "estimated_minutes": 9,
+  "source": "Original Security+ SY0-701 practice PBQ (Claude Code, 2026-11-08); not a CompTIA item",
+  "scenario": "A freight-routing software company believes a senior developer who resigned on Friday copied the source code of its route-optimisation engine before leaving, and legal counsel expects litigation. The evidence is his company laptop (still powered on at his desk, screen locked, full-disk encryption with the recovery key escrowed in the directory), a USB flash drive found in his desk, his mailbox and the code repository's audit log. Review how the evidence is being acquired and handled.",
+  "constraints": [
+   "The evidence may be used in court, so it must be acquired and handled defensibly.",
+   "The custody log extract is complete for the period shown."
+  ],
+  "exhibits": [
+   {
+    "title": "Chain of custody log (extract)",
+    "type": "log",
+    "lines": [
+     {
+      "id": "CoC-1",
+      "text": "CoC-1: E-01 laptop S/N 5CG1234XYZ | 2026-11-02 09:14 | Seized by J. Ortiz (IR lead), signed JO | Purpose: collected from desk 4B after photographs and memory capture; shut down and sealed in bag A0417"
+     },
+     {
+      "id": "CoC-2",
+      "text": "CoC-2: E-01 | 2026-11-02 09:52 | Released by J. Ortiz (JO) | Received by: 'Forensics lab' (no name, no signature) | Purpose: imaging"
+     },
+     {
+      "id": "CoC-3",
+      "text": "CoC-3: E-01 | 2026-11-02, afternoon | Released by A. Kumar (examiner, AK) | Received by J. Ortiz (JO) | Purpose: return to storage, not imaged (lab backlog)"
+     },
+     {
+      "id": "CoC-4",
+      "text": "CoC-4: E-01 | 2026-11-02 17:30 to 2026-11-03 08:30 | Stored in J. Ortiz's desk drawer overnight"
+     },
+     {
+      "id": "CoC-5",
+      "text": "CoC-5: E-01 | 2026-11-03 08:30 | Released by J. Ortiz (JO) | Received by A. Kumar (AK) | Seal A0417 intact | Purpose: imaging"
+     },
+     {
+      "id": "CoC-6",
+      "text": "CoC-6: E-01 | 2026-11-03 08:41 | A. Kumar (AK) opened seal A0417 for imaging; 10:15 resealed in bag A0422, signed AK; stored in evidence locker 3"
+     },
+     {
+      "id": "CoC-7",
+      "text": "CoC-7: E-02 USB flash drive | 2026-11-02 10:30 | Released by J. Ortiz (JO) | Received by M. Shah (help desk, MS) | Purpose: plug it in and see what is on it"
+     },
+     {
+      "id": "CoC-8",
+      "text": "CoC-8: E-01 image | SHA-256 at acquisition 3f9a...c21e; recomputed 2026-11-04 before analysis: 3f9a...c21e"
+     },
+     {
+      "id": "CoC-9",
+      "text": "CoC-9: E-02 image | SHA-256 at acquisition 7b10...9d4f; recomputed 2026-11-04: 7b10...a0e2 | Note: 'minor difference, analysis continued'"
+     }
+    ]
+   }
+  ],
+  "tasks": [
+   {
+    "task_id": "T1",
+    "kind": "order",
+    "points": 3,
+    "prompt": "Put the steps for acquiring and examining the running laptop in order.",
+    "items": [
+     {
+      "id": "S1",
+      "label": "Photograph the laptop, its screen and attached devices, and note the time and who is present"
+     },
+     {
+      "id": "S2",
+      "label": "Capture the contents of RAM with a trusted tool run from external media"
+     },
+     {
+      "id": "S3",
+      "label": "Shut the laptop down, remove its drive and attach it to the forensic workstation through a hardware write blocker"
+     },
+     {
+      "id": "S4",
+      "label": "Create a bit-for-bit image of the drive and record the source drive's hash"
+     },
+     {
+      "id": "S5",
+      "label": "Hash the image and confirm the value matches the source hash"
+     },
+     {
+      "id": "S6",
+      "label": "Run keyword searches and build a timeline on a verified working copy of the image"
+     },
+     {
+      "id": "S7",
+      "label": "Write up the methods, tools, hash values and findings"
+     }
+    ],
+    "solution": [
+     "S1",
+     "S2",
+     "S3",
+     "S4",
+     "S5",
+     "S6",
+     "S7"
+    ],
+    "explanation": "Document the scene first, so its state is recorded before anyone touches it. RAM is the most volatile source and is lost at shutdown (it can also hold the decrypted volume key and open connections), so capture it before powering off. The drive is then imaged through a write blocker so the original is never modified; the image's hash is verified against the source before any analysis, analysis runs only on a verified copy, and the report comes last.",
+    "must_precede": [
+     [
+      "S2",
+      "S3"
+     ],
+     [
+      "S3",
+      "S4"
+     ],
+     [
+      "S4",
+      "S5"
+     ],
+     [
+      "S5",
+      "S6"
+     ],
+     [
+      "S1",
+      "S2"
+     ],
+     [
+      "S6",
+      "S7"
+     ]
+    ],
+    "prerequisite_rule": "Preserve and document the original scene before collection changes it. Preserve volatile evidence before actions that destroy it. Examine only acquired, integrity-verified copies, and report findings only after establishing them through analysis. Breaking any mandatory dependency scores 0 for the task."
+   },
+   {
+    "task_id": "T2",
+    "kind": "multi_select",
+    "points": 4,
+    "prompt": "Select EVERY custody log entry that shows a defect that weakens the evidence.",
+    "choices": [
+     {
+      "id": "CoC-1",
+      "label": "CoC-1: E-01 laptop S/N 5CG1234XYZ | 2026-11-02 09:14 | Seized by J. Ortiz (IR lead), signed JO | Purpose: collected from desk 4B after photographs and memory capture; shut down and sealed in bag A0417"
+     },
+     {
+      "id": "CoC-2",
+      "label": "CoC-2: E-01 | 2026-11-02 09:52 | Released by J. Ortiz (JO) | Received by: 'Forensics lab' (no name, no signature) | Purpose: imaging"
+     },
+     {
+      "id": "CoC-3",
+      "label": "CoC-3: E-01 | 2026-11-02, afternoon | Released by A. Kumar (examiner, AK) | Received by J. Ortiz (JO) | Purpose: return to storage, not imaged (lab backlog)"
+     },
+     {
+      "id": "CoC-4",
+      "label": "CoC-4: E-01 | 2026-11-02 17:30 to 2026-11-03 08:30 | Stored in J. Ortiz's desk drawer overnight"
+     },
+     {
+      "id": "CoC-5",
+      "label": "CoC-5: E-01 | 2026-11-03 08:30 | Released by J. Ortiz (JO) | Received by A. Kumar (AK) | Seal A0417 intact | Purpose: imaging"
+     },
+     {
+      "id": "CoC-6",
+      "label": "CoC-6: E-01 | 2026-11-03 08:41 | A. Kumar (AK) opened seal A0417 for imaging; 10:15 resealed in bag A0422, signed AK; stored in evidence locker 3"
+     },
+     {
+      "id": "CoC-7",
+      "label": "CoC-7: E-02 USB flash drive | 2026-11-02 10:30 | Released by J. Ortiz (JO) | Received by M. Shah (help desk, MS) | Purpose: plug it in and see what is on it"
+     },
+     {
+      "id": "CoC-8",
+      "label": "CoC-8: E-01 image | SHA-256 at acquisition 3f9a...c21e; recomputed 2026-11-04 before analysis: 3f9a...c21e"
+     },
+     {
+      "id": "CoC-9",
+      "label": "CoC-9: E-02 image | SHA-256 at acquisition 7b10...9d4f; recomputed 2026-11-04: 7b10...a0e2 | Note: 'minor difference, analysis continued'"
+     }
+    ],
+    "solution": [
+     "CoC-2",
+     "CoC-3",
+     "CoC-4",
+     "CoC-7",
+     "CoC-9"
+    ],
+    "explanations": {
+     "CoC-1": "Sound: identified item with serial number, named and signed collector, time, place, photographs and a numbered seal.",
+     "CoC-2": "Defect: a transfer must name and be signed by the person who received the evidence. 'Forensics lab' leaves a gap in who held the laptop.",
+     "CoC-3": "Defect: 'afternoon' is not a time. Every transfer needs an exact date and time so the custody timeline has no unexplained gaps.",
+     "CoC-4": "Defect: evidence must be stored in a secured, access-controlled place such as an evidence locker, not a desk drawer others can open.",
+     "CoC-5": "Sound: named and signed transfer with time and purpose, and the seal is recorded as intact.",
+     "CoC-6": "Sound: opening a seal is fine when the log records who opened it, when, why and the new seal number. A changed seal number alone is not a defect.",
+     "CoC-7": "Defect: handing the original drive to an untrained person to browse alters timestamps and possibly content. It should be imaged through a write blocker by an examiner.",
+     "CoC-8": "Sound: the image hash matches the acquisition value, proving the image was not altered.",
+     "CoC-9": "Defect: any hash mismatch means the image no longer matches what was acquired. 'Minor difference' does not exist for hashes; analysis must stop and the cause be investigated (re-image from the original if possible)."
+    }
+   },
+   {
+    "task_id": "T3",
+    "kind": "match",
+    "points": 7,
+    "prompt": "Match each activity to the forensic or legal concept it represents.",
+    "items": [
+     {
+      "id": "I1",
+      "label": "Counsel tells IT to suspend the 90-day mailbox auto-deletion for the developer, his manager and two team leads, and instructs them in writing not to delete related files"
+     },
+     {
+      "id": "I2",
+      "label": "The other side's lawyers request every email and chat message mentioning 'RouteOpt' from 1 August to 31 October; the firm collects them, removes duplicates, reviews them for privilege and hands them over in a searchable format"
+     },
+     {
+      "id": "I3",
+      "label": "Before testifying, the examiner recomputes the image's SHA-256 digest and compares it with the value recorded when the image was made"
+     },
+     {
+      "id": "I4",
+      "label": "The original drive stays sealed in a tamper-evident bag in a locked evidence room, and analysts work only on verified copies"
+     },
+     {
+      "id": "I5",
+      "label": "Using the repository provider's administrator export, the firm makes a complete, verifiable copy of the audit log and the developer's cloud-synced folder"
+     },
+     {
+      "id": "I6",
+      "label": "The examiner documents each tool and version, every step taken and the findings in plain language, so that another examiner could repeat the work"
+     },
+     {
+      "id": "I7",
+      "label": "A sign-off sheet records each time the USB drive passes from one person to another, with date, time, purpose and both signatures"
+     }
+    ],
+    "choices": [
+     {
+      "id": "hold",
+      "label": "Legal hold"
+     },
+     {
+      "id": "ediscovery",
+      "label": "E-discovery"
+     },
+     {
+      "id": "hashing",
+      "label": "Integrity verification by hashing"
+     },
+     {
+      "id": "preservation",
+      "label": "Preservation"
+     },
+     {
+      "id": "acquisition",
+      "label": "Acquisition"
+     },
+     {
+      "id": "reporting",
+      "label": "Reporting"
+     },
+     {
+      "id": "custody",
+      "label": "Chain of custody"
+     },
+     {
+      "id": "rca",
+      "label": "Root cause analysis"
+     },
+     {
+      "id": "retention",
+      "label": "Routine data retention schedule"
+     }
+    ],
+    "solution": {
+     "I1": "hold",
+     "I2": "ediscovery",
+     "I3": "hashing",
+     "I4": "preservation",
+     "I5": "acquisition",
+     "I6": "reporting",
+     "I7": "custody"
+    },
+    "explanations": {
+     "I1": "A legal hold suspends normal deletion and tells custodians to keep potentially relevant data once litigation is expected. It overrides the routine retention schedule rather than being one.",
+     "I2": "E-discovery is identifying, collecting, reviewing and producing electronically stored information for legal proceedings.",
+     "I3": "Recomputing the hash and comparing it with the acquisition value proves the image is unchanged.",
+     "I4": "Preservation protects evidence from alteration or loss: sealed originals, controlled storage and work on verified copies. Chain of custody documents who handled it; this item is about protecting it.",
+     "I5": "Acquisition is making a forensically sound copy of the evidence, here from a cloud source through the provider's export.",
+     "I6": "Reporting documents methods, tools and findings clearly enough to be reproduced and defended.",
+     "I7": "Chain of custody is the documented record of every person who handled the evidence, when and why."
+    }
+   }
+  ],
+  "debrief": "Defensible forensics depends on being able to prove that the evidence is what you say it is and has not changed. Document first, collect the most volatile data first, acquire through a write blocker and verify every image by hash before analysing a copy. The custody log must show named, signed, exactly timed transfers and secure storage, and a hash mismatch stops the work. Legal hold, preservation, chain of custody, e-discovery and reporting are separate duties: suspending deletion, protecting the evidence, recording its handling, producing data for the court and explaining the work.",
+  "content_review": {
+   "batch": "pbq-c3",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ "subskills": {
+  "T1": [
+   "4.8-C20",
+   "4.8-C15",
+   "4.8-C17"
+  ],
+  "T2": [
+   "4.8-C14",
+   "4.8-C17"
+  ],
+  "T3": [
+   "4.8-C13",
+   "4.8-C18",
+   "4.8-C17",
+   "4.8-C15",
+   "4.8-C16",
+   "4.8-C14"
+  ]
+ },
+ "reason": "Enforce every mandatory order dependency in T1 (ADVP-06, ADVPF-01). Round 3: ADVPF2-01 (Codex advisory-pbqfix2).",
+ "invalidates_prior_evidence": true,
+ "findings": [
+  "ADVP-06",
+  "ADVPF-01",
+  "ADVPF2-01"
+ ],
+ "changes": [
+  {
+   "path": "tasks[T1].must_precede",
+   "before": null,
+   "after": [
+    [
+     "S2",
+     "S3"
+    ],
+    [
+     "S3",
+     "S4"
+    ],
+    [
+     "S4",
+     "S5"
+    ],
+    [
+     "S5",
+     "S6"
+    ],
+    [
+     "S1",
+     "S2"
+    ],
+    [
+     "S6",
+     "S7"
+    ]
+   ],
+   "finding": "ADVP-06",
+   "source": "NIST SP 800-86 §5.2.1.3 (volatile data lost at shutdown) and §3.1.2 (acquire with write blocker, verify the image hash before examination) (https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-86.pdf)"
+  },
+  {
+   "path": "tasks[T1].prerequisite_rule",
+   "before": null,
+   "after": "Preserve and document the original scene before collection changes it. Preserve volatile evidence before actions that destroy it. Examine only acquired, integrity-verified copies, and report findings only after establishing them through analysis. Breaking any mandatory dependency scores 0 for the task.",
+   "finding": "ADVPF-01",
+   "source": "NIST SP 800-86 §5.2.1.3 (volatile data lost at shutdown) and §3.1.2 (acquire with write blocker, verify the image hash before examination) (https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-86.pdf)"
+  },
+  {
+   "path": "tasks[T1].must_precede",
+   "before": null,
+   "after": [
+    [
+     "S2",
+     "S3"
+    ],
+    [
+     "S3",
+     "S4"
+    ],
+    [
+     "S4",
+     "S5"
+    ],
+    [
+     "S5",
+     "S6"
+    ],
+    [
+     "S1",
+     "S2"
+    ],
+    [
+     "S6",
+     "S7"
+    ]
+   ],
+   "finding": "ADVPF2-01",
+   "source": "Codex advisory-pbqfix2 ADVPF2-01 exact proposal; NIST SP 800-86 §§3.1.2, 3.4 (document the scene before collection; report findings produced by analysis)"
+  },
+  {
+   "path": "tasks[T1].prerequisite_rule",
+   "before": null,
+   "after": "Preserve and document the original scene before collection changes it. Preserve volatile evidence before actions that destroy it. Examine only acquired, integrity-verified copies, and report findings only after establishing them through analysis. Breaking any mandatory dependency scores 0 for the task.",
+   "finding": "ADVPF2-01",
+   "source": "Codex advisory-pbqfix2 ADVPF2-01 exact proposal; NIST SP 800-86 §§3.1.2, 3.4 (document the scene before collection; report findings produced by analysis)"
+  }
+ ],
+ "probes": [
+  {
+   "task": "T1",
+   "response": [
+    "S1",
+    "S3",
+    "S2",
+    "S4",
+    "S5",
+    "S6",
+    "S7"
+   ],
+   "partial": true,
+   "expect": "zero",
+   "why": "ADVP-06: shutdown before RAM capture (live 2.7143/3)."
+  },
+  {
+   "task": "T1",
+   "response": [
+    "S1",
+    "S2",
+    "S3",
+    "S4",
+    "S6",
+    "S5",
+    "S7"
+   ],
+   "partial": true,
+   "expect": "zero",
+   "why": "ADVPF-01 (Codex round-2 probe): analysis before image verification (live 2.7143/3)."
+  },
+  {
+   "task": "T1",
+   "response": [
+    "S2",
+    "S1",
+    "S3",
+    "S4",
+    "S5",
+    "S6",
+    "S7"
+   ],
+   "partial": true,
+   "expect": "zero",
+   "why": "ADVPF2-01 (Codex round-3 probe): collection before scene documentation (live 2.7143/3)."
+  },
+  {
+   "task": "T1",
+   "response": [
+    "S1",
+    "S2",
+    "S3",
+    "S4",
+    "S5",
+    "S7",
+    "S6"
+   ],
+   "partial": true,
+   "expect": "zero",
+   "why": "ADVPF2-01 (Codex round-3 probe): reporting before analysis (live 2.7143/3)."
+  }
+ ],
+ "round": 3
+}

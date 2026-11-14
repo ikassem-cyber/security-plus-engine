@@ -17,7 +17,7 @@ Every JSON entry records expansion, source page/row, disposition, related IDs, r
 
 | Row | Term | Official expansion | PDF page | Disposition | Relevant/candidate concept IDs |
 |---|---|---|---:|---|---|
-| ACR-001 | AAA | Authentication, Authorization, and Accounting | 17 | mapped | 1.2-C05, 1.2-C06, 1.2-C07 |
+| ACR-001 | AAA | Authentication, Authorization, and Accounting | 17 | mapped | 1.2-C05, 1.2-C06, 1.2-C07, 4.1-C25 |
 | ACR-002 | ACL | Access Control List | 17 | mapped | 2.5-C11 |
 | ACR-003 | AES | Advanced Encryption Standard | 17 | mapped | 1.4-C11 |
 | ACR-004 | AES-256 | Advanced Encryption Standards 256-bit | 17 | mapped | 1.4-C11 |
@@ -37,7 +37,7 @@ Every JSON entry records expansion, source page/row, disposition, related IDs, r
 | ACR-018 | BASH | Bourne Again Shell | 17 | supplemental | 4.7-C07 |
 | ACR-019 | BCP | Business Continuity Planning | 17 | mapped | 5.1-C05 |
 | ACR-020 | BGP | Border Gateway Protocol | 17 | supplemental | 4.1-C08 |
-| ACR-021 | BIA | Business Impact Analysis | 17 | mapped | 5.2-C30, 5.2-C31, 5.2-C32, 5.2-C33 |
+| ACR-021 | BIA | Business Impact Analysis | 17 | mapped | 5.2-C30, 5.2-C31, 5.2-C32, 5.2-C33, 5.2-C38 |
 | ACR-022 | BIOS | Basic Input/Output System | 17 | supplemental | 2.3-C11 |
 | ACR-023 | BPA | Business Partners Agreement | 17 | mapped | 5.3-C14 |
 | ACR-024 | BPDU | Bridge Protocol Data Unit | 17 | supplemental | 4.1-C07 |
@@ -73,19 +73,19 @@ Every JSON entry records expansion, source page/row, disposition, related IDs, r
 | ACR-054 | CYOD | Choose Your Own Device | 17 | mapped | 4.1-C20 |
 | ACR-055 | DAC | Discretionary Access Control | 17 | mapped | 4.6-C12 |
 | ACR-056 | DBA | Database Administrator | 17 | supplemental | 5.1-C30 |
-| ACR-057 | DDoS | Distributed Denial of Service | 17 | mapped | 2.4-C13 |
+| ACR-057 | DDoS | Distributed Denial of Service | 17 | mapped | 2.4-C13, 2.4-C14, 2.4-C15 |
 | ACR-058 | DEP | Data Execution Prevention | 17 | supplemental | 2.3-C02 |
 | ACR-059 | DES | Digital Encryption Standard | 17 | supplemental | 1.4-C14 |
 | ACR-060 | DHCP | Dynamic Host Configuration Protocol | 17 | supplemental | 3.2-C04 |
 | ACR-061 | DHE | Diffie-Hellman Ephemeral | 17 | mapped | 1.4-C13 |
 | ACR-062 | DKIM | DomainKeys Identified Mail | 17 | mapped | 4.5-C21 |
 | ACR-063 | DLL | Dynamic Link Library | 17 | supplemental | 2.3-C01 |
-| ACR-064 | DLP | Data Loss Prevention | 17 | mapped | 4.5-C25 |
+| ACR-064 | DLP | Data Loss Prevention | 17 | mapped | 4.5-C25, 4.4-C17 |
 | ACR-065 | DMARC | Domain Message Authentication Reporting and Conformance | 17 | ambiguous | 4.5-C20 |
 | ACR-066 | DNAT | Destination Network Address Translation | 17 | supplemental | 3.2-C04 |
-| ACR-067 | DNS | Domain Name System | 17 | mapped | 2.4-C16 |
+| ACR-067 | DNS | Domain Name System | 17 | mapped | 2.4-C16, 4.5-C19 |
 | ACR-068 | DoS | Denial of Service | 17 | supplemental | 2.4-C13 |
-| ACR-069 | DPO | Data Privacy Officer | 17 | supplemental | 5.4-C12 |
+| ACR-069 | DPO | Data Privacy Officer | 17 | supplemental | 5.4-C12, 5.4-C21 |
 | ACR-070 | DRP | Disaster Recovery Plan | 18 | mapped | 5.1-C06 |
 | ACR-071 | DSA | Digital Signature Algorithm | 18 | supplemental | 1.4-C25 |
 | ACR-072 | DSL | Digital Subscriber Line | 18 | supplemental | 3.2-C04 |
@@ -113,7 +113,7 @@ Every JSON entry records expansion, source page/row, disposition, related IDs, r
 | ACR-094 | GPS | Global Positioning System | 18 | supplemental | 4.6-C24 |
 | ACR-095 | GPU | Graphics Processing Unit | 18 | supplemental | 3.1-C32 |
 | ACR-096 | GRE | Generic Routing Encapsulation | 18 | supplemental | 3.2-C24 |
-| ACR-097 | HA | High Availability | 18 | mapped | 3.1-C13 |
+| ACR-097 | HA | High Availability | 18 | mapped | 3.1-C13, 3.4-C25 |
 | ACR-098 | HDD | Hard Disk Drive | 18 | supplemental | 1.4-C04 |
 | ACR-099 | HIDS | Host-based Intrusion Detection System | 18 | supplemental | 3.2-C13 |
 | ACR-100 | HIPS | Host-based Intrusion Prevention System | 18 | mapped | 2.5-C16 |
@@ -128,21 +128,21 @@ Every JSON entry records expansion, source page/row, disposition, related IDs, r
 | ACR-109 | IaC | Infrastructure as Code | 18 | mapped | 3.1-C02 |
 | ACR-110 | IAM | Identity and Access Management | 18 | mapped | 4.6-C01 |
 | ACR-111 | ICMP | Internet Control Message Protocol | 18 | supplemental | 2.4-C18 |
-| ACR-112 | ICS | Industrial Control Systems | 18 | mapped | 3.1-C10 |
+| ACR-112 | ICS | Industrial Control Systems | 18 | mapped | 3.1-C10, 4.1-C11 |
 | ACR-113 | IDEA | International Data Encryption Algorithm | 18 | supplemental | 1.4-C14 |
 | ACR-114 | IDF | Intermediate Distribution Frame | 18 | supplemental | 3.2-C04 |
 | ACR-115 | IdP | Identity Provider | 18 | mapped | 4.6-C04 |
-| ACR-116 | IDS | Intrusion Detection System | 18 | mapped | 3.2-C13 |
+| ACR-116 | IDS | Intrusion Detection System | 18 | mapped | 3.2-C13, 4.5-C30, 4.9-C05 |
 | ACR-117 | IEEE | Institute of Electrical and Electronics Engineers | 18 | supplemental | 3.2-C16, 4.1-C22 |
 | ACR-118 | IKE | Internet Key Exchange | 18 | supplemental | 3.2-C26 |
 | ACR-119 | IM | Instant Messaging | 18 | mapped | 2.2-C03 |
 | ACR-120 | IMAP | Internet Message Access Protocol | 18 | supplemental | 4.5-C16 |
 | ACR-121 | IoC | Indicators of Compromise | 18 | supplemental | 4.8-C12 |
-| ACR-122 | IoT | Internet of Things | 18 | mapped | 3.1-C09 |
+| ACR-122 | IoT | Internet of Things | 18 | mapped | 3.1-C09, 4.1-C14 |
 | ACR-123 | IP | Internet Protocol | 18 | supplemental | 3.2-C04 |
-| ACR-124 | IPS | Intrusion Prevention System | 18 | mapped | 3.2-C13 |
+| ACR-124 | IPS | Intrusion Prevention System | 18 | mapped | 3.2-C13, 4.5-C30, 4.9-C05 |
 | ACR-125 | IPSec | Internet Protocol Security | 18 | mapped | 3.2-C26 |
-| ACR-126 | IR | Incident Response | 18 | mapped | 4.8-C01 |
+| ACR-126 | IR | Incident Response | 18 | mapped | 4.8-C01, 4.8-C19, 5.1-C07 |
 | ACR-127 | IRC | Internet Relay Chat | 18 | supplemental | 2.2-C03 |
 | ACR-128 | IRP | Incident Response Plan | 18 | mapped | 4.8-C01 |
 | ACR-129 | ISO | International Standards Organization | 18 | ambiguous | Unassigned |
@@ -164,7 +164,7 @@ Every JSON entry records expansion, source page/row, disposition, related IDs, r
 | ACR-145 | MD5 | Message Digest 5 | 18 | supplemental | 1.4-C23 |
 | ACR-146 | MDF | Main Distribution Frame | 18 | supplemental | 3.2-C04 |
 | ACR-147 | MDM | Mobile Device Management | 18 | mapped | 4.1-C17 |
-| ACR-148 | MFA | Multifactor Authentication | 18 | mapped | 4.6-C21, 4.6-C22, 4.6-C23, 4.6-C24 |
+| ACR-148 | MFA | Multifactor Authentication | 18 | mapped | 4.6-C21, 4.6-C22, 4.6-C23, 4.6-C24, 4.6-C35 |
 | ACR-149 | MFD | Multifunction Device | 18 | supplemental | 4.2-C04 |
 | ACR-150 | MFP | Multifunction Printer | 18 | supplemental | 4.2-C04 |
 | ACR-151 | ML | Machine Learning | 18 | unresolved | Unassigned |
@@ -177,7 +177,7 @@ Every JSON entry records expansion, source page/row, disposition, related IDs, r
 | ACR-158 | MSP | Managed Service Provider | 18 | mapped | 2.2-C16 |
 | ACR-159 | MSSP | Managed Security Service Provider | 18 | supplemental | 2.2-C16 |
 | ACR-160 | MTBF | Mean Time Between Failures | 18 | mapped | 5.2-C33 |
-| ACR-161 | MTTF | Mean Time to Failure | 18 | supplemental | 3.4-C01 |
+| ACR-161 | MTTF | Mean Time to Failure | 18 | supplemental | 3.4-C01, 5.2-C33 |
 | ACR-162 | MTTR | Mean Time to Recover | 19 | ambiguous | 5.2-C32 |
 | ACR-163 | MTU | Maximum Transmission Unit | 19 | unresolved | Unassigned |
 | ACR-164 | NAC | Network Access Control | 19 | mapped | 4.5-C26 |
@@ -204,7 +204,7 @@ Every JSON entry records expansion, source page/row, disposition, related IDs, r
 | ACR-185 | P2P | Peer to Peer | 19 | supplemental | 3.1-C06 |
 | ACR-186 | PaaS | Platform as a Service | 19 | supplemental | 3.1-C01 |
 | ACR-187 | PAC | Proxy Auto Configuration | 19 | supplemental | 4.5-C09 |
-| ACR-188 | PAM | Privileged Access Management | 19 | ambiguous | 4.6-C32, 4.6-C33, 4.6-C34 |
+| ACR-188 | PAM | Privileged Access Management | 19 | ambiguous | 4.6-C32, 4.6-C33, 4.6-C34, 4.6-C36 |
 | ACR-189 | PAM | Pluggable Authentication Modules | 19 | ambiguous | 4.1-C27 |
 | ACR-190 | PAP | Password Authentication Protocol | 19 | supplemental | 4.1-C27 |
 | ACR-191 | PAT | Port Address Translation | 19 | supplemental | 3.2-C04 |
@@ -222,7 +222,7 @@ Every JSON entry records expansion, source page/row, disposition, related IDs, r
 | ACR-203 | PII | Personally Identifiable Information | 19 | supplemental | 3.3-C01 |
 | ACR-204 | PIV | Personal Identity Verification | 19 | supplemental | 1.2-C26 |
 | ACR-205 | PKCS | Public Key Cryptography Standards | 19 | supplemental | 1.4-C37 |
-| ACR-206 | PKI | Public Key Infrastructure | 19 | mapped | 1.4-C01, 1.4-C02, 1.4-C03 |
+| ACR-206 | PKI | Public Key Infrastructure | 19 | mapped | 1.4-C01, 1.4-C02, 1.4-C03, 1.4-C40 |
 | ACR-207 | POP | Post Office Protocol | 19 | supplemental | 4.5-C16 |
 | ACR-208 | POTS | Plain Old Telephone Service | 19 | supplemental | 3.2-C04 |
 | ACR-209 | PPP | Point-to-Point Protocol | 19 | supplemental | 4.1-C27 |
@@ -249,7 +249,7 @@ Every JSON entry records expansion, source page/row, disposition, related IDs, r
 | ACR-230 | RSA | Rivest, Shamir, & Adleman | 19 | mapped | 1.4-C12 |
 | ACR-231 | RTBH | Remotely Triggered Black Hole | 19 | supplemental | 2.4-C13 |
 | ACR-232 | RTO | Recovery Time Objective | 19 | mapped | 5.2-C30 |
-| ACR-233 | RTOS | Real-time Operating System | 19 | mapped | 3.1-C11 |
+| ACR-233 | RTOS | Real-time Operating System | 19 | mapped | 3.1-C11, 4.1-C13 |
 | ACR-234 | RTP | Real-time Transport Protocol | 19 | supplemental | 3.2-C04 |
 | ACR-235 | S/MIME | Secure/Multipurpose Internet Mail Extensions | 19 | supplemental | 1.4-C11, 1.4-C25 |
 | ACR-236 | SaaS | Software as a Service | 19 | supplemental | 3.1-C01 |
@@ -258,7 +258,7 @@ Every JSON entry records expansion, source page/row, disposition, related IDs, r
 | ACR-239 | SAN | Storage Area Network | 19 | ambiguous | 3.4-C11 |
 | ACR-240 | SAN | Subject Alternative Name | 19 | ambiguous | 1.4-C36 |
 | ACR-241 | SASE | Secure Access Service Edge | 19 | mapped | 3.2-C28 |
-| ACR-242 | SCADA | Supervisory Control and Data Acquisition | 19 | mapped | 3.1-C10 |
+| ACR-242 | SCADA | Supervisory Control and Data Acquisition | 19 | mapped | 3.1-C10, 4.1-C11 |
 | ACR-243 | SCAP | Security Content Automation Protocol | 19 | mapped | 4.4-C12 |
 | ACR-244 | SCEP | Simple Certificate Enrollment Protocol | 19 | supplemental | 1.4-C35 |
 | ACR-245 | SD-WAN | Software-defined Wide Area Network | 19 | mapped | 3.2-C27 |
@@ -325,7 +325,7 @@ Every JSON entry records expansion, source page/row, disposition, related IDs, r
 | ACR-306 | VDI | Virtual Desktop Infrastructure | 20 | supplemental | 3.1-C08 |
 | ACR-307 | VLAN | Virtual Local Area Network | 20 | mapped | 3.1-C19 |
 | ACR-308 | VLSM | Variable Length Subnet Masking | 20 | supplemental | 3.1-C19 |
-| ACR-309 | VM | Virtual Machine | 20 | mapped | 3.1-C08 |
+| ACR-309 | VM | Virtual Machine | 20 | mapped | 3.1-C08, 2.3-C14 |
 | ACR-310 | VoIP | Voice over IP | 20 | supplemental | 3.2-C04 |
 | ACR-311 | VPC | Virtual Private Cloud | 20 | supplemental | 3.1-C01 |
 | ACR-312 | VPN | Virtual Private Network | 20 | mapped | 3.2-C22 |

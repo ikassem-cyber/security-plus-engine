@@ -1,0 +1,197 @@
+{
+ "reviewer": "R6 independent AI agent (read-only; not human/SME), 2026-11-08",
+ "items": [
+  {
+   "question_id": "Q2616",
+   "verdict": "approve_with_minor_edits",
+   "compared_with": [
+    "Q1276",
+    "Q1277",
+    "Q2237",
+    "Q1345 (knowledge check)"
+   ],
+   "notes": "Accurate and distinct from same-concept items (indicator-based UPS tampering vs Q1276 direct statement, Q2237 HVAC). Key A is correct. Issues: stem word 'attack' eliminates B and C (not attacks) - a grammatical cue reducing the item to A vs D; opening the UPS output breaker cut ALL power to the servers, not only 'backup power'; 'rule out an accident' overclaims (a facilities badge + maintenance bypass is also consistent with maintenance error).",
+   "edits": [
+    {
+     "field": "prompt",
+     "from": "Which attack do these indicators MOST likely show?",
+     "to": "What do these indicators MOST likely show?"
+    },
+    {
+     "field": "options[0]",
+     "from": "An environmental attack that removed the servers' backup power",
+     "to": "An environmental attack that deliberately cut the servers' power at the UPS"
+    },
+    {
+     "field": "explanation",
+     "from": "manual UPS changes just before the outage, while building power stayed on, rule out an accident.",
+     "to": "manual UPS changes just before the outage, while building power stayed on, point to deliberate tampering rather than a utility or battery failure."
+    },
+    {
+     "field": "selection_explanation",
+     "from": "deliberate, hands-on removal of backup power while utility power was normal",
+     "to": "deliberate, hands-on removal of the servers' power at the UPS while utility power was normal"
+    }
+   ]
+  }
+ ],
+ "code_findings": [
+  {
+   "id": "R6-F1",
+   "severity": "medium",
+   "status": "confirmed",
+   "file": "tests/test_mastery_v2.py:117-125 (test_concept_first_exposure_gate_alone_blocks)",
+   "finding": "Not isolated: the history is 2/5 correct overall (40%), so MIN_CONCEPT_ACCURACY (60%) also blocks it. Mutation MIN_FIRST_EXPOSURE_ACCURACY = 0 in a scratch copy: tests.test_mastery_v2, test_overnight_r1, test_pilot_demo all pass (27 OK). The other two mutations are caught (OBJECTIVE_WILSON_FLOOR=0 -> 2 failures; MIN_CONCEPT_ACCURACY=0 -> 1 failure).",
+   "repro": "Same setup as the test, but items[4] answered correct at day 7 plus 10 correct repeats att(items[i%5], 6-i*0.3): real code -> learning (concept first 40%, all answers 80%); with MIN_FIRST_EXPOSURE_ACCURACY=0 -> supported. Use this history in the test. Script: scratchpad/overnight/r6/probe_gate.py"
+  },
+  {
+   "id": "R6-F2",
+   "severity": "low",
+   "status": "concern",
+   "file": "src/security_plus_engine/exam_cli.py:197-198",
+   "finding": "Abandon path renames the saved CLI progress file outside the shared lock (load_mock_progress takes and releases it first). No deadlock: the finish-path unlink (line 278) takes the lock non-nested; verified end-to-end with a temp dir (rc 0, progress removed, no hang)."
+  },
+  {
+   "id": "R6-F3",
+   "severity": "low",
+   "status": "concern",
+   "file": "tools/item_statistics.py:59",
+   "finding": "A nonexistent history path prints an empty report with exit 0 (load_history returns []); a typo looks like 'no data'."
+  },
+  {
+   "id": "R6-F4",
+   "severity": "cosmetic",
+   "file": "src/security_plus_engine/mastery_v2.py:152-158",
+   "finding": "The not-accurate reason always lists all three thresholds rather than the one(s) that failed."
+  }
+ ],
+ "c1_findings": [
+  {
+   "id": "R6-C1",
+   "severity": "medium",
+   "status": "confirmed",
+   "concept_id": "5.2-C15",
+   "file": "src/security_plus_engine/data/curriculum/objective_5_2.json:359,370",
+   "finding": "Definition corrected (qualitative OR quantitative; matches NIST 'Chance of something happening') but the explanation still says 'Likelihood is the qualitative counterpart of probability... Because it is categorical' and the exam cue says 'Likelihood: qualitative probability of occurrence', contradicting the correction."
+  },
+  {
+   "id": "R6-C2",
+   "severity": "low",
+   "status": "concern",
+   "concept_ids": [
+    "3.4-C12",
+    "4.4-C18",
+    "4.1-C13",
+    "4.2-C08"
+   ],
+   "finding": "Upgraded with small unquoted claims: 3.4-C12 'without touching live systems'; 4.4-C18 'unsolicited' / 'as opposed to the manager polling'; 4.1-C13 'embedded'; 4.2-C08 'serial number', 'vendor'. All accurate, but O10 withheld batch-5 upgrades for unquoted claims; the rule is applied inconsistently."
+  },
+  {
+   "id": "R6-C3",
+   "severity": "low",
+   "status": "concern",
+   "concept_ids": [
+    "2.4-C35"
+   ],
+   "finding": "Vendor-only (Microsoft Entra) support was upgraded, while O10 withheld 3.1-C03 as vendor-only. Inconsistent policy (4.5-C14 Group Policy is inherently a Microsoft feature, so it is fine)."
+  },
+  {
+   "id": "R6-C4",
+   "severity": "low",
+   "status": "concern",
+   "concept_ids": [
+    "4.8-C04",
+    "3.2-C25",
+    "3.2-C26",
+    "1.2-C07",
+    "1.2-C24",
+    "2.2-C21",
+    "3.4-C24",
+    "3.4-C26",
+    "2.4-C07",
+    "3.1-C03",
+    "5.5-C17",
+    "1.4-C17"
+   ],
+   "finding": "12 official_term_only concepts still cite c1b* sources whose used_for says 'checked by an independent AI research agent'. There is no in-module caveat; the withhold reason exists only in applied-b4/b5.json."
+  },
+  {
+   "id": "R6-OK",
+   "status": "verified",
+   "finding": "Batch 6 has 24 verified -> primary_source and 105 partial + 41 unverifiable -> official_term_only (none upgraded). Every recorded fetched quote of the 24 is present in the module's source used_for. No dangling source_refs. Totals are 288 primary_source and 430 official_term_only out of 718. All 24 were spot-checked; claim coverage is acceptable except R6-C2/C3."
+  }
+ ],
+ "rfc_recheck": [
+  {
+   "file": "verification-b4.json",
+   "concept_id": "3.2-C25",
+   "verdict": "verified",
+   "rfc": "8446",
+   "quote": "TLS allows client/server applications to communicate over the Internet in a way that is designed to prevent eavesdropping, tampering, and message forgery.",
+   "raw_result": "OK"
+  },
+  {
+   "file": "verification-b5.json",
+   "concept_id": "2.4-C27",
+   "verdict": "verified",
+   "rfc": "7457",
+   "quote": "STARTTLS and similar mechanisms are vulnerable to downgrade attacks, whereby the attacker simply removes the STARTTLS indication from the (unprotected) request.",
+   "raw_result": "OK"
+  },
+  {
+   "file": "verification-b5.json",
+   "concept_id": "2.4-C27",
+   "verdict": "verified",
+   "rfc": "8446",
+   "quote": "an active attacker should not be able to force the peers to negotiate different parameters than they would if the connection were not under attack.",
+   "raw_result": "OK"
+  },
+  {
+   "file": "verification-b5.json",
+   "concept_id": "1.2-C07",
+   "verdict": "verified",
+   "rfc": "2866",
+   "quote": "This attribute indicates how many seconds the user has received service for,",
+   "raw_result": "OK"
+  },
+  {
+   "file": "verification-b5.json",
+   "concept_id": "3.2-C26",
+   "verdict": "verified",
+   "rfc": "4301",
+   "quote": "a company could create a virtual private network (VPN) using IPsec in security gateways at several sites.",
+   "raw_result": "OK"
+  },
+  {
+   "file": "verification-b6.json",
+   "concept_id": "2.5-C13",
+   "verdict": "partially_verified",
+   "rfc": "7457",
+   "quote": "RC4 has long been known to have a variety of cryptographic weaknesses,",
+   "raw_result": "OK"
+  },
+  {
+   "file": "verification-b6.json",
+   "concept_id": "4.1-C25",
+   "verdict": "verified",
+   "rfc": "2866",
+   "quote": "This document describes a protocol for carrying accounting information between a Network Access Server and a shared Accounting Server.",
+   "raw_result": "OK"
+  },
+  {
+   "raw_sha256": {
+    "rfc2866.txt": "b8d0fbab82c0397de674274822343765ff92a441278a4ac9308d0b087a42b08c",
+    "rfc4301.txt": "a2411e90515f59665e1059b1bb66d8123bd9e384ccfc8b7ccca65db85d5d7736",
+    "rfc7457.txt": "f90360738aaa90dc2071e82bc089ffd1169995e7104ae252cd596444da49685f",
+    "rfc8446.txt": "47871bc8820a2c3b6ea89f061055577058862cf543686b82d10131239702b3bd"
+   }
+  },
+  {
+   "withheld_assessment": {
+    "3.2-C25": "Fully supported: the RFC 8446 quote is exact in the raw text, and with the NIST glossary it covers encrypt+authenticate in transit and HTTPS. Safe to upgrade.",
+    "3.2-C26": "Supported: the RFC 4301 quote is exact, and the NIST glossary covers encryption and authentication. For 'protocol suite', add the raw RFC 4301 s2.1/s3 quotes ('These services are provided at the IP layer'; 'The suite of IPsec protocols'). Safe to upgrade.",
+    "1.2-C07": "Recorded quotes are exact but do not cover 'when they connected' or 'which resources they used'. The raw RFC 2866 does support them: 'This attribute indicates whether this Accounting-Request marks the beginning of the user service (Start) or the end (Stop).' and 'This attribute indicates how many octets have been received from the port over the course of this service being provided'. Upgrade only after adding those quotes; otherwise keep as partial."
+   }
+  }
+ ]
+}

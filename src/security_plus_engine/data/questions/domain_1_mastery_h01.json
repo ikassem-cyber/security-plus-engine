@@ -1,0 +1,126 @@
+[
+ {
+  "question_id": "Q6002",
+  "domain": "1.0",
+  "objective_id": "1.2",
+  "concept_id": "1.2-C10",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "A company adopting zero trust must let 150 contractors use its web-based ticketing system from their personal laptops. The contractors refuse to install device-management agents, and company policy forbids storing company data on unmanaged devices. Which design BEST meets these requirements?",
+  "options": [
+   "Issue contractors VPN accounts with MFA that reach the ticketing system's subnet",
+   "An identity-aware proxy granting browser sessions with downloads blocked on unmanaged devices",
+   "Block contractor access until each contractor agrees to enroll the personal laptop in device management",
+   "Allow sign-ins to the ticketing system from the contractors' corporate IP ranges"
+  ],
+  "correct_answer": 2,
+  "explanation": "Zero trust grants access per request based on identity, device state and policy rather than network location. An access proxy can verify the user, detect that the device is unmanaged and grant a reduced session (view in the browser, no downloads), which meets the data-storage policy without an agent.",
+  "option_explanations": [
+   "A VPN places the device on the network segment, which is network-location trust; it also does nothing to stop data being saved locally.",
+   "Correct. The proxy evaluates each request using identity and the unmanaged-device signal, and limits the session so company data is not stored on the laptop.",
+   "The business requirement is that contractors can work; refusing access until enrollment ignores that, and the contractors have refused agents.",
+   "Trusting source IP ranges is location-based trust, which zero trust removes, and it says nothing about the device."
+  ],
+  "selection_explanation": "The constraints are: contractors must get access, no agents, no data on unmanaged devices, and zero trust's per-request decisions. The VPN and IP allow list rely on network location, and blocking ignores the access requirement. Only the access proxy with a restricted session satisfies all four.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "mr-h01-d1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q6006",
+  "domain": "1.0",
+  "objective_id": "1.3",
+  "concept_id": "1.3-C15",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "A service account's password was found in a public code repository, and policy requires rotation within 24 hours. The CMDB lists two servers that use the account, but 30 days of authentication logs show it logging on from seven hosts, including two scheduled tasks on finance servers that nobody documented. Month-end payroll runs tomorrow night on one of those finance servers. Which plan BEST meets the deadline without breaking payroll?",
+  "options": [
+   "Rotate the password now and fix whatever fails during the payroll run",
+   "Update the two CMDB-listed servers during rotation and disable the account on the other hosts",
+   "Delay rotation until the CMDB has been fully audited and corrected",
+   "Rotate it, update the seven hosts seen in the logs, then watch for failed logons"
+  ],
+  "correct_answer": 4,
+  "explanation": "Dependency mapping finds what relies on a component before changing it. The logs reveal dependencies the CMDB missed, so the rotation plan must include all seven hosts; monitoring failed logons afterwards catches anything still missed.",
+  "option_explanations": [
+   "Fixing failures as they appear risks the payroll run, which is a known downstream dependency.",
+   "The undocumented finance tasks rely on the account; disabling it there breaks payroll.",
+   "A full CMDB audit takes longer than 24 hours and leaves a leaked password active.",
+   "Correct. The logs give a fuller dependency list than the CMDB, and updating every host found there lets the rotation meet the deadline without breaking the finance tasks."
+  ],
+  "selection_explanation": "The 24-hour deadline rules out a long audit, payroll rules out 'fix what breaks' and disabling the account on unlisted hosts, and the logs show the CMDB is incomplete. Only updating the credential on every host found in the logs meets both constraints.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "mr-h01-d1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q6007",
+  "domain": "1.0",
+  "objective_id": "1.4",
+  "concept_id": "1.4-C21",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "A retailer will replace card numbers with tokens in its legacy order system, which accepts only 16 numeric digits in the card field and cannot be modified for two years. Auditors require that tokens can never be mistaken for real card numbers, and refunds must be possible through the payment provider's vault. Which token design BEST meets these requirements?",
+  "options": [
+   "Random 24-character alphanumeric tokens stored in the vault",
+   "16-digit numeric tokens, mapped in the vault, that fail the card-number check digit",
+   "Card numbers truncated to the last four digits and padded with zeros",
+   "Format-preserving encryption of each card number with a key held by the retailer"
+  ],
+  "correct_answer": 2,
+  "explanation": "Format-preserving tokens keep the length and character set a legacy field expects. Designing them to fail the card-number (Luhn) check digit, or drawing them from a reserved range, makes them distinguishable from real card numbers, and the vault mapping still supports refunds.",
+  "option_explanations": [
+   "The legacy field accepts 16 numeric digits, so alphanumeric tokens would be rejected.",
+   "Correct. The tokens fit the legacy field, cannot pass as valid card numbers, and the vault maps them back for refunds.",
+   "Truncated values are not unique and cannot be mapped back for refunds.",
+   "Format-preserving encryption is reversible with the retailer's key, so the values are still card data in the retailer's systems, and they look like real card numbers."
+  ],
+  "selection_explanation": "Three constraints decide it: the field takes 16 digits, tokens must not look like real card numbers, and refunds need a mapping. Alphanumeric tokens fail the field, encryption keeps card data and looks real, and truncation cannot be mapped back.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "mr-h01-d1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q6009",
+  "domain": "1.0",
+  "objective_id": "1.4",
+  "concept_id": "1.4-C37",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "Users suddenly receive certificate errors on an internal site whose server certificate is valid for another 300 days. Running a chain check on the server returns: depth=1 CN=Corp Issuing CA 2, verify error: certificate has expired. The company's PKI portal lists a renewed Corp Issuing CA 2 certificate with the same key pair, issued last year by the same root. Which action BEST fixes the problem?",
+  "options": [
+   "Reissue the server certificate with a new key and a longer validity period",
+   "Import the expired issuing CA certificate into each client's trusted root store",
+   "Configure the server to send the renewed issuing CA certificate in its chain",
+   "Disable certificate revocation checking on the clients until the issue is resolved"
+  ],
+  "correct_answer": 3,
+  "explanation": "Depth 0 is the server (leaf) certificate and depth 1 is the CA certificate that issued it. The error is on the intermediate: the server is still presenting the old, expired copy. Serving the renewed intermediate lets clients build a valid path to the root.",
+  "option_explanations": [
+   "The leaf is valid; reissuing it does not change the expired intermediate the server sends.",
+   "Adding an expired intermediate as a trusted root is poor practice and does not make an expired certificate valid.",
+   "Correct. The renewed intermediate, issued by the same root, completes a valid chain without changing the leaf.",
+   "The error is an expiry failure, not a revocation failure, and disabling checks weakens security."
+  ],
+  "selection_explanation": "The depth=1 expiry error places the fault on the intermediate, not the leaf, and the renewed intermediate is already available. Reissuing the leaf misses the fault, and trusting expired certificates or disabling checks weakens validation instead of fixing the chain.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "mr-h01-d1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ }
+]

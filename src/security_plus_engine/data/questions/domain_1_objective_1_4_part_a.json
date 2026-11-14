@@ -71,7 +71,7 @@
     "prompt": "A policy requires customer data to be protected both while stored on laptops and while it travels between the laptops and the company's web portal. Which pair of controls meets BOTH requirements?",
     "options": [
       "TLS for connections to the portal and a strong laptop login password",
-      "Full-disk encryption on the laptops and TLS for every portal connection",
+      "Full-disk encryption on the laptops and TLS for portal connections",
       "Full-disk encryption on the laptops and a firewall in front of the portal",
       "Database encryption on the portal server and up-to-date antivirus on the laptops"
     ],
@@ -102,7 +102,7 @@
     "prompt": "A company must encrypt about 4 TB of backup data every night within a two-hour window. Which approach is MOST appropriate for encrypting the data itself?",
     "options": [
       "A symmetric algorithm such as AES",
-      "Encrypting all 4 TB directly with the recipient's RSA public key",
+      "Encrypting the 4 TB directly with the recipient's RSA public key",
       "Hashing the backups with SHA-256",
       "Encoding the backups in Base64"
     ],
@@ -132,8 +132,8 @@
     "question_type": "scenario",
     "prompt": "Two branch offices plan to protect files they send each other using a symmetric algorithm and one shared secret key. The administrator plans to email the key to the other office before they start. What is the MAIN weakness of this plan?",
     "options": [
-      "Anyone who intercepts the email can decrypt every file",
-      "Symmetric algorithms cannot encrypt files, only network traffic",
+      "Anyone who intercepts the email can decrypt the files",
+      "Symmetric keys are too short to protect files sent over email",
       "Each office needs a different symmetric key to decrypt the same file",
       "Symmetric encryption proves which office sent each file, which leaks information"
     ],
@@ -142,7 +142,7 @@
     "source": "Original Security+ SY0-701 practice question",
     "option_explanations": [
       "Correct. Symmetric encryption depends on both parties having the same secret key. Distributing that key safely is its main challenge, and email is not a safe channel.",
-      "Symmetric algorithms such as AES are routinely used to encrypt files.",
+      "Key length is not the problem; AES-128 and AES-256 keys are strong. The weakness is sending the shared key over an insecure channel.",
       "With symmetric encryption both sides use the same key. Different keys would be asymmetric cryptography.",
       "Symmetric encryption does not prove which party sent a file, because both share the same key."
     ],
@@ -190,7 +190,7 @@
     "domain": "1.0",
     "objective_id": "1.4",
     "concept_id": "1.4-C12",
-    "difficulty": "medium",
+    "difficulty": "easy",
     "question_type": "scenario",
     "prompt": "A journalist wants anyone on the internet to be able to send her encrypted files that only she can open, without arranging a shared secret with each sender beforehand. Which approach meets this need?",
     "options": [
@@ -254,8 +254,8 @@
     "question_type": "scenario",
     "prompt": "A company publishes each employee's public encryption key in its online directory. A manager worries that attackers can now read employees' encrypted email. Why is this concern unfounded?",
     "options": [
-      "Only the employee's private key, which is not published, can decrypt those messages",
-      "Public keys expire within days, so attackers can use them only briefly",
+      "Decrypting those messages requires the employee's private key, which is not published",
+      "Public keys expire within days, so a published key is soon useless",
       "Public keys are themselves encrypted, so attackers cannot read them",
       "Email encryption relies on passwords rather than public keys, so the directory is irrelevant"
     ],
@@ -372,23 +372,23 @@
     "domain": "1.0",
     "objective_id": "1.4",
     "concept_id": "1.4-C13",
-    "difficulty": "hard",
+    "difficulty": "medium",
     "question_type": "scenario",
     "prompt": "A security team configures its TLS servers to prefer ephemeral Diffie-Hellman key exchange (DHE or ECDHE). What is the MAIN benefit?",
     "options": [
-      "Forward secrecy: a stolen long-term key cannot decrypt recorded past sessions",
-      "It makes every key longer than the server's certificate key",
+      "Forward secrecy: a later key theft cannot decrypt past sessions",
+      "It makes the exchange resistant to quantum computers",
       "It removes the need for the server to authenticate with a certificate",
-      "It allows data to be encrypted without any key"
+      "It lets one session key be reused safely by many clients"
     ],
     "correct_answer": 1,
     "explanation": "Key exchange establishes shared keys. Ephemeral Diffie-Hellman creates temporary keys for each session, limiting the damage from a later key compromise.",
     "source": "Original Security+ SY0-701 practice question",
     "option_explanations": [
       "Correct. Ephemeral key exchange creates single-use secrets. Recorded past sessions stay protected even if a long-term key is stolen later (forward secrecy).",
-      "Ephemeral key exchange is about using temporary keys, not about making keys longer.",
+      "Classical DH and ECDH are vulnerable to large-scale quantum attacks; quantum resistance needs post-quantum algorithms, not ephemeral keys.",
       "Authentication is still needed. Without it, an attacker could sit in the middle of the exchange.",
-      "All encryption requires a key. Key exchange is how that key is established."
+      "Ephemeral exchange does the opposite: a fresh key is created for each session and then discarded."
     ],
     "selection_explanation": "MAIN benefit: the defining property of ephemeral exchange is single-use session keys.",
     "purpose": "assessment",
@@ -434,14 +434,14 @@
     "domain": "1.0",
     "objective_id": "1.4",
     "concept_id": "1.4-C14",
-    "difficulty": "hard",
+    "difficulty": "medium",
     "question_type": "scenario",
     "prompt": "A regulator announces that an algorithm the company uses in dozens of applications will be deprecated in two years. Which design choice would make the transition EASIEST?",
     "options": [
       "Configurable algorithms and key lengths, not hard-coded ones",
       "Applications that each use a different algorithm chosen by their developer",
       "Applications that hide which algorithm they use from administrators",
-      "Applications that encrypt data twice with the deprecated algorithm"
+      "Applications that use the longest key length the algorithm allows"
     ],
     "correct_answer": 1,
     "explanation": "Algorithms and key lengths change over time as attacks improve. NIST publishes transition guidance (SP 800-131A), and designs that make algorithms replaceable ease the move.",
@@ -450,7 +450,7 @@
       "Correct. This is often called crypto agility (a supplemental term). Configurable cryptography can be updated without rewriting every application.",
       "Inconsistent, developer-chosen algorithms make transitions harder to track and fix.",
       "If administrators cannot see the algorithm, they cannot find or replace it.",
-      "Repeating a deprecated algorithm does not meet the requirement to move away from it."
+      "A longer key does not help when the algorithm itself is being deprecated. The applications would still have to be changed to a new algorithm."
     ],
     "selection_explanation": "EASIEST: configurable cryptography is the only option that reduces the effort of replacing an algorithm.",
     "purpose": "assessment",
@@ -465,11 +465,11 @@
     "domain": "1.0",
     "objective_id": "1.4",
     "concept_id": "1.4-C14",
-    "difficulty": "hard",
+    "difficulty": "medium",
     "question_type": "scenario",
     "prompt": "A vendor says its product is secure because it uses \"military-grade 1,024-bit symmetric encryption\" based on the vendor's own proprietary algorithm. Which part of the claim is MOST concerning?",
     "options": [
-      "Symmetric encryption cannot legally be used in commercial software products",
+      "Symmetric encryption is obsolete and has been replaced by asymmetric methods",
       "The proprietary algorithm, which has not been publicly vetted",
       "A 1,024-bit key is too short for symmetric encryption",
       "The phrase \"military-grade\" means the product is export-restricted"
@@ -478,7 +478,7 @@
     "explanation": "Algorithm choice matters more than impressive numbers. Prefer standard, publicly analyzed algorithms; key length only matters once the algorithm is sound.",
     "source": "Original Security+ SY0-701 practice question",
     "option_explanations": [
-      "Symmetric encryption is used in most commercial products, for example AES in storage and TLS.",
+      "Symmetric algorithms such as AES remain the standard for bulk data. Asymmetric encryption is mainly used for key exchange and signatures because it is much slower.",
       "Correct. A flawed algorithm can be broken without trying every key, so the key length claim means little if the algorithm itself has not been analyzed.",
       "1,024 bits is far longer than common symmetric keys such as AES-256. Length is not the weak point.",
       "Marketing language like this says nothing reliable about export rules or strength."
@@ -500,7 +500,7 @@
     "question_type": "scenario",
     "prompt": "An organization chooses AES-256 instead of AES-128 for archived records that must stay confidential for decades. Why does the longer key increase protection against brute-force attacks?",
     "options": [
-      "AES-256 uses a completely different algorithm family from AES-128",
+      "AES-256 uses a different underlying cipher design than AES-128",
       "AES-256 hides its key length from attackers",
       "AES-256 encrypts each block twice, so attackers must break it twice",
       "Each added bit doubles the number of possible keys"
@@ -526,20 +526,20 @@
     "domain": "1.0",
     "objective_id": "1.4",
     "concept_id": "1.4-C15",
-    "difficulty": "hard",
+    "difficulty": "medium",
     "question_type": "scenario",
     "prompt": "A team compares a 256-bit AES key with a 2048-bit RSA key and concludes the RSA key is eight times stronger. What is wrong with this reasoning?",
     "options": [
-      "RSA keys cannot be longer than 256 bits",
+      "RSA strength is set by its hash, not key size",
       "AES keys are measured in bytes, so 256 means 2,048 bits",
       "Nothing is wrong; key strength grows in proportion to key length",
-      "Key lengths are comparable only within one algorithm type"
+      "Key lengths cannot be compared across algorithm types"
     ],
     "correct_answer": 4,
     "explanation": "Key length must be read in context: the same number of bits gives very different security strength in symmetric and asymmetric algorithms.",
     "source": "Original Security+ SY0-701 practice question",
     "option_explanations": [
-      "RSA keys are normally thousands of bits long; 2048 bits is a common size.",
+      "RSA strength depends on the size of its modulus (the key). A hash used alongside RSA in signatures does not set the key's strength.",
       "AES key lengths such as 256 are stated in bits.",
       "Even for one algorithm, each added bit doubles the key space rather than adding a fixed amount. Across algorithm types, raw length is not a fair comparison.",
       "Correct. Symmetric and asymmetric algorithms resist attack in different ways, so bit counts cannot be compared directly. NIST expresses comparable strength in \"bits of security\"; for similar strength, RSA needs far longer keys than AES."
@@ -622,9 +622,9 @@
     "question_type": "scenario",
     "prompt": "An employee's laptop uses full-disk encryption. While the employee is logged in, malware runs and copies documents to an attacker's server. Why did full-disk encryption not stop this?",
     "options": [
-      "The unlocked OS decrypts files for any process running as the user",
+      "The unlocked OS decrypts files for whatever runs as the user",
       "The full-disk encryption key was too short",
-      "Full-disk encryption only encrypts operating system files, not documents",
+      "Full-disk encryption leaves user profile folders unencrypted by default",
       "The malware broke the AES encryption while the files were being copied"
     ],
     "correct_answer": 1,
@@ -633,7 +633,7 @@
     "option_explanations": [
       "Correct. Full-disk encryption protects data at rest when the device is powered off. On a running, unlocked system, files are readable by the user's processes, including malware.",
       "Key length was not the issue. The malware read files that the running system had already decrypted.",
-      "Full-disk encryption covers the whole drive, documents included.",
+      "Full-disk encryption covers the whole volume, user folders included. The files were exposed because the unlocked OS decrypts them when they are read.",
       "The malware did not need to break the encryption; it read decrypted data from the unlocked system."
     ],
     "purpose": "assessment",
@@ -655,7 +655,7 @@
       "Full-disk encryption of the whole drive",
       "Transport encryption for the research network",
       "Record-level encryption of each spreadsheet row",
-      "Encrypt only the partition that holds the research data"
+      "Encrypt the research partition, leaving the OS unencrypted"
     ],
     "correct_answer": 4,
     "explanation": "Partition encryption encrypts a specific partition of a disk, which lets organizations protect some areas while leaving others unencrypted.",
@@ -739,7 +739,7 @@
     "domain": "1.0",
     "objective_id": "1.4",
     "concept_id": "1.4-C07",
-    "difficulty": "hard",
+    "difficulty": "medium",
     "question_type": "scenario",
     "prompt": "A file server combines several physical disks into a single storage unit for a departmental share. The team wants to encrypt that storage as one unit without encrypting the server's separate boot disk. Which approach BEST fits?",
     "options": [
@@ -775,7 +775,7 @@
     "prompt": "A few highly confidential board documents are kept on a network share that many staff can access. The company wants only board members to be able to read those specific documents, including copies that someone with share access might take. Which approach BEST meets this goal?",
     "options": [
       "Full-disk encryption on the file server",
-      "Encrypt each document for board members only",
+      "File-level encryption of those documents",
       "Transport encryption between workstations and the server",
       "Volume encryption of the share"
     ],
@@ -862,14 +862,14 @@
     "domain": "1.0",
     "objective_id": "1.4",
     "concept_id": "1.4-C08",
-    "difficulty": "hard",
+    "difficulty": "medium",
     "question_type": "scenario",
     "prompt": "After a company enables database-level encryption, an attacker exploits SQL injection in its web application and extracts card numbers in cleartext. Why did the encryption not prevent this?",
     "options": [
       "SQL injection revealed the database encryption key to the attacker",
       "The database decrypted data for the application's own queries",
-      "Card numbers cannot be encrypted because they are numeric",
-      "Database-level encryption protects data only while it travels on the network"
+      "The encryption used a weak algorithm the attacker cracked",
+      "The attacker's queries bypassed the database and read the disk directly"
     ],
     "correct_answer": 2,
     "explanation": "Encryption at rest protects stored data from offline access. It does not protect against attackers who use the application's own access to query the database.",
@@ -877,8 +877,8 @@
     "option_explanations": [
       "Nothing indicates the key was exposed; the data was decrypted by normal query processing.",
       "Correct. The injected queries were processed like any other application query, so the database returned decrypted results. Input validation addresses the cause; field-level encryption with separately held keys can limit what injected queries reveal.",
-      "Numeric data can be encrypted like any other data.",
-      "Database-level encryption protects data at rest, not in transit."
+      "Nothing indicates cracking. The data came back in cleartext through normal query processing, which would happen with any algorithm.",
+      "SQL injection runs queries through the database engine itself; it does not read the disk directly. That is exactly why the engine decrypted the data."
     ],
     "purpose": "assessment",
     "content_review": {
@@ -892,12 +892,12 @@
     "domain": "1.0",
     "objective_id": "1.4",
     "concept_id": "1.4-C09",
-    "difficulty": "hard",
+    "difficulty": "medium",
     "question_type": "scenario",
     "prompt": "A hospital wants its database administrators to maintain the patient database without being able to read patients' diagnoses, while the clinical application can still decrypt them. Which approach BEST fits?",
     "options": [
-      "Database-level encryption of the whole database",
-      "Record-level encryption with keys the DBAs don't hold",
+      "Database-level encryption of the whole patient database",
+      "Record-level encryption with application-held keys",
       "Full-disk encryption on the database server",
       "TLS between the application and the database"
     ],
@@ -906,7 +906,7 @@
     "source": "Original Security+ SY0-701 practice question",
     "option_explanations": [
       "Database-level encryption decrypts data for authorized database access, including administrators' queries.",
-      "Correct. Encrypting the specific field with separately managed keys means administrators see only ciphertext in that field.",
+      "Correct. Encrypting the specific records or fields with keys the application holds, and the DBAs do not, means administrators see only ciphertext in that data.",
       "The disk is unlocked while the server runs, so administrators can still read the data.",
       "TLS protects data in transit, not stored values that administrators can query."
     ],
@@ -988,16 +988,16 @@
     "question_type": "scenario",
     "prompt": "A company uses TLS between browsers and its web server, and the server stores uploaded documents unencrypted on its disk. A consultant describes the documents as \"encrypted end to end.\" Why is this description inaccurate?",
     "options": [
-      "TLS does not use encryption, only authentication",
-      "TLS encrypts only the HTTP headers, not the documents",
-      "TLS protects data only in transit, not once it is stored",
+      "TLS uses symmetric keys, so it cannot be end to end",
+      "TLS encrypts the HTTP headers but not the uploaded documents",
+      "TLS protects data in transit, not once it is stored",
       "The description is accurate, because TLS also encrypts the server's disk"
     ],
     "correct_answer": 3,
     "explanation": "Transport encryption protects data between two communicating endpoints, not data after it arrives and is stored.",
     "source": "Original Security+ SY0-701 practice question",
     "option_explanations": [
-      "TLS provides encryption as well as authentication and integrity.",
+      "TLS does use symmetric session keys after the handshake, but that has nothing to do with whether protection continues once the data is stored.",
       "TLS encrypts the application data, including the documents being uploaded.",
       "Correct. Transport encryption ends at the server. Data at rest needs its own protection.",
       "TLS has no effect on how data is stored on disk."
@@ -1021,7 +1021,7 @@
       "An IPsec site-to-site VPN tunnel",
       "Database encryption in each data center",
       "Adding TLS to each application one at a time",
-      "Full-disk encryption on every server"
+      "Full-disk encryption on the servers"
     ],
     "correct_answer": 1,
     "explanation": "Transport encryption can be applied per application (such as TLS) or for all traffic between networks (such as an IPsec VPN).",

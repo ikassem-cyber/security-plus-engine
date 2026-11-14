@@ -1,0 +1,323 @@
+{
+ "pbq": {
+  "pbq_id": "PBQ-0045",
+  "title": "Business impact analysis with MTBF, MTTR and recovery objectives",
+  "competency": "risk_grc",
+  "objective_ids": [
+   "5.2",
+   "3.4"
+  ],
+  "concept_ids": [
+   "5.2-C38",
+   "5.2-C30",
+   "5.2-C31",
+   "5.2-C32",
+   "5.2-C33",
+   "5.2-C17",
+   "3.4-C27",
+   "3.4-C17",
+   "3.4-C19",
+   "3.4-C21",
+   "3.4-C25"
+  ],
+  "acronym_ids": [
+   "ACR-021",
+   "ACR-160",
+   "ACR-162",
+   "ACR-232",
+   "ACR-229"
+  ],
+  "difficulty": "hard",
+  "estimated_minutes": 13,
+  "source": "Original Security+ SY0-701 practice PBQ (Claude Code, 2026-11-08); not a CompTIA item",
+  "scenario": "A home-goods retailer is updating its business impact analysis. The business owners have set a recovery time objective and a recovery point objective for each critical process, and the operations team has supplied every unplanned outage from the last quarter. The risk committee wants to know how reliable the systems were, whether recovery matches the objectives, and where to invest first.",
+  "constraints": [
+   "The review period runs from 2026-07-01 00:00 to 2026-09-29 00:00 (90 days). Each system runs around the clock, and the log lists every outage in the period; an outage ends when the service is restored.",
+   "For MTBF, count only the time the system was running, not the time it was down.",
+   "Company BIA method (policy): a process meets its RTO when its measured MTTR is no longer than the RTO, and meets its RPO when its worst-case data loss is no more than the RPO.",
+   "Worst-case data loss equals the longest possible gap between protected copies."
+  ],
+  "exhibits": [
+   {
+    "title": "Unplanned outages, 2026-07-01 to 2026-09-28",
+    "type": "log",
+    "lines": [
+     {
+      "id": "O1",
+      "text": "ORD  2026-07-14 02:00 to 2026-07-14 05:00  Database failover did not complete; manual promotion"
+     },
+     {
+      "id": "O2",
+      "text": "WMS  2026-07-22 06:00 to 2026-07-22 14:00  Storage controller failure; rebuilt from snapshot"
+     },
+     {
+      "id": "O3",
+      "text": "HRP  2026-07-30 08:00 to 2026-07-30 20:00  Application server disk failure; restored from nightly backup"
+     },
+     {
+      "id": "O4",
+      "text": "ORD  2026-08-03 13:30 to 2026-08-03 18:30  Faulty release rolled back"
+     },
+     {
+      "id": "O5",
+      "text": "PAY  2026-08-12 08:00 to 2026-08-12 09:00  Database corruption; restored from nightly backup"
+     },
+     {
+      "id": "O6",
+      "text": "ORD  2026-08-29 22:00 to 2026-08-30 00:30  Certificate expiry on the load balancer"
+     },
+     {
+      "id": "O7",
+      "text": "IDP  2026-09-02 07:00 to 2026-09-02 07:45  Failed over to the second site"
+     },
+     {
+      "id": "O8",
+      "text": "WMS  2026-09-05 10:00 to 2026-09-05 20:00  Hypervisor host failure; VMs rebuilt"
+     },
+     {
+      "id": "O9",
+      "text": "ORD  2026-09-17 09:15 to 2026-09-17 10:45  Network switch failure"
+     }
+    ]
+   },
+   {
+    "title": "BIA recovery objectives and data protection",
+    "type": "table",
+    "columns": [
+     "System",
+     "Process",
+     "RTO",
+     "RPO",
+     "Data protection"
+    ],
+    "rows": [
+     [
+      "ORD",
+      "Online ordering",
+      "4 h",
+      "15 min",
+      "Database replicated to a standby; replication lag never above 5 minutes"
+     ],
+     [
+      "WMS",
+      "Warehouse management",
+      "6 h",
+      "1 h",
+      "Storage snapshots every hour"
+     ],
+     [
+      "PAY",
+      "Payroll",
+      "24 h",
+      "4 h",
+      "Nightly backup at 01:00"
+     ],
+     [
+      "HRP",
+      "HR self-service portal",
+      "8 h",
+      "4 h",
+      "Nightly backup at 02:00"
+     ],
+     [
+      "IDP",
+      "Identity provider (all staff sign-in)",
+      "2 h",
+      "1 h",
+      "Directory replication to a second site within seconds"
+     ]
+    ]
+   }
+  ],
+  "tasks": [
+   {
+    "task_id": "T1",
+    "kind": "numeric",
+    "points": 5,
+    "prompt": "Calculate the reliability figures for the online ordering system (ORD) and the warehouse management system (WMS) for the review period.",
+    "fields": [
+     {
+      "id": "mttr",
+      "label": "ORD MTTR, in hours",
+      "answer": 3,
+      "tolerance": 0,
+      "explanation": "ORD had 4 outages of 3, 5, 2.5 and 1.5 hours: 12 hours down in total, 3 hours per outage."
+     },
+     {
+      "id": "mtbf",
+      "label": "ORD MTBF, in hours",
+      "answer": 537,
+      "tolerance": 0,
+      "explanation": "90 days is 2,160 hours; minus 12 hours down leaves 2,148 hours running, shared over 4 failures: 537 hours."
+     },
+     {
+      "id": "avail",
+      "label": "ORD availability, as a percentage to 2 decimal places",
+      "answer": 99.44,
+      "tolerance": 0.01,
+      "explanation": "2,148 running hours out of 2,160 is 99.444...%, which rounds to 99.44%. The same value comes from 537 / (537 + 3)."
+     },
+     {
+      "id": "wms",
+      "label": "WMS MTTR, in hours",
+      "answer": 9,
+      "tolerance": 0,
+      "explanation": "WMS had 2 outages of 8 and 10 hours: 18 hours over 2 failures is 9 hours."
+     }
+    ]
+   },
+   {
+    "task_id": "T2",
+    "kind": "match",
+    "points": 5,
+    "prompt": "Apply the BIA method to each process.",
+    "items": [
+     {
+      "id": "ORD",
+      "label": "ORD Online ordering"
+     },
+     {
+      "id": "WMS",
+      "label": "WMS Warehouse management"
+     },
+     {
+      "id": "PAY",
+      "label": "PAY Payroll"
+     },
+     {
+      "id": "HRP",
+      "label": "HRP HR self-service portal"
+     },
+     {
+      "id": "IDP",
+      "label": "IDP Identity provider (all staff sign-in)"
+     }
+    ],
+    "choices": [
+     {
+      "id": "both",
+      "label": "Meets both RTO and RPO"
+     },
+     {
+      "id": "rto",
+      "label": "Misses RTO only"
+     },
+     {
+      "id": "rpo",
+      "label": "Misses RPO only"
+     },
+     {
+      "id": "neither",
+      "label": "Misses both RTO and RPO"
+     },
+     {
+      "id": "mtbf",
+      "label": "Cannot be judged: MTBF is needed to compare with the RTO"
+     },
+     {
+      "id": "na",
+      "label": "Meets both: RPO only applies to databases"
+     }
+    ],
+    "solution": {
+     "ORD": "both",
+     "WMS": "rto",
+     "PAY": "rpo",
+     "HRP": "neither",
+     "IDP": "both"
+    },
+    "explanations": {
+     "ORD": "MTTR 3 h is within the 4 h RTO, and replication lag of at most 5 minutes is within the 15-minute RPO.",
+     "WMS": "MTTR (8 + 10) / 2 = 9 h is longer than the 6 h RTO. Hourly snapshots lose at most 1 hour, which meets the 1 h RPO.",
+     "PAY": "Its one outage took 1 h, well within the 24 h RTO, but a nightly backup can lose up to 24 hours of payroll changes against a 4 h RPO.",
+     "HRP": "Its one outage took 12 h against an 8 h RTO, and a nightly backup can lose 24 hours against a 4 h RPO.",
+     "IDP": "45 minutes to fail over is within the 2 h RTO, and near-real-time replication loses far less than the 1 h RPO. RTO is compared with recovery time (MTTR), not with MTBF, which measures how often failures happen."
+    }
+   },
+   {
+    "task_id": "T3",
+    "kind": "multi_select",
+    "points": 4,
+    "prompt": "Select EVERY recommendation the analysis supports.",
+    "choices": [
+     {
+      "id": "wms_fast",
+      "label": "Invest in faster recovery for warehouse management, such as a warm standby"
+     },
+     {
+      "id": "wms_snap",
+      "label": "Take warehouse management snapshots every 15 minutes instead of hourly"
+     },
+     {
+      "id": "pay_rpo",
+      "label": "Protect payroll data at least every 4 hours, for example with transaction-log backups between the nightly backups"
+     },
+     {
+      "id": "pay_fast",
+      "label": "Build a standby payroll server so payroll can be restored faster"
+     },
+     {
+      "id": "hrp_both",
+      "label": "Shorten both the HR portal's backup interval and its restore time"
+     },
+     {
+      "id": "ord_rel",
+      "label": "Investigate the causes of ORD's four outages in one quarter"
+     },
+     {
+      "id": "raise_obj",
+      "label": "Where a process misses an objective, change the objective to match the measured performance"
+     },
+     {
+      "id": "idp_last",
+      "label": "Recover the identity provider last after a site-wide outage, because its figures are the best of the five"
+     }
+    ],
+    "solution": [
+     "wms_fast",
+     "pay_rpo",
+     "hrp_both",
+     "ord_rel"
+    ],
+    "explanations": {
+     "wms_fast": "Supported: WMS misses its RTO by 3 hours on average, so recovery speed is the gap.",
+     "wms_snap": "Not supported: WMS already meets its RPO, and more snapshots leave the 9-hour recovery unchanged.",
+     "pay_rpo": "Supported: the payroll gap is data loss (RPO), so the fix is more frequent protection.",
+     "pay_fast": "Not supported: payroll's 1-hour recovery already meets its 24-hour RTO; a standby server does not reduce the 24 hours of data a nightly backup can lose.",
+     "hrp_both": "Supported: HRP misses both objectives, so both the protection interval and the recovery time must improve.",
+     "ord_rel": "Supported: ORD meets both objectives, but four outages a quarter (the lowest MTBF of the five systems) point to underlying causes worth fixing. Recoverability and reliability are different questions.",
+     "raise_obj": "Not supported: objectives come from the business impact of downtime and data loss. Changing a target to fit current capability hides the risk instead of treating it.",
+     "idp_last": "Not supported: every other process depends on staff signing in, so the identity provider is recovered first."
+    }
+   }
+  ],
+  "debrief": "Reliability and recoverability are separate measures. MTBF = running time / number of failures (how often it breaks); MTTR = total repair time / number of failures (how long recovery takes); availability = running time / total time = MTBF / (MTBF + MTTR). In a BIA, RTO is compared with how long recovery takes and RPO with how much data can be lost, which depends on how often data is copied (backup interval, snapshot frequency or replication lag). An average can hide a single long outage, so look at the worst case as well as the mean. Close RTO gaps with faster recovery (standby systems, automation) and RPO gaps with more frequent protection; recover shared dependencies such as identity first; and never change the objectives to match what IT can currently deliver.",
+  "content_review": {
+   "batch": "pbq-improve-r1",
+   "status": "agent_draft",
+   "independently_verified": false
+  }
+ },
+ "subskills": {
+  "T1": [
+   "5.2-C32",
+   "5.2-C33",
+   "3.4-C25"
+  ],
+  "T2": [
+   "5.2-C38",
+   "5.2-C30",
+   "5.2-C31",
+   "3.4-C17",
+   "3.4-C19",
+   "3.4-C21"
+  ],
+  "T3": [
+   "5.2-C38",
+   "5.2-C17",
+   "3.4-C27",
+   "3.4-C25"
+  ]
+ },
+ "source": "docs/completion/pbq/staged/pbq-improve-r1.json (split per PBQ for tools/replace_pbq.py)"
+}

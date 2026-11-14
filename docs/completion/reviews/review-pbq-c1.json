@@ -1,0 +1,106 @@
+{
+ "reviewer": "independent AI agent (not human/SME)",
+ "batch": "pbq-c1",
+ "items": [
+  {
+   "pbq_id": "PBQ-0010",
+   "verdict": "approve_with_minor_edits",
+   "issues": [
+    "Technically sound: payloads, status codes and response sizes are internally consistent with the constraints (W03 ~8x a 6 KB product page; W05 2,311 B for a file outside /srv/invoices; W09/W11 302 to /account).",
+    "Flag 1 (credential stuffing not an SY0-701 term): acceptable. It is standard industry vocabulary and the breach_pair field plus the constraint make it unambiguous; it sits beside SY0-701 'credential replay' and the password attacks in 2.4. No concept is mapped for it, which is correct.",
+    "Weakness (non-blocking): T1 offers no password spraying or brute force distractor, so W07/W09 can be classified by elimination as the only login-attack choice, and the W07 explanation contrasts with spraying although spraying is not offered. A future revision should add 'Password spraying' and 'Brute force' choices (solution unchanged).",
+    "Flag 2 (W02 HTTP 500 not counted as successful): defensible for 'most likely obtained data or access' with select_count 3; error-based extraction is possible in principle but the tautology probe plus a 1.8 KB error page does not show data returned. The T1 explanation overclaims ('shows ... reached the database layer'); softened by edit.",
+    "Flag 8 (overlap): the W10/W11 typo-then-success pattern mirrors PBQ-0002 L08/L09, but the attack set (SQLi/XSS/traversal/stuffing on a WAF) is distinct. Acceptable.",
+    "Play-test: select_count 3 means over-selection scores 0; picking blocked W04 or error W02 loses credit. Mapping fits (2.3-C09/C10, 2.4-C21/C26, 4.9-C02, 3.2-C18)."
+   ],
+   "edits": [
+    {
+     "path": "tasks[0].explanations.W02",
+     "from": "the HTTP 500 shows the input reached the database layer unescaped",
+     "to": "the HTTP 500 suggests the input reached the database query unescaped and broke it"
+    }
+   ]
+  },
+  {
+   "pbq_id": "PBQ-0011",
+   "verdict": "approve_with_minor_edits",
+   "issues": [
+    "Flag 3 (order of volatility): the order registers/cache > RAM (process table, connections) > temporary files/swap > disk > remote logging and monitoring data > archival media matches RFC 3227 section 2.1. 'Page file' is not named in RFC 3227 (it lists temporary file systems) but its placement matches common CompTIA teaching; wording softened to 'consistent with'. Note: order of volatility is not named in the SY0-701 4.8 bullets; mapping to 4.8-C20/C15/C17 is reasonable.",
+    "Flag 4 (seven phases one-to-one): solvable partly by elimination (the last item is free), but every item is individually unambiguous under the SY0-701 phase list. The A5/A6 boundary is clean: removing malware, persistence and compromised credentials is eradication; returning and monitoring is recovery. A2 detection vs A3 analysis also matches the 701 split.",
+    "T3: four correct of eight; select-all scores 0; E5 (pull power then capture memory) and E6 (AV clean original) target real misconceptions. E4 legal hold is justified by the scenario's anticipated litigation.",
+    "Minor: A1 starts with 'Months earlier', a mild cue toward Preparation; acceptable."
+   ],
+   "edits": [
+    {
+     "path": "tasks[0].explanation",
+     "from": "This follows the order of volatility in RFC 3227",
+     "to": "This is consistent with the order of volatility in RFC 3227"
+    }
+   ]
+  },
+  {
+   "pbq_id": "PBQ-0012",
+   "verdict": "approve_with_minor_edits",
+   "issues": [
+    "Flag 5 confirmed: the D8 label spelled out the split ('provider operates ... and the company configures'), giving away 'shared'. Edited to a neutral wording; 'shared' remains defensible because the provider secures the sign-in service and supplies MFA while the customer must configure and enforce it (identity infrastructure is commonly shown as shared in SaaS responsibility matrices). The existing D8 explanation already states this.",
+    "D1-D7 correct under the standard model (hypervisor provider in IaaS, guest OS and security-group rules customer, SaaS app stack provider, account lifecycle and data classification customer).",
+    "T2 findings correct: F1, F3, F4, F6, F9 are misconfigurations; F2 is the stated required exposure; F5, F7, F8 are good practice. Select-all scores 0; flagging the required F2 or the acceptable F5 loses credit.",
+    "Mapping fits (3.1-C01/C14, 4.1-C09, 2.3-C08/C20)."
+   ],
+   "edits": [
+    {
+     "path": "tasks[0].items[7].label",
+     "from": "user authentication as a whole, where the provider operates the login service and its MFA feature and the company configures and enforces MFA for its users",
+     "to": "securing sales staff sign-in, including multifactor authentication"
+    }
+   ]
+  },
+  {
+   "pbq_id": "PBQ-0013",
+   "verdict": "revise",
+   "issues": [
+    "Least-privilege grading gap (blocking). Simulated with pbq._grade_rules: the reference solution plus ONE extra allow rule still scores 6/6 for each of: internal->mgmt ssh, internal->mgmt rdp, ot->internal smb, ot->mgmt https, mgmt->internal any, dmz->internal smb, internal->dmz ssh, guest->dmz any, dmz->internet https. Several of these violate explicit constraints ('The OT segment, the management VLAN and the guest network must not reach anything else'; 'No other connection is required') and dmz->internal smb contradicts the task's own critical_rule ('a screened-subnet host ... beyond SMTP to the mail server'), which only F11 (rdp) samples. undetected_generalizations() is empty because it only checks widening reference rules, not added rules.",
+    "Required fix (does not change reference_solution): add deny test_flows (a) internal->mgmt ssh [critical], (b) ot->internal smb [critical], (c) dmz->internal smb [critical], (d) guest->dmz ssh, (e) mgmt->internal smb, (f) internal->dmz ssh, (g) dmz->internet https; add critical_pairs [internal,mgmt], [ot,internal], [ot,mgmt], [dmz,internal] (critical_pair_breaches skips the required dmz->internal smtp flow, so this is safe); update critical_rule to mention the office network reaching the management VLAN and the OT segment reaching anything. I simulated this: validate_pbq passes, the reference still scores 6, and each extra rule above then scores 0 (critical) or 5.7.",
+    "Do NOT add [ot,dmz] as a critical pair: it would zero the declared permitted generalization 'allow any dmz https' (verified). That reveals a separate tension to resolve in the revision: permitted_generalizations lets OT/guest/mgmt reach the public website and relay, while the constraint says OT, mgmt and guest 'must not reach anything else'. Either qualify the constraint (e.g. 'other than the public services in the screened subnet') or drop the source generalizations for rules 1-2.",
+    "T1 is largely a lookup: the zone exhibit defines mgmt as 'admin workstations, jump server, device management interfaces' and ot as 'PLCs and the HMI', matching A5-A8 verbatim, and A9/A10 are near-duplicates. Recommend shortening the exhibit meanings (e.g. mgmt 'Administrative access zone', ot 'Industrial control segment') so placement requires reasoning.",
+    "Flag 8 (overlap): the core of T2 (internet->dmz https/smtp, relay->internal smtp, users->internet https, mgmt->dmz ssh) repeats PBQ-0001's rule base; the OT/guest/jump-server parts are new. Acceptable once the grading gap is fixed, but consider dropping the mail-relay pair to differentiate.",
+    "Otherwise accurate: stateful first-match semantics, critical flags on internet/guest/internal->OT paths, and allow-any scoring 0 all behave correctly."
+   ],
+   "edits": []
+  },
+  {
+   "pbq_id": "PBQ-0014",
+   "verdict": "approve_with_minor_edits",
+   "issues": [
+    "Flag 6 (company 'Internal' label defined only in the exhibit): fine; the constraint says the scheme is the company's own and SY0-701 does not prescribe one taxonomy. The definitions quote the examples (trade secrets, unreleased financial results, payment card, health) so T1 is mostly lookup, but removing them would create real ambiguity (e.g. pre-release financials as regulated material non-public information), so left as is.",
+    "P4 was ambiguous: 'backups are copied to offsite object storage' also describes data in transit, and only elimination against P5 resolved it. Edited to describe retention at a third party's storage.",
+    "S6 explanation assumes server-side masking; edited to 'properly implemented ... server-side' since client-side masking can leak the value.",
+    "T2 is one-to-one (6 items/6 choices), so the last pick is free; acceptable. T3 select-all scores 0; S4/S5 target the common reversible-hash and TLS-at-rest misconceptions.",
+    "Mapping fits 3.3 and 4.5-C25 (DLP)."
+   ],
+   "edits": [
+    {
+     "path": "tasks[1].items[3].label",
+     "from": "are copied to offsite object storage",
+     "to": "are retained for 90 days in a third party's offsite object storage"
+    },
+    {
+     "path": "tasks[2].explanations.S6",
+     "from": "Masking is applied before display",
+     "to": "Properly implemented masking is applied server-side before display"
+    }
+   ]
+  },
+  {
+   "pbq_id": "PBQ-0015",
+   "verdict": "approve",
+   "issues": [
+    "Behaviours map cleanly and uniquely: ransomware (rename, note, shadow-copy deletion), rootkit (kernel driver hiding files/processes from the OS), keylogger, logic bomb (trigger on account disable), worm (self-propagation over SMB without user action), trojan (working converter with hidden remote shell), spyware (URL/search/screenshot monitoring). I3 keylogger vs spyware is resolved by 'best indicates' and SY0-701 listing keylogger separately.",
+    "Flag 7 (virus only a distractor): acceptable as a distractor and contrasted in the I5 explanation, but crediting 2.4-C06 mastery from T1 is weak evidence since 'virus' is never a correct answer. Consider removing 2.4-C06 from concept_ids and the T1 subskill list at install (not possible via string edits).",
+    "T2 containment set (isolate, disable svc_scan, protect backups, block C2) is correct; restore/reimage/pay/remove EDR are correctly excluded with phase-based reasoning. Select-all scores 0.",
+    "Minor: K4 refers to C2 addresses 'found by the EDR' not shown in the exhibit; plausible and not misleading."
+   ],
+   "edits": []
+  }
+ ]
+}

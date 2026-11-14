@@ -1,0 +1,226 @@
+{
+  "checked_on": "2026-11-07",
+  "method": "Primary sources fetched with curl (RFC Editor .txt, IANA CSV, NIST PDFs text-extracted locally, FIRST, Wi-Fi Alliance, Microsoft Learn) or WebFetch (cisa.gov, cve.org). PDF text was extracted by a local script, so whitespace/hyphenation in quotes was normalized.",
+  "claims": [
+    {
+      "id": "C01",
+      "claim": "NIST SP 800-63B-4: single-factor passwords >=15 chars; SHOULD permit max >=64; SHALL NOT impose composition rules; SHALL NOT require periodic changes but SHALL force change on evidence of compromise; blocklist comparison.",
+      "verdict": "verified",
+      "source_title": "NIST SP 800-63B-4, Digital Identity Guidelines: Authentication and Authenticator Management (July 2025, final)",
+      "url": "https://pages.nist.gov/800-63-4/sp800-63b.html (also https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-63B-4.pdf)",
+      "section": "Sec. 3.1.1.2 Password Verifiers",
+      "quote": "Verifiers and CSPs SHALL require passwords that are used as a single-factor authentication mechanism to be a minimum of 15 characters in length.",
+      "note": "Same section: 'SHOULD permit a maximum password length of at least 64 characters'; 'SHALL NOT impose other composition rules'; 'SHALL NOT require subscribers to change passwords periodically. However, verifiers SHALL force a change if there is evidence that the authenticator has been compromised'; 'SHALL compare the prospective secret against a blocklist'. Multi-factor-only passwords may be shorter but minimum 8. Both HTML and final PDF fetched."
+    },
+    {
+      "id": "C02",
+      "claim": "NIST SP 800-88 Rev. 2: defines clear, purge, destroy; degaussing is a purge technique for magnetic media.",
+      "verdict": "verified",
+      "source_title": "NIST SP 800-88r2, Guidelines for Media Sanitization (September 2025)",
+      "url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-88r2.pdf",
+      "section": "Sec. 3.1.1-3.1.3 (Clear/Purge/Destroy Sanitization Methods); Sec. 3.1.2 physical purge",
+      "quote": "Physical purge sanitization techniques historically included degaussing for magnetic tapes, magnetic removable disks, and magnetic hard disk drives.",
+      "note": "Rev. 2 still classifies degaussing as purge but hedges: 'Degaussing potentially renders a magnetic ISM purged when the strength of the degausser is carefully matched to the ISM coercivity'; many degaussers lack force for modern media; not for flash/SSD. Rev. 2 describes these as 'sanitization methods' with techniques. Study content should carry the caveat."
+    },
+    {
+      "id": "C03",
+      "claim": "RFC 8907 (TACACS+): TCP port 49; separates authentication, authorization, accounting; body obfuscation weak by modern standards.",
+      "verdict": "verified",
+      "source_title": "RFC 8907, The TACACS+ Protocol (Informational, Sept 2020)",
+      "url": "https://www.rfc-editor.org/rfc/rfc8907.txt",
+      "section": "Sec. 3.4 Connection; Sec. 2 (separation of AAA); Sec. 10.1 General Security of the Protocol",
+      "quote": "TACACS+ uses TCP for its transport.  TCP Server port 49 is allocated by IANA for TACACS+ traffic.",
+      "note": "Sec. 10.1: 'does not include a security mechanism that would meet modern-day requirements ... best referred to as \"obfuscation\" and not \"encryption\"'. Sec. 2: 'The separation of authentication, authorization, and accounting is a key element of the design'. NEW: RFC 8907 is updated by RFC 9887 (Dec 2025, TACACS+ over TLS 1.3) which 'obsoletes the use of TACACS+ obfuscation mechanisms' and assigns TCP port 300 for TACACS+ over TLS."
+    },
+    {
+      "id": "C04",
+      "claim": "RFC 2865 (RADIUS): User-Password hidden using shared secret (MD5-based); other attributes not encrypted; authentication port 1812/UDP.",
+      "verdict": "partially",
+      "source_title": "RFC 2865, Remote Authentication Dial In User Service (RADIUS)",
+      "url": "https://www.rfc-editor.org/rfc/rfc2865.txt",
+      "section": "Implementation Note; Sec. 3 Packet Format; Sec. 5.2 User-Password",
+      "quote": "When a User-Password is present, it is hidden using a method based on the RSA Message Digest Algorithm MD5 [3].",
+      "note": "Port verified: 'The officially assigned port number for RADIUS is 1812' (UDP; Sec. 3 'UDP Destination Port field indicates 1812'). Sec. 5.2 shows MD5(S + RA) with shared secret S. The assertion that other attributes are not encrypted is not stated explicitly in RFC 2865; it is an inference (only User-Password, and Tunnel-Password via RFC 2868, are hidden). Keep it but source it elsewhere (e.g., RFC 9765/RADIUS-over-TLS discussions) or phrase as inference."
+    },
+    {
+      "id": "C05",
+      "claim": "RFC 4302/4303: AH IP protocol 51, authenticates immutable IP header fields, no confidentiality; ESP IP protocol 50, confidentiality and integrity.",
+      "verdict": "verified",
+      "source_title": "RFC 4302, IP Authentication Header; RFC 4303, IP Encapsulating Security Payload",
+      "url": "https://www.rfc-editor.org/rfc/rfc4302.txt ; https://www.rfc-editor.org/rfc/rfc4303.txt",
+      "section": "RFC 4302 Sec. 1, 2, 3.3.3; RFC 4303 Sec. 1, 2",
+      "quote": "The protocol header ... immediately preceding the AH header SHALL contain the value 51 in its Protocol (IPv4) or Next Header (IPv6, Extension) fields",
+      "note": "RFC 4302 Sec. 1: 'AH provides authentication for as much of the IP header as possible'; mutable fields are zeroed, immutable included in ICV; ESP 'also provides a confidentiality (encryption) service' (implying AH does not). RFC 4303 Sec. 2: 'SHALL contain the value 50'; Sec. 1: 'ESP can be used to provide confidentiality, data origin authentication, connectionless integrity'. Note ESP may also be integrity-only or confidentiality-only (MAY)."
+    },
+    {
+      "id": "C06",
+      "claim": "RFC 7296 (IKEv2): UDP 500, and 4500 for NAT traversal.",
+      "verdict": "verified",
+      "source_title": "RFC 7296, Internet Key Exchange Protocol Version 2 (IKEv2)",
+      "url": "https://www.rfc-editor.org/rfc/rfc7296.txt",
+      "section": "Sec. 2; Sec. 2.23 NAT Traversal",
+      "quote": "IKE normally listens and sends on UDP port 500, though IKE messages may also be received on UDP port 4500 with a slightly different format (see Section 2.23).",
+      "note": "Sec. 2.23: 'Port 4500 is reserved for UDP-encapsulated ESP and IKE. An IPsec endpoint that discovers a NAT ... MUST send all subsequent traffic from port 4500'. IANA lists isakmp 500/udp and ipsec-nat-t 4500/udp."
+    },
+    {
+      "id": "C07",
+      "claim": "RFC 8446 (TLS 1.3): static RSA and static DH suites removed; PSK-only key exchange / 0-RTT data lack forward secrecy.",
+      "verdict": "verified",
+      "source_title": "RFC 8446, The TLS Protocol Version 1.3 (obsoleted by RFC 9846, July 2026)",
+      "url": "https://www.rfc-editor.org/rfc/rfc8446.txt",
+      "section": "Sec. 1.2 Major Differences from TLS 1.2; Sec. 2.2; Appendix E.5/E.1",
+      "quote": "Static RSA and Diffie-Hellman cipher suites have been removed; all public-key based key exchange mechanisms now provide forward secrecy.",
+      "note": "Sec. 2.2: PSKs 'can be used alone, at the cost of losing forward secrecy for the application data'; Sec. 8 area: 'The forward secrecy property is not satisfied when PSK is used in the \"psk_ke\" PskKeyExchangeMode'; 0-RTT keys 'do not provide full forward secrecy'. NEW: RFC 8446 is now obsoleted by RFC 9846 (July 2026); RFC 9846 retains the same 'Static RSA and Diffie-Hellman cipher suites have been removed' text. Cite RFC 9846 going forward."
+    },
+    {
+      "id": "C08",
+      "claim": "NIST SP 800-38D: GCM IV/nonce reuse with same key undermines confidentiality and enables tag forgery.",
+      "verdict": "verified",
+      "source_title": "NIST SP 800-38D, Recommendation for Block Cipher Modes of Operation: GCM and GMAC (Nov 2007)",
+      "url": "https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-38d.pdf",
+      "section": "Sec. 8 Uniqueness Requirement on IVs and Keys; Appendix A",
+      "quote": "if even one IV is ever repeated, then the implementation may be vulnerable to the forgery attacks that are described in Ref and summarized in Appendix A.",
+      "note": "Appendix A: adversary 'will be able to determine the hash subkey ... could easily construct a ciphertext forgery'; Sec. 5/introduction: breach of IV uniqueness 'may compromise the security assurance almost entirely'. Forgery is explicit; the confidentiality impact is covered only by that general statement (keystream reuse is not spelled out), so phrase confidentiality loss as a consequence of CTR keystream reuse rather than a direct 38D quote."
+    },
+    {
+      "id": "C09",
+      "claim": "NIST SP 800-38A: ECB, CBC, CFB, OFB, CTR; ECB encrypts identical blocks identically.",
+      "verdict": "verified",
+      "source_title": "NIST SP 800-38A, Recommendation for Block Cipher Modes of Operation: Methods and Techniques (Dec 2001)",
+      "url": "https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-38a.pdf",
+      "section": "Abstract; Sec. 6.1 The Electronic Codebook Mode",
+      "quote": "In the ECB mode, under a given key, any given plaintext block always gets encrypted to the same ciphertext block.",
+      "note": "Abstract: 'defines five confidentiality modes ... Electronic Codebook (ECB), Cipher Block Chaining (CBC), Cipher Feedback (CFB), Output Feedback (OFB), and Counter (CTR)'."
+    },
+    {
+      "id": "C10",
+      "claim": "CISA KEV catalog exists under Binding Operational Directive 22-01.",
+      "verdict": "partially",
+      "source_title": "CISA BOD 22-01 page; CISA BOD 26-04: Prioritizing Security Updates Based on Risk (June 10, 2026); CISA Directives index",
+      "url": "https://www.cisa.gov/news-events/directives/bod-22-01-reducing-significant-risk-known-exploited-vulnerabilities ; https://www.cisa.gov/news-events/directives/bod-26-04-prioritizing-security-updates-based-risk",
+      "section": "BOD 22-01 page header; BOD 26-04 text",
+      "quote": "This directive establishes a CISA-managed catalog of known exploited vulnerabilities",
+      "note": "Historically correct (BOD 22-01, Nov 3, 2021 established KEV). CURRENTLY OUTDATED: BOD 22-01 page is marked 'Revoked'; BOD 26-04 (June 10, 2026) 'supersedes and hereby revokes BOD 19-02 and BOD 22-01'. CISA continues to 'Maintain the KEV Catalog' under BOD 26-04 with unchanged inclusion criteria; KEV entries now reference BOD 26-04. Quotes obtained via WebFetch summarizer (cisa.gov blocked direct curl), so re-check wording before quoting in the bank."
+    },
+    {
+      "id": "C11",
+      "claim": "RFC 7489 (DMARC): policy values none, quarantine, reject.",
+      "verdict": "verified",
+      "source_title": "RFC 7489, DMARC (Informational, 2015; obsoleted by RFC 9989, May 2026)",
+      "url": "https://www.rfc-editor.org/rfc/rfc7489.txt ; https://www.rfc-editor.org/rfc/rfc9989.txt",
+      "section": "RFC 7489 Sec. 6.3 (p tag) and Sec. 6.4 ABNF; RFC 9989 Sec. 4.7 p tag",
+      "quote": "dmarc-request   = \"p\" *WSP \"=\" *WSP ( \"none\" / \"quarantine\" / \"reject\" )",
+      "note": "Values verified. NEW: RFC 7489 is obsoleted by RFC 9989 (Proposed Standard, May 2026) plus RFC 9990/9991 for reporting. RFC 9989 keeps none/quarantine/reject but renames p to 'Domain Owner Assessment Policy', makes p RECOMMENDED (missing treated as p=none), and adds np/psd/t tags (pct removed in favor of t). Cite RFC 9989 for current behavior."
+    },
+    {
+      "id": "C12",
+      "claim": "RFC 6960 (OCSP) and RFC 6066 status_request extension (OCSP stapling).",
+      "verdict": "verified",
+      "source_title": "RFC 6960, X.509 Internet PKI Online Certificate Status Protocol - OCSP; RFC 6066, TLS Extensions: Extension Definitions",
+      "url": "https://www.rfc-editor.org/rfc/rfc6960.txt ; https://www.rfc-editor.org/rfc/rfc6066.txt",
+      "section": "RFC 6960 Abstract; RFC 6066 Sec. 8 Certificate Status Request",
+      "quote": "clients MAY include an extension of type \"status_request\" in the (extended) client hello.",
+      "note": "RFC 6960 abstract: 'protocol useful in determining the current status of a digital certificate without requiring Certificate Revocation Lists (CRLs)'. RFC 6066 Sec. 8 lets the server send OCSP info in the TLS handshake; RFC 6066 does not use the word 'stapling' (an industry term). RFC 6960 is updated by RFC 8954 and RFC 9654 (not obsoleted)."
+    },
+    {
+      "id": "C13",
+      "claim": "IANA: ldaps 636/tcp, imaps 993/tcp, pop3s 995/tcp, ftps 990/tcp, submissions 465/tcp (RFC 8314), ms-wbt-server 3389/tcp, domain-s 853 (RFC 7858), snmp 161/udp, snmptrap 162/udp.",
+      "verdict": "verified",
+      "source_title": "IANA Service Name and Transport Protocol Port Number Registry (CSV)",
+      "url": "https://www.iana.org/assignments/service-names-port-numbers/service-names-port-numbers.csv",
+      "section": "Registry rows for each service name",
+      "quote": "submissions,465,tcp,Message Submission over TLS protocol,[IESG],[IETF_Chair],2017-12-12,,[RFC 8314]",
+      "note": "All rows present as claimed: ldaps 636, domain-s 853/tcp 'DNS query-response protocol run over TLS' [RFC 7858], ftps 990 'ftp protocol, control, over TLS/SSL', imaps 993, pop3s 995, ms-wbt-server 3389, snmp 161, snmptrap 162. Note domain-s 853/udp is also registered (DTLS or QUIC, RFC 8094/9250); ftps 990 is the control channel (989 is ftps-data). RFC 7858 itself: servers 'accept TCP connections on port 853'."
+    },
+    {
+      "id": "C14",
+      "claim": "CVE official name is 'Common Vulnerabilities and Exposures' (SY0-701 appendix says 'Common Vulnerability Enumeration').",
+      "verdict": "verified",
+      "source_title": "CVE Program website (cve.org) and legacy cve.mitre.org About page",
+      "url": "https://www.cve.org/About/Overview ; https://cve.mitre.org/about/index.html",
+      "section": "Site heading (cve.org h1); cve.mitre.org about page",
+      "quote": "Common vulnerabilities and Exposures (CVE)",
+      "note": "cve.org is JS-rendered; its static h1 reads exactly as quoted (odd lowercase 'vulnerabilities'); cve.mitre.org also shows 'Common Vulnerabilities and Exposures'. The SY0-701 appendix wording ('Common Vulnerability Enumeration') was NOT fetched from CompTIA in this check; it is only recorded in the repo's sy0_701_acronyms.json."
+    },
+    {
+      "id": "C15",
+      "claim": "FIRST CVSS v3.1 qualitative severity: None 0.0, Low 0.1-3.9, Medium 4.0-6.9, High 7.0-8.9, Critical 9.0-10.0.",
+      "verdict": "verified",
+      "source_title": "FIRST, CVSS v3.1 Specification Document",
+      "url": "https://www.first.org/cvss/v3.1/specification-document",
+      "section": "Sec. 5 Qualitative Severity Rating Scale, Table 14",
+      "quote": "Rating CVSS Score None 0.0 Low 0.1 - 3.9 Medium 4.0 - 6.9 High 7.0 - 8.9 Critical 9.0 - 10.0",
+      "note": "Table text flattened from HTML. Spec adds: 'The use of these qualitative severity ratings is optional'."
+    },
+    {
+      "id": "C16",
+      "claim": "WPA3 requires Protected Management Frames.",
+      "verdict": "verified",
+      "source_title": "Wi-Fi Alliance, Discover Wi-Fi: Security",
+      "url": "https://www.wi-fi.org/discover-wi-fi/security",
+      "section": "WPA3 tab; Protected Management Frames tab",
+      "quote": "WPA3 networks: Use the latest security protocols Disallow outdated legacy protocols Require use of Protected Management Frames (PMF)",
+      "note": "Overview page, not the WPA3 specification PDF (which requires a download/registration). Page also says 'PMF is required for all new certified devices'."
+    },
+    {
+      "id": "C17",
+      "claim": "Microsoft: Kerberos max clock tolerance default 5 minutes; krbtgt reset twice with wait between resets.",
+      "verdict": "verified",
+      "source_title": "Microsoft Learn: Maximum tolerance for computer clock synchronization; AD Forest Recovery - Reset the krbtgt password",
+      "url": "https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/security-policy-settings/maximum-tolerance-for-computer-clock-synchronization ; https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/forest-recovery-guide/ad-forest-recovery-reset-the-krbtgt-password",
+      "section": "Default values table; 'Important' note",
+      "quote": "You should perform this operation twice. You must wait 10 hours between password resets.",
+      "note": "Clock page: Default Domain Policy '5 minutes' and Domain Controller Effective Default '5 minutes'; best practice 5 minutes. krbtgt page: wait time is tied to the 10-hour default max ticket lifetime; resetting twice clears the password history (history value 2). The guidance is phrased in terms of ticket lifetime, not 'replication' as such; it mentions replication only to explain why old passwords are cleared."
+    },
+    {
+      "id": "C18",
+      "claim": "RFC 3414: SNMPv3 USM provides authentication and privacy (encryption).",
+      "verdict": "verified",
+      "source_title": "RFC 3414, User-based Security Model (USM) for SNMPv3",
+      "url": "https://www.rfc-editor.org/rfc/rfc3414.txt",
+      "section": "Sec. 1.4 Module Organization; Sec. 1.2 (threats)",
+      "quote": "The privacy module MUST provide for - Protection against disclosure of the message payload.",
+      "note": "Authentication module provides Data Integrity and Data Origin Authentication (HMAC-MD5-96, HMAC-SHA-96); privacy via CBC-DES in RFC 3414 (AES added by RFC 3826). Updated by RFC 5590."
+    },
+    {
+      "id": "C19",
+      "claim": "NIST SP 800-61 Rev. 3 replaced Rev. 2's four-phase lifecycle with a model organised around CSF 2.0 Functions.",
+      "verdict": "partially",
+      "source_title": "NIST SP 800-61r3, Incident Response Recommendations and Considerations for Cybersecurity Risk Management: A CSF 2.0 Community Profile (April 2025)",
+      "url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-61r3.pdf",
+      "section": "Sec. 1.1; Sec. 2.1 Incident Response Life Cycle Model; Table 1; Fig. 1-2",
+      "quote": "Section 2.1 explores the incident response life cycle and proposes a new life cycle model based on CSF 2.0 Functions.",
+      "note": "Rev. 3 'supersedes SP 800-61r2', shows the old model as 'Previous incident response life cycle model' and maps its phases to CSF Functions (Table 1). But it 'proposes' the CSF-based model (six Functions: Govern, Identify, Protect, Detect, Respond, Recover; Detect/Respond/Recover are the response itself, Govern/Identify/Protect are preparation) and says 'Organizations should use the incident response life cycle framework or model that suits them best'. So 'replaced' overstates it: the old model is not prohibited. Rev. 2 phases: Preparation; Detection & Analysis; Containment, Eradication & Recovery; Post-Incident Activity."
+    },
+    {
+      "id": "C20",
+      "claim": "FIPS 197: AES block 128 bits; keys 128/192/256.",
+      "verdict": "verified",
+      "source_title": "FIPS 197 (Upd1), Advanced Encryption Standard (published 2001, updated May 9, 2023)",
+      "url": "https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.197-upd1.pdf",
+      "section": "Announcement item 3 (Explanation); Abstract",
+      "quote": "The AES algorithm is capable of using cryptographic keys of 128, 192, and 256 bits to encrypt and decrypt data in blocks of 128 bits.",
+      "note": ""
+    },
+    {
+      "id": "C21",
+      "claim": "NIST SP 800-131A: status of single DES/TDEA and SHA-1 for signature generation.",
+      "verdict": "partially",
+      "source_title": "NIST SP 800-131A Rev. 2, Transitioning the Use of Cryptographic Algorithms and Key Lengths (March 2019)",
+      "url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-131Ar2.pdf",
+      "section": "Sec. 2, Table 1; Sec. 9 Hash Functions",
+      "quote": "The use of SHA-1 for digital signature generation is disallowed (except where specifically allowed in NIST protocol-specific guidance)",
+      "note": "Table 1: two-key TDEA encryption 'Disallowed'; three-key TDEA encryption 'Deprecated through 2023 Disallowed after 2023'; TDEA decryption 'Legacy use'. SHA-1 signature verification 'allowed for legacy use'. Single DES is NOT addressed in Rev. 2 (no table row), so any single-DES status in the bank cannot be sourced to this document (cite DES withdrawal/FIPS 46-3 withdrawal instead). Rev. 3 was only a draft at last knowledge; not checked here."
+    },
+    {
+      "id": "C22",
+      "claim": "RFC 4120: KDC comprises AS and TGS; TGT used to obtain service tickets.",
+      "verdict": "verified",
+      "source_title": "RFC 4120, The Kerberos Network Authentication Service (V5)",
+      "url": "https://www.rfc-editor.org/rfc/rfc4120.txt",
+      "section": "Sec. 1 (Glossary: KDC); Sec. 1.1",
+      "quote": "The initial ticket portion is sometimes referred to as the Authentication Server (or service). The ticket-granting ticket portion is sometimes referred to as the ticket-granting server (or service).",
+      "note": "Sec. 1.1: request 'for a ticket-granting ticket (TGT), which can later be used with the ticket-granting server (TGS)'."
+    }
+  ]
+}

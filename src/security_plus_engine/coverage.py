@@ -165,14 +165,19 @@ def _teaching_index(questions, directory=curriculum.CURRICULUM_DIRECTORY):
     return taught, module_status, assessed, checks
 
 
-def item_status(matrix, questions, history=None, now=None, directory=curriculum.CURRICULUM_DIRECTORY):
-    """Per-item report rows. `history` is read only; evidence is never stored."""
+def item_status(matrix, questions, history=None, now=None, directory=curriculum.CURRICULUM_DIRECTORY, *,
+                context=None):
+    """Per-item report rows. `history` is read only; evidence is never stored. With `history`, an
+    evidence.EvidenceContext is REQUIRED (CDX3-01): "evidence_supported" uses the shared rule and full exposure."""
     taught, module_status, assessed, checks = _teaching_index(questions, directory)
     evidence = {}
     if history is not None:
-        from security_plus_engine.learning import learning_state
+        from security_plus_engine import evidence as shared
+        from security_plus_engine.learning import learning_state, unreviewed_question_ids
+        context = shared.require_context(context, "coverage.item_status with history")
         all_ids = {cid for i in matrix["items"] for cid in i["concept_ids"]} | set(assessed)
-        evidence = learning_state(history, all_ids, now=now)
+        evidence = learning_state(history, all_ids, now=now or context.now,
+                                  unreviewed_ids=unreviewed_question_ids(questions), context=context)
     rows = []
     effective = effective_concepts(matrix["items"])
     for item in matrix["items"]:

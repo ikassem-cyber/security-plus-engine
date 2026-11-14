@@ -1,0 +1,72 @@
+{
+ "reviewer": "independent AI agent (not human/SME)",
+ "batch": "acr-f1-d2 (staged-acr-f1-d2.json, Q3811-Q3814)",
+ "items": [
+  {
+   "question_id": "Q3811",
+   "verdict": "approve_with_minor_edits",
+   "issues": [
+    "Technically correct: Linux ASLR at full randomization (randomize_va_space=2) moves stack, heap, mmap regions and shared libraries, but a non-PIE executable's main image loads at its fixed link address; rebuilding as PIE lets it be randomized. ASLR is correctly presented as a mitigation (it does not prevent overflows; it makes addresses unpredictable). Distractors NX/DEP, stack canaries and least privilege are genuine complementary hardening controls a partly-prepared candidate would pick; each explanation is accurate. Sense matches ACR-014; mapping 2.3-C02 (buffer overflow, where ASLR is taught) fits. Not a repeat of Q2283 (identify DEP from symptoms) or Q1297 (recall).",
+    "Wording: 'kernel address space layout randomization' can be confused with KASLR, which randomizes the kernel's own image and is a different setting; the item means the OS's user-space ASLR setting. Edited."
+   ],
+   "edits": [
+    {
+     "field": "prompt",
+     "from": "an engineer confirms that kernel address space layout randomization (ASLR) is already set to full randomization",
+     "to": "an engineer confirms that the operating system's address space layout randomization (ASLR) setting is already at full randomization"
+    },
+    {
+     "field": "explanation",
+     "from": "The kernel setting randomizes",
+     "to": "The system setting randomizes"
+    }
+   ]
+  },
+  {
+   "question_id": "Q3812",
+   "verdict": "approve",
+   "issues": [
+    "Accurate: Windows exploit protection's 'Force randomization for images (Mandatory ASLR)' can be enabled system-wide and overridden per program; forcing relocation can break images not built for it. Key B is the only option meeting both constraints (business needs the app; protection kept for everything else); selection_explanation names them. Distractors are realistic (server-wide disable is the common reflex). Different decision from Q3811 (scope a compatibility exception vs extend coverage via PIE). Option explanation for B adds 'with an end date', which the option does not state; acceptable as rationale for logging the exception."
+   ],
+   "edits": []
+  },
+  {
+   "question_id": "Q3813",
+   "verdict": "approve",
+   "issues": [
+    "Key D correct: anti-passback with entry and exit readers refuses a second entry by a badge already recorded inside, which is exactly the stated case (holder already inside). Constraints remove the usual answers: no badge replacement this year (encrypted cards) and no keypads (badge + PIN, the key of Q0109), so this is a different decision from Q0109 and Q1275. Option C's explanation correctly notes read range at the door is irrelevant because the clone is captured elsewhere. Sense matches ACR-226 (Radio Frequency Identifier); mapping 2.4-C11 (RFID cloning) fits a defensive countermeasure item. Defender framing, no cloning method described."
+   ],
+   "edits": []
+  },
+  {
+   "question_id": "Q3814",
+   "verdict": "approve_with_minor_edits",
+   "issues": [
+    "Key A correct: a TOCTOU gap only appears under overlapping requests, so verification needs concurrent requests; sequential re-submission (B) passes on the unfixed code too. Distractors plausible (B is the natural QA test; D confirms the wrong fix). Sense matches ACR-286 (Time-of-check, not table of contents); mapping 2.3-C04 fits; 'time-of-check' is in the stem so the coverage gate credits it. Defender framing (release verification).",
+    "Overlap noted but judged distinct: Q2402 (diagnose a race from the fact that sequential replays fail but concurrent bursts succeed) uses the same insight for diagnosis, Q3073 asks for the atomic fix; Q3814 asks how to verify an already-made fix. Worth separating in sessions.",
+    "Key wording 'confirm one succeeds' could be read as 'at least one'; the explanation says exactly one. Edited to 'only one'."
+   ],
+   "edits": [
+    {
+     "field": "options[0]",
+     "from": "confirm one succeeds",
+     "to": "confirm only one succeeds"
+    }
+   ]
+  }
+ ],
+ "summary": {
+  "verdict_counts": {
+   "approve": 2,
+   "approve_with_minor_edits": 2
+  },
+  "installable_after_review": 4,
+  "acronym_check": "Simulated acronym_coverage.analyze with staged items added: ACR-014 ASLR applied Q3811, Q3812; ACR-226 RFID applied Q3813; ACR-286 TOC applied Q3814. Edits keep 'ASLR' and 'time-of-check' in the stems.",
+  "gate": "PYTHONPATH=<repo>/src python3 tools/new_items.py check (from a temp cwd): passed (no item problems, no batch problems, no similar_items, no same_concept_key_warnings). Dry run with the 3 edits applied in memory: passed. Keys 1:1, 2:1, 3:1, 4:1.",
+  "most_serious": [
+   "Q3811 'kernel ASLR' wording risks confusion with KASLR; fixed by edit.",
+   "Q3814 key ambiguity 'one succeeds'; fixed by edit. Q3814 is close in insight to Q2402 (diagnosis) but tests verification."
+  ],
+  "notes": "Bank searched by concept IDs 2.3-C02/C03/C04, 2.4-C11 and keywords (ASLR, position-independent, race condition, TOCTOU, RFID, passback), including Q0108, Q0109, Q2283, Q2402, Q2436, Q3073. Review is by an independent AI agent, not a human SME; nothing here is human-verified."
+ }
+}

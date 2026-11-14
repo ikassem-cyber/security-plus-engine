@@ -1,0 +1,361 @@
+{
+ "pbq": {
+  "pbq_id": "PBQ-0017",
+  "competency": "crypto_pki",
+  "title": "Certificate errors and cryptographic choices",
+  "objective_ids": [
+   "1.4"
+  ],
+  "concept_ids": [
+   "1.4-C43",
+   "1.4-C37",
+   "1.4-C38",
+   "1.4-C32",
+   "1.4-C29",
+   "1.4-C34",
+   "1.4-C30",
+   "1.4-C31",
+   "1.4-C23",
+   "1.4-C24",
+   "1.4-C26",
+   "1.4-C25",
+   "1.4-C11",
+   "1.4-C12",
+   "1.4-C01",
+   "1.4-C02"
+  ],
+  "acronym_ids": [
+   "ACR-026",
+   "ACR-044",
+   "ACR-176",
+   "ACR-206",
+   "ACR-285",
+   "ACR-003",
+   "ACR-254",
+   "ACR-240"
+  ],
+  "difficulty": "hard",
+  "estimated_minutes": 10,
+  "source": "Original Security+ SY0-701 practice PBQ (Claude Code, 2026-11-08); not a CompTIA item",
+  "scenario": "On Monday 2026-11-09 the service desk of a university received six tickets about HTTPS warnings. You collected the certificate details each server presents and the client error for each ticket. Find the cause of each warning, decide which statements about OCSP stapling are true for the planned fix, and then choose the right cryptographic tool for several new requirements.",
+  "constraints": [
+   "Unless a row says otherwise, the certificate's names, signature and validity dates are correct and the root CA is trusted by all university-managed devices.",
+   "Example Issuing CA 2 is the public CA's intermediate. The CA re-issued it on 2026-06-01 with the same key and a new validity period ending in 2031; servers must send the current copy.",
+   "The university's internal root CA is installed on managed devices only."
+  ],
+  "exhibits": [
+   {
+    "title": "Ticket evidence (all times UTC)",
+    "type": "table",
+    "columns": [
+     "Ticket",
+     "URL",
+     "Certificate chain sent by the server",
+     "Client error"
+    ],
+    "rows": [
+     [
+      "K1",
+      "https://portal.example.edu",
+      "Leaf SAN: www.example.edu, example.edu; issued by Example Issuing CA 2 (current copy)",
+      "Name on the certificate does not match the site"
+     ],
+     [
+      "K2",
+      "https://library.example.edu",
+      "Leaf valid to 2027-02-14; intermediate 'Example Issuing CA 2' valid to 2026-11-01",
+      "Certificate chain contains an expired certificate"
+     ],
+     [
+      "K3",
+      "https://grades.example.edu",
+      "Leaf valid 2025-11-06 to 2026-11-06; intermediate current",
+      "Certificate has expired"
+     ],
+     [
+      "K4",
+      "https://lab-printer.example.edu",
+      "Single certificate; issuer and subject are both lab-printer.example.edu; its signature verifies with the public key in the same certificate",
+      "Certificate is not trusted (on every device, managed or not)"
+     ],
+     [
+      "K5",
+      "https://shop.example.edu",
+      "Leaf valid to 2027-05-30; intermediate current; OCSP responder answers 'revoked', reason keyCompromise, 2026-11-07",
+      "Certificate has been revoked"
+     ],
+     [
+      "K6",
+      "https://wifi-onboard.example.edu",
+      "Leaf only, no intermediate sent; issued by Example Issuing CA 2",
+      "Unable to build a path to a trusted root (some browsers that cached the intermediate load the page)"
+     ]
+    ]
+   }
+  ],
+  "tasks": [
+   {
+    "task_id": "T1",
+    "kind": "match",
+    "points": 6,
+    "prompt": "Select the MOST likely cause of each ticket.",
+    "items": [
+     {
+      "id": "K1",
+      "label": "K1: portal.example.edu"
+     },
+     {
+      "id": "K2",
+      "label": "K2: library.example.edu"
+     },
+     {
+      "id": "K3",
+      "label": "K3: grades.example.edu"
+     },
+     {
+      "id": "K4",
+      "label": "K4: lab-printer.example.edu"
+     },
+     {
+      "id": "K5",
+      "label": "K5: shop.example.edu"
+     },
+     {
+      "id": "K6",
+      "label": "K6: wifi-onboard.example.edu"
+     }
+    ],
+    "choices": [
+     {
+      "id": "name",
+      "label": "Name mismatch: the requested host name is not in the certificate"
+     },
+     {
+      "id": "leafexp",
+      "label": "Expired leaf (server) certificate"
+     },
+     {
+      "id": "intexp",
+      "label": "Server sends an expired intermediate CA certificate"
+     },
+     {
+      "id": "missing",
+      "label": "Incomplete chain: the server does not send the intermediate"
+     },
+     {
+      "id": "self",
+      "label": "Self-signed certificate that clients do not trust"
+     },
+     {
+      "id": "revoked",
+      "label": "Certificate revoked by the issuing CA"
+     },
+     {
+      "id": "keylen",
+      "label": "Key length too short for current browsers"
+     },
+     {
+      "id": "pinning",
+      "label": "Certificate pinning failure in the client"
+     }
+    ],
+    "solution": {
+     "K1": "name",
+     "K2": "intexp",
+     "K3": "leafexp",
+     "K4": "self",
+     "K5": "revoked",
+     "K6": "missing"
+    },
+    "explanations": {
+     "K1": "portal.example.edu is not among the subject alternative names, so the client rejects the certificate even though it is valid and trusted. Fix: reissue with the name in the SAN.",
+     "K2": "The leaf is valid, but the server still sends the old copy of the intermediate, which expired on 2026-11-01. Fix: install the current intermediate (same key, valid to 2031) in the server's chain.",
+     "K3": "The leaf's validity ended on 2026-11-06, three days before the tickets. Fix: renew, and track expiry so renewal happens before it lapses.",
+     "K4": "It is self-signed: its signature verifies with its own public key (matching issuer and subject names alone show only that it is self-issued). It was not issued by the internal CA, so no client trusts it, not even managed devices. Fix: issue it from the internal CA.",
+     "K5": "The CA's OCSP responder reports the certificate revoked for key compromise. Fix: generate a new key pair and obtain a new certificate; never reuse the compromised key.",
+     "K6": "Clients receive only the leaf and cannot link it to the trusted root unless they already cached the intermediate, which explains the inconsistent behaviour. Fix: configure the server to send the full chain."
+    }
+   },
+   {
+    "task_id": "T2",
+    "kind": "multi_select",
+    "points": 3,
+    "prompt": "To avoid every visitor's browser querying the CA's OCSP responder, the shop will enable OCSP stapling after it receives its new certificate. Select every TRUE statement about OCSP stapling.",
+    "choices": [
+     {
+      "id": "S1",
+      "label": "The web server periodically obtains a signed OCSP response for its own certificate and sends it to clients during the TLS handshake."
+     },
+     {
+      "id": "S2",
+      "label": "The stapled response is signed by the CA's OCSP responder, so the web server cannot forge a 'good' status."
+     },
+     {
+      "id": "S3",
+      "label": "Clients do not need to contact the OCSP responder during the handshake, which removes a delay and stops the CA from seeing which clients visit the site."
+     },
+     {
+      "id": "S4",
+      "label": "Stapling lets a revoked certificate keep working until it expires."
+     },
+     {
+      "id": "S5",
+      "label": "Once servers staple, the CA no longer needs to publish a CRL for any certificate."
+     },
+     {
+      "id": "S6",
+      "label": "Stapling encrypts the certificate so that eavesdroppers cannot read the server's name."
+     }
+    ],
+    "solution": [
+     "S1",
+     "S2",
+     "S3"
+    ],
+    "explanations": {
+     "S1": "True: this is what stapling means; the server caches a time-limited, CA-signed OCSP response and includes it in the handshake.",
+     "S2": "True: the response carries the responder's signature, so the client verifies it; the server only relays it.",
+     "S3": "True: the client gets fresh status from the server, so there is no extra round trip to the CA and the CA does not learn which clients visit the site.",
+     "S4": "False: if the certificate is revoked, the stapled response says so (or a fresh 'good' response can no longer be obtained), and the client rejects the certificate. A 'good' response obtained before revocation stays acceptable only until its own short validity (nextUpdate) ends, not until the certificate expires.",
+     "S5": "False: stapling changes how this server's clients get status; the CA still publishes revocation information, including CRLs, for all its certificates.",
+     "S6": "False: stapling provides revocation status, not confidentiality; certificates are sent in clear text in TLS 1.2 handshakes."
+    }
+   },
+   {
+    "task_id": "T3",
+    "kind": "match",
+    "points": 5,
+    "prompt": "Select the cryptographic technique that BEST meets each new requirement.",
+    "items": [
+     {
+      "id": "R1",
+      "label": "Students' portal passwords must be stored so that a login can be checked, but a stolen database cannot be turned back into passwords quickly"
+     },
+     {
+      "id": "R2",
+      "label": "Lab machines must confirm that a downloaded firmware image came from the vendor and was not altered"
+     },
+     {
+      "id": "R3",
+      "label": "Mirror operators need a published value to detect accidental corruption of a 4 GB ISO image they copy"
+     },
+     {
+      "id": "R4",
+      "label": "The nightly 3 TB research backup must be encrypted quickly with a key held in the backup system's key manager"
+     },
+     {
+      "id": "R5",
+      "label": "A partner institution must send the university a confidential session key that only the university can decrypt, without any pre-shared secret"
+     }
+    ],
+    "choices": [
+     {
+      "id": "stretch",
+      "label": "Salted password hashing with key stretching (for example PBKDF2 or bcrypt)"
+     },
+     {
+      "id": "sign",
+      "label": "Digital signature created with the sender's private key"
+     },
+     {
+      "id": "hash",
+      "label": "Cryptographic hash (for example SHA-256)"
+     },
+     {
+      "id": "sym",
+      "label": "Symmetric encryption (for example AES-256)"
+     },
+     {
+      "id": "asym",
+      "label": "Asymmetric encryption with the recipient's public key"
+     },
+     {
+      "id": "encode",
+      "label": "Base64 encoding"
+     },
+     {
+      "id": "sym_pw",
+      "label": "Symmetric encryption of the passwords with a key stored on the web server"
+     }
+    ],
+    "solution": {
+     "R1": "stretch",
+     "R2": "sign",
+     "R3": "hash",
+     "R4": "sym",
+     "R5": "asym"
+    },
+    "explanations": {
+     "R1": "Passwords should be hashed, not encrypted, with a unique salt and a deliberately slow function, so each guess is expensive and identical passwords produce different hashes. Encrypting them with a key on the same server makes them recoverable by anyone who steals the key.",
+     "R2": "Authenticity and integrity together require a digital signature: the vendor signs with its private key and the lab verifies with the vendor's public key. A bare hash proves integrity only if the hash itself is obtained from a trusted source.",
+     "R3": "Detecting accidental corruption needs integrity only, so a published hash is sufficient and cheap.",
+     "R4": "Symmetric ciphers such as AES are fast enough for bulk data; the key manager protects the key.",
+     "R5": "Encrypting with the university's public key means only the matching private key can decrypt it; this is how asymmetric cryptography solves key exchange without a shared secret."
+    }
+   }
+  ],
+  "debrief": "Read a certificate warning against the chain: the host name must be in the SAN, every certificate in the path must be within its validity period, the client must build a valid certification path to a locally trusted anchor (the server sends its leaf and required intermediates; the trusted root normally need not be sent, and cached intermediates explain why an incomplete chain works for some clients), and the issuer must not have revoked it. OCSP stapling delivers CA-signed revocation status in the handshake; it does not weaken revocation. For new designs, match the goal to the tool: integrity only is a hash, integrity plus origin is a signature, bulk confidentiality is symmetric encryption, key delivery without a shared secret is asymmetric encryption, and passwords get salted, stretched hashes.",
+  "content_review": {
+   "batch": "pbq-c2",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ "subskills": {
+  "T1": [
+   "1.4-C43",
+   "1.4-C37",
+   "1.4-C38",
+   "1.4-C32",
+   "1.4-C29",
+   "1.4-C34",
+   "1.4-C31"
+  ],
+  "T2": [
+   "1.4-C31",
+   "1.4-C30",
+   "1.4-C29"
+  ],
+  "T3": [
+   "1.4-C23",
+   "1.4-C24",
+   "1.4-C26",
+   "1.4-C25",
+   "1.4-C11",
+   "1.4-C12",
+   "1.4-C01",
+   "1.4-C02"
+  ]
+ },
+ "reason": "Distinguish self-issued from self-signed (ADVP1-03) and stop requiring the server to send the root (ADVP1-04).",
+ "invalidates_prior_evidence": true,
+ "findings": [
+  "ADVP1-03",
+  "ADVP1-04"
+ ],
+ "changes": [
+  {
+   "path": "exhibits[0].rows[3][2]",
+   "before": "Single certificate; issuer and subject are both lab-printer.example.edu",
+   "after": "Single certificate; issuer and subject are both lab-printer.example.edu; its signature verifies with the public key in the same certificate",
+   "finding": "ADVP1-03",
+   "source": "RFC 5280 §3.2 (https://www.rfc-editor.org/rfc/rfc5280.html)"
+  },
+  {
+   "path": "tasks[T1].explanations.K4",
+   "before": "Issuer and subject are the same, so the device signed its own certificate; no client trusts it, not even managed devices, because it was not issued by the internal CA. Fix: issue it from the internal CA.",
+   "after": "It is self-signed: its signature verifies with its own public key (matching issuer and subject names alone show only that it is self-issued). It was not issued by the internal CA, so no client trusts it, not even managed devices. Fix: issue it from the internal CA.",
+   "finding": "ADVP1-03",
+   "source": "RFC 5280 §3.2"
+  },
+  {
+   "path": "debrief",
+   "before": "Read a certificate warning against the chain: the host name must be in the SAN, every certificate in the chain must be within its validity period and sent by the server, the chain must end at a root the client trusts, and the issuer must not have revoked it. OCSP stapling delivers CA-signed revocation status in the handshake; it does not weaken revocation. For new designs, match the goal to the tool: integrity only is a hash, integrity plus origin is a signature, bulk confidentiality is symmetric encryption, key delivery without a shared secret is asymmetric encryption, and passwords get salted, stretched hashes.",
+   "after": "Read a certificate warning against the chain: the host name must be in the SAN, every certificate in the path must be within its validity period, the client must build a valid certification path to a locally trusted anchor (the server sends its leaf and required intermediates; the trusted root normally need not be sent, and cached intermediates explain why an incomplete chain works for some clients), and the issuer must not have revoked it. OCSP stapling delivers CA-signed revocation status in the handshake; it does not weaken revocation. For new designs, match the goal to the tool: integrity only is a hash, integrity plus origin is a signature, bulk confidentiality is symmetric encryption, key delivery without a shared secret is asymmetric encryption, and passwords get salted, stretched hashes.",
+   "finding": "ADVP1-04",
+   "source": "RFC 8446 §4.4.2 (https://www.rfc-editor.org/rfc/rfc8446.html#section-4.4.2)"
+  }
+ ],
+ "probes": [],
+ "probes_note": "No grading probe: the fix changes learner-visible wording/premises only (key unchanged), so no response is graded differently; reference full marks and the gate are still checked."
+}

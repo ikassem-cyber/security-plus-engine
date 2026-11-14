@@ -1,0 +1,288 @@
+{
+ "pbq_id": "PBQ-0008",
+ "title": "Identity and access design for a regional hospital",
+ "objective_ids": [
+  "4.6"
+ ],
+ "concept_ids": [
+  "4.6-C11",
+  "4.6-C12",
+  "4.6-C13",
+  "4.6-C14",
+  "4.6-C15",
+  "4.6-C08",
+  "4.6-C09",
+  "4.6-C10",
+  "4.6-C32",
+  "4.6-C33",
+  "4.6-C34",
+  "4.6-C36",
+  "4.6-C21",
+  "4.6-C22",
+  "4.6-C23",
+  "4.6-C24",
+  "4.6-C01",
+  "4.6-C03",
+  "4.6-C07",
+  "4.6-C17"
+ ],
+ "acronym_ids": [],
+ "difficulty": "medium",
+ "estimated_minutes": 9,
+ "source": "Original Security+ SY0-701 practice PBQ (Claude Code, 2026-11-08); not a CompTIA item",
+ "scenario": "A regional hospital is redesigning identity and access management after an audit found shared administrator passwords, accounts that stayed active after staff left, and access decisions made inconsistently between departments. You are asked to choose the access models, protocols and controls for the new design.",
+ "constraints": [
+  "Choose the option that fits each requirement exactly as stated; some options are not used.",
+  "Prefer designs that leave no standing administrative privilege."
+ ],
+ "exhibits": [],
+ "tasks": [
+  {
+   "task_id": "T1",
+   "kind": "match",
+   "points": 4,
+   "prompt": "Select the access control model that each requirement describes.",
+   "items": [
+    {
+     "id": "labels",
+     "label": "Research data is labelled Restricted or Internal by a central authority, and users cannot change the labels or share across them"
+    },
+    {
+     "id": "owner",
+     "label": "The author of a shared document decides which colleagues may edit it"
+    },
+    {
+     "id": "job",
+     "label": "Nurses, pharmacists and billing clerks receive permissions according to their job function"
+    },
+    {
+     "id": "attrs",
+     "label": "A record opens only if the user's department matches the patient's ward, the device is hospital-managed, and the request comes during the user's shift"
+    }
+   ],
+   "choices": [
+    {
+     "id": "mac",
+     "label": "Mandatory access control"
+    },
+    {
+     "id": "dac",
+     "label": "Discretionary access control"
+    },
+    {
+     "id": "rbac",
+     "label": "Role-based access control"
+    },
+    {
+     "id": "abac",
+     "label": "Attribute-based access control"
+    },
+    {
+     "id": "rule",
+     "label": "Rule-based access control"
+    }
+   ],
+   "solution": {
+    "labels": "mac",
+    "owner": "dac",
+    "job": "rbac",
+    "attrs": "abac"
+   },
+   "explanations": {
+    "labels": "Mandatory access control enforces centrally assigned labels and clearances that users cannot override.",
+    "owner": "Discretionary access control lets the owner of a resource grant access at their discretion.",
+    "job": "Role-based access control grants permissions to roles that match job functions; users inherit them through role membership.",
+    "attrs": "Attribute-based access control evaluates several attributes of the user, the resource and the environment in one policy. Rule-based control applies administrator-defined rules to every request regardless of these attributes, so it is not the best fit here."
+   }
+  },
+  {
+   "task_id": "T2",
+   "kind": "match",
+   "points": 3,
+   "prompt": "Select the protocol that BEST fits each integration.",
+   "items": [
+    {
+     "id": "sso",
+     "label": "Staff sign in once with their hospital account to a cloud HR portal; the identity provider sends the portal a signed XML assertion"
+    },
+    {
+     "id": "delegate",
+     "label": "A scheduling app asks permission to read a doctor's calendar from another service without ever receiving the doctor's password"
+    },
+    {
+     "id": "directory",
+     "label": "An internal application looks up which groups a user belongs to in the hospital directory"
+    }
+   ],
+   "choices": [
+    {
+     "id": "saml",
+     "label": "SAML"
+    },
+    {
+     "id": "oauth",
+     "label": "OAuth"
+    },
+    {
+     "id": "ldap",
+     "label": "LDAP"
+    },
+    {
+     "id": "pap",
+     "label": "PAP"
+    },
+    {
+     "id": "snmp",
+     "label": "SNMP"
+    }
+   ],
+   "solution": {
+    "sso": "saml",
+    "delegate": "oauth",
+    "directory": "ldap"
+   },
+   "explanations": {
+    "sso": "SAML carries signed XML assertions from an identity provider to a service provider for federated single sign-on.",
+    "delegate": "OAuth delegates limited access (a scoped token) to an application without sharing the user's password; it is an authorization framework.",
+    "directory": "LDAP queries directory information such as group membership (over TLS as LDAPS in practice). PAP is a cleartext authentication protocol and SNMP manages network devices."
+   }
+  },
+  {
+   "task_id": "T3",
+   "kind": "multi_select",
+   "points": 3,
+   "select_count": 3,
+   "prompt": "Domain administrators need full rights only a few times a month. Select the THREE controls that remove standing privilege while keeping administration possible.",
+   "choices": [
+    {
+     "id": "jit",
+     "label": "Grant elevated rights just in time, for an approved task and a limited period"
+    },
+    {
+     "id": "vault",
+     "label": "Keep privileged credentials in a password vault that checks them out per session and rotates them afterwards"
+    },
+    {
+     "id": "ephemeral",
+     "label": "Issue short-lived (ephemeral) credentials that expire automatically after use"
+    },
+    {
+     "id": "permanent",
+     "label": "Keep administrators permanently in Domain Admins, protected by MFA"
+    },
+    {
+     "id": "shared",
+     "label": "Give the team one shared administrator account with a long password"
+    },
+    {
+     "id": "expiry",
+     "label": "Require administrator passwords to be changed every 30 days"
+    }
+   ],
+   "solution": [
+    "jit",
+    "vault",
+    "ephemeral"
+   ],
+   "explanations": {
+    "jit": "Just-in-time permissions exist only while an approved task needs them.",
+    "vault": "Vaulting with checkout and rotation means nobody holds a reusable privileged password.",
+    "ephemeral": "Ephemeral credentials expire on their own, so stolen ones quickly become useless.",
+    "permanent": "MFA protects the sign-in, but permanent membership is still standing privilege.",
+    "shared": "A shared account removes individual accountability and is the problem the audit found.",
+    "expiry": "Frequent forced changes do not remove standing privilege and current guidance discourages periodic changes."
+   }
+  },
+  {
+   "task_id": "T4",
+   "kind": "match",
+   "points": 2,
+   "prompt": "Select the authentication factor category for each method.",
+   "items": [
+    {
+     "id": "fp",
+     "label": "Fingerprint on the workstation reader"
+    },
+    {
+     "id": "key",
+     "label": "FIDO2 hardware security key"
+    },
+    {
+     "id": "pin",
+     "label": "PIN that unlocks the badge"
+    },
+    {
+     "id": "geo",
+     "label": "Sign-in allowed only from the hospital's own network locations"
+    }
+   ],
+   "choices": [
+    {
+     "id": "are",
+     "label": "Something you are"
+    },
+    {
+     "id": "have",
+     "label": "Something you have"
+    },
+    {
+     "id": "know",
+     "label": "Something you know"
+    },
+    {
+     "id": "where",
+     "label": "Somewhere you are"
+    }
+   ],
+   "solution": {
+    "fp": "are",
+    "key": "have",
+    "pin": "know",
+    "geo": "where"
+   },
+   "explanations": {
+    "fp": "A fingerprint is a biometric: something you are.",
+    "key": "A physical security key is something you have.",
+    "pin": "A PIN is a memorised secret: something you know.",
+    "geo": "Location-based conditions are somewhere you are."
+   }
+  },
+  {
+   "task_id": "T5",
+   "kind": "order",
+   "points": 2,
+   "prompt": "Put the account lifecycle steps for a new pharmacist in order.",
+   "items": [
+    {
+     "id": "A1",
+     "label": "Verify the person's identity against official documents (identity proofing)"
+    },
+    {
+     "id": "A2",
+     "label": "Provision the account with the pharmacist role's least-privilege permissions"
+    },
+    {
+     "id": "A3",
+     "label": "Have the manager attest periodically that the access is still needed"
+    },
+    {
+     "id": "A4",
+     "label": "Disable and de-provision the account on the person's last day"
+    }
+   ],
+   "solution": [
+    "A1",
+    "A2",
+    "A3",
+    "A4"
+   ],
+   "explanation": "Identity proofing comes before any account exists; provisioning grants only the role's permissions; periodic attestation (access review) catches access that is no longer needed; de-provisioning on departure closes the gap the audit found."
+  }
+ ],
+ "debrief": "Match the model to who decides access: a central label authority (MAC), the owner (DAC), job roles (RBAC), several attributes at once (ABAC) or system-wide administrator rules (rule-based). Use SAML for federated browser SSO, OAuth for delegated authorization without sharing passwords, and LDAP for directory lookups. Remove standing privilege with just-in-time rights, vaulting and ephemeral credentials. Factor categories: know, have, are, somewhere you are. Manage the full lifecycle from identity proofing to de-provisioning.",
+ "content_review": {
+  "batch": "pbq-0008-draft",
+  "status": "agent_draft",
+  "independently_verified": false
+ }
+}

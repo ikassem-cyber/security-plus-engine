@@ -1,0 +1,480 @@
+{
+ "pbq": {
+  "pbq_id": "PBQ-0071",
+  "title": "Choosing and preserving data sources for an intrusion investigation",
+  "competency": "log_analysis",
+  "objective_ids": [
+   "4.9"
+  ],
+  "concept_ids": [
+   "4.9-C01",
+   "4.9-C02",
+   "4.9-C03",
+   "4.9-C04",
+   "4.9-C05",
+   "4.9-C06",
+   "4.9-C07",
+   "4.9-C08",
+   "4.9-C09",
+   "4.9-C10",
+   "4.9-C11"
+  ],
+  "acronym_ids": [
+   "ACR-124",
+   "ACR-116",
+   "ACR-078",
+   "ACR-060",
+   "ACR-194",
+   "ACR-105",
+   "ACR-285",
+   "ACR-052",
+   "ACR-256",
+   "ACR-178"
+  ],
+  "difficulty": "medium",
+  "estimated_minutes": 12,
+  "source": "Original Security+ SY0-701 practice PBQ (Claude Code, 2026-11-08); not a CompTIA item",
+  "scenario": "Brightway Tickets, an online event-ticketing company, suspects that its customer web server was attacked about 30 hours ago and that a spreadsheet of customer data was later copied from its Windows file server to an employee laptop. As the lead investigator you must decide which data source answers each question, save the sources before they are overwritten, and check the team's assumptions about what each source can prove.",
+  "constraints": [
+   "TLS from customers ends at the load balancer. The DMZ packet capture sensor records the decrypted HTTP traffic between the load balancer and the web server.",
+   "The EDR agent is installed on laptops only, and it records process and file activity. Process-creation auditing is not enabled in the laptops' Windows audit policy.",
+   "Account-management and logon auditing is enabled on the Windows servers.",
+   "Investigation standard: export and hash every source you need before it can be overwritten, starting with the source that will be lost soonest."
+  ],
+  "exhibits": [
+   {
+    "title": "Data sources available and how long they keep data",
+    "type": "table",
+    "columns": [
+     "Source",
+     "Retention"
+    ],
+    "rows": [
+     [
+      "Perimeter firewall logs",
+      "10 days"
+     ],
+     [
+      "IPS logs (inline, in front of the DMZ)",
+      "10 days"
+     ],
+     [
+      "Web application logs (in the SIEM)",
+      "30 days"
+     ],
+     [
+      "EDR telemetry from laptops",
+      "90 days"
+     ],
+     [
+      "Windows Security log on the file server",
+      "Overwritten when the log reaches its size limit; at the current event rate it holds about 36 hours"
+     ],
+     [
+      "DHCP server and wireless controller logs",
+      "3 days"
+     ],
+     [
+      "DMZ packet capture (PCAP) sensor",
+      "7 days, rolling"
+     ],
+     [
+      "Weekly vulnerability scan reports",
+      "1 year"
+     ],
+     [
+      "SOC dashboard",
+      "Live view only; nothing is stored"
+     ]
+    ]
+   },
+   {
+    "title": "Questions the investigation must answer",
+    "type": "table",
+    "columns": [
+     "Question",
+     "What the team needs to know"
+    ],
+    "rows": [
+     [
+      "Q1",
+      "Did the perimeter permit or block connections from 198.51.100.23 to the web server's SSH port last night?"
+     ],
+     [
+      "Q2",
+      "Which customer accounts did the web application accept sign-ins for from 198.51.100.23, and which pages did those sessions request?"
+     ],
+     [
+      "Q3",
+      "Did the inline sensor match a known exploit signature in traffic to the web server, and did it drop that traffic?"
+     ],
+     [
+      "Q4",
+      "Which accounts were created on the file server, and when?"
+     ],
+     [
+      "Q5",
+      "Which program on laptop LT-22 started PowerShell, and which files did it write?"
+     ],
+     [
+      "Q6",
+      "Which IP address did LT-22 hold at 21:00, and which access point was it associated with?"
+     ],
+     [
+      "Q7",
+      "When was the customer spreadsheet created and last modified, and which account is recorded as its author?"
+     ],
+     [
+      "Q8",
+      "What was in the bodies of the HTTP requests that were sent to the web server?"
+     ],
+     [
+      "Q9",
+      "Did the last weekly vulnerability scan before the attack report the vulnerability in the vendor's advisory on the web server?"
+     ]
+    ]
+   }
+  ],
+  "tasks": [
+   {
+    "task_id": "T1",
+    "kind": "match",
+    "points": 5,
+    "prompt": "Match each question (Q1–Q9) to the data source that BEST answers it. A choice may be used more than once or not at all.",
+    "items": [
+     {
+      "id": "Q1",
+      "label": "Q1"
+     },
+     {
+      "id": "Q2",
+      "label": "Q2"
+     },
+     {
+      "id": "Q3",
+      "label": "Q3"
+     },
+     {
+      "id": "Q4",
+      "label": "Q4"
+     },
+     {
+      "id": "Q5",
+      "label": "Q5"
+     },
+     {
+      "id": "Q6",
+      "label": "Q6"
+     },
+     {
+      "id": "Q7",
+      "label": "Q7"
+     },
+     {
+      "id": "Q8",
+      "label": "Q8"
+     },
+     {
+      "id": "Q9",
+      "label": "Q9"
+     }
+    ],
+    "choices": [
+     {
+      "id": "fw",
+      "label": "Firewall logs"
+     },
+     {
+      "id": "app",
+      "label": "Application logs"
+     },
+     {
+      "id": "ips",
+      "label": "IPS/IDS logs"
+     },
+     {
+      "id": "os",
+      "label": "OS-specific security logs"
+     },
+     {
+      "id": "ep",
+      "label": "Endpoint logs (EDR telemetry)"
+     },
+     {
+      "id": "net",
+      "label": "Network logs (DHCP and wireless controller)"
+     },
+     {
+      "id": "meta",
+      "label": "Metadata"
+     },
+     {
+      "id": "pcap",
+      "label": "Packet captures"
+     },
+     {
+      "id": "vuln",
+      "label": "Vulnerability scans"
+     },
+     {
+      "id": "dash",
+      "label": "Dashboards"
+     }
+    ],
+    "solution": {
+     "Q1": "fw",
+     "Q2": "app",
+     "Q3": "ips",
+     "Q4": "os",
+     "Q5": "ep",
+     "Q6": "net",
+     "Q7": "meta",
+     "Q8": "pcap",
+     "Q9": "vuln"
+    },
+    "explanations": {
+     "Q1": "Firewall logs record which connections the firewall permitted or blocked, by source, destination and port.",
+     "Q2": "Application logs: only the application knows which customer accounts signed in and which pages each session requested. Network sources see connections, not application accounts.",
+     "Q3": "IPS/IDS logs record signature matches and, for an inline IPS, whether the traffic was dropped.",
+     "Q4": "OS-specific security logs: account-management auditing is enabled on the servers, so the Windows Security log records account creation. The EDR agent is not installed on servers.",
+     "Q5": "Endpoint logs: the EDR agent records which process started which, and which files were written. Process-creation auditing is not enabled in the laptop's Windows log, so the OS log cannot answer this.",
+     "Q6": "Network logs: DHCP leases show which address the laptop held, and the wireless controller shows which access point it was associated with.",
+     "Q7": "Metadata: creation and modification times and the author field are data about the file itself.",
+     "Q8": "Packet captures: only a capture holds full request bodies. Because TLS ends at the load balancer, the DMZ sensor sees them decrypted. Logs and dashboards summarise traffic, but they do not keep the content.",
+     "Q9": "Vulnerability scans: the last weekly scan before the attack shows whether the scanner reported the vulnerability at that time. It is a snapshot of the scan time, so the patch state at the moment of the attack needs corroboration from installation and change records."
+    }
+   },
+   {
+    "task_id": "T2",
+    "kind": "order",
+    "points": 3,
+    "prompt": "About 30 hours have passed since the activity began. Following the investigation standard, put these sources in the order you must export and hash them.",
+    "items": [
+     {
+      "id": "oslog",
+      "label": "Windows Security log on the file server"
+     },
+     {
+      "id": "dhcp",
+      "label": "DHCP server and wireless controller logs"
+     },
+     {
+      "id": "pcap",
+      "label": "DMZ packet capture"
+     },
+     {
+      "id": "fw",
+      "label": "Perimeter firewall logs"
+     },
+     {
+      "id": "app",
+      "label": "Web application logs"
+     },
+     {
+      "id": "edr",
+      "label": "EDR telemetry from LT-22"
+     }
+    ],
+    "solution": [
+     "oslog",
+     "dhcp",
+     "pcap",
+     "fw",
+     "app",
+     "edr"
+    ],
+    "explanation": "Order the sources by how soon they will lose the relevant events. The Windows Security log holds only about 36 hours, so about 6 hours remain: export it first. The DHCP and wireless logs keep 3 days (about 42 hours remain), the packet capture 7 days, the firewall logs 10 days, the application logs 30 days and the EDR telemetry 90 days. The volume of data or how interesting it looks does not change the order; the risk of losing it does.",
+    "must_precede": [
+     [
+      "oslog",
+      "dhcp"
+     ],
+     [
+      "oslog",
+      "pcap"
+     ],
+     [
+      "oslog",
+      "fw"
+     ],
+     [
+      "oslog",
+      "app"
+     ],
+     [
+      "oslog",
+      "edr"
+     ]
+    ],
+    "prerequisite_rule": "The investigation standard requires the source that will be overwritten soonest (within hours) to be exported and hashed before every other source. Breaking this prerequisite scores 0 for the task; other ordering errors still earn partial credit."
+   },
+   {
+    "task_id": "T3",
+    "kind": "multi_select",
+    "points": 4,
+    "prompt": "Select EVERY statement about these data sources that is correct.",
+    "choices": [
+     {
+      "id": "fwcontent",
+      "label": "Firewall logs show that a connection was permitted, but not what was sent over it"
+     },
+     {
+      "id": "metaalter",
+      "label": "File timestamps and author fields can be changed, so they should be corroborated with other logs"
+     },
+     {
+      "id": "pcapzone",
+      "label": "The DMZ capture cannot show the content of encrypted customer traffic on the internet side of the load balancer, where TLS is still in place"
+     },
+     {
+      "id": "dashrecord",
+      "label": "The SOC dashboard is not evidence for the report; export the data behind it from the sources"
+     },
+     {
+      "id": "scantoday",
+      "label": "A clean vulnerability scan run today proves the web server was not vulnerable on the day of the attack"
+     },
+     {
+      "id": "idssuccess",
+      "label": "An IDS signature match proves that the exploit attempt succeeded"
+     },
+     {
+      "id": "autorep",
+      "label": "The SIEM's automated weekly report is a complete copy of the underlying logs and can replace them"
+     },
+     {
+      "id": "oslaptop",
+      "label": "The laptops' Windows Security logs will show which program started PowerShell on LT-22"
+     }
+    ],
+    "solution": [
+     "fwcontent",
+     "metaalter",
+     "pcapzone",
+     "dashrecord"
+    ],
+    "explanations": {
+     "fwcontent": "Correct: firewall logs record connection details and the action taken, not the payload.",
+     "metaalter": "Correct: metadata is useful but easy to change, so investigators confirm it with independent sources such as EDR file events.",
+     "pcapzone": "Correct: without the keys, a capture of TLS traffic shows the connection but not its content. The sensor sees plain HTTP only after the load balancer has decrypted it.",
+     "dashrecord": "Correct: a dashboard is a live view and stores nothing. Evidence should be exported from the sources and hashed.",
+     "scantoday": "Incorrect: the server may have been patched since the attack. Use the scan reports from before the attack.",
+     "idssuccess": "Incorrect: a match shows that the attempt was seen, not that it worked. The result must be confirmed from the server's own logs and behaviour.",
+     "autorep": "Incorrect: an automated report summarises selected data. It does not hold every event or the original records.",
+     "oslaptop": "Incorrect: process-creation auditing is not enabled on the laptops, so this information is in the EDR telemetry instead."
+    }
+   }
+  ],
+  "debrief": "Every data source answers a different kind of question. Firewalls show which connections were permitted or blocked, IPS/IDS logs show signature matches, application logs show user and session activity, OS security logs show logons and account changes where auditing is enabled, endpoint telemetry shows processes and files, network logs show addresses and associations, metadata describes files, packet captures hold content where it is not encrypted, and vulnerability scans show past exposure. Dashboards and automated reports summarise; they do not replace the records. Preserve the sources in order of which will be overwritten soonest, and never treat a single source as proof when it can be corroborated.",
+  "content_review": {
+   "batch": "pbq-f2",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ "subskills": {
+  "T1": [
+   "4.9-C01",
+   "4.9-C02",
+   "4.9-C05",
+   "4.9-C04",
+   "4.9-C03",
+   "4.9-C06",
+   "4.9-C07",
+   "4.9-C11",
+   "4.9-C08",
+   "4.9-C10"
+  ],
+  "T2": [
+   "4.9-C04",
+   "4.9-C06",
+   "4.9-C11",
+   "4.9-C01",
+   "4.9-C02",
+   "4.9-C03"
+  ],
+  "T3": [
+   "4.9-C01",
+   "4.9-C07",
+   "4.9-C11",
+   "4.9-C10",
+   "4.9-C08",
+   "4.9-C05",
+   "4.9-C09",
+   "4.9-C04"
+  ]
+ },
+ "reason": "Enforce the investigation standard's preservation priority in T2 (ADVP2-01) and stop treating a pre-attack scan as proof of attack-time patch state (ADVP2-15).",
+ "invalidates_prior_evidence": true,
+ "findings": [
+  "ADVP2-01",
+  "ADVP2-15"
+ ],
+ "changes": [
+  {
+   "path": "tasks[T2].must_precede",
+   "before": null,
+   "after": [
+    [
+     "oslog",
+     "dhcp"
+    ],
+    [
+     "oslog",
+     "pcap"
+    ],
+    [
+     "oslog",
+     "fw"
+    ],
+    [
+     "oslog",
+     "app"
+    ],
+    [
+     "oslog",
+     "edr"
+    ]
+   ],
+   "finding": "ADVP2-01",
+   "source": "PBQ investigation standard + retention exhibit (Windows Security log holds about 36 hours; ~6 h remain); NIST SP 800-86 §3.1.2 (collect by likely loss)"
+  },
+  {
+   "path": "tasks[T2].prerequisite_rule",
+   "before": null,
+   "after": "The investigation standard requires the source that will be overwritten soonest (within hours) to be exported and hashed before every other source. Breaking this prerequisite scores 0 for the task; other ordering errors still earn partial credit.",
+   "finding": "ADVP2-01",
+   "source": "PBQ investigation standard + retention exhibit (Windows Security log holds about 36 hours; ~6 h remain); NIST SP 800-86 §3.1.2 (collect by likely loss)"
+  },
+  {
+   "path": "exhibits[1].rows[8][1]",
+   "before": "Was the web server missing the patch for the CVE in the vendor's advisory before the attack?",
+   "after": "Did the last weekly vulnerability scan before the attack report the vulnerability in the vendor's advisory on the web server?",
+   "finding": "ADVP2-15",
+   "source": "NIST SP 800-115 §6.1 (https://nvlpubs.nist.gov/nistpubs/legacy/sp/nistspecialpublication800-115.pdf): an assessment is a snapshot at its own time"
+  },
+  {
+   "path": "tasks[T1].explanations.Q9",
+   "before": "Vulnerability scans: the weekly scan reports from before the attack show whether the server was missing that patch at the time.",
+   "after": "Vulnerability scans: the last weekly scan before the attack shows whether the scanner reported the vulnerability at that time. It is a snapshot of the scan time, so the patch state at the moment of the attack needs corroboration from installation and change records.",
+   "finding": "ADVP2-15",
+   "source": "NIST SP 800-115 §6.1"
+  }
+ ],
+ "probes": [
+  {
+   "task": "T2",
+   "response": [
+    "dhcp",
+    "oslog",
+    "pcap",
+    "fw",
+    "app",
+    "edr"
+   ],
+   "partial": true,
+   "expect": "zero",
+   "why": "Codex ADVP2-01 probe: the about-to-roll-over log exported second (live 2.6/3)."
+  }
+ ]
+}

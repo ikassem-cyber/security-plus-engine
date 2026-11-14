@@ -1,3 +1,4 @@
+import os as _os; _os.environ.pop("SPE_DATA_DIR", None)  # CS-03/FV-03: never write into a pre-set learner data dir
 from dataclasses import replace
 import unittest
 from io import StringIO
@@ -308,7 +309,7 @@ class TestInteractiveQuiz(unittest.TestCase):
             return_value=[],
         )
         self.save_patcher = patch(
-            "security_plus_engine.main.save_history",
+            "security_plus_engine.main.save_quiz_attempt",
         )
 
         self.mock_load_history = self.history_patcher.start()

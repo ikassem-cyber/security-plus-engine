@@ -1,0 +1,345 @@
+{
+ "pbq": {
+  "pbq_id": "PBQ-0002",
+  "title": "VPN authentication log investigation",
+  "objective_ids": [
+   "4.9",
+   "2.4",
+   "4.8"
+  ],
+  "concept_ids": [
+   "4.9-C04",
+   "2.4-C30",
+   "2.4-C31",
+   "4.8-C03",
+   "4.8-C04",
+   "4.8-C05",
+   "4.8-C06",
+   "4.8-C07"
+  ],
+  "acronym_ids": [
+   "ACR-121",
+   "ACR-148",
+   "ACR-256",
+   "ACR-312",
+   "ACR-126"
+  ],
+  "difficulty": "medium",
+  "estimated_minutes": 7,
+  "source": "Original Security+ SY0-701 practice PBQ (Claude Code, 2026-11-07); not a CompTIA item",
+  "scenario": "A SIEM alert fired overnight for the company VPN. You are the on-call analyst and have the authentication excerpt below. Company passwords expire every 90 days; the help desk says a seasonal password pattern such as 'Spring2026!' is common. jlee is a finance clerk who normally works 08:00-17:00 from 198.51.100.0/24 and was due to enroll in MFA last week. mgarcia's normal address is 198.51.100.7. svc_backup runs a nightly job from the backup server at 10.0.5.20.",
+  "constraints": [
+   "Times are UTC on the same day.",
+   "Treat the excerpt as complete for this time window."
+  ],
+  "exhibits": [
+   {
+    "title": "Authentication log excerpt",
+    "type": "log",
+    "lines": [
+     {
+      "id": "L00",
+      "text": "01:00:00 auth backup: Login SUCCESS user=svc_backup src=10.0.5.20 (scheduled job)"
+     },
+     {
+      "id": "L01",
+      "text": "02:01:12 auth sshd: Failed password for invalid user admin from 203.0.113.45"
+     },
+     {
+      "id": "L02",
+      "text": "02:01:15 auth vpn: Login FAILED user=akhan src=203.0.113.45 reason=bad_password"
+     },
+     {
+      "id": "L03",
+      "text": "02:01:19 auth vpn: Login FAILED user=bsmith src=203.0.113.45 reason=bad_password"
+     },
+     {
+      "id": "L04",
+      "text": "02:01:22 auth vpn: Login FAILED user=cnguyen src=203.0.113.45 reason=bad_password"
+     },
+     {
+      "id": "L05",
+      "text": "02:01:26 auth vpn: Login FAILED user=dpatel src=203.0.113.45 reason=bad_password"
+     },
+     {
+      "id": "L06",
+      "text": "02:01:31 auth vpn: Login SUCCESS user=jlee src=203.0.113.45 mfa=not_enrolled"
+     },
+     {
+      "id": "L07",
+      "text": "02:03:40 auth vpn: Session jlee src=203.0.113.45 accessed \\\\files\\finance\\payroll"
+     },
+     {
+      "id": "L08",
+      "text": "07:58:02 auth vpn: Login FAILED user=mgarcia src=198.51.100.7 reason=bad_password"
+     },
+     {
+      "id": "L09",
+      "text": "07:58:20 auth vpn: Login SUCCESS user=mgarcia src=198.51.100.7 mfa=push_approved"
+     }
+    ]
+   }
+  ],
+  "tasks": [
+   {
+    "task_id": "T1",
+    "kind": "multi_select",
+    "points": 4,
+    "prompt": "Select EVERY log line that is evidence of the malicious activity.",
+    "choices": [
+     {
+      "id": "L00",
+      "label": "L00: 01:00:00 auth backup: Login SUCCESS user=svc_backup src=10.0.5.20 (scheduled job)"
+     },
+     {
+      "id": "L01",
+      "label": "L01: 02:01:12 auth sshd: Failed password for invalid user admin from 203.0.113.45"
+     },
+     {
+      "id": "L02",
+      "label": "L02: 02:01:15 auth vpn: Login FAILED user=akhan src=203.0.113.45 reason=bad_password"
+     },
+     {
+      "id": "L03",
+      "label": "L03: 02:01:19 auth vpn: Login FAILED user=bsmith src=203.0.113.45 reason=bad_password"
+     },
+     {
+      "id": "L04",
+      "label": "L04: 02:01:22 auth vpn: Login FAILED user=cnguyen src=203.0.113.45 reason=bad_password"
+     },
+     {
+      "id": "L05",
+      "label": "L05: 02:01:26 auth vpn: Login FAILED user=dpatel src=203.0.113.45 reason=bad_password"
+     },
+     {
+      "id": "L06",
+      "label": "L06: 02:01:31 auth vpn: Login SUCCESS user=jlee src=203.0.113.45 mfa=not_enrolled"
+     },
+     {
+      "id": "L07",
+      "label": "L07: 02:03:40 auth vpn: Session jlee src=203.0.113.45 accessed \\\\files\\finance\\payroll"
+     },
+     {
+      "id": "L08",
+      "label": "L08: 07:58:02 auth vpn: Login FAILED user=mgarcia src=198.51.100.7 reason=bad_password"
+     },
+     {
+      "id": "L09",
+      "label": "L09: 07:58:20 auth vpn: Login SUCCESS user=mgarcia src=198.51.100.7 mfa=push_approved"
+     }
+    ],
+    "solution": [
+     "L01",
+     "L02",
+     "L03",
+     "L04",
+     "L05",
+     "L06",
+     "L07"
+    ],
+    "explanations": {
+     "L01": "Same source address, seconds before the VPN attempts, guessing a generic account name: part of the attacker's sweep.",
+     "L02": "One failed attempt for this user from the attacking address, seconds after the others: spraying pattern.",
+     "L03": "Another different user, one attempt, same source: spraying pattern.",
+     "L04": "Another different user, one attempt, same source: spraying pattern.",
+     "L05": "Another different user, one attempt, same source: spraying pattern.",
+     "L06": "A success from the attacking address, at 02:01 for a user who works days, on an account with no MFA: very likely a compromised account.",
+     "L07": "Post-compromise activity: the attacker's session immediately reaches sensitive finance data.",
+     "L08": "A single failure from the user's normal address at the start of the working day, followed by an MFA-approved success: a typo, not an attack.",
+     "L09": "Normal login from the user's usual address with MFA approval.",
+     "L00": "Expected scheduled service activity from the known backup server."
+    }
+   },
+   {
+    "task_id": "T2",
+    "kind": "match",
+    "points": 3,
+    "prompt": "Classify each activity.",
+    "items": [
+     {
+      "id": "A1",
+      "label": "Activity from source 203.0.113.45"
+     },
+     {
+      "id": "A2",
+      "label": "Activity involving account jlee"
+     },
+     {
+      "id": "A3",
+      "label": "Activity involving account mgarcia"
+     }
+    ],
+    "choices": [
+     {
+      "id": "spray",
+      "label": "Password spraying"
+     },
+     {
+      "id": "brute",
+      "label": "Brute force against a single account"
+     },
+     {
+      "id": "compromise",
+      "label": "Likely compromised account"
+     },
+     {
+      "id": "benign",
+      "label": "Benign / no action needed"
+     },
+     {
+      "id": "travel",
+      "label": "Impossible travel"
+     }
+    ],
+    "solution": {
+     "A1": "spray",
+     "A2": "compromise",
+     "A3": "benign"
+    },
+    "explanations": {
+     "A1": "One or two guesses per account across many accounts from one source avoids lockout thresholds: that is password spraying, not brute force (many guesses against one account).",
+     "A2": "The successful login comes from the spraying source, off-hours, without MFA, followed by access to payroll data. Impossible travel needs two distant logins too close in time; here the issue is the source itself.",
+     "A3": "One failure then an MFA-approved success from the usual address is ordinary user error."
+    }
+   },
+   {
+    "task_id": "T3",
+    "kind": "order",
+    "points": 3,
+    "prompt": "Put the response actions in the order they should occur.",
+    "items": [
+     {
+      "id": "S1",
+      "label": "Confirm the alert is a true positive and identify the affected account and attacking source"
+     },
+     {
+      "id": "S2",
+      "label": "Disable jlee's account, revoke active VPN sessions and block 203.0.113.45"
+     },
+     {
+      "id": "S3",
+      "label": "Remove anything the attacker created (mail forwarding rules, new tokens) and reset the credential"
+     },
+     {
+      "id": "S4",
+      "label": "Restore jlee's access with MFA enforced and monitor the account closely"
+     },
+     {
+      "id": "S5",
+      "label": "Hold a review: require MFA for every VPN user and add a spraying detection rule"
+     }
+    ],
+    "solution": [
+     "S1",
+     "S2",
+     "S3",
+     "S4",
+     "S5"
+    ],
+    "explanation": "Analysis (confirm it is real and identify the account and source), then containment (stop the active session and source), eradication (remove attacker artifacts and the compromised credential), recovery (return to service safely), and lessons learned (fix the root cause: missing MFA). In a live incident a quick containment step may overlap analysis, but you need enough analysis to scope what to contain.",
+    "must_precede": [
+     [
+      "S2",
+      "S3"
+     ],
+     [
+      "S3",
+      "S4"
+     ]
+    ],
+    "prerequisite_rule": "Containment (cutting off the attacker's active access and source) must come before removing what the attacker created and resetting the credential, and that removal must be finished before jlee's access is restored. Breaking any of these dependencies scores 0 for the task; other ordering errors still earn partial credit."
+   }
+  ],
+  "debrief": "Password spraying tries one common password against many accounts to stay under lockout limits; the giveaway is many different usernames from one source with one attempt each. The critical line is the success from the same source on an account without MFA, followed by access to sensitive data. Do not over-read single failures from a user's normal location. The response follows the incident response sequence, and the lessons-learned fix is MFA plus detection of many-user failures from one source.",
+  "content_review": {
+   "batch": "pbq-prototypes-v1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  },
+  "competency": "log_analysis"
+ },
+ "subskills": {
+  "T1": [
+   "4.9-C04",
+   "2.4-C30"
+  ],
+  "T2": [
+   "2.4-C30",
+   "2.4-C31"
+  ],
+  "T3": [
+   "4.8-C03",
+   "4.8-C04",
+   "4.8-C05",
+   "4.8-C06",
+   "4.8-C07"
+  ]
+ },
+ "reason": "Enforce every mandatory order dependency in T3 (ADVP1-01, ADVPF-01).",
+ "invalidates_prior_evidence": true,
+ "findings": [
+  "ADVP1-01",
+  "ADVPF-01"
+ ],
+ "changes": [
+  {
+   "path": "tasks[T3].must_precede",
+   "before": null,
+   "after": [
+    [
+     "S2",
+     "S3"
+    ],
+    [
+     "S3",
+     "S4"
+    ]
+   ],
+   "finding": "ADVP1-01",
+   "source": "NIST SP 800-61r3 (https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-61r3.pdf), RS.MI-01/RS.MI-02; RC.RP (recovery follows eradication)"
+  },
+  {
+   "path": "tasks[T3].prerequisite_rule",
+   "before": null,
+   "after": "Containment (cutting off the attacker's active access and source) must come before removing what the attacker created and resetting the credential, and that removal must be finished before jlee's access is restored. Breaking any of these dependencies scores 0 for the task; other ordering errors still earn partial credit.",
+   "finding": "ADVPF-01",
+   "source": "NIST SP 800-61r3 (https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-61r3.pdf), RS.MI-01/RS.MI-02; RC.RP (recovery follows eradication)"
+  },
+  {
+   "path": "competency",
+   "before": null,
+   "after": "log_analysis",
+   "finding": "ADVPF-01",
+   "source": "tools/new_pbqs.py gate (run by tools/replace_pbq.py) refuses a PBQ without a competency; this live PBQ predates the field. Metadata only, not learner-visible; owner may choose another value."
+  }
+ ],
+ "probes": [
+  {
+   "task": "T3",
+   "response": [
+    "S1",
+    "S3",
+    "S2",
+    "S4",
+    "S5"
+   ],
+   "partial": true,
+   "expect": "zero",
+   "why": "ADVP1-01: eradication before containment (live 2.4/3)."
+  },
+  {
+   "task": "T3",
+   "response": [
+    "S1",
+    "S2",
+    "S4",
+    "S3",
+    "S5"
+   ],
+   "partial": true,
+   "expect": "zero",
+   "why": "ADVPF-01 (Codex round-2 probe): access restored before artifacts removed (live 2.4/3)."
+  }
+ ],
+ "round": 2
+}

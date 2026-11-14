@@ -1,4 +1,5 @@
 """Guided study workflow: sequencing, scoring, remediation, selection, persistence, resume."""
+import os as _os; _os.environ.pop("SPE_DATA_DIR", None)  # CS-03/FV-03: never write into a pre-set learner data dir
 from copy import deepcopy
 from io import StringIO
 import json
@@ -173,7 +174,7 @@ class TestQuestionSelection(unittest.TestCase):
         for kwargs in ({}, {"objective": "1.1"}):
             with self.subTest(kwargs=kwargs), patch("security_plus_engine.main.QUESTIONS", [BANK["Q0132"], BANK["Q0034"]]), \
                     patch("security_plus_engine.main.load_history", return_value=[]), \
-                    patch("security_plus_engine.main.save_history") as save, \
+                    patch("security_plus_engine.main.save_quiz_attempt") as save, \
                     patch("builtins.input", side_effect=["2", "sure"]), patch("sys.stdout", new_callable=StringIO):
                 run_quiz(**kwargs)
             self.assertEqual([r["question_id"] for r in save.call_args.args[0]], ["Q0034"])
@@ -215,7 +216,7 @@ class TestQuestionSelection(unittest.TestCase):
         assessment = BANK["Q0034"]
         with patch("security_plus_engine.main.QUESTIONS", [check, assessment]), \
                 patch("security_plus_engine.main.load_history", return_value=[]), \
-                patch("security_plus_engine.main.save_history") as save, \
+                patch("security_plus_engine.main.save_quiz_attempt") as save, \
                 patch("builtins.input", side_effect=["2", "sure"]), patch("sys.stdout", new_callable=StringIO) as out:
             run_quiz(adaptive=True)
         self.assertIn("You have 1 questions.", out.getvalue())
@@ -257,7 +258,9 @@ class TestPersistence(unittest.TestCase):
             with self.assertRaises(OSError):
                 workflow.save_progress({"schema_version": 1, "objectives": {"x": {}}}, self.path)
         self.assertEqual(self.path.read_text(), before)
-        self.assertEqual([p.name for p in self.path.parent.iterdir()], ["learning_progress.json"])
+        # No temp file is left behind; the shared writer lock file (Phase 3 overnight) is expected.
+        self.assertEqual([p.name for p in self.path.parent.iterdir() if p.name != ".study_history.lock"],
+                         ["learning_progress.json"])
 
     def test_module_change_keeps_valid_answers_and_restarts_safely(self):
         session = workflow.StudySession(self.module, BANK)
@@ -503,7 +506,7 @@ class TestStudyCli(unittest.TestCase):
     def test_interrupt_then_resume_without_losing_progress(self):
         first = self.correct_replies(self.module["sections"][0])
         with patch("builtins.input", side_effect=first + [EOFError()]), patch("sys.stdout", new_callable=StringIO) as out, \
-                patch("security_plus_engine.main.save_history") as history:
+                patch("security_plus_engine.main.save_quiz_attempt") as history:
             self.assertEqual(cli_main(args(study="1.1")), 0)
         history.assert_not_called()  # knowledge checks never enter study history
         self.assertIn("Your progress is saved", out.getvalue())

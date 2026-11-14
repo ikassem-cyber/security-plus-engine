@@ -1,0 +1,123 @@
+[
+ {
+  "question_id": "Q3811",
+  "domain": "2.0",
+  "objective_id": "2.3",
+  "concept_id": "2.3-C02",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "During a hardening review of a Linux server, an engineer confirms that the operating system's address space layout randomization (ASLR) setting is already at full randomization. However, the in-house network service written in C was compiled as a non-position-independent executable, so its main program code loads at the same address on every start. The team wants that code's location to be unpredictable as well. Which action should the engineer recommend?",
+  "options": [
+   "Enable non-executable memory for the service's stack and heap",
+   "Add stack canaries to the build so overwrites are detected",
+   "Rebuild the service as a position-independent executable",
+   "Run the service under a dedicated low-privilege account"
+  ],
+  "correct_answer": 3,
+  "explanation": "ASLR can only move code that is built to be relocated. The system setting randomizes the stack, heap and shared libraries, but a non-position-independent executable's main code stays at a fixed address. Rebuilding it as a position-independent executable (PIE) lets the loader place it at a random base on each start.",
+  "option_explanations": [
+   "Non-executable memory blocks running code from data areas, which is valuable, but it does not change where the program's code is loaded.",
+   "Stack canaries detect some stack overwrites before a function returns; they do not randomize any addresses.",
+   "Correct. A position-independent build lets the loader randomize the main program's base address, so ASLR covers the service's own code.",
+   "Least privilege limits the damage if the service is compromised, but the code would still load at the same predictable address."
+  ],
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "acr-f1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3812",
+  "domain": "2.0",
+  "objective_id": "2.3",
+  "concept_id": "2.3-C02",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "A finance application on a Windows server crashes at start-up after the server team turns on mandatory ASLR system-wide, which forces randomization even for programs not built for it. The vendor promises a rebuilt version in three months, and the business cannot operate without the application until then. Which response BEST keeps the protection while meeting the business need?",
+  "options": [
+   "Turn mandatory ASLR off on the server until the vendor ships its rebuild",
+   "Exempt only that application from mandatory ASLR and log the exception",
+   "Remove the application now and move its users to a manual process",
+   "Leave the setting on and restart the application until it starts cleanly"
+  ],
+  "correct_answer": 2,
+  "explanation": "Windows exploit protection lets administrators override ASLR settings for individual programs. A narrow, documented exception for the one incompatible application keeps forced randomization for every other program, and logging it ties the exception to the vendor's fix.",
+  "option_explanations": [
+   "Disabling the setting server-wide removes the protection from every program to accommodate one.",
+   "Correct. A per-program exception limits the gap to the incompatible application, and logging it with an end date makes sure it is removed when the rebuilt version arrives.",
+   "The business cannot operate without the application, so removing it does not meet the stated need.",
+   "The crash is caused by the forced randomization, so restarting does not fix the incompatibility and leaves the business without the application."
+  ],
+  "selection_explanation": "Two constraints decide it: the business needs the application for the next three months, which rules out removing it or leaving it crashing, and the goal of keeping the protection rules out a server-wide disable. Only a single-program exception satisfies both.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "acr-f1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3813",
+  "domain": "2.0",
+  "objective_id": "2.4",
+  "concept_id": "2.4-C11",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "A company's server hall uses RFID proximity badges that send a fixed number, and it has badge readers on both its entry and exit doors. Badge replacement is budgeted for next year, and the readers have no keypads. Management wants the access system to refuse a copied badge when the real holder is already inside the hall. Which feature should the security team enable?",
+  "options": [
+   "Longer door-log retention so copied-badge entries can be traced",
+   "Automatic expiry of every badge after twelve months of use",
+   "A shorter read range so badges must touch the reader to open",
+   "Anti-passback, so a badge must exit before it can enter again"
+  ],
+  "correct_answer": 4,
+  "explanation": "Anti-passback uses the entry and exit readers to track whether each badge is inside. If the real holder has badged in, a second entry with the same badge number is refused until that badge exits, so a copy cannot follow the original in.",
+  "option_explanations": [
+   "Longer retention helps an investigation afterwards but does not refuse the copied badge at the door.",
+   "A copy made today would keep working until the original expires, so expiry does not stop it being used now.",
+   "Read range at the door does not matter, because the copy is made elsewhere with the copier's own equipment and then presented normally.",
+   "Correct. With the holder recorded as inside, the same badge number cannot enter again, which blocks the copy without new badges or keypads."
+  ],
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "acr-f1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3814",
+  "domain": "2.0",
+  "objective_id": "2.3",
+  "concept_id": "2.3-C04",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "Developers fixed a coupon endpoint whose time-of-check (is this single-use coupon still unused?) and the step that marks the coupon used ran as separate database calls, which let one coupon be redeemed several times. Both steps now run in one transaction. QA must confirm the fix before release. Which test should QA run?",
+  "options": [
+   "Send the same coupon in many simultaneous requests and confirm only one succeeds",
+   "Redeem the coupon, then submit it again and confirm the second attempt fails",
+   "Run a static analysis scan of the endpoint for SQL injection weaknesses",
+   "Review the code to confirm a second unused-coupon check was added"
+  ],
+  "correct_answer": 1,
+  "explanation": "A time-of-check to time-of-use flaw only shows up when requests overlap, so the fix has to be tested with concurrent requests. If many simultaneous redemptions of one coupon produce exactly one success, the check and the update are no longer separable.",
+  "option_explanations": [
+   "Correct. Concurrent requests recreate the timing that caused the flaw, so exactly one success shows the gap between check and use is gone.",
+   "Sequential requests never overlap; the original flawed code would also reject the second attempt, so this test cannot tell fixed from unfixed code.",
+   "SQL injection is a different flaw; a clean scan says nothing about the timing gap between the check and the update.",
+   "An extra check does not remove the gap, and the fix was to combine the steps, so this review confirms the wrong thing."
+  ],
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "acr-f1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ }
+]

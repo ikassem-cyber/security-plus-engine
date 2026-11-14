@@ -1,0 +1,684 @@
+[
+ {
+  "pbq_id": "PBQ-0041",
+  "title": "Ransomware outbreak: containment scope and recovery",
+  "competency": "incident_response",
+  "objective_ids": [
+   "4.8",
+   "3.4",
+   "2.4"
+  ],
+  "concept_ids": [
+   "4.8-C19",
+   "4.8-C03",
+   "4.8-C04",
+   "4.8-C05",
+   "4.8-C06",
+   "4.8-C13",
+   "4.8-C16",
+   "3.4-C27",
+   "3.4-C20",
+   "2.4-C01"
+  ],
+  "acronym_ids": [
+   "ACR-078",
+   "ACR-126",
+   "ACR-128",
+   "ACR-267",
+   "ACR-225"
+  ],
+  "difficulty": "medium",
+  "estimated_minutes": 11,
+  "source": "Original Security+ SY0-701 practice PBQ (Claude Code, 2026-11-08); not a CompTIA item",
+  "scenario": "At 09:12 on Saturday 2026-11-07 the EDR platform at a regional insurance broker flagged file encryption on a finance laptop. Analysis since then shows that the user j.park opened a malicious attachment on Friday afternoon, that the attacker has been using j.park's domain credentials, and that the malware talks to a command-and-control address, 192.0.2.147. It is now 10:40 and, as the security operations center (SOC) shift lead, you own the containment decision.",
+  "constraints": [
+   "Company IR playbook (policy): isolate a host with EDR network isolation if ANY of these applies: (a) it shows encryption or ransomware activity; (b) it has connected to 192.0.2.147; (c) CORP\\j.park signed in to it at or after 2026-11-06 16:52, when the attacker first used the account.",
+   "The playbook also says: do not isolate hosts that meet none of the criteria, because the finance team must keep working on Monday.",
+   "EDR isolation blocks all traffic except to the EDR console, so analysts can still collect evidence.",
+   "The backup vault is on a separate network that accepts no connections from user or server subnets, and its copies are immutable for 30 days."
+  ],
+  "exhibits": [
+   {
+    "title": "Host status at 10:40, 2026-11-07",
+    "type": "table",
+    "columns": [
+     "Host",
+     "Role",
+     "EDR findings",
+     "Network observations",
+     "Last j.park sign-in"
+    ],
+    "rows": [
+     [
+      "WS-114",
+      "j.park's laptop (finance)",
+      "File-encryption behaviour detected 09:12; files renamed *.lockd; ransom note README_RESTORE.txt",
+      "TLS to 192.0.2.147 every 60 s since 2026-11-06 16:52",
+      "2026-11-07 08:31"
+     ],
+     [
+      "FS-01",
+      "Finance file server",
+      "No malicious process on the server; 3,410 files on share \\\\FS-01\\finance renamed *.lockd over SMB by CORP\\j.park from WS-114 since 09:20",
+      "SMB sessions from WS-114 only",
+      "2026-11-07 09:20"
+     ],
+     [
+      "WS-121",
+      "Accounts-payable workstation",
+      "No alerts",
+      "Outbound TLS to 192.0.2.147 at 10:31, 10:32 and 10:33",
+      "Never"
+     ],
+     [
+      "SQL-02",
+      "Finance reporting database server",
+      "No alerts",
+      "RDP session from WS-114 at 09:48",
+      "2026-11-07 09:48"
+     ],
+     [
+      "WS-087",
+      "Shared finance kiosk PC",
+      "No alerts",
+      "Normal web and email traffic",
+      "2026-11-05 14:03"
+     ],
+     [
+      "WS-090",
+      "Payroll clerk's PC",
+      "Antivirus quarantined a phishing attachment on 2026-11-02; full scan clean since",
+      "Normal web and email traffic",
+      "Never"
+     ],
+     [
+      "WS-133",
+      "HR laptop",
+      "No alerts; high CPU from a Windows Update install, ticket from user",
+      "Windows Update traffic to the vendor's update service",
+      "Never"
+     ]
+    ]
+   }
+  ],
+  "tasks": [
+   {
+    "task_id": "T1",
+    "kind": "multi_select",
+    "points": 4,
+    "prompt": "Select EVERY host the playbook requires you to isolate now.",
+    "choices": [
+     {
+      "id": "WS-114",
+      "label": "WS-114 (j.park's laptop (finance))"
+     },
+     {
+      "id": "FS-01",
+      "label": "FS-01 (Finance file server)"
+     },
+     {
+      "id": "WS-121",
+      "label": "WS-121 (Accounts-payable workstation)"
+     },
+     {
+      "id": "SQL-02",
+      "label": "SQL-02 (Finance reporting database server)"
+     },
+     {
+      "id": "WS-087",
+      "label": "WS-087 (Shared finance kiosk PC)"
+     },
+     {
+      "id": "WS-090",
+      "label": "WS-090 (Payroll clerk's PC)"
+     },
+     {
+      "id": "WS-133",
+      "label": "WS-133 (HR laptop)"
+     }
+    ],
+    "solution": [
+     "WS-114",
+     "FS-01",
+     "WS-121",
+     "SQL-02"
+    ],
+    "explanations": {
+     "WS-114": "Isolate: encryption activity (a), beaconing to the C2 address (b), and j.park's own laptop.",
+     "FS-01": "Isolate: its files are being encrypted over SMB by j.park's account (a and c). Isolating it also stops the damage spreading through the share.",
+     "WS-121": "Isolate: it is beaconing to 192.0.2.147 (b) even though no encryption has started. Hosts that are infected but quiet are the ones most often missed.",
+     "SQL-02": "Isolate: j.park's account opened an RDP session to it from WS-114 at 09:48 (c), a sign of lateral movement.",
+     "WS-087": "Do not isolate: j.park's last sign-in was on 2026-11-05, before the attacker had the credentials, and there is no other indicator.",
+     "WS-090": "Do not isolate: a phishing attachment quarantined five days earlier, with clean scans since and no connection to this incident's indicators.",
+     "WS-133": "Do not isolate: high CPU caused by a Windows Update install is not an indicator of compromise."
+    }
+   },
+   {
+    "task_id": "T2",
+    "kind": "order",
+    "points": 3,
+    "prompt": "After containment, put the eradication and recovery steps for the isolated hosts in order. Each step depends on the one before it.",
+    "items": [
+     {
+      "id": "r1",
+      "label": "Remove the attacker's foothold: rebuild infected hosts from known-good images and reset j.park's and any other exposed credentials"
+     },
+     {
+      "id": "r2",
+      "label": "Confirm eradication: scan the rebuilt hosts and confirm that j.park's old password and sessions no longer work"
+     },
+     {
+      "id": "r3",
+      "label": "Restore data from backup copies taken before the earliest evidence of compromise to the rebuilt systems while they are still isolated"
+     },
+     {
+      "id": "r4",
+      "label": "Scan the restored data and have data owners confirm the files are complete and readable"
+     },
+     {
+      "id": "r5",
+      "label": "Reconnect the systems to the production network"
+     },
+     {
+      "id": "r6",
+      "label": "Watch the reconnected systems closely for signs of reinfection"
+     }
+    ],
+    "solution": [
+     "r1",
+     "r2",
+     "r3",
+     "r4",
+     "r5",
+     "r6"
+    ],
+    "explanation": "Eradication comes first, and is confirmed, before recovery: restoring onto a host that still has the attacker's tools, or while the stolen password still works, invites reinfection. Eradication is confirmed before any data goes back, and the restored backup must predate the compromise so it does not bring the malware back. Verification happens while the systems are still isolated, and only verified systems are reconnected, followed by heightened monitoring.",
+    "must_precede": [
+     [
+      "r1",
+      "r2"
+     ],
+     [
+      "r2",
+      "r3"
+     ],
+     [
+      "r3",
+      "r4"
+     ],
+     [
+      "r4",
+      "r5"
+     ],
+     [
+      "r5",
+      "r6"
+     ]
+    ],
+    "prerequisite_rule": "Each action requires its input and system state to exist. Completed work must be verified before dependent recovery work proceeds. Apply the task\u2019s isolation and production-return requirements. Breaking any mandatory dependency scores 0 for the task."
+   },
+   {
+    "task_id": "T3",
+    "kind": "multi_select",
+    "points": 3,
+    "prompt": "Select EVERY communication or escalation action that is appropriate now.",
+    "choices": [
+     {
+      "id": "ic",
+      "label": "Escalate to the incident response lead and activate the IR plan's escalation path"
+     },
+     {
+      "id": "legal",
+      "label": "Bring in legal counsel to assess breach-notification duties and evidence preservation"
+     },
+     {
+      "id": "oob",
+      "label": "Move incident coordination to an out-of-band channel, such as a phone bridge or a messaging service outside the corporate domain, rather than corporate email"
+     },
+     {
+      "id": "exec",
+      "label": "Brief executives and the communications team so only approved statements are released"
+     },
+     {
+      "id": "allstaff",
+      "label": "Email all staff a copy of the ransom note so they recognise it"
+     },
+     {
+      "id": "negotiate",
+      "label": "Have the help desk contact the attacker through the ransom note to ask for a discount"
+     },
+     {
+      "id": "wait",
+      "label": "Wait until recovery is finished before informing management"
+     },
+     {
+      "id": "user",
+      "label": "Tell j.park to delete the ransom note and carry on working"
+     }
+    ],
+    "solution": [
+     "ic",
+     "legal",
+     "oob",
+     "exec"
+    ],
+    "explanations": {
+     "ic": "Correct: the incident response plan (IRP) defines who is told and who decides; escalation starts that process.",
+     "legal": "Correct: legal counsel decides on regulatory and contractual notifications and on legal holds for evidence.",
+     "oob": "Correct: the attacker holds a domain account and may be reading corporate email, so coordination moves to a channel they cannot see.",
+     "exec": "Correct: executives make business decisions (including any decision about the ransom), and one controlled message avoids contradictory or premature statements.",
+     "allstaff": "Incorrect: spreading the ransom note through a possibly monitored mailbox helps nobody; send a short approved warning instead.",
+     "negotiate": "Incorrect: contact with the attacker is a management and legal decision, never an improvised help-desk action.",
+     "wait": "Incorrect: management must be told early; they own the business impact and the decisions.",
+     "user": "Incorrect: the note and the laptop are evidence, and WS-114 is isolated for investigation."
+    }
+   }
+  ],
+  "debrief": "Containment scope comes from evidence, not from guesswork: isolate every host with ransomware activity, every host talking to the attacker's infrastructure, and every host the stolen credentials touched after the compromise, including quiet hosts with no encryption yet. Leave unrelated hosts running. Recovery follows eradication: remove the foothold and reset credentials, confirm eradication, restore from a backup older than the compromise (immutable, offline copies are what make this possible), verify while still isolated, then reconnect and monitor. Communicate through the IR plan: escalate, involve legal and management early, use out-of-band channels when the attacker may be watching, and never improvise contact with the attacker.",
+  "content_review": {
+   "batch": "pbq-rev2",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "pbq_id": "PBQ-0050",
+  "title": "Joiner, mover and leaver account audit",
+  "competency": "iam_authn_authz",
+  "objective_ids": [
+   "4.6",
+   "5.1"
+  ],
+  "concept_ids": [
+   "4.6-C01",
+   "4.6-C02",
+   "4.6-C03",
+   "4.6-C05",
+   "4.6-C07",
+   "4.6-C13",
+   "4.6-C17",
+   "4.6-C32",
+   "5.1-C15",
+   "5.1-C11"
+  ],
+  "acronym_ids": [
+   "ACR-277",
+   "ACR-115",
+   "ACR-236"
+  ],
+  "difficulty": "medium",
+  "estimated_minutes": 10,
+  "source": "Original Security+ SY0-701 practice PBQ (Claude Code, 2026-11-08); not a CompTIA item",
+  "scenario": "On Friday 2026-11-06 an internal auditor at a property-management firm reconciles the HR system's feed against the directory and the customer relationship management (CRM) application, a SaaS product that still uses its own local accounts. You must decide which accounts break the access-control standard and how the lifecycle process should change.",
+  "constraints": [
+   "Company access-control standard (policy): every account maps to a current HR record or to an owner in the service-account register; accounts are personal, never shared; a leaver's accounts in every system are disabled on the leaving date; a mover loses the previous role's access within 5 business days of the move; contractor accounts expire on the contract end date.",
+   "Directory groups are role groups: Payroll-Processors and IT-Support belong to those departments' roles.",
+   "Business days are Monday to Friday; there are no public holidays in this period."
+  ],
+  "exhibits": [
+   {
+    "title": "HR feed",
+    "type": "table",
+    "columns": [
+     "Employee ID",
+     "Name",
+     "Type",
+     "Status",
+     "Details"
+    ],
+    "rows": [
+     [
+      "E1001",
+      "A. Novak",
+      "Employee",
+      "Terminated",
+      "Accounts payable clerk; leaving date 2026-10-23"
+     ],
+     [
+      "E1002",
+      "R. Patel",
+      "Employee",
+      "Active",
+      "Moved from Payroll to Marketing on 2026-10-12"
+     ],
+     [
+      "E1003",
+      "S. Ito",
+      "Employee",
+      "Active",
+      "Engineering"
+     ],
+     [
+      "E1004",
+      "T. Brennan",
+      "Contractor",
+      "Active",
+      "Contract ended 2026-10-31; not renewed"
+     ],
+     [
+      "E1005",
+      "L. Moreau",
+      "Employee",
+      "Active",
+      "Moved from IT Support to Sales on 2026-11-03"
+     ]
+    ]
+   },
+   {
+    "title": "Accounts found",
+    "type": "table",
+    "columns": [
+     "Row",
+     "System",
+     "Account",
+     "Employee ID",
+     "State",
+     "Groups and notes",
+     "Last sign-in"
+    ],
+    "rows": [
+     [
+      "A01",
+      "Directory",
+      "anovak",
+      "E1001",
+      "Disabled 2026-10-23",
+      "None",
+      "2026-10-22"
+     ],
+     [
+      "A02",
+      "Directory",
+      "rpatel",
+      "E1002",
+      "Enabled",
+      "Marketing-Staff, Payroll-Processors",
+      "2026-11-06"
+     ],
+     [
+      "A03",
+      "Directory",
+      "sito",
+      "E1003",
+      "Enabled",
+      "Engineering",
+      "2026-11-06"
+     ],
+     [
+      "A04",
+      "Directory",
+      "tbrennan",
+      "E1004",
+      "Enabled; expiry: never",
+      "Engineering-Contractors",
+      "2026-11-04"
+     ],
+     [
+      "A05",
+      "Directory",
+      "lmoreau",
+      "E1005",
+      "Enabled",
+      "Sales-Staff, IT-Support",
+      "2026-11-05"
+     ],
+     [
+      "A06",
+      "Directory",
+      "jwalsh",
+      "(blank)",
+      "Enabled; created 2024-02-12",
+      "Finance-Share",
+      "2026-06-30"
+     ],
+     [
+      "A07",
+      "Directory",
+      "svc-scan",
+      "(service)",
+      "Enabled",
+      "Scanner-Readers; owner Security team in the service-account register",
+      "2026-11-06"
+     ],
+     [
+      "A08",
+      "Directory",
+      "frontdesk",
+      "(blank)",
+      "Enabled",
+      "Reception; owner Reception manager in the service-account register; password known to all five receptionists",
+      "2026-11-06"
+     ],
+     [
+      "A09",
+      "CRM (SaaS, local accounts, not on SSO)",
+      "a.novak@",
+      "E1001",
+      "Active",
+      "Sales-Reports",
+      "2026-10-30"
+     ],
+     [
+      "A10",
+      "CRM (SaaS, local accounts, not on SSO)",
+      "s.ito@",
+      "E1003",
+      "Active",
+      "Read-only",
+      "2026-11-02"
+     ]
+    ]
+   }
+  ],
+  "tasks": [
+   {
+    "task_id": "T1",
+    "kind": "match",
+    "points": 6,
+    "prompt": "Classify each account against the standard. A choice may be used more than once or not at all.",
+    "items": [
+     {
+      "id": "A01",
+      "label": "A01: anovak (Directory)"
+     },
+     {
+      "id": "A02",
+      "label": "A02: rpatel (Directory)"
+     },
+     {
+      "id": "A03",
+      "label": "A03: sito (Directory)"
+     },
+     {
+      "id": "A04",
+      "label": "A04: tbrennan (Directory)"
+     },
+     {
+      "id": "A05",
+      "label": "A05: lmoreau (Directory)"
+     },
+     {
+      "id": "A06",
+      "label": "A06: jwalsh (Directory)"
+     },
+     {
+      "id": "A07",
+      "label": "A07: svc-scan (Directory)"
+     },
+     {
+      "id": "A08",
+      "label": "A08: frontdesk (Directory)"
+     },
+     {
+      "id": "A09",
+      "label": "A09: a.novak@ (CRM)"
+     },
+     {
+      "id": "A10",
+      "label": "A10: s.ito@ (CRM)"
+     }
+    ],
+    "choices": [
+     {
+      "id": "ok",
+      "label": "Compliant: no change needed"
+     },
+     {
+      "id": "leaver",
+      "label": "Leaver not fully de-provisioned"
+     },
+     {
+      "id": "mover",
+      "label": "Mover kept the previous role's access past the deadline (privilege creep)"
+     },
+     {
+      "id": "contract",
+      "label": "Contractor account did not expire at the contract end"
+     },
+     {
+      "id": "orphan",
+      "label": "Orphaned account: no HR record or registered owner"
+     },
+     {
+      "id": "shared",
+      "label": "Shared account: actions cannot be traced to one person"
+     },
+     {
+      "id": "svc",
+      "label": "Service account with no HR record: disable it"
+     },
+     {
+      "id": "proof",
+      "label": "Joiner provisioned before identity proofing"
+     }
+    ],
+    "solution": {
+     "A01": "ok",
+     "A02": "mover",
+     "A03": "ok",
+     "A04": "contract",
+     "A05": "ok",
+     "A06": "orphan",
+     "A07": "ok",
+     "A08": "shared",
+     "A09": "leaver",
+     "A10": "ok"
+    },
+    "explanations": {
+     "A01": "Compliant: the directory account was disabled on the leaving date. The leaver problem is elsewhere.",
+     "A02": "Moved on 2026-10-12; the 5-business-day deadline was 2026-10-19, yet Payroll-Processors remains alongside the new Marketing role.",
+     "A03": "Compliant: current employee with their own department's group.",
+     "A04": "The contract ended 2026-10-31 but the account never expires and was used on 2026-11-04.",
+     "A05": "Still compliant: the move was on 2026-11-03 and the deadline is 2026-11-10. IT-Support must be removed by then, but it is not yet a violation.",
+     "A06": "No employee ID, no HR record and no owner in the service-account register: an orphaned account, still holding a finance share.",
+     "A07": "Compliant: service accounts have no HR record, but this one has an owner in the register, which the standard accepts.",
+     "A08": "Five people share one password, so no action can be tied to a person. A named owner in the register does not make it acceptable: the standard requires personal accounts, never shared.",
+     "A09": "A. Novak left on 2026-10-23. The directory account was disabled, but the CRM account is not on SSO, stayed active and was used on 2026-10-30, after the leaving date.",
+     "A10": "Compliant: a current employee's own account."
+    }
+   },
+   {
+    "task_id": "T2",
+    "kind": "match",
+    "points": 4,
+    "prompt": "Choose the process change that BEST prevents each kind of lifecycle failure. Some of these failure types did not occur in this audit. A choice may be used more than once or not at all.",
+    "items": [
+     {
+      "id": "F1",
+      "label": "Leavers keep working access in some systems after the leaving date"
+     },
+     {
+      "id": "F2",
+      "label": "Movers keep access from their previous role"
+     },
+     {
+      "id": "F3",
+      "label": "Temporary staff accounts outlive the engagement"
+     },
+     {
+      "id": "F4",
+      "label": "Accounts exist with no person or owner behind them"
+     },
+     {
+      "id": "F5",
+      "label": "Several staff use one account"
+     },
+     {
+      "id": "F6",
+      "label": "New starters' accounts are enabled before their identity documents are checked"
+     },
+     {
+      "id": "F7",
+      "label": "A support vendor's engineer keeps a permanently enabled administrator account, although the vendor is called in only for each quarterly upgrade"
+     }
+    ],
+    "choices": [
+     {
+      "id": "sso",
+      "label": "Bring the application under the identity provider's SSO, with de-provisioning triggered automatically by the HR leaving event"
+     },
+     {
+      "id": "rbac",
+      "label": "Make a transfer in HR replace the old role group with the new one, and have managers attest to their staff's access every quarter"
+     },
+     {
+      "id": "expiry",
+      "label": "Set every contractor account's expiry date to the contract end date when it is created, renewed only by the sponsor"
+     },
+     {
+      "id": "reconcile",
+      "label": "Reconcile accounts against HR and the service-account register monthly, and disable unmatched accounts pending an owner's claim"
+     },
+     {
+      "id": "named",
+      "label": "Give each person a named account with quick sign-in (such as badge tap) and retire the shared one"
+     },
+     {
+      "id": "proofing",
+      "label": "Enable a new account only after HR confirms identity proofing against official documents"
+     },
+     {
+      "id": "jit",
+      "label": "Grant administrator rights just in time, for an approved task and a limited period"
+     },
+     {
+      "id": "complex",
+      "label": "Require longer, more complex passwords on the affected accounts"
+     },
+     {
+      "id": "lockout",
+      "label": "Rely on account lockout to stop misuse of these accounts"
+     },
+     {
+      "id": "purge",
+      "label": "Delete every account unused for 30 days, including service accounts"
+     }
+    ],
+    "solution": {
+     "F1": "sso",
+     "F2": "rbac",
+     "F3": "expiry",
+     "F4": "reconcile",
+     "F5": "named",
+     "F6": "proofing",
+     "F7": "jit"
+    },
+    "explanations": {
+     "F1": "Manual leaver checklists miss systems outside the directory. Federating the application to the IdP means disabling the one identity cuts access everywhere, and automated de-provisioning removes the local account.",
+     "F2": "Role-based provisioning tied to the HR transfer removes the old access, and periodic attestation catches anything the automation misses.",
+     "F3": "An expiry date set at creation enforces the end date even if nobody remembers to act.",
+     "F4": "Regular reconciliation finds orphans; disabling first (not deleting) allows a missed owner to come forward without losing data.",
+     "F5": "Named accounts restore accountability; fast sign-in methods remove the convenience reason for sharing. Stronger passwords or lockout do not make a shared account traceable, and blanket deletion would break registered service accounts.",
+     "F6": "Identity proofing confirms the person is who HR says before any access exists (not seen in this audit).",
+     "F7": "Just-in-time access removes the standing privilege: the vendor's administrator rights are granted for the approved upgrade window and expire afterwards (not seen in this audit). An expiry date on the account alone would still leave full rights standing between upgrades."
+    }
+   }
+  ],
+  "debrief": "A joiner/mover/leaver audit compares three sources: the HR record (who should have access), the directory and each application (who does). Leavers fail most often in applications outside SSO; movers accumulate access when a transfer adds a role without removing the old one; contractors outlive their contracts without an expiry date; orphaned and shared accounts break accountability. Check dates against the policy's deadlines before calling something a violation, and remember that a registered service account is legitimate. Fix the process, not only the accounts: HR-driven automated provisioning and de-provisioning, SSO, expiry dates, regular reconciliation and periodic attestation.",
+  "content_review": {
+   "batch": "pbq-rev2",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ }
+]

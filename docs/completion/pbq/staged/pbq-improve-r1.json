@@ -1,0 +1,2306 @@
+{
+ "batch": "pbq-improve-r1",
+ "drafter": "W-PBQ2 (AI agent); agent_draft, not reviewed",
+ "install_with": "tools/replace_pbq.py, one REVISION file per PBQ: {'pbq': pbqs[i], 'subskills': subskills[pbq_id]}, after an independent review verdict; then install the matching pbq_subitems entries",
+ "pbqs": [
+  {
+   "pbq_id": "PBQ-0004",
+   "title": "Auditing a clinic's draft wireless controller configuration",
+   "competency": "secure_protocols",
+   "objective_ids": [
+    "4.1",
+    "3.2"
+   ],
+   "concept_ids": [
+    "4.1-C22",
+    "4.1-C24",
+    "4.1-C25",
+    "4.1-C26",
+    "4.1-C27",
+    "3.2-C16",
+    "3.2-C17",
+    "3.2-C02"
+   ],
+   "acronym_ids": [
+    "ACR-320",
+    "ACR-237",
+    "ACR-211",
+    "ACR-284",
+    "ACR-321",
+    "ACR-218",
+    "ACR-280",
+    "ACR-307",
+    "ACR-001",
+    "ACR-137",
+    "ACR-073",
+    "ACR-003",
+    "ACR-009"
+   ],
+   "difficulty": "hard",
+   "estimated_minutes": 11,
+   "source": "Original Security+ SY0-701 practice PBQ (Claude Code; 2026-11-07 prototype, revised 2026-11-09 as r1); not a CompTIA item",
+   "scenario": "Harbourview Family Clinic is replacing its wireless network. Before go-live, the installer exported the draft configuration of the new wireless controller. The practice manager has approved a short list of wireless requirements, and you must audit the draft against them: find every line that has to change, choose the value to configure, and pick the right AAA protocol for each kind of access.",
+   "constraints": [
+    "Judge the draft only against the approved requirements (exhibit 1). Some draft lines already meet them.",
+    "All access points, the controller and every clinic-owned device support WPA3."
+   ],
+   "exhibits": [
+    {
+     "title": "Exhibit 1: Approved wireless requirements",
+     "type": "table",
+     "columns": [
+      "ID",
+      "Requirement"
+     ],
+     "rows": [
+      [
+       "R1",
+       "Each staff member signs in with their own account. Disabling one leaver must not affect anyone else."
+      ],
+      [
+       "R2",
+       "Visitors join with the passphrase printed on the daily card. Visitor devices may reach only the internet: not clinical systems and not each other."
+      ],
+      [
+       "R3",
+       "No one outside the network may be able to disconnect clients by forging management frames."
+      ],
+      [
+       "R4",
+       "Each SSID may be joined only by its documented sign-in method."
+      ],
+      [
+       "R5",
+       "Use only current encryption; do not keep a weaker cipher for compatibility."
+      ],
+      [
+       "R6",
+       "Keys and secrets used by network equipment follow the clinic password standard: random, at least 20 characters, unique per device, never a vendor default."
+      ],
+      [
+       "R7",
+       "Administrators manage network equipment only over encrypted protocols."
+      ]
+     ]
+    },
+    {
+     "title": "Exhibit 2: Draft wireless controller configuration (exported by the installer)",
+     "type": "table",
+     "columns": [
+      "Line",
+      "Scope",
+      "Setting",
+      "Value"
+     ],
+     "rows": [
+      [
+       "W1",
+       "CLINIC-STAFF",
+       "Security mode",
+       "WPA2-Personal (pre-shared key)"
+      ],
+      [
+       "W2",
+       "CLINIC-STAFF",
+       "Pairwise cipher",
+       "AES-CCMP + TKIP (mixed, for older devices)"
+      ],
+      [
+       "W3",
+       "CLINIC-STAFF",
+       "Protected management frames (802.11w)",
+       "Optional"
+      ],
+      [
+       "W4",
+       "CLINIC-STAFF",
+       "Wi-Fi Protected Setup (WPS)",
+       "Enabled (push button on each AP)"
+      ],
+      [
+       "W5",
+       "CLINIC-STAFF",
+       "VLAN",
+       "20 (clinical)"
+      ],
+      [
+       "W6",
+       "CLINIC-STAFF",
+       "MAC address filtering",
+       "Off"
+      ],
+      [
+       "W7",
+       "CLINIC-GUEST",
+       "Security mode",
+       "WPA3-Personal (SAE); passphrase changed daily"
+      ],
+      [
+       "W8",
+       "CLINIC-GUEST",
+       "Protected management frames (802.11w)",
+       "Required"
+      ],
+      [
+       "W9",
+       "CLINIC-GUEST",
+       "Client isolation",
+       "Disabled"
+      ],
+      [
+       "W10",
+       "CLINIC-GUEST",
+       "VLAN",
+       "20 (clinical)"
+      ],
+      [
+       "W11",
+       "Controller",
+       "RADIUS server",
+       "10.20.0.15, UDP 1812 (authentication) and 1813 (accounting)"
+      ],
+      [
+       "W12",
+       "Controller",
+       "RADIUS shared secret",
+       "clinic2024 (the same on every AP)"
+      ],
+      [
+       "W13",
+       "Controller",
+       "Management access",
+       "HTTPS and SSH enabled; HTTP and Telnet disabled"
+      ]
+     ]
+    }
+   ],
+   "tasks": [
+    {
+     "task_id": "T1",
+     "kind": "multi_select",
+     "points": 4,
+     "prompt": "Select EVERY line of the draft configuration (exhibit 2) that must change to meet the approved requirements.",
+     "choices": [
+      {
+       "id": "W1",
+       "label": "W1: CLINIC-STAFF Security mode = WPA2-Personal (pre-shared key)"
+      },
+      {
+       "id": "W2",
+       "label": "W2: CLINIC-STAFF Pairwise cipher = AES-CCMP + TKIP (mixed, for older devices)"
+      },
+      {
+       "id": "W3",
+       "label": "W3: CLINIC-STAFF Protected management frames (802.11w) = Optional"
+      },
+      {
+       "id": "W4",
+       "label": "W4: CLINIC-STAFF Wi-Fi Protected Setup (WPS) = Enabled (push button on each AP)"
+      },
+      {
+       "id": "W5",
+       "label": "W5: CLINIC-STAFF VLAN = 20 (clinical)"
+      },
+      {
+       "id": "W6",
+       "label": "W6: CLINIC-STAFF MAC address filtering = Off"
+      },
+      {
+       "id": "W7",
+       "label": "W7: CLINIC-GUEST Security mode = WPA3-Personal (SAE); passphrase changed daily"
+      },
+      {
+       "id": "W8",
+       "label": "W8: CLINIC-GUEST Protected management frames (802.11w) = Required"
+      },
+      {
+       "id": "W9",
+       "label": "W9: CLINIC-GUEST Client isolation = Disabled"
+      },
+      {
+       "id": "W10",
+       "label": "W10: CLINIC-GUEST VLAN = 20 (clinical)"
+      },
+      {
+       "id": "W11",
+       "label": "W11: Controller RADIUS server = 10.20.0.15, UDP 1812 (authentication) and 1813 (accounting)"
+      },
+      {
+       "id": "W12",
+       "label": "W12: Controller RADIUS shared secret = clinic2024 (the same on every AP)"
+      },
+      {
+       "id": "W13",
+       "label": "W13: Controller Management access = HTTPS and SSH enabled; HTTP and Telnet disabled"
+      }
+     ],
+     "solution": [
+      "W1",
+      "W2",
+      "W3",
+      "W4",
+      "W9",
+      "W10",
+      "W12"
+     ],
+     "explanations": {
+      "W1": "Change. A pre-shared key is one secret for everyone, so removing a leaver means changing it for all staff (R1). Individual accounts need Enterprise mode: 802.1X/EAP checked by RADIUS.",
+      "W2": "Change. TKIP is a deprecated cipher kept only for old devices; mixed mode keeps it available (R5). Every device supports WPA3, so no fallback is needed.",
+      "W3": "Change. Protected management frames stop forged deauthentication and disassociation frames (R3). Optional lets clients connect without them, so the protection is not guaranteed.",
+      "W4": "Change. WPS push-button lets anyone who can press the button on an AP join without a staff account, a second way onto the network that R4 forbids. WPS PIN mode is also brute-forceable.",
+      "W5": "Keep. Staff devices belong on the clinical VLAN; nothing in the requirements says otherwise.",
+      "W6": "Keep. MAC filtering is not required and would not help: addresses are easy to spoof, and 802.1X already identifies each user.",
+      "W7": "Keep. A shared, daily passphrase fits WPA3-Personal, and SAE resists offline guessing of that passphrase from captured handshakes (R2, R5).",
+      "W8": "Keep. Required is already the correct value; WPA3 needs protected management frames (R3).",
+      "W9": "Change. Without client isolation, visitor devices can reach each other on the guest SSID (R2).",
+      "W10": "Change. Guests on VLAN 20 share the clinical network (R2). They need their own VLAN routed only to the internet.",
+      "W11": "Keep. The address and the standard RADIUS ports (1812 authentication, 1813 accounting) are fine; the problem is the shared secret on W12.",
+      "W12": "Change. The RADIUS shared secret protects the password attribute and authenticates messages. A short, guessable value reused on every AP breaks R6, and a captured exchange can be cracked offline.",
+      "W13": "Keep. HTTPS and SSH are encrypted and the cleartext HTTP and Telnet are off (R7)."
+     }
+    },
+    {
+     "task_id": "T2",
+     "kind": "match",
+     "points": 3,
+     "prompt": "Select the protocol that BEST meets each access requirement at the clinic.",
+     "items": [
+      {
+       "id": "netadmin",
+       "label": "Engineers log in to the controller and switches; every command must be authorized and logged, and the whole AAA payload must be protected"
+      },
+      {
+       "id": "wifi",
+       "label": "The controller checks staff credentials during 802.1X authentication on CLINIC-STAFF"
+      },
+      {
+       "id": "dir",
+       "label": "The scheduling application looks up a user's group membership in the directory over an encrypted connection"
+      }
+     ],
+     "choices": [
+      {
+       "id": "tacacs",
+       "label": "TACACS+"
+      },
+      {
+       "id": "radius",
+       "label": "RADIUS"
+      },
+      {
+       "id": "ldaps",
+       "label": "LDAPS"
+      },
+      {
+       "id": "pap",
+       "label": "PAP"
+      },
+      {
+       "id": "snmp",
+       "label": "SNMPv3"
+      }
+     ],
+     "solution": {
+      "netadmin": "tacacs",
+      "wifi": "radius",
+      "dir": "ldaps"
+     },
+     "explanations": {
+      "netadmin": "TACACS+ (TCP 49) separates authentication, authorization and accounting, supports per-command authorization and protects the entire packet body. RADIUS protects only the password attribute.",
+      "wifi": "RADIUS is the standard 802.1X authentication server for wireless and VPN network access; the EAP exchange is carried inside RADIUS messages.",
+      "dir": "LDAP over TLS (LDAPS) queries directory attributes such as group membership. PAP sends passwords in the clear and is not a directory protocol; SNMPv3 manages devices."
+     }
+    },
+    {
+     "task_id": "T3",
+     "kind": "match",
+     "points": 4,
+     "prompt": "For each setting, select the value the clinic should configure. Select 'Keep the current value' where the draft already meets the requirements.",
+     "items": [
+      {
+       "id": "s_mode",
+       "label": "CLINIC-STAFF security mode"
+      },
+      {
+       "id": "s_cipher",
+       "label": "CLINIC-STAFF pairwise cipher"
+      },
+      {
+       "id": "s_pmf",
+       "label": "CLINIC-STAFF protected management frames"
+      },
+      {
+       "id": "s_mac",
+       "label": "CLINIC-STAFF MAC address filtering"
+      },
+      {
+       "id": "g_mode",
+       "label": "CLINIC-GUEST security mode"
+      },
+      {
+       "id": "g_pmf",
+       "label": "CLINIC-GUEST protected management frames"
+      },
+      {
+       "id": "g_vlan",
+       "label": "CLINIC-GUEST VLAN"
+      },
+      {
+       "id": "r_secret",
+       "label": "RADIUS shared secret"
+      }
+     ],
+     "choices": [
+      {
+       "id": "wpa3e",
+       "label": "WPA3-Enterprise (802.1X/EAP, authenticated by the RADIUS server)"
+      },
+      {
+       "id": "wpa3p",
+       "label": "WPA3-Personal (SAE) with a passphrase"
+      },
+      {
+       "id": "wpa2e",
+       "label": "WPA2-Enterprise with TKIP allowed for older laptops"
+      },
+      {
+       "id": "aes",
+       "label": "AES-CCMP only"
+      },
+      {
+       "id": "required",
+       "label": "Required"
+      },
+      {
+       "id": "optional",
+       "label": "Optional"
+      },
+      {
+       "id": "off",
+       "label": "Disabled / Off"
+      },
+      {
+       "id": "macon",
+       "label": "Enable it with a list of staff device addresses"
+      },
+      {
+       "id": "vlan90",
+       "label": "A dedicated guest VLAN routed only to the internet"
+      },
+      {
+       "id": "vlan20cp",
+       "label": "VLAN 20 behind a captive-portal login page"
+      },
+      {
+       "id": "secret",
+       "label": "A random secret of at least 20 characters, unique to each AP"
+      },
+      {
+       "id": "vendor",
+       "label": "The manufacturer's default secret, so support staff can find it"
+      },
+      {
+       "id": "keep",
+       "label": "Keep the current value"
+      }
+     ],
+     "solution": {
+      "s_mode": "wpa3e",
+      "s_cipher": "aes",
+      "s_pmf": "required",
+      "s_mac": [
+       "keep",
+       "off"
+      ],
+      "g_mode": [
+       "keep",
+       "wpa3p"
+      ],
+      "g_pmf": [
+       "keep",
+       "required"
+      ],
+      "g_vlan": "vlan90",
+      "r_secret": "secret"
+     },
+     "explanations": {
+      "s_mode": "WPA3-Enterprise gives each user their own 802.1X/EAP credentials, checked by RADIUS, so one account can be disabled alone (R1). WPA2-Enterprise with TKIP would break R5.",
+      "s_cipher": "AES-CCMP only. Removing TKIP removes the deprecated fallback (R5).",
+      "s_pmf": "Required. Optional still admits clients that cannot be protected from forged deauthentication frames (R3).",
+      "s_mac": "Keep it off. MAC filtering adds administration but no real control, because addresses can be spoofed; 802.1X is the staff admission control.",
+      "g_mode": "Keep WPA3-Personal (SAE). It fits a daily shared passphrase; a captive portal or open network would not encrypt visitor traffic the same way.",
+      "g_pmf": "Keep Required. It is already correct.",
+      "g_vlan": "A dedicated guest VLAN with internet-only routing separates visitors from clinical systems (R2). A captive portal on VLAN 20 controls sign-in but leaves guests on the clinical network.",
+      "r_secret": "Use a random, unique secret per AP (R6). A vendor default is public knowledge."
+     }
+    }
+   ],
+   "debrief": "Audit a wireless configuration line by line against the requirement each line serves. Individual revocation needs Enterprise mode (802.1X/EAP with RADIUS); a shared passphrase fits WPA3-Personal (SAE). Remove fallbacks and extra ways in (TKIP, WPS), require protected management frames, and put guests on their own isolated VLAN. AAA has its own secrets to protect: a weak, reused RADIUS shared secret undermines the whole design. Settings that only look protective, such as MAC filtering, are not controls. Use TACACS+ for device administration, RADIUS for network access and LDAPS for directory lookups.",
+   "content_review": {
+    "batch": "pbq-improve-r1",
+    "status": "agent_draft",
+    "independently_verified": false
+   }
+  },
+  {
+   "pbq_id": "PBQ-0005",
+   "title": "Choosing certificates from an inventory and containing a key exposure",
+   "competency": "crypto_pki",
+   "objective_ids": [
+    "1.4"
+   ],
+   "concept_ids": [
+    "1.4-C43",
+    "1.4-C36",
+    "1.4-C32",
+    "1.4-C29",
+    "1.4-C37",
+    "1.4-C35",
+    "1.4-C38",
+    "1.4-C30",
+    "1.4-C31",
+    "1.4-C39",
+    "1.4-C02"
+   ],
+   "acronym_ids": [
+    "ACR-026",
+    "ACR-047",
+    "ACR-176",
+    "ACR-044",
+    "ACR-240",
+    "ACR-206",
+    "ACR-285",
+    "ACR-103"
+   ],
+   "difficulty": "hard",
+   "estimated_minutes": 10,
+   "source": "Original Security+ SY0-701 practice PBQ (Claude Code; 2026-11-07 prototype, revised 2026-11-09 as r1); not a CompTIA item",
+   "scenario": "You manage certificates for Example Corp, which runs www.example.com, api.example.com, a separate brand site shop.example.net, a payment gateway, lab equipment and a mobile app. On 2026-11-06 a contractor committed the private key of certificate C1 to a public code repository. Using the certificate inventory, decide which existing certificate (if any) can serve each need, plan the replacement, and contain the key exposure without breaking the mobile app.",
+   "constraints": [
+    "Today is 2026-11-09.",
+    "Certificate policy: the payment gateway (pay.example.com) must use a certificate that names only that service. Wildcard certificates are not allowed there, because the same private key would sit on many servers.",
+    "The mobile app connects only to api.example.com."
+   ],
+   "exhibits": [
+    {
+     "title": "Exhibit 1: Certificate inventory",
+     "type": "table",
+     "columns": [
+      "ID",
+      "Subject and SAN names",
+      "Issuer",
+      "Valid",
+      "Extended key usage",
+      "Notes"
+     ],
+     "rows": [
+      [
+       "C1",
+       "CN=www.example.com; SAN: www.example.com, api.example.com, shop.example.net",
+       "Example Public CA G3 (chains to a public root)",
+       "2026-03-01 to 2027-03-31",
+       "TLS server authentication",
+       "On the shared load balancer LB1 with its intermediate; private key exposed 2026-11-06"
+      ],
+      [
+       "C2",
+       "CN=*.example.com; SAN: *.example.com",
+       "Example Public CA G3",
+       "2026-06-01 to 2027-06-30",
+       "TLS server authentication",
+       "Spare; never deployed; key held in the certificate team's vault"
+      ],
+      [
+       "C3",
+       "CN=build.lab; SAN: build.lab",
+       "CN=build.lab (issuer and subject are the same)",
+       "2026-11-01 to 2026-12-01",
+       "TLS server authentication",
+       "Generated on the disconnected lab appliance"
+      ],
+      [
+       "C4",
+       "CN=pay.example.com; SAN: pay.example.com",
+       "Example Public CA G3",
+       "2025-10-15 to 2026-10-31",
+       "TLS server authentication",
+       "On the payment gateway"
+      ],
+      [
+       "C5",
+       "CN=Example Corp Release Signing",
+       "Example Corp Internal Issuing CA",
+       "2026-01-10 to 2028-01-10",
+       "Code signing",
+       "Private key in the build HSM"
+      ]
+     ]
+    },
+    {
+     "title": "Exhibit 2: Mobile app TLS settings (app version 4.2)",
+     "type": "table",
+     "columns": [
+      "Setting",
+      "Value"
+     ],
+     "rows": [
+      [
+       "Pinned key",
+       "SHA-256 hash of C1's public key"
+      ],
+      [
+       "Backup pins",
+       "None"
+      ],
+      [
+       "On pin mismatch",
+       "Refuse the connection"
+      ]
+     ]
+    }
+   ],
+   "tasks": [
+    {
+     "task_id": "T1",
+     "kind": "match",
+     "points": 6,
+     "prompt": "For each need, select the certificate from exhibit 1 that can serve it from today, or 'None' if a new or renewed certificate is required. A certificate may be used more than once.",
+     "items": [
+      {
+       "id": "lb",
+       "label": "Shared load balancer LB1: www.example.com, api.example.com and shop.example.net"
+      },
+      {
+       "id": "promo",
+       "label": "New campaign site promo.example.com, launching next week on its own server"
+      },
+      {
+       "id": "blog",
+       "label": "Company blog blog.example.com on a hosted web server"
+      },
+      {
+       "id": "eu",
+       "label": "New regional API endpoint eu.api.example.com"
+      },
+      {
+       "id": "lab",
+       "label": "The disconnected lab appliance build.lab, used by one engineer for the next two weeks; she trusts its certificate manually"
+      },
+      {
+       "id": "pay",
+       "label": "Payment gateway pay.example.com"
+      },
+      {
+       "id": "sign",
+       "label": "Signing the next release of the desktop installer"
+      }
+     ],
+     "choices": [
+      {
+       "id": "C1",
+       "label": "C1"
+      },
+      {
+       "id": "C2",
+       "label": "C2"
+      },
+      {
+       "id": "C3",
+       "label": "C3"
+      },
+      {
+       "id": "C4",
+       "label": "C4"
+      },
+      {
+       "id": "C5",
+       "label": "C5"
+      },
+      {
+       "id": "none",
+       "label": "None: a new or renewed certificate is required"
+      }
+     ],
+     "solution": {
+      "lb": "none",
+      "promo": "C2",
+      "blog": "C2",
+      "eu": "none",
+      "lab": "C3",
+      "pay": "none",
+      "sign": "C5"
+     },
+     "explanations": {
+      "lb": "None. C1 names all three hosts, but its private key is public, so anyone can impersonate those sites with it. C2 cannot replace it: a wildcard for *.example.com does not cover shop.example.net. LB1 needs a new certificate on a new key.",
+      "promo": "C2. *.example.com matches any single label in that position, including names created after issue, and it is valid until 2027-06-30. C1 does not list promo.example.com (and is compromised).",
+      "blog": "C2. blog.example.com is one label under example.com, and the wildcard restriction applies only to the payment gateway.",
+      "eu": "None. A wildcard matches exactly one label, so *.example.com does not match eu.api.example.com, and C1 lists api.example.com, not eu.api.example.com.",
+      "lab": "C3. It is self-signed (issuer equals subject), so no one else will trust it, but one engineer trusts it manually, the appliance is disconnected, and it is valid until 2026-12-01, past the two-week need.",
+      "pay": "None. C4 expired on 2026-10-31, so it must be renewed. C2 would match the name, but policy forbids a wildcard on the payment gateway.",
+      "sign": "C5. Its extended key usage is code signing. C1 to C4 allow only TLS server authentication, so they cannot sign code."
+     }
+    },
+    {
+     "task_id": "T2",
+     "kind": "order",
+     "points": 3,
+     "prompt": "Put the steps for replacing LB1's certificate with a new public certificate in order. Use traditional enrollment, where the CSR is submitted with the order.",
+     "items": [
+      {
+       "id": "k",
+       "label": "Generate a new key pair on LB1"
+      },
+      {
+       "id": "r",
+       "label": "Create a CSR containing the new public key and the three names"
+      },
+      {
+       "id": "v",
+       "label": "The CA validates control of each domain"
+      },
+      {
+       "id": "i",
+       "label": "The CA issues the signed certificate"
+      },
+      {
+       "id": "d",
+       "label": "Install the certificate with its intermediate chain"
+      },
+      {
+       "id": "m",
+       "label": "Monitor expiration and renew before it lapses"
+      }
+     ],
+     "solution": [
+      "k",
+      "r",
+      "v",
+      "i",
+      "d",
+      "m"
+     ],
+     "explanation": "The key pair comes first because the CSR carries the public key; the private key never leaves LB1. The CA validates domain control before it signs. Deployment must include the intermediate certificate so clients can build the chain to a trusted root, and expiry monitoring prevents the kind of lapse seen on C4."
+    },
+    {
+     "task_id": "T3",
+     "kind": "multi_select",
+     "points": 4,
+     "prompt": "C1's private key was exposed on 2026-11-06. Select EVERY action required to contain the exposure without breaking the mobile app (exhibit 2).",
+     "choices": [
+      {
+       "id": "rev",
+       "label": "Revoke C1 at Example Public CA so that clients checking revocation (CRL or OCSP) reject it"
+      },
+      {
+       "id": "newkey",
+       "label": "Request the replacement certificate from a CSR built on a newly generated key pair"
+      },
+      {
+       "id": "pin",
+       "label": "Release an app update that pins the replacement public key and adds a backup pin, and coordinate the switch on LB1 with that release"
+      },
+      {
+       "id": "samecsr",
+       "label": "Ask the CA to reissue C1 from its original CSR, which saves generating a new key"
+      },
+      {
+       "id": "wild",
+       "label": "Install C2 on LB1 as the replacement, because it is already issued"
+      },
+      {
+       "id": "remove",
+       "label": "Remove C1 from LB1; revocation is unnecessary once the certificate is no longer served"
+      },
+      {
+       "id": "extend",
+       "label": "Ask the CA to extend C1's validity so the replacement can wait for the planned March renewal"
+      }
+     ],
+     "solution": [
+      "rev",
+      "newkey",
+      "pin"
+     ],
+     "explanations": {
+      "rev": "Required. Until C1 is revoked, an attacker holding its key can present a certificate that validates. Revocation is published by CRL and OCSP, so clients that check will reject it.",
+      "newkey": "Required. The replacement must use a new key pair; any certificate on the exposed key is compromised from the start.",
+      "pin": "Required. Version 4.2 pins C1's public key with no backup pin and refuses mismatches, so a new key would lock every user out. The pin must change with the key, and a backup pin avoids the same outage next time.",
+      "samecsr": "Wrong. The original CSR carries the exposed public key, so the reissued certificate would pair with the leaked private key.",
+      "wild": "Wrong. C2 does not cover shop.example.net, and the app pins C1's key, so C2 would also fail the pin check.",
+      "remove": "Wrong. Removing C1 from LB1 does not stop an attacker from using the stolen key and the still-valid certificate elsewhere; only revocation does.",
+      "extend": "Wrong. A longer validity extends the attacker's window. The exposure needs action now, not at renewal."
+     }
+    }
+   ],
+   "debrief": "Read certificates as evidence: the SAN list and wildcard position decide which names are covered (one label only), the validity dates decide whether it can be used today, the extended key usage decides what it can do, the issuer shows whether it is self-signed, and local policy can rule out an otherwise valid option. A private-key exposure needs revocation (published by CRL and OCSP) and a new key pair; reusing the old CSR reuses the old key. Certificate pinning defeats misissued certificates, but a pin on a single key with no backup turns every key change into an app release, so plan pins together with certificate replacement.",
+   "content_review": {
+    "batch": "pbq-improve-r1",
+    "status": "agent_draft",
+    "independently_verified": false
+   }
+  },
+  {
+   "pbq_id": "PBQ-0006",
+   "title": "Identifying vulnerability types from code, device and advisory evidence",
+   "competency": "vulnerability_management",
+   "objective_ids": [
+    "2.3"
+   ],
+   "concept_ids": [
+    "2.3-C02",
+    "2.3-C03",
+    "2.3-C04",
+    "2.3-C05",
+    "2.3-C06",
+    "2.3-C08",
+    "2.3-C09",
+    "2.3-C10",
+    "2.3-C12",
+    "2.3-C14",
+    "2.3-C18",
+    "2.3-C20",
+    "2.3-C22",
+    "2.3-C23"
+   ],
+   "acronym_ids": [
+    "ACR-272",
+    "ACR-271",
+    "ACR-327",
+    "ACR-309",
+    "ACR-147",
+    "ACR-178",
+    "ACR-181"
+   ],
+   "difficulty": "hard",
+   "estimated_minutes": 12,
+   "source": "Original Security+ SY0-701 practice PBQ (Claude Code, 2026-11-09; r1 replacement scenario reusing the ID of a retired prototype); not a CompTIA item",
+   "scenario": "Brackwater Freight, a parcel carrier, runs a public parcel-tracking site, an internal dispatcher console, rugged Android handhelds for its drivers, a virtualization cluster and a warehouse building-management system. Before next month's risk review, the security team gathered the findings below from code review, device management, a cloud posture scan, vendor advisories and the asset inventory. Classify each vulnerability from its evidence, apply the remediation standard, and choose fixes.",
+   "constraints": [
+    "Remediation standard: Priority 1 (fix within 48 hours) applies to a finding that can be exploited from the internet without signing in, or that the vendor reports as actively exploited. All other findings are scheduled by severity.",
+    "Classify each finding by the weakness its evidence shows, not by what an attacker might do afterwards."
+   ],
+   "exhibits": [
+    {
+     "title": "Exhibit 1: Code excerpts from the review",
+     "type": "text",
+     "text": "# track.py  (public parcel-tracking page; no sign-in)\n12  ref = request.args.get(\"ref\", \"\")\n13  sql = \"SELECT ref, status, eta FROM parcels WHERE ref = '\" + ref + \"'\"\n14  row = db.execute(sql).fetchone()\n\n# notes.py  (dispatcher console; internal VLAN; staff sign-in)\n 7  for note in db.driver_notes(route_id):\n 8      # free text typed by drivers in the handheld app\n 9      html += \"<li>\" + note.text + \"</li>\"\n\n# export.py  (nightly job on the file server; runs as root)\n30  if os.stat(path).st_uid == requester_uid:   # check: the file belongs to the requester\n31      time.sleep(2)                              # wait for the NFS cache to settle\n32      shutil.copy(path, \"/exports/\" + name)      # use: the copy runs as root\n\n/* label printer firmware, parse_label() */\n41  char consignee[32];\n42  strcpy(consignee, pkt->consignee);   /* pkt->consignee: up to 255 bytes from the network */"
+    },
+    {
+     "title": "Exhibit 2: Findings worksheet",
+     "type": "table",
+     "columns": [
+      "ID",
+      "Source",
+      "Evidence",
+      "Reachability"
+     ],
+     "rows": [
+      [
+       "V1",
+       "Code review",
+       "track.py line 13 (exhibit 1)",
+       "Public tracking page; no sign-in"
+      ],
+      [
+       "V2",
+       "Code review",
+       "notes.py line 9 (exhibit 1)",
+       "Dispatcher console; internal VLAN; staff sign-in"
+      ],
+      [
+       "V3",
+       "Code review",
+       "export.py lines 30 to 32 (exhibit 1)",
+       "File server; needs a local user account"
+      ],
+      [
+       "V4",
+       "Firmware review",
+       "parse_label() lines 41 to 42 (exhibit 1)",
+       "Label printers on the warehouse VLAN only"
+      ],
+      [
+       "V5",
+       "MDM inventory",
+       "14 handhelds report 'Install from unknown sources: allowed'; 3 run FleetTrack-mod.apk, which is not in the managed app store",
+       "Handhelds on cellular data and depot Wi-Fi"
+      ],
+      [
+       "V6",
+       "MDM inventory",
+       "2 handhelds report 'Integrity check failed: root access detected, bootloader unlocked'",
+       "Handhelds on cellular data and depot Wi-Fi"
+      ],
+      [
+       "V7",
+       "Vendor advisory",
+       "Cluster runs hypervisor build 7.0.1. Advisory: code with administrative rights inside a guest can run code on the host through the virtual USB controller. Fixed in 7.0.3. No known exploitation.",
+       "Internal cluster hosting the dispatch servers"
+      ],
+      [
+       "V8",
+       "Asset inventory",
+       "Building-management controller: the OS vendor ended support in 2024-06; no further security updates will be released",
+       "Isolated OT VLAN; no internet route"
+      ],
+      [
+       "V9",
+       "Cloud posture scan",
+       "Storage bucket bwf-pod-images grants 'AllUsers: Read'; it holds proof-of-delivery photos showing customer signatures",
+       "Reachable from the internet"
+      ],
+      [
+       "V10",
+       "Vendor advisory",
+       "RouteOpt's build server was compromised; its signed update 5.2.1 contains a backdoor and is being actively exploited. Brackwater auto-installed 5.2.1 on 2026-11-02.",
+       "Route-planning servers"
+      ]
+     ]
+    }
+   ],
+   "tasks": [
+    {
+     "task_id": "T1",
+     "kind": "match",
+     "points": 5,
+     "prompt": "Select the vulnerability type that each finding's evidence shows. A choice may be used more than once or not at all.",
+     "items": [
+      {
+       "id": "V1",
+       "label": "V1: track.py line 13"
+      },
+      {
+       "id": "V2",
+       "label": "V2: notes.py line 9"
+      },
+      {
+       "id": "V3",
+       "label": "V3: export.py lines 30 to 32"
+      },
+      {
+       "id": "V4",
+       "label": "V4: parse_label() lines 41 to 42"
+      },
+      {
+       "id": "V5",
+       "label": "V5: handheld app installs"
+      },
+      {
+       "id": "V6",
+       "label": "V6: handheld integrity check"
+      },
+      {
+       "id": "V7",
+       "label": "V7: hypervisor advisory"
+      },
+      {
+       "id": "V8",
+       "label": "V8: building-management controller"
+      },
+      {
+       "id": "V9",
+       "label": "V9: storage bucket bwf-pod-images"
+      },
+      {
+       "id": "V10",
+       "label": "V10: RouteOpt update 5.2.1"
+      }
+     ],
+     "choices": [
+      {
+       "id": "sqli",
+       "label": "SQL injection"
+      },
+      {
+       "id": "xss",
+       "label": "Cross-site scripting (XSS)"
+      },
+      {
+       "id": "race",
+       "label": "Race condition (time-of-check to time-of-use)"
+      },
+      {
+       "id": "bof",
+       "label": "Buffer overflow"
+      },
+      {
+       "id": "meminj",
+       "label": "Memory injection"
+      },
+      {
+       "id": "sideload",
+       "label": "Side loading"
+      },
+      {
+       "id": "jail",
+       "label": "Jailbreaking / rooting"
+      },
+      {
+       "id": "vmesc",
+       "label": "Virtual machine (VM) escape"
+      },
+      {
+       "id": "eol",
+       "label": "End-of-life"
+      },
+      {
+       "id": "legacy",
+       "label": "Legacy (outdated but still supported)"
+      },
+      {
+       "id": "misconf",
+       "label": "Misconfiguration"
+      },
+      {
+       "id": "malupd",
+       "label": "Malicious update"
+      },
+      {
+       "id": "zeroday",
+       "label": "Zero-day"
+      },
+      {
+       "id": "reuse",
+       "label": "Resource reuse"
+      },
+      {
+       "id": "crypto",
+       "label": "Cryptographic"
+      }
+     ],
+     "solution": {
+      "V1": "sqli",
+      "V2": "xss",
+      "V3": "race",
+      "V4": "bof",
+      "V5": "sideload",
+      "V6": "jail",
+      "V7": "vmesc",
+      "V8": "eol",
+      "V9": "misconf",
+      "V10": "malupd"
+     },
+     "explanations": {
+      "V1": "SQL injection: the ref parameter is concatenated into the SQL text, so a value such as ' OR '1'='1 changes the query. Parameterized queries keep data out of the command.",
+      "V2": "Cross-site scripting (stored): driver-typed text is inserted into the page's HTML without encoding, so a script in a note runs in each dispatcher's browser.",
+      "V3": "Race condition (TOCTOU): ownership is checked at line 30 but the file is used at line 32, two seconds later. A local user can swap the path for a link to a root-only file between check and use, and the root copy exports it.",
+      "V4": "Buffer overflow: strcpy copies up to 255 network bytes into a 32-byte buffer with no length check, overwriting adjacent memory. It sits in firmware, but the weakness is the unchecked copy.",
+      "V5": "Side loading: apps are installed from outside the managed store, which bypasses store review and MDM app control.",
+      "V6": "Jailbreaking / rooting: root access and an unlocked bootloader remove the OS security model that MDM relies on.",
+      "V7": "VM escape: code in a guest breaks out to the host, which exposes every VM on it. It is not a zero-day, because the vendor has disclosed it and a fix exists.",
+      "V8": "End-of-life: the vendor has ended support, so no patch will ever come. Legacy describes old technology that may still be supported; here support has ended.",
+      "V9": "Misconfiguration: the bucket's access control grants read access to everyone. The cloud service works as designed; the setting is wrong.",
+      "V10": "Malicious update: a signed update from the real vendor carried a backdoor because the vendor's build was compromised (a software supply-chain weakness). Signing proves origin, not safety."
+     }
+    },
+    {
+     "task_id": "T2",
+     "kind": "multi_select",
+     "points": 3,
+     "select_count": 3,
+     "prompt": "Apply the remediation standard. Select the THREE findings that are Priority 1.",
+     "choices": [
+      {
+       "id": "V1",
+       "label": "V1: Public tracking page; no sign-in"
+      },
+      {
+       "id": "V2",
+       "label": "V2: Dispatcher console; internal VLAN; staff sign-in"
+      },
+      {
+       "id": "V3",
+       "label": "V3: File server; needs a local user account"
+      },
+      {
+       "id": "V4",
+       "label": "V4: Label printers on the warehouse VLAN only"
+      },
+      {
+       "id": "V5",
+       "label": "V5: Handhelds on cellular data and depot Wi-Fi"
+      },
+      {
+       "id": "V6",
+       "label": "V6: Handhelds on cellular data and depot Wi-Fi"
+      },
+      {
+       "id": "V7",
+       "label": "V7: Internal cluster hosting the dispatch servers"
+      },
+      {
+       "id": "V8",
+       "label": "V8: Isolated OT VLAN; no internet route"
+      },
+      {
+       "id": "V9",
+       "label": "V9: Reachable from the internet"
+      },
+      {
+       "id": "V10",
+       "label": "V10: Route-planning servers"
+      }
+     ],
+     "solution": [
+      "V1",
+      "V9",
+      "V10"
+     ],
+     "explanations": {
+      "V1": "Priority 1: anyone on the internet can send a crafted ref value to the tracking page without signing in.",
+      "V2": "Not Priority 1: the console is internal and needs a staff sign-in to view. It is still serious, because the attacker input comes from driver notes, so schedule it by severity.",
+      "V3": "Not Priority 1: exploiting it needs a local account on the file server.",
+      "V4": "Not Priority 1: the printers are reachable only from the warehouse VLAN.",
+      "V5": "Not Priority 1: side-loaded apps raise device risk, but this is not an internet-reachable flaw that is exploitable without signing in, and no active exploitation is reported.",
+      "V6": "Not Priority 1: rooted devices need fixing quickly, but they do not meet either condition of the standard.",
+      "V7": "Not Priority 1: exploitation needs administrative rights inside a guest, the cluster is internal, and there is no known exploitation.",
+      "V8": "Not Priority 1: the controller has no internet route and no exploitation is reported. Because no patch will come, it needs compensating controls instead.",
+      "V9": "Priority 1: the photos can be read by anyone on the internet without credentials.",
+      "V10": "Priority 1: the vendor reports active exploitation, and the backdoored version is already installed."
+     }
+    },
+    {
+     "task_id": "T3",
+     "kind": "match",
+     "points": 4,
+     "prompt": "Select the BEST remediation for each finding.",
+     "items": [
+      {
+       "id": "V1",
+       "label": "V1: track.py query"
+      },
+      {
+       "id": "V5",
+       "label": "V5: unknown-source installs and FleetTrack-mod.apk"
+      },
+      {
+       "id": "V6",
+       "label": "V6: rooted handhelds"
+      },
+      {
+       "id": "V7",
+       "label": "V7: hypervisor build 7.0.1"
+      },
+      {
+       "id": "V8",
+       "label": "V8: building-management controller"
+      }
+     ],
+     "choices": [
+      {
+       "id": "param",
+       "label": "Rewrite the query as a parameterized statement and validate the reference format"
+      },
+      {
+       "id": "errors",
+       "label": "Hide database error messages on the page"
+      },
+      {
+       "id": "mdm",
+       "label": "Block installs from unknown sources by MDM policy and remove the unapproved app"
+      },
+      {
+       "id": "wipe",
+       "label": "Quarantine the devices, wipe and re-enrol them, and make the integrity check a compliance condition"
+      },
+      {
+       "id": "patch",
+       "label": "Upgrade the cluster to build 7.0.3 in a planned maintenance window"
+      },
+      {
+       "id": "isolate",
+       "label": "Keep the controller on its isolated VLAN with strict access rules and monitoring, and fund its replacement"
+      },
+      {
+       "id": "waitpatch",
+       "label": "Install the vendor's next security patch as soon as it is released"
+      },
+      {
+       "id": "encrypt",
+       "label": "Turn on storage encryption on the devices"
+      },
+      {
+       "id": "vmpw",
+       "label": "Rotate the hypervisor administrator passwords"
+      }
+     ],
+     "solution": {
+      "V1": "param",
+      "V5": "mdm",
+      "V6": "wipe",
+      "V7": "patch",
+      "V8": "isolate"
+     },
+     "explanations": {
+      "V1": "Parameterized queries separate data from the SQL command, which removes the injection. Hiding errors only makes blind injection slower.",
+      "V5": "MDM policy closes the side-loading path and removes the app already installed. Storage encryption does not stop untrusted apps from running.",
+      "V6": "A rooted device cannot be trusted to report its own state, so wipe and re-enrol it and block non-compliant devices automatically.",
+      "V7": "A vendor fix exists, so patch. Rotating passwords does not stop code in a guest from escaping.",
+      "V8": "An end-of-life system will never get another patch, so waiting for one is not a plan. Isolate and monitor it as a compensating control, and replace it."
+     }
+    }
+   ],
+   "debrief": "Name a vulnerability by the weakness its evidence shows: string-built SQL (injection), unencoded output (XSS), a gap between check and use (race condition/TOCTOU), an unchecked copy into a fixed buffer (overflow), installs from outside the store (side loading), root or an unlocked bootloader (jailbreaking/rooting), guest-to-host code execution (VM escape), ended vendor support (end-of-life), a wrong access setting (misconfiguration) and a trusted vendor update carrying attacker code (malicious update). A disclosed flaw with a fix is not a zero-day. Prioritize by exposure and active exploitation, not by how alarming the name sounds, and where no patch will ever come, use compensating controls and a replacement plan.",
+   "content_review": {
+    "batch": "pbq-improve-r1",
+    "status": "agent_draft",
+    "independently_verified": false
+   }
+  },
+  {
+   "pbq_id": "PBQ-0008",
+   "title": "Assessing a SaaS vendor's evidence and contract before signing",
+   "competency": "risk_grc",
+   "objective_ids": [
+    "5.3"
+   ],
+   "concept_ids": [
+    "5.3-C01",
+    "5.3-C02",
+    "5.3-C04",
+    "5.3-C05",
+    "5.3-C06",
+    "5.3-C07",
+    "5.3-C08",
+    "5.3-C11",
+    "5.3-C15",
+    "5.3-C16",
+    "5.3-C17",
+    "5.3-C18"
+   ],
+   "acronym_ids": [
+    "ACR-156",
+    "ACR-258",
+    "ACR-236",
+    "ACR-148",
+    "ACR-004",
+    "ACR-285",
+    "ACR-108",
+    "ACR-010"
+   ],
+   "difficulty": "hard",
+   "estimated_minutes": 12,
+   "source": "Original Security+ SY0-701 practice PBQ (Claude Code, 2026-11-09; r1 replacement scenario reusing the ID of a retired prototype); not a CompTIA item",
+   "scenario": "St Brennan's Regional Hospital plans to move appointment scheduling and video consultations to CareSlot, a SaaS provider. Before the master service agreement (MSA) is signed, the third-party risk team must test CareSlot's completed security questionnaire against the independent assessment report it supplied, review the draft MSA against the hospital's vendor standard, and decide how to handle events that ongoing vendor monitoring will raise after go-live.",
+   "constraints": [
+    "A questionnaire answer counts as evidence only where independent evidence supports it.",
+    "The hospital's vendor standard (exhibit 1) applies to every vendor that handles patient data."
+   ],
+   "exhibits": [
+    {
+     "title": "Exhibit 1: Hospital vendor standard (patient data)",
+     "type": "table",
+     "columns": [
+      "ID",
+      "Requirement"
+     ],
+     "rows": [
+      [
+       "VS1",
+       "Patient data encrypted in transit and at rest."
+      ],
+      [
+       "VS2",
+       "MFA for all vendor administrative access."
+      ],
+      [
+       "VS3",
+       "Breach notification to the hospital within 72 hours of discovery."
+      ],
+      [
+       "VS4",
+       "The hospital, or an assessor it appoints, may audit the vendor at least once a year."
+      ],
+      [
+       "VS5",
+       "Subprocessors that handle patient data are disclosed and approved by the hospital in advance."
+      ],
+      [
+       "VS6",
+       "At least 99.9% monthly availability, with service credits."
+      ],
+      [
+       "VS7",
+       "On termination, data is returned and then deleted within 30 days, with written certification."
+      ]
+     ]
+    },
+    {
+     "title": "Exhibit 2: CareSlot security questionnaire (completed by CareSlot, 2026-10)",
+     "type": "table",
+     "columns": [
+      "ID",
+      "Question",
+      "CareSlot's answer"
+     ],
+     "rows": [
+      [
+       "Q1",
+       "Is patient data encrypted at rest?",
+       "Yes. AES-256 on all databases and backups."
+      ],
+      [
+       "Q2",
+       "Is MFA enforced for all administrative access?",
+       "Yes, for every administrator account."
+      ],
+      [
+       "Q3",
+       "Is an external penetration test performed every year?",
+       "Yes. The last one was in 2026-04, by an external firm."
+      ],
+      [
+       "Q4",
+       "Are critical vulnerabilities fixed within 7 days?",
+       "Yes, always."
+      ],
+      [
+       "Q5",
+       "Do any subprocessors handle customer data?",
+       "No."
+      ],
+      [
+       "Q6",
+       "Are backup restores tested?",
+       "Yes, every quarter."
+      ],
+      [
+       "Q7",
+       "Will you notify customers of a breach within 72 hours?",
+       "Yes, within 72 hours of discovery."
+      ]
+     ]
+    },
+    {
+     "title": "Exhibit 3: Independent assessment report excerpt (audit firm; period 2025-10-01 to 2026-09-30)",
+     "type": "log",
+     "lines": [
+      {
+       "id": "A1",
+       "text": "Encryption at rest of production databases and backups (AES-256): tested; no exceptions."
+      },
+      {
+       "id": "A2",
+       "text": "MFA for administrative access: EXCEPTION. 3 of 25 sampled administrator accounts (support engineers) signed in to the VPN with a password only from 2026-02 to 2026-06. Management response: MFA enforced for these accounts from 2026-07-14. Not retested."
+      },
+      {
+       "id": "A3",
+       "text": "Vulnerability remediation: EXCEPTION. 4 of 20 sampled critical vulnerabilities were fixed in 11 to 19 days against a 7-day target."
+      },
+      {
+       "id": "A4",
+       "text": "Backup restore tests: performed quarterly; tested; no exceptions."
+      },
+      {
+       "id": "A5",
+       "text": "Subservice organizations (excluded from testing): infrastructure hosting by a public IaaS provider; video sessions delivered through a third-party video API provider."
+      },
+      {
+       "id": "A6",
+       "text": "Scope: penetration testing and customer breach notification were not within the scope of this report."
+      }
+     ]
+    },
+    {
+     "title": "Exhibit 4: Draft MSA clauses",
+     "type": "table",
+     "columns": [
+      "ID",
+      "Clause",
+      "Draft text"
+     ],
+     "rows": [
+      [
+       "K1",
+       "Confidentiality",
+       "Mutual confidentiality obligations survive for 5 years after termination."
+      ],
+      [
+       "K2",
+       "Incident notification",
+       "Vendor will notify Customer of a confirmed breach of Customer data within 30 days of confirming it."
+      ],
+      [
+       "K3",
+       "Audit",
+       "Customer may rely on Vendor's annual independent assessment report. No other audit rights are granted."
+      ],
+      [
+       "K4",
+       "Subprocessors",
+       "Vendor may engage subprocessors at its discretion."
+      ],
+      [
+       "K5",
+       "Service levels",
+       "99.9% monthly availability; a service credit of 10% of the monthly fee for each 0.1% below."
+      ],
+      [
+       "K6",
+       "Encryption",
+       "Customer data is encrypted in transit (TLS 1.2 or later) and at rest (AES-256)."
+      ],
+      [
+       "K7",
+       "Termination",
+       "On termination, Vendor keeps Customer data for 12 months for backup purposes, then deletes it."
+      ],
+      [
+       "K8",
+       "Administrative access",
+       "Vendor personnel with administrative access sign in with MFA."
+      ]
+     ]
+    }
+   ],
+   "tasks": [
+    {
+     "task_id": "T1",
+     "kind": "match",
+     "points": 5,
+     "prompt": "Compare each questionnaire answer (exhibit 2) with the independent report (exhibit 3) and select how the hospital should treat it.",
+     "items": [
+      {
+       "id": "Q1",
+       "label": "Q1: Is patient data encrypted at rest?"
+      },
+      {
+       "id": "Q2",
+       "label": "Q2: Is MFA enforced for all administrative access?"
+      },
+      {
+       "id": "Q3",
+       "label": "Q3: Is an external penetration test performed every year?"
+      },
+      {
+       "id": "Q4",
+       "label": "Q4: Are critical vulnerabilities fixed within 7 days?"
+      },
+      {
+       "id": "Q5",
+       "label": "Q5: Do any subprocessors handle customer data?"
+      },
+      {
+       "id": "Q6",
+       "label": "Q6: Are backup restores tested?"
+      },
+      {
+       "id": "Q7",
+       "label": "Q7: Will you notify customers of a breach within 72 hours?"
+      }
+     ],
+     "choices": [
+      {
+       "id": "corr",
+       "label": "Corroborated: the report tested it and found no exception"
+      },
+      {
+       "id": "contra",
+       "label": "Contradicted or qualified: the report shows an exception or different facts; resolve it before relying on the answer"
+      },
+      {
+       "id": "notcov",
+       "label": "Not covered: the report gives no independent evidence; request evidence or use audit rights"
+      },
+      {
+       "id": "accept",
+       "label": "Accept as answered: a signed questionnaire is sufficient evidence on its own"
+      },
+      {
+       "id": "reject",
+       "label": "Disqualifying: any exception means the vendor must be rejected"
+      }
+     ],
+     "solution": {
+      "Q1": "corr",
+      "Q2": "contra",
+      "Q3": "notcov",
+      "Q4": "contra",
+      "Q5": "contra",
+      "Q6": "corr",
+      "Q7": "notcov"
+     },
+     "explanations": {
+      "Q1": "Corroborated by A1: the assessor tested encryption at rest of databases and backups with no exceptions.",
+      "Q2": "Qualified by A2: some administrators had password-only access for five months of the period, and the fix rests on management's word because it was not retested. Ask for evidence that MFA is now enforced. One remediated exception is a follow-up, not automatic rejection.",
+      "Q3": "Not covered: A6 says penetration testing was out of scope, so 'yes' is only CareSlot's word. Request the test summary and remediation status.",
+      "Q4": "Contradicted by A3: 'always' is not true when 4 of 20 sampled critical fixes took 11 to 19 days. Ask for the cause and a remediation plan.",
+      "Q5": "Contradicted by A5: a hosting provider and a video API provider sit behind the service, and video consultations are patient data. This is a supply-chain fact that VS5 needs disclosed.",
+      "Q6": "Corroborated by A4: quarterly restore tests were tested with no exceptions.",
+      "Q7": "Not covered: A6 excludes breach notification. The draft MSA (K2) even says 30 days, which conflicts with the answer, so the contract must fix it."
+     }
+    },
+    {
+     "task_id": "T2",
+     "kind": "multi_select",
+     "points": 4,
+     "prompt": "Select EVERY draft MSA clause (exhibit 4) that must change before the hospital signs, under its vendor standard.",
+     "choices": [
+      {
+       "id": "K1",
+       "label": "K1 Confidentiality: Mutual confidentiality obligations survive for 5 years after termination."
+      },
+      {
+       "id": "K2",
+       "label": "K2 Incident notification: Vendor will notify Customer of a confirmed breach of Customer data within 30 days of confirming it."
+      },
+      {
+       "id": "K3",
+       "label": "K3 Audit: Customer may rely on Vendor's annual independent assessment report. No other audit rights are granted."
+      },
+      {
+       "id": "K4",
+       "label": "K4 Subprocessors: Vendor may engage subprocessors at its discretion."
+      },
+      {
+       "id": "K5",
+       "label": "K5 Service levels: 99.9% monthly availability; a service credit of 10% of the monthly fee for each 0.1% below."
+      },
+      {
+       "id": "K6",
+       "label": "K6 Encryption: Customer data is encrypted in transit (TLS 1.2 or later) and at rest (AES-256)."
+      },
+      {
+       "id": "K7",
+       "label": "K7 Termination: On termination, Vendor keeps Customer data for 12 months for backup purposes, then deletes it."
+      },
+      {
+       "id": "K8",
+       "label": "K8 Administrative access: Vendor personnel with administrative access sign in with MFA."
+      }
+     ],
+     "solution": [
+      "K2",
+      "K3",
+      "K4",
+      "K7"
+     ],
+     "explanations": {
+      "K1": "No change: confidentiality that survives termination protects the hospital; the standard sets no conflicting term.",
+      "K2": "Change: 30 days after confirmation is far outside VS3's 72 hours from discovery, and starting the clock at 'confirmation' lets the vendor delay it further.",
+      "K3": "Change: VS4 needs a right-to-audit clause. A report that does not cover penetration testing or breach notification cannot be the only assurance.",
+      "K4": "Change: VS5 requires disclosure and prior approval. The report shows CareSlot already uses subprocessors for patient data.",
+      "K5": "No change: 99.9% with service credits meets VS6.",
+      "K6": "No change: encryption in transit and at rest meets VS1.",
+      "K7": "Change: VS7 requires return, then deletion within 30 days with certification, not 12 months of retention.",
+      "K8": "No change: the clause meets VS2. Whether it is followed is a monitoring question (see A2), not a drafting one."
+     }
+    },
+    {
+     "task_id": "T3",
+     "kind": "match",
+     "points": 4,
+     "prompt": "After go-live, vendor monitoring raises these events. Select the BEST response to each.",
+     "items": [
+      {
+       "id": "ev1",
+       "label": "The March service report shows 99.62% availability"
+      },
+      {
+       "id": "ev2",
+       "label": "CareSlot announces that video consultations will move to a different video API provider next month"
+      },
+      {
+       "id": "ev3",
+       "label": "During the annual review, CareSlot's account manager offers the hospital's vendor-risk analyst paid advisory work at CareSlot"
+      },
+      {
+       "id": "ev4",
+       "label": "The next independent assessment report has a new exception: quarterly access reviews were skipped twice"
+      },
+      {
+       "id": "ev5",
+       "label": "The hospital's security team wants to run its own penetration test of the CareSlot portal under the audit clause"
+      }
+     ],
+     "choices": [
+      {
+       "id": "credits",
+       "label": "Claim the service credits and record the missed level in the vendor's monitoring file"
+      },
+      {
+       "id": "approve",
+       "label": "Assess the new provider and approve or object before it receives patient data"
+      },
+      {
+       "id": "coi",
+       "label": "Treat it as a conflict of interest: decline or disclose it, and have someone independent finish the review"
+      },
+      {
+       "id": "plan",
+       "label": "Ask for CareSlot's remediation plan and evidence, and track it through ongoing monitoring"
+      },
+      {
+       "id": "roe",
+       "label": "Agree written rules of engagement with CareSlot (scope, timing, contacts, data handling) before any testing starts"
+      },
+      {
+       "id": "terminate",
+       "label": "Terminate the contract immediately"
+      },
+      {
+       "id": "ignore",
+       "label": "No action: CareSlot passed due diligence before signing"
+      },
+      {
+       "id": "theirs",
+       "label": "No action: subprocessors are entirely CareSlot's responsibility"
+      }
+     ],
+     "solution": {
+      "ev1": "credits",
+      "ev2": "approve",
+      "ev3": "coi",
+      "ev4": "plan",
+      "ev5": "roe"
+     },
+     "explanations": {
+      "ev1": "99.62% is below the 99.9% SLA. The SLA gives the remedy (credits), and the trend belongs in vendor monitoring. One missed month is not grounds to terminate.",
+      "ev2": "A new provider handling patient data is a supply-chain change that VS5 says the hospital must approve in advance; it is not only the vendor's business.",
+      "ev3": "Paid work from the vendor under review compromises the analyst's independence. Disclose or decline it, and reassign the review.",
+      "ev4": "An exception calls for a remediation plan, evidence and follow-up at the next review. Due diligence at onboarding does not replace ongoing monitoring.",
+      "ev5": "Testing a third party's service without agreed scope and authorization is unauthorized. Rules of engagement set what may be tested, when, who to call and how data is handled."
+     }
+    }
+   ],
+   "debrief": "Due diligence means testing what a vendor says against independent evidence. A questionnaire is the vendor's own claim: corroborate it with an independent assessment, follow up where the report shows an exception or different facts, and ask for evidence (or use the right-to-audit clause) where the report is silent. Read the scope and the subservice (supply-chain) section, not just the opinion. Then make the contract enforce the standard: breach notification time, audit rights, subprocessor approval, SLA remedies and data return and deletion. After signing, vendor monitoring continues: claim SLA remedies, approve supply-chain changes, manage conflicts of interest and agree rules of engagement before any test.",
+   "content_review": {
+    "batch": "pbq-improve-r1",
+    "status": "agent_draft",
+    "independently_verified": false
+   }
+  },
+  {
+   "pbq_id": "PBQ-0045",
+   "title": "Business impact analysis with MTBF, MTTR and recovery objectives",
+   "competency": "risk_grc",
+   "objective_ids": [
+    "5.2",
+    "3.4"
+   ],
+   "concept_ids": [
+    "5.2-C38",
+    "5.2-C30",
+    "5.2-C31",
+    "5.2-C32",
+    "5.2-C33",
+    "5.2-C17",
+    "3.4-C27",
+    "3.4-C17",
+    "3.4-C19",
+    "3.4-C21",
+    "3.4-C25"
+   ],
+   "acronym_ids": [
+    "ACR-021",
+    "ACR-160",
+    "ACR-162",
+    "ACR-232",
+    "ACR-229"
+   ],
+   "difficulty": "hard",
+   "estimated_minutes": 13,
+   "source": "Original Security+ SY0-701 practice PBQ (Claude Code, 2026-11-08); not a CompTIA item",
+   "scenario": "A home-goods retailer is updating its business impact analysis. The business owners have set a recovery time objective and a recovery point objective for each critical process, and the operations team has supplied every unplanned outage from the last quarter. The risk committee wants to know how reliable the systems were, whether recovery matches the objectives, and where to invest first.",
+   "constraints": [
+    "The review period runs from 2026-07-01 00:00 to 2026-09-29 00:00 (90 days). Each system runs around the clock, and the log lists every outage in the period; an outage ends when the service is restored.",
+    "For MTBF, count only the time the system was running, not the time it was down.",
+    "Company BIA method (policy): a process meets its RTO when its measured MTTR is no longer than the RTO, and meets its RPO when its worst-case data loss is no more than the RPO.",
+    "Worst-case data loss equals the longest possible gap between protected copies."
+   ],
+   "exhibits": [
+    {
+     "title": "Unplanned outages, 2026-07-01 to 2026-09-28",
+     "type": "log",
+     "lines": [
+      {
+       "id": "O1",
+       "text": "ORD  2026-07-14 02:00 to 2026-07-14 05:00  Database failover did not complete; manual promotion"
+      },
+      {
+       "id": "O2",
+       "text": "WMS  2026-07-22 06:00 to 2026-07-22 14:00  Storage controller failure; rebuilt from snapshot"
+      },
+      {
+       "id": "O3",
+       "text": "HRP  2026-07-30 08:00 to 2026-07-30 20:00  Application server disk failure; restored from nightly backup"
+      },
+      {
+       "id": "O4",
+       "text": "ORD  2026-08-03 13:30 to 2026-08-03 18:30  Faulty release rolled back"
+      },
+      {
+       "id": "O5",
+       "text": "PAY  2026-08-12 08:00 to 2026-08-12 09:00  Database corruption; restored from nightly backup"
+      },
+      {
+       "id": "O6",
+       "text": "ORD  2026-08-29 22:00 to 2026-08-30 00:30  Certificate expiry on the load balancer"
+      },
+      {
+       "id": "O7",
+       "text": "IDP  2026-09-02 07:00 to 2026-09-02 07:45  Failed over to the second site"
+      },
+      {
+       "id": "O8",
+       "text": "WMS  2026-09-05 10:00 to 2026-09-05 20:00  Hypervisor host failure; VMs rebuilt"
+      },
+      {
+       "id": "O9",
+       "text": "ORD  2026-09-17 09:15 to 2026-09-17 10:45  Network switch failure"
+      }
+     ]
+    },
+    {
+     "title": "BIA recovery objectives and data protection",
+     "type": "table",
+     "columns": [
+      "System",
+      "Process",
+      "RTO",
+      "RPO",
+      "Data protection"
+     ],
+     "rows": [
+      [
+       "ORD",
+       "Online ordering",
+       "4 h",
+       "15 min",
+       "Database replicated to a standby; replication lag never above 5 minutes"
+      ],
+      [
+       "WMS",
+       "Warehouse management",
+       "6 h",
+       "1 h",
+       "Storage snapshots every hour"
+      ],
+      [
+       "PAY",
+       "Payroll",
+       "24 h",
+       "4 h",
+       "Nightly backup at 01:00"
+      ],
+      [
+       "HRP",
+       "HR self-service portal",
+       "8 h",
+       "4 h",
+       "Nightly backup at 02:00"
+      ],
+      [
+       "IDP",
+       "Identity provider (all staff sign-in)",
+       "2 h",
+       "1 h",
+       "Directory replication to a second site within seconds"
+      ]
+     ]
+    }
+   ],
+   "tasks": [
+    {
+     "task_id": "T1",
+     "kind": "numeric",
+     "points": 5,
+     "prompt": "Calculate the reliability figures for the online ordering system (ORD) and the warehouse management system (WMS) for the review period.",
+     "fields": [
+      {
+       "id": "mttr",
+       "label": "ORD MTTR, in hours",
+       "answer": 3,
+       "tolerance": 0,
+       "explanation": "ORD had 4 outages of 3, 5, 2.5 and 1.5 hours: 12 hours down in total, 3 hours per outage."
+      },
+      {
+       "id": "mtbf",
+       "label": "ORD MTBF, in hours",
+       "answer": 537,
+       "tolerance": 0,
+       "explanation": "90 days is 2,160 hours; minus 12 hours down leaves 2,148 hours running, shared over 4 failures: 537 hours."
+      },
+      {
+       "id": "avail",
+       "label": "ORD availability, as a percentage to 2 decimal places",
+       "answer": 99.44,
+       "tolerance": 0.01,
+       "explanation": "2,148 running hours out of 2,160 is 99.444...%, which rounds to 99.44%. The same value comes from 537 / (537 + 3)."
+      },
+      {
+       "id": "wms",
+       "label": "WMS MTTR, in hours",
+       "answer": 9,
+       "tolerance": 0,
+       "explanation": "WMS had 2 outages of 8 and 10 hours: 18 hours over 2 failures is 9 hours."
+      }
+     ]
+    },
+    {
+     "task_id": "T2",
+     "kind": "match",
+     "points": 5,
+     "prompt": "Apply the BIA method to each process.",
+     "items": [
+      {
+       "id": "ORD",
+       "label": "ORD Online ordering"
+      },
+      {
+       "id": "WMS",
+       "label": "WMS Warehouse management"
+      },
+      {
+       "id": "PAY",
+       "label": "PAY Payroll"
+      },
+      {
+       "id": "HRP",
+       "label": "HRP HR self-service portal"
+      },
+      {
+       "id": "IDP",
+       "label": "IDP Identity provider (all staff sign-in)"
+      }
+     ],
+     "choices": [
+      {
+       "id": "both",
+       "label": "Meets both RTO and RPO"
+      },
+      {
+       "id": "rto",
+       "label": "Misses RTO only"
+      },
+      {
+       "id": "rpo",
+       "label": "Misses RPO only"
+      },
+      {
+       "id": "neither",
+       "label": "Misses both RTO and RPO"
+      },
+      {
+       "id": "mtbf",
+       "label": "Cannot be judged: MTBF is needed to compare with the RTO"
+      },
+      {
+       "id": "na",
+       "label": "Meets both: RPO only applies to databases"
+      }
+     ],
+     "solution": {
+      "ORD": "both",
+      "WMS": "rto",
+      "PAY": "rpo",
+      "HRP": "neither",
+      "IDP": "both"
+     },
+     "explanations": {
+      "ORD": "MTTR 3 h is within the 4 h RTO, and replication lag of at most 5 minutes is within the 15-minute RPO.",
+      "WMS": "MTTR (8 + 10) / 2 = 9 h is longer than the 6 h RTO. Hourly snapshots lose at most 1 hour, which meets the 1 h RPO.",
+      "PAY": "Its one outage took 1 h, well within the 24 h RTO, but a nightly backup can lose up to 24 hours of payroll changes against a 4 h RPO.",
+      "HRP": "Its one outage took 12 h against an 8 h RTO, and a nightly backup can lose 24 hours against a 4 h RPO.",
+      "IDP": "45 minutes to fail over is within the 2 h RTO, and near-real-time replication loses far less than the 1 h RPO. RTO is compared with recovery time (MTTR), not with MTBF, which measures how often failures happen."
+     }
+    },
+    {
+     "task_id": "T3",
+     "kind": "multi_select",
+     "points": 4,
+     "prompt": "Select EVERY recommendation the analysis supports.",
+     "choices": [
+      {
+       "id": "wms_fast",
+       "label": "Invest in faster recovery for warehouse management, such as a warm standby"
+      },
+      {
+       "id": "wms_snap",
+       "label": "Take warehouse management snapshots every 15 minutes instead of hourly"
+      },
+      {
+       "id": "pay_rpo",
+       "label": "Protect payroll data at least every 4 hours, for example with transaction-log backups between the nightly backups"
+      },
+      {
+       "id": "pay_fast",
+       "label": "Build a standby payroll server so payroll can be restored faster"
+      },
+      {
+       "id": "hrp_both",
+       "label": "Shorten both the HR portal's backup interval and its restore time"
+      },
+      {
+       "id": "ord_rel",
+       "label": "Investigate the causes of ORD's four outages in one quarter"
+      },
+      {
+       "id": "raise_obj",
+       "label": "Where a process misses an objective, change the objective to match the measured performance"
+      },
+      {
+       "id": "idp_last",
+       "label": "Recover the identity provider last after a site-wide outage, because its figures are the best of the five"
+      }
+     ],
+     "solution": [
+      "wms_fast",
+      "pay_rpo",
+      "hrp_both",
+      "ord_rel"
+     ],
+     "explanations": {
+      "wms_fast": "Supported: WMS misses its RTO by 3 hours on average, so recovery speed is the gap.",
+      "wms_snap": "Not supported: WMS already meets its RPO, and more snapshots leave the 9-hour recovery unchanged.",
+      "pay_rpo": "Supported: the payroll gap is data loss (RPO), so the fix is more frequent protection.",
+      "pay_fast": "Not supported: payroll's 1-hour recovery already meets its 24-hour RTO; a standby server does not reduce the 24 hours of data a nightly backup can lose.",
+      "hrp_both": "Supported: HRP misses both objectives, so both the protection interval and the recovery time must improve.",
+      "ord_rel": "Supported: ORD meets both objectives, but four outages a quarter (the lowest MTBF of the five systems) point to underlying causes worth fixing. Recoverability and reliability are different questions.",
+      "raise_obj": "Not supported: objectives come from the business impact of downtime and data loss. Changing a target to fit current capability hides the risk instead of treating it.",
+      "idp_last": "Not supported: every other process depends on staff signing in, so the identity provider is recovered first."
+     }
+    }
+   ],
+   "debrief": "Reliability and recoverability are separate measures. MTBF = running time / number of failures (how often it breaks); MTTR = total repair time / number of failures (how long recovery takes); availability = running time / total time = MTBF / (MTBF + MTTR). In a BIA, RTO is compared with how long recovery takes and RPO with how much data can be lost, which depends on how often data is copied (backup interval, snapshot frequency or replication lag). An average can hide a single long outage, so look at the worst case as well as the mean. Close RTO gaps with faster recovery (standby systems, automation) and RPO gaps with more frequent protection; recover shared dependencies such as identity first; and never change the objectives to match what IT can currently deliver.",
+   "content_review": {
+    "batch": "pbq-improve-r1",
+    "status": "agent_draft",
+    "independently_verified": false
+   }
+  },
+  {
+   "pbq_id": "PBQ-0058",
+   "title": "Running a compliance calendar: monitoring findings, audits and attestations",
+   "competency": "risk_grc",
+   "objective_ids": [
+    "5.4",
+    "5.5",
+    "5.3"
+   ],
+   "concept_ids": [
+    "5.4-C01",
+    "5.4-C02",
+    "5.4-C09",
+    "5.4-C10",
+    "5.4-C20",
+    "5.4-C07",
+    "5.5-C01",
+    "5.5-C02",
+    "5.5-C03",
+    "5.5-C05",
+    "5.5-C08",
+    "5.5-C04",
+    "5.3-C15",
+    "5.3-C16",
+    "5.3-C04",
+    "5.4-C03",
+    "5.4-C04",
+    "5.3-C02"
+   ],
+   "acronym_ids": [
+    "ACR-016",
+    "ACR-258",
+    "ACR-148"
+   ],
+   "difficulty": "medium",
+   "estimated_minutes": 10,
+   "source": "Original Security+ SY0-701 practice PBQ (Claude Code, 2026-11-08); not a CompTIA item",
+   "scenario": "Quayside Payments, a regulated payment processor, keeps its compliance obligations in spreadsheets owned by different teams. The new compliance manager is merging them into one calendar and, at the same time, reviewing what compliance monitoring says about each obligation today. For each obligation you decide how to bring it back into compliance, then match it to the party that must carry it out and the evidence that shows it was met.",
+   "constraints": [
+    "Review date: Monday 2026-11-09.",
+    "Internal obligations are set by Quayside's own policies; external obligations are set by a regulator or by customer contracts."
+   ],
+   "exhibits": [
+    {
+     "title": "Compliance obligations and monitoring status (2026-11-09)",
+     "type": "table",
+     "columns": [
+      "ID",
+      "Obligation",
+      "Set by",
+      "Frequency",
+      "Monitoring status"
+     ],
+     "rows": [
+      [
+       "O1",
+       "Internal audit of access management",
+       "Internal audit plan (policy)",
+       "Annual internal audit",
+       "The 2026 audit found 6 leavers still active in the payment admin console. Management response: 'will fix when time allows', with no owner or date. The finding is 4 months old."
+      ],
+      [
+       "O2",
+       "Independent attestation report on the processing controls",
+       "Customer contracts",
+       "Annual; covers the calendar year and reaches customers within 90 days of its end",
+       "To cut the fee, the audit firm proposes to sign this year's report on the basis of Quayside's own control self-assessment, without testing samples itself."
+      ],
+      [
+       "O3",
+       "Annual cybersecurity compliance certification",
+       "State financial regulator",
+       "Annual; filed by 15 April for the previous calendar year",
+       "Two required controls (log review, and MFA for remote administration) failed internal testing in October. A manager proposes certifying full compliance and fixing them next year."
+      ],
+      [
+       "O4",
+       "Acceptable use policy (AUP) acknowledgement by all staff",
+       "Information security policy",
+       "Within 30 days after each board re-approval of the AUP",
+       "Compliance-monitoring report after the last re-approval: 412 of 450 staff acknowledged by the deadline; 38 are outstanding, 11 of them administrators."
+      ],
+      [
+       "O5",
+       "Security review of the card-tokenization vendor",
+       "Vendor management policy",
+       "Critical vendors every 6 months",
+       "The vendor returned only its own completed questionnaire and declined to send its independent assessment report. The contract contains a right-to-audit clause."
+      ]
+     ]
+    }
+   ],
+   "tasks": [
+    {
+     "task_id": "T1",
+     "kind": "match",
+     "points": 5,
+     "prompt": "For each obligation, select the action that BEST brings it back into compliance, given its monitoring status.",
+     "items": [
+      {
+       "id": "O1",
+       "label": "O1 internal audit finding"
+      },
+      {
+       "id": "O2",
+       "label": "O2 attestation proposal"
+      },
+      {
+       "id": "O3",
+       "label": "O3 regulator certification"
+      },
+      {
+       "id": "O4",
+       "label": "O4 AUP acknowledgements"
+      },
+      {
+       "id": "O5",
+       "label": "O5 vendor review"
+      }
+     ],
+     "choices": [
+      {
+       "id": "owner",
+       "label": "Assign a named owner and due date, track the finding to closure and report overdue findings to the audit committee"
+      },
+      {
+       "id": "testing",
+       "label": "Refuse: the independent firm must test the controls itself; a self-assessment cannot replace an attestation"
+      },
+      {
+       "id": "accurate",
+       "label": "Certify accurately: disclose the two failed controls with a dated remediation plan"
+      },
+      {
+       "id": "chase",
+       "label": "Follow up the outstanding acknowledgements through managers, administrators first, and report the completion rate internally"
+      },
+      {
+       "id": "rta",
+       "label": "Ask again for the independent assessment report and, if it is refused, use the right-to-audit clause; record the gap in vendor monitoring"
+      },
+      {
+       "id": "close",
+       "label": "Close the finding: the audit report has been issued, so the obligation is met"
+      },
+      {
+       "id": "certify_full",
+       "label": "Certify full compliance on time and fix the two controls before next year's filing"
+      },
+      {
+       "id": "accept_q",
+       "label": "Accept the questionnaire: the vendor is critical and switching would be costly"
+      },
+      {
+       "id": "waive",
+       "label": "Exempt administrators from acknowledging, because they enforce the policy"
+      },
+      {
+       "id": "selfsign",
+       "label": "Accept the proposal: a self-assessment countersigned by an audit firm is an attestation"
+      }
+     ],
+     "solution": {
+      "O1": "owner",
+      "O2": "testing",
+      "O3": "accurate",
+      "O4": "chase",
+      "O5": "rta"
+     },
+     "explanations": {
+      "O1": "An audit is only useful if its findings are fixed. Compliance monitoring needs an accountable owner, a date and internal reporting of overdue items to the audit committee. Issuing the report does not close the finding.",
+      "O2": "Customers rely on an attestation because an independent party tested the controls. If the firm signs a self-assessment it has not tested, the report is not independent evidence and does not meet the contracts.",
+      "O3": "Certifying compliance that testing has disproved is a false external report. It exposes the company and the signing officer to fines, sanctions or worse once found. Accurate disclosure with a remediation plan is the compliant path.",
+      "O4": "Acknowledgement is per person, so 92% is not complete. Follow up to 100%, prioritizing administrators because their access carries the most risk, and report the completion rate as internal reporting.",
+      "O5": "A vendor's own questionnaire is a claim, not independent evidence. When the vendor withholds its independent report, the right-to-audit clause is the contractual way to get assurance, and the gap belongs in vendor monitoring."
+     }
+    },
+    {
+     "task_id": "T2",
+     "kind": "match",
+     "points": 5,
+     "prompt": "Match each obligation to who carries it out and the evidence that shows it was met.",
+     "items": [
+      {
+       "id": "O1",
+       "label": "O1 internal audit"
+      },
+      {
+       "id": "O2",
+       "label": "O2 independent attestation"
+      },
+      {
+       "id": "O3",
+       "label": "O3 regulator certification"
+      },
+      {
+       "id": "O4",
+       "label": "O4 AUP acknowledgement"
+      },
+      {
+       "id": "O5",
+       "label": "O5 vendor review"
+      }
+     ],
+     "choices": [
+      {
+       "id": "ia",
+       "label": "Internal audit, reporting to the board's audit committee; evidence: the audit report with findings and management's responses"
+      },
+      {
+       "id": "ext",
+       "label": "An independent audit firm; evidence: its signed attestation report, delivered to customers"
+      },
+      {
+       "id": "reg",
+       "label": "The compliance team prepares it and a senior officer signs it; evidence: the signed certification and the regulator's filing receipt"
+      },
+      {
+       "id": "ack",
+       "label": "HR tracks it through the training system; evidence: each employee's dated acknowledgement record"
+      },
+      {
+       "id": "vend",
+       "label": "The third-party risk team; evidence: the vendor's completed security questionnaire, its latest independent assessment report and a review of SLA performance"
+      },
+      {
+       "id": "ia_ext",
+       "label": "Internal audit issues the attestation report itself, to save the audit fee"
+      },
+      {
+       "id": "self",
+       "label": "The CISO's own self-assessment, filed in place of the audit"
+      },
+      {
+       "id": "vend_mail",
+       "label": "An email from the vendor's account manager saying that nothing has changed"
+      }
+     ],
+     "solution": {
+      "O1": "ia",
+      "O2": "ext",
+      "O3": "reg",
+      "O4": "ack",
+      "O5": "vend"
+     },
+     "explanations": {
+      "O1": "Internal audit is internal monitoring that stays independent of the teams it audits by reporting to the audit committee. A self-assessment by the CISO, whose team runs access management, is not an audit.",
+      "O2": "Customers ask for an attestation because it comes from an independent third party. A report issued by Quayside's own internal audit would not be independent, so it would not meet the contracts.",
+      "O3": "This is external reporting to a regulator. A senior officer signs because the regulator holds named officers accountable, and the filing receipt proves it was filed on time; missing it can bring fines or sanctions.",
+      "O4": "An acknowledgement is each person's record that they have read and accepted the AUP, so the evidence is a dated record per employee, tracked to completion.",
+      "O5": "Vendor monitoring combines the vendor's own answers (questionnaire) with independent evidence (its assessment report) and measured service performance against the SLA. An unverified email is not due diligence."
+     }
+    }
+   ],
+   "debrief": "Compliance is shown by evidence and kept by monitoring. Findings need owners, dates and reporting to the audit committee. An attestation has value only because an independent party tested the controls, so a self-assessment cannot replace it. External reports to a regulator must be accurate: disclosing a gap with a remediation plan is compliant, while a false certification invites fines and sanctions. Acknowledgements are kept per person and tracked to completion. Vendor reviews combine the vendor's questionnaire with independent evidence, and the right-to-audit clause is the fallback when that evidence is withheld. Each obligation also needs the right independence: internal audit reports to the audit committee, an attestation comes from an independent third party, and a regulator certification is signed by an accountable officer.",
+   "content_review": {
+    "batch": "pbq-improve-r1",
+    "status": "agent_draft",
+    "independently_verified": false
+   }
+  }
+ ],
+ "subskills": {
+  "PBQ-0004": {
+   "T1": [
+    "4.1-C24",
+    "4.1-C25",
+    "3.2-C16",
+    "4.1-C26",
+    "4.1-C22",
+    "3.2-C02"
+   ],
+   "T2": [
+    "4.1-C25",
+    "4.1-C27",
+    "3.2-C16",
+    "3.2-C17"
+   ],
+   "T3": [
+    "4.1-C24",
+    "4.1-C25",
+    "3.2-C16",
+    "3.2-C17",
+    "4.1-C26",
+    "4.1-C22",
+    "3.2-C02"
+   ]
+  },
+  "PBQ-0005": {
+   "T1": [
+    "1.4-C43",
+    "1.4-C36",
+    "1.4-C02",
+    "1.4-C32",
+    "1.4-C38"
+   ],
+   "T2": [
+    "1.4-C35",
+    "1.4-C29",
+    "1.4-C37",
+    "1.4-C38"
+   ],
+   "T3": [
+    "1.4-C30",
+    "1.4-C31",
+    "1.4-C35",
+    "1.4-C02",
+    "1.4-C39",
+    "1.4-C36",
+    "1.4-C38"
+   ]
+  },
+  "PBQ-0006": {
+   "T1": [
+    "2.3-C09",
+    "2.3-C10",
+    "2.3-C03",
+    "2.3-C04",
+    "2.3-C05",
+    "2.3-C02",
+    "2.3-C22",
+    "2.3-C23",
+    "2.3-C14",
+    "2.3-C12",
+    "2.3-C20",
+    "2.3-C08",
+    "2.3-C06",
+    "2.3-C18"
+   ],
+   "T2": [
+    "2.3-C09",
+    "2.3-C10",
+    "2.3-C03",
+    "2.3-C02",
+    "2.3-C22",
+    "2.3-C23",
+    "2.3-C14",
+    "2.3-C12",
+    "2.3-C20",
+    "2.3-C08",
+    "2.3-C06",
+    "2.3-C18"
+   ],
+   "T3": [
+    "2.3-C09",
+    "2.3-C22",
+    "2.3-C23",
+    "2.3-C14",
+    "2.3-C12"
+   ]
+  },
+  "PBQ-0008": {
+   "T1": [
+    "5.3-C16",
+    "5.3-C04",
+    "5.3-C18",
+    "5.3-C01",
+    "5.3-C05",
+    "5.3-C02"
+   ],
+   "T2": [
+    "5.3-C11",
+    "5.3-C06",
+    "5.3-C02",
+    "5.3-C05"
+   ],
+   "T3": [
+    "5.3-C08",
+    "5.3-C15",
+    "5.3-C05",
+    "5.3-C07",
+    "5.3-C04",
+    "5.3-C17",
+    "5.3-C01",
+    "5.3-C02"
+   ]
+  },
+  "PBQ-0045": {
+   "T1": [
+    "5.2-C32",
+    "5.2-C33",
+    "3.4-C25"
+   ],
+   "T2": [
+    "5.2-C38",
+    "5.2-C30",
+    "5.2-C31",
+    "3.4-C17",
+    "3.4-C19",
+    "3.4-C21"
+   ],
+   "T3": [
+    "5.2-C38",
+    "5.2-C17",
+    "3.4-C27",
+    "3.4-C25"
+   ]
+  },
+  "PBQ-0058": {
+   "T1": [
+    "5.4-C20",
+    "5.4-C10",
+    "5.4-C01",
+    "5.5-C03",
+    "5.5-C01",
+    "5.5-C04",
+    "5.5-C08",
+    "5.4-C02",
+    "5.5-C05",
+    "5.4-C03",
+    "5.4-C04",
+    "5.4-C09",
+    "5.3-C02",
+    "5.3-C04",
+    "5.3-C15",
+    "5.3-C16"
+   ],
+   "T2": [
+    "5.4-C10",
+    "5.4-C01",
+    "5.5-C03",
+    "5.5-C02",
+    "5.5-C01",
+    "5.5-C08",
+    "5.4-C07",
+    "5.4-C02",
+    "5.5-C05",
+    "5.4-C09",
+    "5.3-C15",
+    "5.3-C16",
+    "5.3-C04"
+   ]
+  }
+ }
+}

@@ -1,0 +1,822 @@
+{
+ "pbq": {
+  "pbq_id": "PBQ-0048",
+  "title": "Designing a SOAR playbook for reported phishing",
+  "competency": "secure_operations",
+  "objective_ids": [
+   "4.7"
+  ],
+  "concept_ids": [
+   "4.7-C03",
+   "4.7-C05",
+   "4.7-C06",
+   "4.7-C07",
+   "4.7-C09",
+   "4.7-C14",
+   "4.7-C15",
+   "4.7-C16",
+   "4.7-C17",
+   "4.7-C18",
+   "4.7-C19",
+   "4.7-C20"
+  ],
+  "acronym_ids": [
+   "ACR-265",
+   "ACR-010",
+   "ACR-299"
+  ],
+  "difficulty": "medium",
+  "estimated_minutes": 10,
+  "source": "Original Security+ SY0-701 practice PBQ (Claude Code, 2026-11-08); not a CompTIA item",
+  "scenario": "A university with 3,800 staff mailboxes receives about 140 user-reported suspicious emails a week through a Report Phishing button. The security operations team is building a playbook in its security orchestration, automation and response (SOAR) platform so that most reports are handled without an analyst touching them, and has been asked to review the design and the first quarter's results.",
+  "constraints": [
+   "University automation standard (policy): a playbook action may run without human approval only if it is reversible AND changes nothing outside the reporter's own mailbox and the security team's own tools. An analyst must approve any action that (a) cannot be undone, (b) changes or removes content in mailboxes other than the reporter's, (c) affects a domain or address on the partner allow list, or (d) disables, locks or resets a user account.",
+   "Blocks on the web proxy and email gateway are entries in tools the security team owns, and can be removed at any time.",
+   "Quarantine moves a message to a recoverable holding area; purge deletes it permanently.",
+   "For this playbook, organization-wide mailbox searches start only after a malicious verdict.",
+   "Analyst approval must review the completed search results and explicitly authorize removal of the identified messages from the identified mailboxes."
+  ],
+  "exhibits": [
+   {
+    "title": "First-quarter observations after go-live",
+    "type": "table",
+    "columns": [
+     "Ref",
+     "Observation"
+    ],
+    "rows": [
+     [
+      "O1",
+      "Median time from report to removal of matching messages fell from 3 hours to 6 minutes."
+     ],
+     [
+      "O2",
+      "Two analysts now handle a volume that previously needed six."
+     ],
+     [
+      "O3",
+      "Analyst turnover fell after the repetitive indicator look-ups were automated."
+     ],
+     [
+      "O4",
+      "When the sandbox vendor's API key expired, every report stalled for a day; the playbook has no other analysis path."
+     ],
+     [
+      "O5",
+      "To make the go-live date, mailbox names were hard-coded and error handling was skipped, with a note to fix both later."
+     ],
+     [
+      "O6",
+      "The playbook has grown to 40 branches across nine integrations; new analysts cannot predict what it will do for a given report."
+     ],
+     [
+      "O7",
+      "Platform and connector licences cost $85,000 a year."
+     ]
+    ]
+   }
+  ],
+  "tasks": [
+   {
+    "task_id": "T1",
+    "kind": "order",
+    "points": 3,
+    "prompt": "Put the playbook's main steps in the order they must run.",
+    "items": [
+     {
+      "id": "o1",
+      "label": "Receive the report from the button and open a ticket with the message attached"
+     },
+     {
+      "id": "o2",
+      "label": "Extract the sender, URLs and attachment hashes from the message"
+     },
+     {
+      "id": "o3",
+      "label": "Look up each indicator in threat-intelligence feeds through their APIs and detonate attachments in the sandbox"
+     },
+     {
+      "id": "o4",
+      "label": "Assign a verdict from the enrichment results"
+     },
+     {
+      "id": "o5",
+      "label": "Search all mailboxes for messages with the same indicators"
+     },
+     {
+      "id": "approve",
+      "label": "Obtain analyst approval to remove the matching messages from mailboxes other than the reporter's"
+     },
+     {
+      "id": "o6",
+      "label": "Remove the matching messages from those mailboxes"
+     },
+     {
+      "id": "o7",
+      "label": "Tell the reporter the outcome and close the ticket"
+     }
+    ],
+    "solution": [
+     "o1",
+     "o2",
+     "o3",
+     "o4",
+     "o5",
+     "approve",
+     "o6",
+     "o7"
+    ],
+    "explanation": "Each step consumes the previous one's output: the ticket records the report; indicators must be extracted before they can be looked up; the verdict depends on the enrichment; this playbook searches every mailbox only after a malicious verdict; the approval must cover the completed search results, because removal changes other people's mailboxes and the standard requires an analyst to authorize exactly which messages and mailboxes; you can only remove what the search found and the analyst approved; and the reporter is told the outcome once it is known.",
+    "must_precede": [
+     [
+      "o2",
+      "o3"
+     ],
+     [
+      "o3",
+      "o4"
+     ],
+     [
+      "o4",
+      "o5"
+     ],
+     [
+      "o5",
+      "approve"
+     ],
+     [
+      "o5",
+      "o6"
+     ],
+     [
+      "approve",
+      "o6"
+     ],
+     [
+      "o1",
+      "o2"
+     ],
+     [
+      "o6",
+      "o7"
+     ]
+    ],
+    "prerequisite_rule": "Each action requires its input to exist. Apply the stated verdict and approval policies; approval must cover the actual search results. Complete the authorized mailbox changes before reporting their outcome and closing the ticket. Breaking any mandatory dependency scores 0 for the task."
+   },
+   {
+    "task_id": "T2",
+    "kind": "multi_select",
+    "points": 4,
+    "prompt": "Under the automation standard, select EVERY action that must wait for an analyst's approval.",
+    "choices": [
+     {
+      "id": "ticket",
+      "label": "Open a ticket for the report"
+     },
+     {
+      "id": "sandbox",
+      "label": "Detonate the attachment in the sandbox"
+     },
+     {
+      "id": "q_rep",
+      "label": "Quarantine the reported message in the reporter's mailbox"
+     },
+     {
+      "id": "purge_rep",
+      "label": "Purge the reported message from the reporter's mailbox"
+     },
+     {
+      "id": "q_all",
+      "label": "Quarantine matching messages in all 3,800 mailboxes"
+     },
+     {
+      "id": "proxy",
+      "label": "Block the phishing URL's newly registered look-alike domain at the web proxy"
+     },
+     {
+      "id": "partner",
+      "label": "Block a sender domain that is on the partner allow list at the email gateway"
+     },
+     {
+      "id": "disable",
+      "label": "Disable the account of a user who entered a password on the phishing page"
+     },
+     {
+      "id": "notify",
+      "label": "Email the reporter the verdict"
+     }
+    ],
+    "solution": [
+     "purge_rep",
+     "q_all",
+     "partner",
+     "disable"
+    ],
+    "explanations": {
+     "ticket": "Automatic: a ticket is a record in the security team's own tool.",
+     "sandbox": "Automatic: analysis in the team's own sandbox changes nothing for users.",
+     "q_rep": "Automatic: quarantine is reversible and touches only the reporter's mailbox.",
+     "purge_rep": "Approval: a purge cannot be undone (a), even in the reporter's own mailbox.",
+     "q_all": "Approval: although quarantine is reversible, it changes other users' mailboxes (b). A false positive here would hide legitimate mail from thousands of people.",
+     "proxy": "Automatic: the block is a removable entry in the team's own proxy and the domain is not on the partner allow list.",
+     "partner": "Approval: the domain is on the partner allow list (c); a supplier's genuine mail could be blocked, or the partner may be compromised and need a call rather than a block.",
+     "disable": "Approval: account actions need a human (d). The SOAR platform can prepare the action and escalate it to the on-call analyst so the delay is minutes.",
+     "notify": "Automatic: it adds one message to the reporter's own mailbox, which the reporter can delete, and changes nothing elsewhere."
+    }
+   },
+   {
+    "task_id": "T3",
+    "kind": "match",
+    "points": 4,
+    "prompt": "Match each first-quarter observation to the automation benefit or risk it illustrates.",
+    "items": [
+     {
+      "id": "O1",
+      "label": "O1"
+     },
+     {
+      "id": "O2",
+      "label": "O2"
+     },
+     {
+      "id": "O3",
+      "label": "O3"
+     },
+     {
+      "id": "O4",
+      "label": "O4"
+     },
+     {
+      "id": "O5",
+      "label": "O5"
+     },
+     {
+      "id": "O6",
+      "label": "O6"
+     },
+     {
+      "id": "O7",
+      "label": "O7"
+     }
+    ],
+    "choices": [
+     {
+      "id": "react",
+      "label": "Reaction time"
+     },
+     {
+      "id": "multiplier",
+      "label": "Workforce multiplier"
+     },
+     {
+      "id": "retain",
+      "label": "Employee retention"
+     },
+     {
+      "id": "spof",
+      "label": "Single point of failure"
+     },
+     {
+      "id": "debt",
+      "label": "Technical debt"
+     },
+     {
+      "id": "complex",
+      "label": "Complexity"
+     },
+     {
+      "id": "cost",
+      "label": "Cost"
+     },
+     {
+      "id": "baseline",
+      "label": "Enforcing baselines"
+     },
+     {
+      "id": "scaling",
+      "label": "Secure scaling"
+     },
+     {
+      "id": "guard",
+      "label": "Guard rails"
+     }
+    ],
+    "solution": {
+     "O1": "react",
+     "O2": "multiplier",
+     "O3": "retain",
+     "O4": "spof",
+     "O5": "debt",
+     "O6": "complex",
+     "O7": "cost"
+    },
+    "explanations": {
+     "O1": "Faster response to an event is the reaction-time benefit.",
+     "O2": "Automation lets a small team do the work of a larger one: a workforce multiplier.",
+     "O3": "Removing repetitive, unrewarding work helps keep staff: employee retention.",
+     "O4": "One component whose failure stops the whole process is a single point of failure; a manual fallback path or a second analysis service removes it.",
+     "O5": "Shortcuts taken now that must be reworked later are technical debt.",
+     "O6": "Too many branches and integrations make the playbook hard to understand and test: complexity.",
+     "O7": "Licences and upkeep are the cost side of automation."
+    }
+   }
+  ],
+  "debrief": "A SOAR playbook automates the dependable chain of a phishing response: record, extract, enrich, decide, search, remove, notify. Guard rails decide where it must stop for a human: irreversible actions, actions that reach beyond the reporter, actions that touch trusted partners, and account actions. The platform can still prepare those steps and escalate them so approval takes minutes. Automation's benefits (reaction time, workforce multiplier, retention) come with risks to manage: single points of failure, technical debt, complexity and cost, plus the ongoing work of keeping integrations supported.",
+  "content_review": {
+   "batch": "pbq-c7",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ "subskills": {
+  "T1": [
+   "4.7-C05",
+   "4.7-C09"
+  ],
+  "T2": [
+   "4.7-C03",
+   "4.7-C06",
+   "4.7-C07"
+  ],
+  "T3": [
+   "4.7-C14",
+   "4.7-C15",
+   "4.7-C16",
+   "4.7-C17",
+   "4.7-C18",
+   "4.7-C19",
+   "4.7-C20"
+  ]
+ },
+ "reason": "Make T1 express the playbook's guard rails: state the local search-after-verdict and approval-on-results rules, add the analyst-approval gate and enforce every dependency (ADVP2-01, ADVP2-09, ADVPF-01, ADVPF-08); map the new step (ADVPF-02). Round 3: ADVPF2-01 (Codex advisory-pbqfix2).",
+ "invalidates_prior_evidence": true,
+ "findings": [
+  "ADVP2-01",
+  "ADVP2-09",
+  "ADVPF-01",
+  "ADVPF-02",
+  "ADVPF-08",
+  "ADVPF2-01"
+ ],
+ "changes": [
+  {
+   "path": "constraints",
+   "before": [
+    "University automation standard (policy): a playbook action may run without human approval only if it is reversible AND changes nothing outside the reporter's own mailbox and the security team's own tools. An analyst must approve any action that (a) cannot be undone, (b) changes or removes content in mailboxes other than the reporter's, (c) affects a domain or address on the partner allow list, or (d) disables, locks or resets a user account.",
+    "Blocks on the web proxy and email gateway are entries in tools the security team owns, and can be removed at any time.",
+    "Quarantine moves a message to a recoverable holding area; purge deletes it permanently."
+   ],
+   "after": [
+    "University automation standard (policy): a playbook action may run without human approval only if it is reversible AND changes nothing outside the reporter's own mailbox and the security team's own tools. An analyst must approve any action that (a) cannot be undone, (b) changes or removes content in mailboxes other than the reporter's, (c) affects a domain or address on the partner allow list, or (d) disables, locks or resets a user account.",
+    "Blocks on the web proxy and email gateway are entries in tools the security team owns, and can be removed at any time.",
+    "Quarantine moves a message to a recoverable holding area; purge deletes it permanently.",
+    "For this playbook, organization-wide mailbox searches start only after a malicious verdict.",
+    "Analyst approval must review the completed search results and explicitly authorize removal of the identified messages from the identified mailboxes."
+   ],
+   "finding": "ADVPF-08",
+   "source": "Codex ADVP2-09 (search after verdict) and ADVPF-08 (approval covers the actual results) exact corrections"
+  },
+  {
+   "path": "tasks[T1].items",
+   "before": [
+    {
+     "id": "o1",
+     "label": "Receive the report from the button and open a ticket with the message attached"
+    },
+    {
+     "id": "o2",
+     "label": "Extract the sender, URLs and attachment hashes from the message"
+    },
+    {
+     "id": "o3",
+     "label": "Look up each indicator in threat-intelligence feeds through their APIs and detonate attachments in the sandbox"
+    },
+    {
+     "id": "o4",
+     "label": "Assign a verdict from the enrichment results"
+    },
+    {
+     "id": "o5",
+     "label": "Search all mailboxes for messages with the same indicators"
+    },
+    {
+     "id": "o6",
+     "label": "Remove the matching messages from those mailboxes"
+    },
+    {
+     "id": "o7",
+     "label": "Tell the reporter the outcome and close the ticket"
+    }
+   ],
+   "after": [
+    {
+     "id": "o1",
+     "label": "Receive the report from the button and open a ticket with the message attached"
+    },
+    {
+     "id": "o2",
+     "label": "Extract the sender, URLs and attachment hashes from the message"
+    },
+    {
+     "id": "o3",
+     "label": "Look up each indicator in threat-intelligence feeds through their APIs and detonate attachments in the sandbox"
+    },
+    {
+     "id": "o4",
+     "label": "Assign a verdict from the enrichment results"
+    },
+    {
+     "id": "o5",
+     "label": "Search all mailboxes for messages with the same indicators"
+    },
+    {
+     "id": "approve",
+     "label": "Obtain analyst approval to remove the matching messages from mailboxes other than the reporter's"
+    },
+    {
+     "id": "o6",
+     "label": "Remove the matching messages from those mailboxes"
+    },
+    {
+     "id": "o7",
+     "label": "Tell the reporter the outcome and close the ticket"
+    }
+   ],
+   "finding": "ADVP2-09",
+   "source": "PBQ automation standard (b): changes to other mailboxes need analyst approval; SY0-701 4.7 guard rails"
+  },
+  {
+   "path": "tasks[T1].solution",
+   "before": [
+    "o1",
+    "o2",
+    "o3",
+    "o4",
+    "o5",
+    "o6",
+    "o7"
+   ],
+   "after": [
+    "o1",
+    "o2",
+    "o3",
+    "o4",
+    "o5",
+    "approve",
+    "o6",
+    "o7"
+   ],
+   "finding": "ADVP2-09",
+   "source": "Codex ADVP2-09: approval item between o5 and o6"
+  },
+  {
+   "path": "tasks[T1].explanation",
+   "before": "Each step consumes the previous one's output: the ticket records the report; indicators must be extracted before they can be looked up; the verdict depends on the enrichment; only a malicious verdict justifies a search of every mailbox; you can only remove what the search found; and the reporter is told the outcome once it is known.",
+   "after": "Each step consumes the previous one's output: the ticket records the report; indicators must be extracted before they can be looked up; the verdict depends on the enrichment; this playbook searches every mailbox only after a malicious verdict; the approval must cover the completed search results, because removal changes other people's mailboxes and the standard requires an analyst to authorize exactly which messages and mailboxes; you can only remove what the search found and the analyst approved; and the reporter is told the outcome once it is known.",
+   "finding": "ADVPF-08",
+   "source": "PBQ automation standard (b) and the added approval constraint"
+  },
+  {
+   "path": "tasks[T1].must_precede",
+   "before": null,
+   "after": [
+    [
+     "o2",
+     "o3"
+    ],
+    [
+     "o3",
+     "o4"
+    ],
+    [
+     "o4",
+     "o5"
+    ],
+    [
+     "o5",
+     "approve"
+    ],
+    [
+     "o5",
+     "o6"
+    ],
+    [
+     "approve",
+     "o6"
+    ],
+    [
+     "o1",
+     "o2"
+    ],
+    [
+     "o6",
+     "o7"
+    ]
+   ],
+   "finding": "ADVP2-01",
+   "source": "Indicators exist before lookup, enrichment before verdict (scenario logic); PBQ constraints (search after verdict; approval on the search results; approval before changing other mailboxes)"
+  },
+  {
+   "path": "tasks[T1].prerequisite_rule",
+   "before": null,
+   "after": "Each action requires its input to exist. Apply the stated verdict and approval policies; approval must cover the actual search results. Complete the authorized mailbox changes before reporting their outcome and closing the ticket. Breaking any mandatory dependency scores 0 for the task.",
+   "finding": "ADVPF-01",
+   "source": "PBQ automation standard and constraints"
+  },
+  {
+   "path": "tasks[T1].must_precede",
+   "before": null,
+   "after": [
+    [
+     "o2",
+     "o3"
+    ],
+    [
+     "o3",
+     "o4"
+    ],
+    [
+     "o4",
+     "o5"
+    ],
+    [
+     "o5",
+     "approve"
+    ],
+    [
+     "o5",
+     "o6"
+    ],
+    [
+     "approve",
+     "o6"
+    ],
+    [
+     "o1",
+     "o2"
+    ],
+    [
+     "o6",
+     "o7"
+    ]
+   ],
+   "finding": "ADVPF2-01",
+   "source": "Codex advisory-pbqfix2 ADVPF2-01 exact proposal; the task labels, explanations and disclosed workflow (each action needs its input to exist)"
+  },
+  {
+   "path": "tasks[T1].prerequisite_rule",
+   "before": null,
+   "after": "Each action requires its input to exist. Apply the stated verdict and approval policies; approval must cover the actual search results. Complete the authorized mailbox changes before reporting their outcome and closing the ticket. Breaking any mandatory dependency scores 0 for the task.",
+   "finding": "ADVPF2-01",
+   "source": "Codex advisory-pbqfix2 ADVPF2-01 exact proposal; the task labels, explanations and disclosed workflow (each action needs its input to exist)"
+  }
+ ],
+ "probes": [
+  {
+   "task": "T1",
+   "response": [
+    "o1",
+    "o2",
+    "o3",
+    "o4",
+    "o5",
+    "o6",
+    "o7"
+   ],
+   "partial": true,
+   "expect": "zero",
+   "why": "The old 7-step reference (no approval gate) earned full marks live; it is now incomplete."
+  },
+  {
+   "task": "T1",
+   "response": [
+    "o1",
+    "o2",
+    "o3",
+    "o4",
+    "o6",
+    "o5",
+    "approve",
+    "o7"
+   ],
+   "partial": true,
+   "expect": "zero",
+   "why": "ADVP2-01: removal before the search (step set changed, so not comparable with live).",
+   "live_comparable": false
+  },
+  {
+   "task": "T1",
+   "response": [
+    "o1",
+    "o3",
+    "o2",
+    "o4",
+    "o5",
+    "approve",
+    "o6",
+    "o7"
+   ],
+   "partial": true,
+   "expect": "zero",
+   "why": "ADVPF-01 (Codex round-2 probe): enrichment before extraction (round-1 staging 2.7857/3; not comparable with live).",
+   "live_comparable": false
+  },
+  {
+   "task": "T1",
+   "response": [
+    "o1",
+    "o2",
+    "o3",
+    "o4",
+    "approve",
+    "o5",
+    "o6",
+    "o7"
+   ],
+   "partial": true,
+   "expect": "zero",
+   "why": "ADVPF-08: approval before the search results exist (round-1 staging 2.7857/3; not comparable with live).",
+   "live_comparable": false
+  },
+  {
+   "task": "T1",
+   "response": [
+    "o2",
+    "o1",
+    "o3",
+    "o4",
+    "o5",
+    "approve",
+    "o6",
+    "o7"
+   ],
+   "partial": true,
+   "expect": "zero",
+   "why": "ADVPF2-01 (Codex round-3 probe): extraction before the report is received (2.7857/3 in round 2).",
+   "live_comparable": false
+  },
+  {
+   "task": "T1",
+   "response": [
+    "o1",
+    "o2",
+    "o3",
+    "o4",
+    "o5",
+    "approve",
+    "o7",
+    "o6"
+   ],
+   "partial": true,
+   "expect": "zero",
+   "why": "ADVPF2-01 (Codex round-3 probe): closure before removal (2.7857/3 in round 2).",
+   "live_comparable": false
+  }
+ ],
+ "subitems": {
+  "T1": {
+   "o1": {
+    "concepts": [
+     "4.7-C05"
+    ],
+    "level": "application"
+   },
+   "o2": {
+    "concepts": []
+   },
+   "o3": {
+    "concepts": [
+     "4.7-C09"
+    ],
+    "level": "application"
+   },
+   "o4": {
+    "concepts": []
+   },
+   "o5": {
+    "concepts": []
+   },
+   "o6": {
+    "concepts": []
+   },
+   "o7": {
+    "concepts": [
+     "4.7-C05"
+    ],
+    "level": "application"
+   },
+   "approve": {
+    "concepts": [
+     "4.7-C03"
+    ],
+    "level": "application"
+   }
+  },
+  "T2": {
+   "ticket": {
+    "concepts": [
+     "4.7-C03",
+     "4.7-C05"
+    ],
+    "level": "application"
+   },
+   "sandbox": {
+    "concepts": [
+     "4.7-C03"
+    ],
+    "level": "application"
+   },
+   "q_rep": {
+    "concepts": [
+     "4.7-C03"
+    ],
+    "level": "application"
+   },
+   "purge_rep": {
+    "concepts": [
+     "4.7-C03"
+    ],
+    "level": "application"
+   },
+   "q_all": {
+    "concepts": [
+     "4.7-C03"
+    ],
+    "level": "application"
+   },
+   "proxy": {
+    "concepts": [
+     "4.7-C03"
+    ],
+    "level": "application"
+   },
+   "partner": {
+    "concepts": [
+     "4.7-C03"
+    ],
+    "level": "application"
+   },
+   "disable": {
+    "concepts": [
+     "4.7-C03",
+     "4.7-C07",
+     "4.7-C06"
+    ],
+    "level": "application"
+   },
+   "notify": {
+    "concepts": [
+     "4.7-C03"
+    ],
+    "level": "application"
+   }
+  },
+  "T3": {
+   "O1": {
+    "concepts": [
+     "4.7-C15"
+    ],
+    "level": "application"
+   },
+   "O2": {
+    "concepts": [
+     "4.7-C16"
+    ],
+    "level": "application"
+   },
+   "O3": {
+    "concepts": [
+     "4.7-C14"
+    ],
+    "level": "application"
+   },
+   "O4": {
+    "concepts": [
+     "4.7-C19"
+    ],
+    "level": "application"
+   },
+   "O5": {
+    "concepts": [
+     "4.7-C20"
+    ],
+    "level": "application"
+   },
+   "O6": {
+    "concepts": [
+     "4.7-C17"
+    ],
+    "level": "application"
+   },
+   "O7": {
+    "concepts": [
+     "4.7-C18"
+    ],
+    "level": "application"
+   }
+  }
+ },
+ "subitems_source": "Codex ADVPF-02: the approval step applies guard rails (4.7-C03, already declared on this PBQ).",
+ "subitems_finding": "ADVPF-02",
+ "round": 3
+}

@@ -1,0 +1,111 @@
+{
+ "reviewer": "independent AI agent (not human/SME)",
+ "batch": "pbq-f2",
+ "items": [
+  {
+   "pbq_id": "PBQ-0069",
+   "verdict": "approve_with_minor_edits",
+   "edits": [
+    {
+     "path": "constraints[2]",
+     "from": "the asset owner approves each decommissioning;",
+     "to": "the asset owner approves each decommissioning before any work on it begins;"
+    }
+   ],
+   "notes": [
+    "T1 keys checked against 4.2 definitions: E1 acquisition, E2 ownership, E3 classification, E4 enumeration (active discovery), E5 inventory (maintained record), E6 disposal, E7 data retention. One defensible answer each; 'Certification' is a fair distractor for E6 because the entry mentions no certificate.",
+    "T2 keys correct and constraint-driven: D1 identify (network standard forbids unregistered devices; 'add as found' loses 1/6 per misconception), D2 owner, D3 classify, D4 missing (not delete), D5 no change, D6 finish decommissioning. Lists every row including a compliant one, so no cross-task leak.",
+    "T3 order is fixed by the decommissioning standard (archive while in service, sanitize, certificate before closing). Edit makes 'owner approves first' explicit in the constraint, which the explanation relies on ('nothing happens until the owner approves') but the standard did not state.",
+    "Distinct from PBQ-0044 (sanitization method, custody gaps, retention vs legal hold): this tests lifecycle activities, inventory-vs-enumeration reconciliation and decommissioning sequence. Acronyms SaaS/EDR/NDA visible. Gate passes with edit; adversarial: closing the entry before the certificate 2.6/3, add-as-found + delete-record 2.67/4."
+   ]
+  },
+  {
+   "pbq_id": "PBQ-0070",
+   "verdict": "approve_with_minor_edits",
+   "edits": [
+    {
+     "path": "tasks[1].choices[2].label",
+     "from": "so that failures are also counted per target account across all sources",
+     "to": "so that the rule also counts events per target, not only per source"
+    }
+   ],
+   "notes": [
+    "T1 TP/FP/TN/FN keys correct (V1 fp, V2 tp, V3 fn, V4 tn, V5 fp). This classification repeats PBQ-0020 T1 and PBQ-0033 T1 in a new setting; acceptable only because it is 3 points and feeds T2. Same-choice 'fp' for all earns 1.2/3.",
+    "T2 is the distinct learning purpose (enrichment vs narrow exclusion vs regrouping vs scoping for SIEM rules; PBQ-0033 tuned DLP content rules with Luhn/proximity/OCR). Keys follow the tuning standard: R1 enrich (many travellers, HR system queryable), R2 none, R3 narrow exclusion (one fixed address + window), R4 regroup per target account (spray across 80 IPs evades per-source threshold), R5 scope to uplink/server ports.",
+    "Edit: the 'aggregate' label was the only option mentioning failed sign-ins and per-account counting, so R4 could be answered by keyword matching; the new wording keeps it correct but requires reasoning about per-source vs per-target grouping.",
+    "T3 statements technically correct: NetFlow carries no payload; SNMP traps/syslog are agentless; SCAP + benchmarks; 90-day hot + archive to 1 year matches retention. Adding 'switchagent' costs 1/4. Gate passes with edit."
+   ]
+  },
+  {
+   "pbq_id": "PBQ-0071",
+   "verdict": "approve",
+   "edits": [],
+   "notes": [
+    "T1 keys correct and single-answer given the constraints: Q2 application (only the app knows accepted customer accounts), Q4 OS security log (account-management auditing on servers, no EDR on servers), Q5 EDR (process-creation auditing off on laptops), Q8 PCAP (TLS terminates at the load balancer, so the DMZ sensor sees bodies), Q9 pre-attack scan reports. Dashboards are a correct unused distractor (nothing stored).",
+    "Overlap with PBQ-0031 T3 (question -> evidence source): judged acceptable. PBQ-0031 is BEC-specific with IdP/mailbox-audit/ERP sources; this item systematically covers the 4.9 data-source taxonomy (IPS vs firewall, OS log vs endpoint, metadata, vulnerability scans) and adds preservation ordering and source limits, which no existing PBQ tests.",
+    "T2 order is unique: Windows Security log ~6 h left (36 h buffer, 30 h elapsed), DHCP/wireless ~42 h, PCAP 7 d, firewall 10 d, app 30 d, EDR 90 d. Different decision from PBQ-0011 T1 (order of volatility). Exporting by volume (pcap first) scores 2.2/3; Kendall partial credit is lenient on the critical first swap (2.6/3) but consistent with the engine.",
+    "T3 statements correct; misconceptions (IDS match proves success, today's scan proves past state, automated report replaces logs, laptop OS log shows process creation) each lose points (adding one: 3.0/4). Gate passes; all 10 acronyms visible."
+   ]
+  },
+  {
+   "pbq_id": "PBQ-0072",
+   "verdict": "approve_with_minor_edits",
+   "edits": [
+    {
+     "path": "exhibits[1].rows[5][1]",
+     "from": "The public-bucket guard rail (A3) is",
+     "to": "The public-bucket automation (A3) is"
+    },
+    {
+     "path": "exhibits[1].rows[4][1]",
+     "from": "The escalation workflow (A6) now chains",
+     "to": "The A6 workflow now chains"
+    },
+    {
+     "path": "tasks[1].choices[1].label",
+     "from": "write and test a manual procedure for joiners and leavers",
+     "to": "write and test a manual fallback procedure"
+    },
+    {
+     "path": "tasks[1].choices[4].label",
+     "from": "a documented escalation matrix with fewer conditions",
+     "to": "a documented decision table with fewer conditions"
+    }
+   ],
+   "notes": [
+    "T1 keys correct against 4.7-C01..C09 definitions; nine items map one-to-one onto nine choices, so the last answer comes free by elimination (minor, acceptable). New content: no existing PBQ tests the 4.7 use-case list.",
+    "Cross-task leak fixed by edits: design note N6 called A3 'the public-bucket guard rail' and N5 called A6 'the escalation workflow', which named the T1 answers for A3 and A6.",
+    "T2 keys correct (N1 own least-privilege identity + vault, N2 redundancy + tested manual fallback, N3 version control/docs/maintainer, N4 do not automate, N5 simplify, N6 no change). Edits remove label echoes of the note text ('joiners and leavers', 'escalation'). T2 remains low-discrimination because each fix restates a constraint; distractors (rotate shared password, buy platform, add conditions) do lose points (two of them: 3.33/5).",
+    "Overlap with PBQ-0048 T3: PBQ-0048 asks the learner to NAME the benefit/risk (SPOF, technical debt, complexity, cost); this asks for the remediation under a stated standard, plus the untested use-case taxonomy in T1. Judged distinct enough. Gate passes with edits."
+   ]
+  },
+  {
+   "pbq_id": "PBQ-0073",
+   "verdict": "approve_with_minor_edits",
+   "edits": [
+    {
+     "path": "tasks[1].explanations.F9",
+     "from": "removing the vector entirely is better than scanning, and a scan would not stop a device that pretends to be a keyboard.",
+     "to": "removing the vector is better than scanning. Neither a scan nor a storage block stops a device that pretends to be a keyboard, which is why staff must also hand found devices to IT unopened."
+    }
+   ],
+   "notes": [
+    "T1 keys match the SY0-701 2.2 vector list: F1 message-based (smishing), F2 image-based (QR overlay), F3 unsupported vs F12 vulnerable-but-supported (good distinction), F4 default credentials, F5 wireless, F6 wired, F7 open service port, F8 supply chain (MSP), F9 removable device, F10 voice call (impersonation, not vendor compromise), F11 file-based. One defensible answer each. Bluetooth (2.2-C13) appears only as a distractor though it is in concept_ids/subskills.",
+    "T2 keys respect every business constraint (isolate unsupported X-ray PC, VPN+MFA instead of exposed RDP, accountable MSP access because the contract requires it, client/staff network split, block USB storage since no process uses it, unique credentials). Wrong approaches (upgrade now, alternate port, remove MSP) score 2.5/5.",
+    "Edit corrects an over-precise claim in the F9 explanation: it implied that blocking USB mass storage stops a device posing as a keyboard; it does not (HID is a different device class). The handling instruction in the key covers that case.",
+    "T2 choice labels hint some T1 categories (e.g. 'Replace the default login'), but those findings are already explicit in the exhibit; no material leak. New for the bank (no existing 2.2 vector-classification PBQ). Gate passes with edit; acronyms visible."
+   ]
+  },
+  {
+   "pbq_id": "PBQ-0074",
+   "verdict": "revise",
+   "edits": [],
+   "notes": [
+    "T2 repeats an existing decision: map items to the seven IR phases, one item per phase, which PBQ-0011 T2 (actions -> phases, A1..A7 one-to-one) and PBQ-0031 T1 (phase order) already test. A new setting for the same decision is a repeat under the drafter brief.",
+    "T2 also has two defensible answers: the prompt asks for the phase 'in which the problem showed itself during the exercise', but G1 (stale contact list, no write blockers) showed itself when responders tried to call people / collect evidence (detection/analysis), not in preparation, and the G7 explanation itself concedes the fix belongs to preparation. The key follows 'where the cause belongs' while the prompt asks 'where it appeared'.",
+    "T3 prompt leaks T1: it calls the senior-leader session 'the two-hour leadership tabletop exercise', which names the T1 answer for X1. Required: say 'leadership exercise'.",
+    "Required change: replace T2 with a decision not already in the bank, for example for each finding G1-G7 choose the specific corrective action (or which T1 activity type would best surface or prevent it), with constraints that leave one defensible answer per row, and keep 'No change needed'-style or plausible wrong fixes. T1 (tabletop/simulation/hunt/RCA/training) and T3 (tabletop design) are sound but T3 is low-discrimination (all four wrong options are obviously wrong); consider one more plausible distractor (e.g. a realistic but over-long scenario). Keys otherwise technically correct; gate passes as drafted."
+   ]
+  }
+ ]
+}

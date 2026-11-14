@@ -22,6 +22,10 @@ QUESTION_FIELDS = {
 }
 
 DEFAULT_OBJECTIVES_PATH = Path(__file__).resolve().parent / "data" / "sy0_701_objectives.json"
+BUNDLED_QUESTION_DIRECTORY = Path(__file__).resolve().parent / "data" / "questions"
+# Mastery policy v5: reviewed evidence level per item and advanced_applicable per concept (optional file).
+DEFAULT_EVIDENCE_LEVELS_PATH = Path(__file__).resolve().parent / "data" / "evidence_levels.json"
+EVIDENCE_LEVELS = ("foundational", "understanding", "application", "advanced")
 VALID_QUESTION_TYPES = {"MCQ", "scenario", "PBQ", "short_answer"}
 
 CONTENT_REVIEW_STATUSES = {"agent_draft", "independent_agent_reviewed", "human_verified"}
@@ -37,15 +41,73 @@ VALID_DIFFICULTIES = {
 }
 
 
+def _nonempty(value) -> bool:
+    return isinstance(value, str) and bool(value.strip())
+
+
+def validate_evidence_levels(data, questions, concept_ids) -> list[str]:
+    """Errors in a mastery-policy-v5 evidence-level file (empty list = valid).
+
+    Format: {"policy": str, "items": {question_id: {"level", "reviewer", "batch", ...}},
+    "concepts": {concept_id: {"advanced_applicable": bool, "reviewer", "reason", ...}}}. Errors: unknown question or
+    concept IDs, invalid levels, retired items, knowledge checks (never mastery evidence), missing reviewer/batch/
+    reason, non-boolean advanced_applicable. Extra keys (for example a disagreement reason) are allowed."""
+    if not isinstance(data, dict):
+        return ["evidence levels: top level must be a JSON object"]
+    errors = []
+    if "policy" in data and not _nonempty(data["policy"]):
+        errors.append("evidence levels: policy must be nonempty text")
+    items, concepts = data.get("items", {}), data.get("concepts", {})
+    if not isinstance(items, dict):
+        return errors + ["evidence levels: items must be an object"]
+    if not isinstance(concepts, dict):
+        return errors + ["evidence levels: concepts must be an object"]
+    by_id = {q.question_id: q for q in questions}
+    for qid, row in sorted(items.items()):
+        q = by_id.get(qid)
+        if q is None:
+            errors.append(f"evidence levels: unknown question {qid}")
+            continue
+        if not isinstance(row, dict):
+            errors.append(f"evidence levels: {qid} must be an object")
+            continue
+        if row.get("level") not in EVIDENCE_LEVELS:
+            errors.append(f"evidence levels: {qid} has invalid level {row.get('level')!r}")
+        for key in ("reviewer", "batch"):
+            if not _nonempty(row.get(key)):
+                errors.append(f"evidence levels: {qid} needs a nonempty {key}")
+        if getattr(q, "retired", False):
+            errors.append(f"evidence levels: {qid} is retired and must not carry an evidence level")
+        if getattr(q, "purpose", "assessment") != "assessment":
+            errors.append(f"evidence levels: {qid} is a knowledge check (never mastery evidence)")
+    for cid, row in sorted(concepts.items()):
+        if cid not in concept_ids:
+            errors.append(f"evidence levels: unknown concept {cid}")
+            continue
+        if not isinstance(row, dict):
+            errors.append(f"evidence levels: concept {cid} must be an object")
+            continue
+        if type(row.get("advanced_applicable")) is not bool:
+            errors.append(f"evidence levels: concept {cid} advanced_applicable must be true or false")
+        for key in ("reviewer", "reason"):
+            if not _nonempty(row.get(key)):
+                errors.append(f"evidence levels: concept {cid} needs a nonempty {key}")
+    return errors
+
+
 def load_question_bank(
     directory: Path,
     question_class,
     objectives_path: Path | None = None,
+    evidence_levels_path: Path | None = None,
 ) -> list:
     """Load questions and validate mappings against the bundled or supplied blueprint.
 
     Existing two-argument callers use the bundled blueprint. An explicit
     objectives_path supports custom banks without bypassing mapping validation.
+    The optional evidence-level file (mastery policy v5) is validated against the
+    loaded bank: an explicit evidence_levels_path, or the bundled file when the
+    bundled question directory is loaded (a missing bundled file is allowed).
     """
 
     if not directory.is_dir():
@@ -162,6 +224,14 @@ def load_question_bank(
                         "independently_verified must be true only for human_verified."
                     )
                 extras["content_review"] = review
+            # O-3 support (2026-11-08): optional "retired": true. A retired item is never served (quizzes, adaptive
+            # selection, spaced review, mock exams) but stays in the loaded bank, so historical attempts on it keep
+            # counting for the concept it was mapped to when answered. Only a literal boolean is accepted.
+            if "retired" in record:
+                if type(record["retired"]) is not bool:
+                    raise ValueError(f"{question_id}: retired must be true or false.")
+                if record["retired"]:
+                    extras["retired"] = True
 
             question = question_class(
                 **{
@@ -191,5 +261,18 @@ def load_question_bank(
     
     if not questions:
         raise ValueError("No questions found in the question bank.")
+
+    levels_path = evidence_levels_path
+    if levels_path is None and Path(directory).resolve() == BUNDLED_QUESTION_DIRECTORY:
+        levels_path = DEFAULT_EVIDENCE_LEVELS_PATH if DEFAULT_EVIDENCE_LEVELS_PATH.is_file() else None
+    if levels_path is not None:
+        try:
+            data = json.loads(Path(levels_path).read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            raise ValueError(f"Invalid evidence-level file {levels_path}: {exc}") from exc
+        concept_ids = {c for m in mappings.values() for c in m["concepts"]}
+        errors = validate_evidence_levels(data, questions, concept_ids)
+        if errors:
+            raise ValueError(f"Invalid evidence-level file {levels_path}:\n" + "\n".join(errors))
 
     return questions

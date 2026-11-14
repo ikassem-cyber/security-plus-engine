@@ -1,4 +1,5 @@
 import argparse
+import uuid
 from io import StringIO
 from unittest.mock import patch
 from dataclasses import dataclass, field
@@ -6,16 +7,27 @@ import json
 from pathlib import Path
 
 from security_plus_engine.history import (
+    HISTORY_PATH,
+    HistoryFormatError,
+    append_record,
     create_attempt_record,
     load_history,
-    save_history,
     calculate_historical_concept_performance,
 
 )
 
 from security_plus_engine.question_bank import load_question_bank
-from security_plus_engine.learning import order_for_review, learning_state, due_question_ids, next_review_time
+from security_plus_engine.learning import order_for_review, learning_state, due_question_ids, next_review_time, \
+    unreviewed_question_ids, is_retired
 from security_plus_engine import coverage, curriculum, progress, study, workflow
+
+
+def _evidence_context(history):
+    """CDX3: the CLI's evidence context: evidence.load_context over `history` plus the data dir's PBQ history, mock
+    history and exposure ledger (the one helper; never a partial context)."""
+    from datetime import datetime, timezone
+    from security_plus_engine import evidence
+    return evidence.load_context(QUESTIONS, history, now=datetime.now(timezone.utc))
 
 @dataclass
 class Question:
@@ -34,6 +46,7 @@ class Question:
     selection_explanation: str = ""
     content_review: dict = field(default_factory=dict)
     purpose: str = "assessment"
+    retired: bool = False  # O-3: never served; historical attempts still count (question_bank.py)
 
 
 DOMAINS = {
@@ -208,6 +221,35 @@ def check_answer(question: Question, answer: int) -> bool:
     return answer == question.correct_answer
 
 
+def save_quiz_attempt(session_history, attempt) -> None:
+    """Persist one quiz attempt: a locked re-read-and-append (history.append_record), idempotent on attempt_id, so
+    attempts saved meanwhile by the web UI or another CLI session are never overwritten. `session_history` (the
+    in-memory list including `attempt`) is accepted for callers and tests; only `attempt` is written."""
+    append_record(attempt, HISTORY_PATH)
+    _record_cli_reveal(attempt)  # round 11 (C1): the key is printed right after the save; that reveal is an exposure
+
+
+def _record_cli_reveal(attempt) -> None:
+    """Round 11 (C1): the CLI quiz prints the key and explanations after every answer; record that reveal in the
+    exposure ledger next to the history file (the reveal gate's row shape, naming the attempt and the version), so a
+    later answer is measured from it as on the web. Never credit. A ledger that cannot be written is reported and the
+    quiz continues (the CLI has no fail-closed display path)."""
+    from datetime import datetime, timezone
+    from security_plus_engine import evidence
+    try:
+        row = {"record_type": "exposure", "item_id": attempt["question_id"], "kind": "mcq",
+               "context": "reveal_cli_quiz", "sitting": attempt["attempt_id"],
+               "exposure_id": f"reveal_cli_quiz:{attempt['attempt_id']}:{attempt['attempt_id']}:"
+                              f"{attempt['question_id']}",
+               "attempt_id": attempt["attempt_id"], "timestamp": datetime.now(timezone.utc).isoformat(),
+               "reveal_kind": "immediate"}  # round 14 (A3): the writer declares the kind
+        if isinstance(attempt.get("content_fingerprint"), str):
+            row["content_fingerprint"] = attempt["content_fingerprint"]
+        evidence.record_exposures([row], evidence.ledger_path_near(HISTORY_PATH))
+    except (OSError, ValueError) as exc:
+        print(f"(The exposure ledger could not be updated: {exc})")
+
+
 def run_quiz(
     adaptive: bool = False,
     limit: int | None = None,
@@ -221,7 +263,8 @@ def run_quiz(
     history = load_history()
 
     # Knowledge checks belong to lessons (--study); quizzes and spaced review use the rest.
-    pool = [q for q in QUESTIONS if getattr(q, "purpose", "assessment") != "knowledge_check"]
+    pool = [q for q in QUESTIONS if getattr(q, "purpose", "assessment") != "knowledge_check"
+            and not is_retired(q)]  # O-3: retired items are never served
     if question_ids is not None:  # an explicit set, e.g. a module's objective assessment
         wanted = set(question_ids)
         pool = [q for q in pool if q.question_id in wanted]
@@ -236,6 +279,15 @@ def run_quiz(
 
     if objective is not None:
         quiz_questions = [q for q in quiz_questions if q.objective_id == objective]
+
+    # CX-2: the mastery spacing hold applies to quizzes too (adaptive, plain, review and module assessments): an unseen
+    # item is kept for a later sitting when its concept/dimension had a first sure-correct answer < 12 h ago, or
+    # when an earlier unseen item of that concept/dimension is already in this quiz.
+    from security_plus_engine import mastery as _mastery
+    quiz_questions, held_ids = _mastery.filter_spacing_holds(quiz_questions, QUESTIONS, history)
+    if held_ids:
+        print(f"{len(held_ids)} unseen question(s) kept for a later sitting (mastery spacing rule: two different "
+              "questions of a concept must be first answered at least 12 h apart).")
 
     if not quiz_questions:
         print("No validated questions are available for this quiz mode.")
@@ -267,7 +319,7 @@ def run_quiz(
         while True:
             answer = input(f"Your answer (1-{len(question.options)}): ").strip()
 
-            if answer.isdigit() and 1 <= int(answer) <= len(question.options):
+            if answer.isascii() and answer.isdigit() and 1 <= int(answer) <= len(question.options):  # CS-04
                 break
 
             print(f"Please enter a number from 1 to {len(question.options)}.")
@@ -287,10 +339,14 @@ def run_quiz(
             answer=int(answer),
             correct=check_answer(question, int(answer)),
             confidence=confidence,
+            # final-run CS-02: an unreviewed (agent_draft) item is provisional practice, never review evidence
+            extras={"provisional": True} if unreviewed_question_ids([question]) else None,
         )
+        attempt["attempt_id"] = uuid.uuid4().hex
+        attempt["interface"] = "cli"
         session_attempts.append(attempt)
         history.append(attempt)
-        save_history(history)
+        save_quiz_attempt(history, attempt)
 
 
         if check_answer(question, int(answer)):
@@ -305,7 +361,12 @@ def run_quiz(
             print(f"  {index}. {question.options[index - 1]}: {reason}")
         if question.selection_explanation:
             print(f"Selection: {question.selection_explanation}")
-        evidence = learning_state(history, {question.concept_id}).get(question.concept_id)
+        try:
+            evidence = learning_state(history, {question.concept_id}, unreviewed_ids=unreviewed_question_ids(QUESTIONS),
+                                      context=_evidence_context(history)).get(question.concept_id)
+        except HistoryFormatError as exc:  # a malformed PBQ/mock/ledger file: no caption rather than partial evidence
+            print(f"Concept evidence unavailable ({exc}).")
+            evidence = None
         if evidence:
             print(f"Concept evidence: {evidence['status']}; review due {evidence['due'].isoformat()}")
         print()
@@ -427,7 +488,7 @@ def show_coverage(objective: str) -> int:
         print(f"Could not read study history ({exc}); nothing was changed.")
         return 1
     try:
-        rows = coverage.item_status(matrix, QUESTIONS, history=history)
+        rows = coverage.item_status(matrix, QUESTIONS, history=history, context=_evidence_context(history))
     except ValueError as exc:
         print(exc)
         return 1
@@ -436,7 +497,8 @@ def show_coverage(objective: str) -> int:
 
 
 def assessment_pool() -> list[Question]:
-    return [q for q in QUESTIONS if getattr(q, "purpose", "assessment") != "knowledge_check"]
+    """Servable assessment questions: knowledge checks and retired items (O-3) excluded."""
+    return [q for q in QUESTIONS if getattr(q, "purpose", "assessment") != "knowledge_check" and not is_retired(q)]
 
 
 def show_progress() -> int:
@@ -448,11 +510,68 @@ def show_progress() -> int:
         return 1
     lesson_ids = {entry["objective_id"] for entry in curriculum.load_index()["modules"]}
     try:
-        report = progress.build_report(QUESTIONS, history, curriculum.load_blueprint(), lesson_ids=lesson_ids)
+        context = _evidence_context(history)
+    except (ValueError, OSError) as exc:
+        print(f"Could not read PBQ/mock/exposure history ({exc}); nothing was changed.")
+        return 1
+    try:
+        report = progress.build_report(QUESTIONS, history, curriculum.load_blueprint(), lesson_ids=lesson_ids,
+                                       context=context)
     except (AttributeError, KeyError, TypeError) as exc:
         print(f"Study history contains a malformed record ({exc!r}); nothing was changed.")
         return 1
     print(progress.render_report(report))
+    return 0
+
+
+def show_plan(minutes=None, exam_date=None, directory=None, now=None, out=print) -> int:
+    """Personalised daily study plan + calendar to the exam (planner.py). ADVISORY: reads history, never writes it."""
+    from security_plus_engine import planner
+    try:
+        minutes = planner.check_minutes(minutes)
+        exam_date = planner.parse_exam_date(exam_date)
+    except planner.PlanInputError as exc:
+        out(str(exc))
+        return 2
+    try:
+        plan = planner.plan_for_data_dir(QUESTIONS, directory, minutes=minutes, exam_date=exam_date, now=now)
+    except (ValueError, OSError) as exc:  # includes HistoryFormatError / MalformedExposure
+        out(f"Could not read study, PBQ, mock or exposure history ({exc}); nothing was changed.")
+        return 1
+    out(planner.render_plan(plan))
+    return 0
+
+
+def show_tracker(directory=None, now=None, out=print) -> int:
+    """Student Readiness Tracker (readiness_tracker.py, issue #2). Reads learner files, never writes them."""
+    from security_plus_engine import readiness_tracker
+    try:
+        tracker = readiness_tracker.tracker_for_data_dir(QUESTIONS, directory, now=now)
+    except (ValueError, OSError) as exc:  # includes HistoryFormatError / MalformedExposure: fail closed
+        out(f"Could not read study, PBQ, mock, exposure or session history ({exc}); nothing was changed and no "
+            "tracker is shown.")
+        return 1
+    out(readiness_tracker.render_tracker(tracker))
+    return 0
+
+
+def add_benchmark(provider, taken_on, score, domains=None, notes=None, directory=None, now=None, out=print) -> int:
+    """Record one third-party practice exam RESULT in the learner's benchmark log (benchmark_log.py). Only scores are
+    stored (never question content); the study, PBQ, mock and exposure files are not touched."""
+    from security_plus_engine import benchmark_log
+    try:
+        record = benchmark_log.make_record(provider, taken_on, score, domains or [], notes, now=now)
+        stored, created = benchmark_log.append_benchmark(record, benchmark_log.benchmark_path(directory))
+    except benchmark_log.BenchmarkError as exc:
+        out(f"Benchmark not recorded: {exc}")
+        return 2
+    except (ValueError, OSError) as exc:  # a malformed log is left untouched
+        out(f"Benchmark not recorded: the benchmark log could not be used ({exc}); it was left untouched.")
+        return 1
+    doms = ", ".join(f"{d} {v}%" for d, v in stored["domains"].items()) or "no domain scores"
+    out(f"Recorded {stored['provider']} ({stored['taken_on']}): {stored['score_percent']}% ({doms})."
+        + ("" if created else " (already recorded)"))
+    out(benchmark_log.UNCALIBRATED_NOTE)
     return 0
 
 
@@ -475,20 +594,103 @@ def run_review(limit: int | None = None, objective: str | None = None) -> int:
 
 
 def main(args) -> int:
+    """Dispatch CLI modes with one safe error path: an unreadable or malformed history file stops the mode with a clear
+    message (the file is never modified); Ctrl-C ends a quiz after keeping every answer already saved."""
+    try:
+        return _main(args)
+    except HistoryFormatError as exc:
+        print(f"A history file could not be used: {exc}")
+        print("The file was not modified (answers saved before this point were kept). Fix or move it aside, then "
+              "run again.")
+        return 1
+    except OSError as exc:  # permission, directory, disk: a message, never a traceback
+        print(f"A data file could not be read or written ({type(exc).__name__}: {exc}). Answers saved before this "
+              "point were kept; the unsaved answer was not recorded.")
+        return 1
+    except (EOFError, KeyboardInterrupt):
+        print("\nStopped. Every answer already given was saved.")
+        return 1
+
+
+def _main(args) -> int:
     """Dispatch CLI modes. Lessons, exercises, coverage and progress never write study history."""
-    modes = [name for name in ("lessons", "lesson", "exercise", "coverage", "study", "progress")
+    modes = [name for name in ("lessons", "lesson", "exercise", "coverage", "study", "progress",
+                               "pbq", "mock", "readiness", "acronyms", "adaptive_session", "plan", "tracker",
+                               "benchmark_add")
              if getattr(args, name, None)]
+    plan_options = [flag for flag, used in (("--minutes", getattr(args, "minutes", None) is not None),
+                                            ("--exam-date", getattr(args, "exam_date", None) is not None)) if used]
+    if plan_options and modes != ["plan"]:
+        print(f"{' and '.join(plan_options)} can only be used with --plan.")
+        return 2
+    bench_options = [flag for flag, name in (("--benchmark-date", "benchmark_date"),
+                                             ("--benchmark-score", "benchmark_score"),
+                                             ("--benchmark-domain", "benchmark_domain"),
+                                             ("--benchmark-notes", "benchmark_notes"))
+                     if getattr(args, name, None) is not None]
+    if bench_options and modes != ["benchmark_add"]:
+        print(f"{' and '.join(bench_options)} can only be used with --benchmark-add.")
+        return 2
     review = bool(getattr(args, "review", False))
     quiz_flags = [flag for flag, used in (("--adaptive", args.adaptive), ("--limit", args.limit is not None),
                                           ("--objective", args.objective is not None), ("--review", review)) if used]
+    if modes == ["adaptive_session"] and quiz_flags == ["--limit"]:
+        quiz_flags = []  # --limit sets the adaptive session length (audit G1 D10)
     if len(modes) > 1 or (modes and quiz_flags):
-        print("Choose one mode: --lessons, --lesson, --exercise, --study, --coverage, --progress, or a quiz "
+        print("Choose one mode: --lessons, --lesson, --exercise, --study, --coverage, --progress, --pbq, --mock, "
+              "--readiness, --acronyms, --plan, --tracker, --benchmark-add, or a quiz "
               "(quiz options --adaptive, --review, --limit and --objective apply only to quizzes).")
         return 2
+    from security_plus_engine import study_release  # labelling only (never read by a calculation)
+    cli_mode = modes[0] if modes else "review" if review else "adaptive" if args.adaptive else None
+    banner = study_release.cli_banner(cli_mode)
+    if banner:
+        print(banner + "\n")
     if getattr(args, "coverage", None):
         return show_coverage(args.coverage)
     if getattr(args, "progress", False):
         return show_progress()
+    if getattr(args, "plan", False):
+        return show_plan(getattr(args, "minutes", None), getattr(args, "exam_date", None))
+    if getattr(args, "tracker", False):
+        return show_tracker()
+    if getattr(args, "benchmark_add", None):
+        missing = [flag for flag, name in (("--benchmark-date", "benchmark_date"),
+                                           ("--benchmark-score", "benchmark_score"))
+                   if getattr(args, name, None) is None]
+        if missing:
+            print(f"--benchmark-add needs {' and '.join(missing)}.")
+            return 2
+        return add_benchmark(args.benchmark_add, args.benchmark_date, args.benchmark_score,
+                             getattr(args, "benchmark_domain", None), getattr(args, "benchmark_notes", None))
+    from security_plus_engine import exam_cli
+    try:
+        if getattr(args, "pbq", None):
+            return exam_cli.run_pbq(args.pbq)
+        if getattr(args, "mock", False):
+            return exam_cli.run_mock(QUESTIONS)
+        if getattr(args, "adaptive_session", None):
+            objective = None if args.adaptive_session == "ALL" else args.adaptive_session
+            if objective is not None and objective not in curriculum.load_blueprint():
+                print(f"Unknown objective {objective}. Use an official objective such as 1.2, or omit it for all.")
+                return 2
+            if args.limit is not None and args.limit < 1:
+                print("--limit must be at least 1.")
+                return 2
+            return exam_cli.run_adaptive_session(QUESTIONS, objective=objective,
+                                                 **({"limit": args.limit} if args.limit else {}))
+    except (EOFError, KeyboardInterrupt):
+        if getattr(args, "adaptive_session", None):
+            print("\nStopped. Every answered question was saved; run --adaptive-session again to continue.")
+        elif getattr(args, "mock", False):
+            print("\nStopped. Your mock exam progress was saved; run --mock again to resume it.")
+        else:
+            print("\nStopped. Nothing from this unfinished session was saved.")
+        return 1
+    if getattr(args, "readiness", False):
+        return exam_cli.show_readiness(QUESTIONS)
+    if getattr(args, "acronyms", None):
+        return exam_cli.show_acronym(args.acronyms)
     lesson_id = None
     try:
         if args.lessons:
@@ -606,6 +808,89 @@ if __name__ == "__main__":
         metavar="OBJECTIVE",
         help="Run the practice exercise for an objective (results are not saved)",
     )
+
+    parser.add_argument(
+        "--pbq",
+        nargs="?",
+        const="LIST",
+        metavar="PBQ_ID",
+        help="Interactive performance-based question with graded feedback (no ID lists them). "
+             "Attempts are saved to data/user/pbq_history.json",
+    )
+
+    parser.add_argument(
+        "--mock",
+        action="store_true",
+        help="Timed, domain-weighted mock exam (90 items/90 minutes, PBQs included, no feedback until "
+             "submission; raw percentage only, not a scaled score)",
+    )
+
+    parser.add_argument(
+        "--readiness",
+        action="store_true",
+        help="Readiness evidence report (unseen vs repeated, retention, PBQ, mock, calibration). "
+             "Reads history, never writes it",
+    )
+
+    parser.add_argument(
+        "--acronyms",
+        nargs="?",
+        const="ALL",
+        metavar="TERM",
+        help="Official acronym coverage: overall gate, or one term's concepts, lessons, MCQs and PBQs",
+    )
+
+    parser.add_argument(
+        "--adaptive-session",
+        nargs="?",
+        const="ALL",
+        metavar="OBJECTIVE",
+        help="Adaptive mastery session (confidence before reveal, explained next step, saved after every answer)",
+    )
+
+    parser.add_argument(
+        "--plan",
+        action="store_true",
+        help="Personalised daily study plan and calendar to the exam date (advisory; reads history, never writes it)",
+    )
+
+    parser.add_argument(
+        "--minutes",
+        type=int,
+        default=None,
+        help="With --plan: study minutes available per day (default 60)",
+    )
+
+    parser.add_argument(
+        "--exam-date",
+        default=None,
+        metavar="YYYY-MM-DD",
+        help="With --plan: exam date (default 2027-01-11)",
+    )
+
+    parser.add_argument(
+        "--tracker",
+        action="store_true",
+        help="Student Readiness Tracker: coverage, mastery per dimension, reviews, weak concepts, mocks, PBQs, "
+             "blockers and reassessment dates (EXPERIMENTAL; reads history, never writes it)",
+    )
+
+    parser.add_argument(
+        "--benchmark-add",
+        metavar="PROVIDER",
+        help="Record a third-party practice exam RESULT (scores only, never questions) in the learner's "
+             "external_benchmarks.json; needs --benchmark-date and --benchmark-score",
+    )
+
+    parser.add_argument("--benchmark-date", default=None, metavar="YYYY-MM-DD",
+                        help="With --benchmark-add: the date you took the practice exam")
+    parser.add_argument("--benchmark-score", default=None, metavar="PERCENT|CORRECT/TOTAL",
+                        help="With --benchmark-add: total score as a percentage (78) or correct/total (70/90); "
+                             "not a scaled score")
+    parser.add_argument("--benchmark-domain", action="append", default=None, metavar="DOMAIN=SCORE",
+                        help="With --benchmark-add: optional per-domain score, e.g. 1.0=80 or 3=12/15 (repeatable)")
+    parser.add_argument("--benchmark-notes", default=None, metavar="TEXT",
+                        help="With --benchmark-add: a short note (max 500 characters; no question content)")
 
     args = parser.parse_args()
 

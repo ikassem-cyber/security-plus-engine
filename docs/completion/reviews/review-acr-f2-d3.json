@@ -1,0 +1,53 @@
+{
+ "reviewer": "independent AI agent (not human/SME)",
+ "batch": "acr-f2-d3 (staged-acr-f2-d3.json, Q3890-Q3891)",
+ "items": [
+  {
+   "question_id": "Q3890",
+   "verdict": "approve",
+   "issues": [
+    "Key C correct: array-based replication of SAN volumes to the second site's array gives a near-current copy that survives loss of the main SAN; with spare hosts it meets the one-hour/minutes-of-data requirement. A (hourly snapshots on the same array) fails both constraints and is a genuine lure given the snapshot/backup confusion; B (nightly tape) and D (RAID 6) are accurate wrong answers. All explanations correct. SAN used in the storage sense (ACR-239). Mapping 3.4-C21 fits. Not a repeat: Q2178/Q2213 are term recall, Q2179 replication-vs-backup, Q2789/Q2790 sync/async and lag, Q2476 choosing among recovery assets for corruption, Q3575 sync vs async.",
+    "Weakness, not blocking: key 'array at the second site' echoes the stem's 'second data centre ... empty storage array'. Medium is the right label."
+   ],
+   "edits": []
+  },
+  {
+   "question_id": "Q3891",
+   "verdict": "approve_with_minor_edits",
+   "issues": [
+    "Key B correct and accurate: isolating iSCSI and replication traffic on its own segment (VLAN/physical) reachable only by hosts and arrays is standard SAN practice and leaves the recovery design unchanged. Mapping 3.4-C21 acceptable (replication context; the decision leans on 3.2 segmentation). Not a repeat of any bank item; no other storage-traffic segmentation item found.",
+    "Distractors A (synchronous mode) and D (snapshot interval) do not address access at all, so they are not choices a partly-prepared candidate would make, and the key was the longest option. Replaced with two real partial controls: CHAP on iSCSI targets (authenticates initiators but does not encrypt or isolate traffic, per RFC 7143) and encrypting only the inter-array replication link (leaves host-to-SAN traffic on the flat network). Key is no longer the longest. Gate re-run on an edited scratch copy: passed."
+   ],
+   "edits": [
+    {
+     "field": "options[0]",
+     "from": "Change the replication to synchronous mode so the remote copy stays fully current",
+     "to": "Require CHAP authentication for every host that connects to the iSCSI targets"
+    },
+    {
+     "field": "option_explanations[0]",
+     "from": "Synchronous replication changes how current the recovery copy is, not who can reach the storage traffic, and it alters the recovery design.",
+     "to": "CHAP stops an unauthorised device from logging in to a volume, but it does not encrypt iSCSI traffic or keep it off the flat network, so a compromised workstation could still observe or flood it."
+    },
+    {
+     "field": "options[3]",
+     "from": "Shorten the snapshot interval on the primary array to every five minutes",
+     "to": "Encrypt the replication link between the primary and recovery arrays"
+    },
+    {
+     "field": "option_explanations[3]",
+     "from": "More frequent snapshots help with rollback but leave the storage traffic exposed on the flat network.",
+     "to": "Encrypting the link between arrays protects the copy sent to the recovery site, but host-to-SAN iSCSI traffic still shares the flat network with workstations."
+    }
+   ]
+  }
+ ],
+ "summary": {
+  "verdict_counts": {
+   "approve": 1,
+   "approve_with_minor_edits": 1,
+   "reject": 0
+  },
+  "gate": "tools/new_items.py check passed on the staged file as drafted and on a scratch copy with the Q3891 edits applied"
+ }
+}

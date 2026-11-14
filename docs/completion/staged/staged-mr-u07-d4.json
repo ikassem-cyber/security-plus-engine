@@ -1,0 +1,1574 @@
+{
+ "batch": "mr-u07-d4",
+ "target": "domain_4_mastery_u07.json",
+ "allow_demand": [
+  "recall",
+  "understanding",
+  "application",
+  "advanced"
+ ],
+ "evidence_levels": {
+  "Q4600": "understanding",
+  "Q4601": "understanding",
+  "Q4602": "understanding",
+  "Q4603": "understanding",
+  "Q4604": "understanding",
+  "Q4605": "understanding",
+  "Q4606": "understanding",
+  "Q4607": "understanding",
+  "Q4608": "understanding",
+  "Q4609": "understanding",
+  "Q4610": "understanding",
+  "Q4611": "understanding",
+  "Q4612": "understanding",
+  "Q4613": "understanding",
+  "Q4614": "understanding",
+  "Q4615": "understanding",
+  "Q4616": "understanding",
+  "Q4617": "understanding",
+  "Q4618": "understanding",
+  "Q4619": "understanding",
+  "Q4620": "understanding",
+  "Q4621": "understanding",
+  "Q4622": "understanding",
+  "Q4623": "understanding",
+  "Q4624": "understanding",
+  "Q4625": "understanding",
+  "Q4626": "understanding",
+  "Q4627": "understanding",
+  "Q4628": "understanding",
+  "Q4629": "understanding",
+  "Q4630": "understanding",
+  "Q4631": "understanding",
+  "Q4632": "understanding",
+  "Q4633": "understanding",
+  "Q4634": "understanding",
+  "Q4635": "understanding",
+  "Q4636": "understanding",
+  "Q4637": "understanding",
+  "Q4638": "understanding",
+  "Q4639": "understanding",
+  "Q4640": "understanding",
+  "Q4641": "understanding",
+  "Q4642": "understanding",
+  "Q4643": "understanding",
+  "Q4644": "understanding",
+  "Q4645": "understanding",
+  "Q4646": "understanding",
+  "Q4647": "understanding",
+  "Q4648": "understanding",
+  "Q4649": "understanding",
+  "Q4650": "understanding",
+  "Q4651": "understanding",
+  "Q4652": "understanding",
+  "Q4653": "understanding",
+  "Q4654": "understanding",
+  "Q4655": "understanding",
+  "Q4656": "understanding",
+  "Q4657": "understanding",
+  "Q4658": "understanding",
+  "Q4659": "understanding"
+ },
+ "items": [
+  {
+   "question_id": "Q4600",
+   "domain": "4.0",
+   "objective_id": "4.5",
+   "concept_id": "4.5-C21",
+   "difficulty": "medium",
+   "question_type": "MCQ",
+   "prompt": "A university forwards mail sent to a graduate's old address on to her personal mailbox without changing the message. At the final receiver, SPF fails but the original sender's DKIM signature still passes. Why does DKIM survive the forwarding when SPF does not?",
+   "options": [
+    "The forwarding server re-signs the message with its own DKIM key on behalf of the original sender's domain",
+    "DKIM checks a signature carried in the message; SPF checks the IP of the server that connected",
+    "DKIM checks only the visible From address, which forwarding leaves unchanged",
+    "SPF records expire after the first delivery hop, while DKIM keys remain valid for the whole route"
+   ],
+   "correct_answer": 2,
+   "explanation": "SPF authorizes sending IPs and breaks when an intermediary relays the message; DKIM authenticates the message content itself and survives relaying if the signed content is not altered.",
+   "option_explanations": [
+    "A forwarder may add its own signature, but it cannot sign as the original domain without that domain's private key; the original signature passing is what the stem describes.",
+    "Correct. DKIM verifies a signature carried in the message headers, so it holds as long as the signed parts are unchanged. SPF evaluates the connecting server's IP, which after forwarding is the university's server, not one the sender authorized.",
+    "DKIM verifies a cryptographic signature over selected headers and the body; it is not a simple comparison of the From address.",
+    "SPF records do not expire per hop. SPF fails because the new connecting IP is not listed in the sender's record."
+   ],
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q4601",
+   "domain": "4.0",
+   "objective_id": "4.5",
+   "concept_id": "4.5-C22",
+   "difficulty": "medium",
+   "question_type": "MCQ",
+   "prompt": "Two domains publish SPF records that list the same mail servers. One record ends in -all and the other ends in ~all. What does this difference tell receiving servers?",
+   "options": [
+    "-all disables SPF checking for the domain, while ~all turns it on for every listed server",
+    "-all allows any server to send for the domain; ~all limits sending to the servers that are listed",
+    "-all applies to the inbound mail the domain itself receives, while ~all applies only to the domain's outbound mail",
+    "-all means unlisted senders fail outright; ~all means they soft-fail and are usually accepted but flagged"
+   ],
+   "correct_answer": 4,
+   "explanation": "The all mechanism's qualifier sets the result for senders not listed: - is fail, ~ is softfail, ? is neutral and + is pass.",
+   "option_explanations": [
+    "Neither qualifier disables SPF; both define the result for hosts that match no earlier mechanism.",
+    "This reverses the meaning. Permitting any server would be +all, which is unsafe; -all is the strictest ending.",
+    "SPF records describe only which hosts may send for the domain; they say nothing about the domain's own inbound mail.",
+    "Correct. In SPF (RFC 7208), -all is a fail result for any host not listed, while ~all is softfail: the host is probably not authorized, and receivers typically accept and mark the message."
+   ],
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q4602",
+   "domain": "4.0",
+   "objective_id": "4.5",
+   "concept_id": "4.5-C23",
+   "difficulty": "medium",
+   "question_type": "MCQ",
+   "prompt": "Why is it useful for a secure email gateway to inspect outbound mail as well as inbound mail?",
+   "options": [
+    "Outbound inspection is what publishes the domain's SPF, DKIM and DMARC records in DNS",
+    "Outbound mail cannot be encrypted with TLS unless the gateway first scans it for malware",
+    "It can catch sensitive data leaving and spam or phishing sent from a compromised internal account",
+    "Inbound inspection works only when the same message is scanned again on its way out of the organization"
+   ],
+   "correct_answer": 3,
+   "explanation": "A gateway sits on both mail paths, so it can enforce content policy for mail entering and leaving the organization.",
+   "option_explanations": [
+    "These records are published by the domain owner in DNS; the gateway does not publish them by inspecting mail.",
+    "Transport TLS does not depend on malware scanning.",
+    "Correct. Outbound inspection applies DLP rules to mail leaving the organization and can spot a hijacked mailbox sending bulk or malicious mail, which would otherwise harm partners and the domain's sending reputation.",
+    "Inbound and outbound inspection are independent; inbound scanning does not require an outbound pass."
+   ],
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q4603",
+   "domain": "4.0",
+   "objective_id": "4.5",
+   "concept_id": "4.5-C24",
+   "difficulty": "easy",
+   "question_type": "MCQ",
+   "prompt": "Which statement correctly describes the kind of control that file integrity monitoring provides on its own?",
+   "options": [
+    "It is preventive: it blocks writes to monitored files until a change request is approved",
+    "It is corrective: it encrypts monitored files so that an attacker who changes them cannot read them",
+    "It is deterrent: it hides monitored files from users who lack administrative rights",
+    "It is detective: it reports changes to monitored files after they happen but does not stop them"
+   ],
+   "correct_answer": 4,
+   "explanation": "FIM detects unexpected change by comparing current file hashes or attributes with a trusted baseline; it is paired with preventive controls, not a substitute for them.",
+   "option_explanations": [
+    "Blocking writes is the job of permissions or allow-listing tools, not of integrity monitoring itself.",
+    "FIM does not encrypt files, and encryption does not reveal or undo changes.",
+    "FIM does not hide files; it records and compares their state.",
+    "Correct. FIM compares files with a baseline and alerts on differences. Preventing a change needs other controls, such as file permissions or application allow lists."
+   ],
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q4604",
+   "domain": "4.0",
+   "objective_id": "4.5",
+   "concept_id": "4.5-C25",
+   "difficulty": "medium",
+   "question_type": "MCQ",
+   "prompt": "A company runs network DLP on its internet gateway and also deploys an endpoint DLP agent on laptops. Why can only the endpoint agent detect a user copying customer records to a USB drive?",
+   "options": [
+    "Network DLP appliances inspect only encrypted traffic, and files copied to USB drives are never encrypted",
+    "The copy goes from the laptop straight to the drive and never crosses the monitored network",
+    "USB drives store data at rest, a state that endpoint and network DLP both ignore",
+    "Endpoint agents use pattern matching, which network DLP products do not support"
+   ],
+   "correct_answer": 2,
+   "explanation": "Each DLP deployment point sees only the data paths that pass through it; endpoint DLP covers local actions such as removable media, printing and clipboard use.",
+   "option_explanations": [
+    "Network DLP inspects traffic it can read, often unencrypted or decrypted traffic; encryption is not why it misses USB copies.",
+    "Correct. Network DLP sees data only as it crosses the monitored network path. Copying to removable media happens entirely on the device, so only software on the endpoint can observe it.",
+    "DLP addresses data at rest, in motion and in use; the issue is where the inspection point is located.",
+    "Both kinds commonly use pattern matching, fingerprints and labels; the difference is visibility, not detection method."
+   ],
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q4605",
+   "domain": "4.0",
+   "objective_id": "4.5",
+   "concept_id": "4.5-C26",
+   "difficulty": "medium",
+   "question_type": "MCQ",
+   "prompt": "One NAC product installs a persistent agent on each laptop; another checks devices without installing anything. What is the main difference in what they can learn about a device?",
+   "options": [
+    "An agent can report detailed internal posture; agentless checks see only what is visible from outside",
+    "The agent can check only a device's MAC address and hostname, while agentless NAC reads the device's full configuration",
+    "Agentless NAC works only on wireless networks, while agent-based NAC works only on wired ports",
+    "The agent replaces 802.1X authentication, while agentless NAC requires it on every switch port"
+   ],
+   "correct_answer": 1,
+   "explanation": "Agent-based NAC trades deployment effort for deeper posture visibility; agentless NAC is easier to roll out and suits unmanaged devices, but sees less.",
+   "option_explanations": [
+    "Correct. A persistent agent runs on the device and can query its configuration and report changes. Agentless NAC relies on network observation, scans or directory data, so it learns less about the device's internal state.",
+    "This reverses the capabilities; MAC-level information is what an agentless check is often limited to.",
+    "Both approaches can be used on wired and wireless networks.",
+    "Agent and agentless posture checking can each be used with or without 802.1X; one does not replace the other."
+   ],
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q4606",
+   "domain": "4.0",
+   "objective_id": "4.5",
+   "concept_id": "4.5-C26",
+   "difficulty": "medium",
+   "question_type": "MCQ",
+   "prompt": "A NAC system checks a laptop's security posture only at the moment it connects to the network. What limitation follows from this design?",
+   "options": [
+    "Devices that pass the admission check can never afterwards be moved to a remediation network by the NAC system",
+    "Guest devices are blocked completely, because they cannot be checked at the moment they connect",
+    "The switch stops forwarding traffic for all devices while each new device is being checked",
+    "A device that becomes non-compliant after joining keeps access until it is checked again"
+   ],
+   "correct_answer": 4,
+   "explanation": "Posture is not fixed at connection time, so effective NAC reassesses devices after admission.",
+   "option_explanations": [
+    "NAC can quarantine a device whenever a check fails; the problem is that a single check at connection time will not notice later changes.",
+    "Guest devices can be checked or sent to a guest network at connection; the timing of checks does not block them outright.",
+    "Posture checks apply per device or per port; other devices keep working during an admission check.",
+    "Correct. A one-time admission check says nothing about changes afterwards, such as antivirus being disabled, so posture should be reassessed periodically or monitored continuously."
+   ],
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q4607",
+   "domain": "4.0",
+   "objective_id": "4.5",
+   "concept_id": "4.5-C27",
+   "difficulty": "medium",
+   "question_type": "MCQ",
+   "prompt": "An attack runs entirely in memory through a built-in scripting tool and writes no new files to disk. Why is EDR more likely than file-scanning antivirus to detect it?",
+   "options": [
+    "EDR watches process behavior, such as unusual parent-child chains and command lines",
+    "EDR blocks every built-in scripting tool on the endpoint by default",
+    "EDR scans the disk more often than antivirus, so the in-memory code is eventually found in a file",
+    "EDR compares the scripting tool's file hash with a list of known malware hashes before it allows it to run"
+   ],
+   "correct_answer": 1,
+   "explanation": "Fileless and living-off-the-land techniques avoid file signatures, which is why behavior-based endpoint telemetry matters.",
+   "option_explanations": [
+    "Correct. With no malicious file to scan, file-based signatures have nothing to match. EDR records process, memory, script and network activity and can flag suspicious behavior from a legitimate tool.",
+    "Built-in tools are used legitimately by administrators; EDR monitors and alerts on how they are used rather than banning them.",
+    "Scanning disk more often does not help when nothing malicious is written to disk.",
+    "The tool is legitimate and signed, so its hash would not appear on a malware list; that is the same weakness as file scanning."
+   ],
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q4608",
+   "domain": "4.0",
+   "objective_id": "4.5",
+   "concept_id": "4.5-C30",
+   "difficulty": "easy",
+   "question_type": "MCQ",
+   "prompt": "In IDS terminology, which of these outcomes is a false negative?",
+   "options": [
+    "A real attack passes through the monitored segment without generating any alert",
+    "Legitimate backup traffic triggers an alert because it resembles data exfiltration",
+    "An exploit attempt against a web server triggers an alert that analysts confirm",
+    "Normal user browsing generates no alerts during the whole shift"
+   ],
+   "correct_answer": 1,
+   "explanation": "False negatives are the most dangerous outcome because they leave real attacks unnoticed; false positives waste analyst time.",
+   "option_explanations": [
+    "Correct. A false negative is a missed detection: the activity was malicious, but the IDS reported nothing.",
+    "An alert on benign activity is a false positive.",
+    "A correct alert on real malicious activity is a true positive.",
+    "No alert on benign activity is a true negative."
+   ],
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q4609",
+   "domain": "4.0",
+   "objective_id": "4.5",
+   "concept_id": "4.5-C31",
+   "difficulty": "medium",
+   "question_type": "MCQ",
+   "prompt": "A company's web filter runs on a proxy in its head office. Why do many organizations add an agent-based or cloud web filtering service for laptops that staff take home?",
+   "options": [
+    "Office proxies can filter only plain HTTP, so an agent is needed before any HTTPS traffic can be filtered",
+    "A laptop on a home connection does not send its traffic through the office proxy",
+    "Home internet providers block corporate web filters, so a second filter must be installed",
+    "Agent-based filters store browsing history locally, which replaces the need for category rules"
+   ],
+   "correct_answer": 2,
+   "explanation": "Network-located controls protect only traffic that reaches them; roaming devices need enforcement that travels with them.",
+   "option_explanations": [
+    "Proxies can filter HTTPS by domain or with TLS inspection; protocol is not the reason for roaming coverage.",
+    "Correct. An on-premises filter can only act on traffic routed through it. A local agent or a cloud service applies the same policy wherever the device connects.",
+    "Providers do not block corporate filtering; the office filter is simply not on the home traffic path.",
+    "Agents still enforce category and URL rules; local history storage is not their purpose."
+   ],
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q4610",
+   "domain": "4.0",
+   "objective_id": "4.5",
+   "concept_id": "4.5-C32",
+   "difficulty": "medium",
+   "question_type": "MCQ",
+   "prompt": "A company requires TLS for every connection between its mail servers and its partners' mail servers. What does this protect, and what does it leave unprotected?",
+   "options": [
+    "It encrypts each message end to end, so only the final recipient's mail client can ever read the content",
+    "It proves which person wrote each message, but leaves the content visible on the network",
+    "It encrypts mail between servers in transit, but each server can still store and read it",
+    "It blocks phishing from look-alike domains, but leaves attachments unscanned"
+   ],
+   "correct_answer": 3,
+   "explanation": "Transport encryption and end-to-end message encryption solve different problems: confidentiality on the wire versus confidentiality from every intermediate system.",
+   "option_explanations": [
+    "That describes end-to-end encryption such as S/MIME or PGP, not server-to-server TLS.",
+    "TLS between servers neither signs individual messages nor leaves the content visible in transit.",
+    "Correct. Transport TLS protects each hop in transit. Messages are decrypted at every server, so they sit readable in mailboxes and queues unless end-to-end encryption such as S/MIME or PGP is also used.",
+    "TLS does not judge whether a sender is legitimate; any domain can use TLS."
+   ],
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q4611",
+   "domain": "4.0",
+   "objective_id": "4.6",
+   "concept_id": "4.6-C01",
+   "difficulty": "medium",
+   "question_type": "MCQ",
+   "prompt": "Many organizations disable a leaver's account on the last day but delete it only after a retention period. Why?",
+   "options": [
+    "Disabling ends access at once while keeping the account's data and audit history for review",
+    "Disabled accounts still allow sign-in from managed devices until the account is deleted",
+    "Deleting an account can be reversed for 90 days in every directory product, so disabling it first adds nothing",
+    "Directory systems cannot delete an account that has never been disabled first"
+   ],
+   "correct_answer": 1,
+   "explanation": "De-provisioning removes access promptly; retention decisions about the account's data and history are made separately.",
+   "option_explanations": [
+    "Correct. A disabled account cannot be used to sign in, but its data and its links to audit logs remain available. Deleting immediately can destroy records that investigations or retention rules require.",
+    "A disabled account should block all sign-ins; if it does not, de-provisioning has failed.",
+    "Recovery features vary by product and are not universal; this also contradicts the practice described.",
+    "Directories can delete accounts directly; disabling first is a policy choice, not a technical requirement."
+   ],
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q4612",
+   "domain": "4.0",
+   "objective_id": "4.6",
+   "concept_id": "4.6-C02",
+   "difficulty": "medium",
+   "question_type": "MCQ",
+   "prompt": "On a folder with NTFS permissions, a user belongs to one group that is allowed Modify and another group that has an explicit Deny for Write. What are the user's effective rights to write files there?",
+   "options": [
+    "The user can write, because Modify is the higher permission and overrides a single deny",
+    "The user can write only if the Modify group was created before the deny group",
+    "The user has no access at all, because conflicting entries cancel each other out",
+    "The user cannot write, because an explicit deny takes precedence over an allow from another group"
+   ],
+   "correct_answer": 4,
+   "explanation": "Effective permissions are the combination of all assignments, with explicit deny taking precedence, which is why denies are used sparingly.",
+   "option_explanations": [
+    "Permission levels are not ranked against denies; an explicit deny overrides an explicit allow.",
+    "Group creation order plays no part in evaluating permissions.",
+    "Entries do not cancel; the deny removes Write while the other allowed rights, such as Read, still apply.",
+    "Correct. NTFS combines permissions from all of a user's groups, but explicit deny entries are evaluated before allow entries, so the Write deny wins."
+   ],
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q4613",
+   "domain": "4.0",
+   "objective_id": "4.6",
+   "concept_id": "4.6-C03",
+   "difficulty": "easy",
+   "question_type": "MCQ",
+   "prompt": "How does identity proofing differ from authentication?",
+   "options": [
+    "Proofing checks a user's password at every sign-in, while authentication checks a government ID once a year",
+    "Proofing decides which files a user may open; authentication decides which systems the user may reach",
+    "Proofing applies only to devices, while authentication applies only to people",
+    "Proofing establishes who a person is before credentials are issued; authentication checks them later"
+   ],
+   "correct_answer": 4,
+   "explanation": "Strong authentication protects little if proofing let the wrong person enroll, which is why proofing quality sets the ceiling for identity assurance.",
+   "option_explanations": [
+    "This reverses the two and misdescribes both: checking a password is authentication.",
+    "Deciding what a user may access is authorization, not proofing or authentication.",
+    "Identity proofing is mainly about people; both concepts can involve people.",
+    "Correct. Identity proofing happens at enrollment and links a real identity to an account. Authentication occurs at each sign-in and verifies possession of the credentials issued after proofing."
+   ],
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q4614",
+   "domain": "4.0",
+   "objective_id": "4.6",
+   "concept_id": "4.6-C03",
+   "difficulty": "medium",
+   "question_type": "MCQ",
+   "prompt": "An online service treats a new user as verified once they enter a code sent to the email address they typed on the sign-up form. Why is this weak identity proofing?",
+   "options": [
+    "It shows only that the person controls that mailbox, not who they really are",
+    "Email codes are encrypted, so the service cannot read them to confirm the match",
+    "Email verification works only for corporate domains, not personal addresses",
+    "Sending a code is a form of authentication, so it cannot also be used during enrollment"
+   ],
+   "correct_answer": 1,
+   "explanation": "Proofing evidence must tie the applicant to a real identity, for example by checking an identity document against the person.",
+   "option_explanations": [
+    "Correct. Anyone can create a mailbox under any name. Confirming the address proves control of a contact channel, not a link between the applicant and a real identity.",
+    "The service generates the code itself and can always check it; encryption is not the issue.",
+    "Email confirmation works with any domain; it simply proves the wrong thing for identity proofing.",
+    "One-time codes can be used during enrollment; the problem is what the code demonstrates."
+   ],
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q4615",
+   "domain": "4.0",
+   "objective_id": "4.6",
+   "concept_id": "4.6-C04",
+   "difficulty": "medium",
+   "question_type": "MCQ",
+   "prompt": "In a SAML federation between a company and a partner, how does the company's service provider know an assertion really came from the partner's identity provider?",
+   "options": [
+    "The service provider looks up the partner user's password in its own directory",
+    "The assertion arrives from an IP address in the partner's published SPF record",
+    "The assertion is signed, and the SP verifies it with the IdP certificate exchanged at setup",
+    "The user types the partner's domain name, which the service provider treats as proof of origin"
+   ],
+   "correct_answer": 3,
+   "explanation": "Federation rests on a pre-established, cryptographically verifiable trust between organizations.",
+   "option_explanations": [
+    "Federation avoids storing partner passwords; the SP never sees the user's credentials.",
+    "SPF concerns email senders, not identity assertions, and network address alone does not authenticate an assertion.",
+    "Correct. Federation trust is configured in advance by exchanging metadata, including the IdP's signing certificate. The SP accepts only assertions whose signature verifies against that certificate.",
+    "A domain name the user types is not proof; anyone could type it."
+   ],
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q4616",
+   "domain": "4.0",
+   "objective_id": "4.6",
+   "concept_id": "4.6-C05",
+   "difficulty": "medium",
+   "question_type": "MCQ",
+   "prompt": "What distinguishes single sign-on from simply having users set the same password on every application?",
+   "options": [
+    "With SSO, every application keeps its own copy of the password, but the copies are synchronized nightly",
+    "SSO removes the need for any authentication, because applications trust the network the user is on",
+    "SSO requires a separate password for each application, which the identity provider fills in automatically",
+    "With SSO, apps accept a token from the identity provider and never see the user's password"
+   ],
+   "correct_answer": 4,
+   "explanation": "SSO reduces password exposure by making the IdP the only place credentials are checked.",
+   "option_explanations": [
+    "That describes password synchronization, which still spreads the password across systems.",
+    "SSO still authenticates the user at the identity provider; it does not trust the network instead.",
+    "Filling stored passwords is closer to a password vault; standard SSO federates authentication instead.",
+    "Correct. SSO centralizes authentication: the user signs in once at the IdP, which issues assertions or tokens to applications. Reusing one password means every application holds and checks the secret, so a breach of any one exposes all."
+   ],
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q4617",
+   "domain": "4.0",
+   "objective_id": "4.6",
+   "concept_id": "4.6-C06",
+   "difficulty": "medium",
+   "question_type": "MCQ",
+   "prompt": "A company's identity provider and a new SaaS application both support SAML, yet sign-ins fail. The application expects the user's email address as the identifier, while the identity provider sends an employee number. What does this show about interoperability?",
+   "options": [
+    "Supporting the same standard is not enough; both sides must agree on identifiers and attribute formats",
+    "SAML cannot carry email addresses, so the application should use LDAP instead",
+    "The identity provider must be replaced, because SAML products from different vendors cannot work together",
+    "The failure proves the assertion was forged, because a genuine assertion always contains an email address"
+   ],
+   "correct_answer": 1,
+   "explanation": "Interoperability depends on shared standards plus agreed attribute mapping and configuration on each side.",
+   "option_explanations": [
+    "Correct. Standards such as SAML define the message structure, but each integration still has to align configuration details such as the NameID format and attribute names.",
+    "SAML assertions can carry email addresses as the NameID or as an attribute.",
+    "SAML exists to let products from different vendors work together; this is a configuration mismatch.",
+    "Nothing requires an email address; a valid, signed assertion can use another identifier."
+   ],
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q4618",
+   "domain": "4.0",
+   "objective_id": "4.6",
+   "concept_id": "4.6-C07",
+   "difficulty": "medium",
+   "question_type": "MCQ",
+   "prompt": "Why are periodic access attestations usually completed by managers or data owners rather than by the IT team that grants the access?",
+   "options": [
+    "Owners know whether each person's job still needs the access; IT knows only what was granted",
+    "Managers hold administrator rights on every business system and can remove any unneeded access themselves",
+    "IT teams are not allowed to view the lists of who has access to which systems",
+    "Attestation by IT would violate least privilege, because IT would learn users' passwords"
+   ],
+   "correct_answer": 1,
+   "explanation": "Attestation separates the person who grants access from the person accountable for confirming it is still needed.",
+   "option_explanations": [
+    "Correct. Attestation asks whether access is still appropriate, which depends on business knowledge of the person's role. IT can list entitlements but cannot judge whether they are still needed.",
+    "Managers usually lack administrative rights; they make the decision and IT or automation carries it out.",
+    "IT can and usually does produce the entitlement lists that owners review.",
+    "Reviewing entitlements does not reveal passwords to anyone."
+   ],
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q4619",
+   "domain": "4.0",
+   "objective_id": "4.6",
+   "concept_id": "4.6-C08",
+   "difficulty": "medium",
+   "question_type": "MCQ",
+   "prompt": "Both LDAPS and LDAP with StartTLS protect directory traffic with TLS. How do they differ?",
+   "options": [
+    "LDAPS starts with TLS, usually on TCP 636; StartTLS upgrades a plain connection on TCP 389",
+    "LDAPS encrypts only the password, while StartTLS encrypts the whole session",
+    "LDAPS works only with Microsoft Active Directory, while StartTLS works only with OpenLDAP and similar servers",
+    "StartTLS uses SSH tunnels, while LDAPS uses IPsec between the client and the directory"
+   ],
+   "correct_answer": 1,
+   "explanation": "With StartTLS, clients must be configured to require the upgrade, or a connection could continue in cleartext.",
+   "option_explanations": [
+    "Correct. LDAPS negotiates TLS before any LDAP data is exchanged, traditionally on port 636. StartTLS begins on the standard port 389 and issues an extended operation to switch the session to TLS.",
+    "Once TLS is negotiated, both protect the whole session, not just the password.",
+    "Both are widely supported across directory products.",
+    "Both use TLS; neither relies on SSH or IPsec."
+   ],
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q4620",
+   "domain": "4.0",
+   "objective_id": "4.6",
+   "concept_id": "4.6-C08",
+   "difficulty": "medium",
+   "question_type": "MCQ",
+   "prompt": "An application searches LDAP with the base DN ou=Sales,dc=example,dc=com and never finds users stored under ou=Finance,dc=example,dc=com. Why?",
+   "options": [
+    "LDAP can return only one organizational unit per server, so Finance must be on another server",
+    "An LDAP search covers only entries at or below its base DN, and Finance is a separate branch of the tree",
+    "Users in Finance must authenticate with LDAPS, so plain LDAP searches skip them",
+    "The search base is a password filter, so it hides users whose passwords differ from the application's"
+   ],
+   "correct_answer": 2,
+   "explanation": "Understanding the directory tree and search scope explains many LDAP lookup failures.",
+   "option_explanations": [
+    "One LDAP server can hold many organizational units in one tree.",
+    "Correct. LDAP directories are hierarchical. A search's scope starts at the base DN, so entries in a sibling branch such as ou=Finance are outside it.",
+    "Transport security does not change which entries a search can reach.",
+    "The base DN sets where in the tree a search starts; it has nothing to do with passwords."
+   ],
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q4621",
+   "domain": "4.0",
+   "objective_id": "4.6",
+   "concept_id": "4.6-C09",
+   "difficulty": "medium",
+   "question_type": "MCQ",
+   "prompt": "Why does OAuth 2.0 commonly pair a short-lived access token with a longer-lived refresh token?",
+   "options": [
+    "The refresh token carries the user's password, so the API can re-check it on each call",
+    "A leaked access token expires soon, yet the client can get new ones without asking the user",
+    "Access tokens authenticate the user, while refresh tokens authorize API calls",
+    "Short-lived access tokens let the API skip validating signatures, which speeds up every request it handles"
+   ],
+   "correct_answer": 2,
+   "explanation": "Splitting tokens by lifetime limits exposure of the token used most widely while keeping the user experience smooth.",
+   "option_explanations": [
+    "OAuth tokens do not contain the user's password; avoiding password sharing is the point of OAuth.",
+    "Correct. Access tokens are presented to APIs often, so a short lifetime limits damage if one leaks. The refresh token, sent only to the authorization server, lets the client obtain new ones and can be revoked.",
+    "Access tokens are what APIs accept for authorization; refresh tokens are used only to get new access tokens.",
+    "APIs must still validate access tokens; a short lifetime does not remove that step."
+   ],
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q4622",
+   "domain": "4.0",
+   "objective_id": "4.6",
+   "concept_id": "4.6-C13",
+   "difficulty": "medium",
+   "question_type": "MCQ",
+   "prompt": "What is a key difference between role-based access control and discretionary access control?",
+   "options": [
+    "In RBAC, users choose their own roles; in DAC, the operating system assigns rights from security labels",
+    "RBAC applies only to network devices, while DAC applies only to databases",
+    "In RBAC, administrators tie rights to job roles; in DAC, each resource owner decides access",
+    "RBAC grants rights based on the time and location of each request; DAC grants them permanently"
+   ],
+   "correct_answer": 3,
+   "explanation": "RBAC centralizes control by job function; DAC distributes it to owners, which is flexible but harder to govern.",
+   "option_explanations": [
+    "Users do not choose their roles in RBAC, and label-based assignment describes mandatory access control.",
+    "Both models can be applied to many kinds of systems.",
+    "Correct. RBAC assigns permissions to roles defined by the organization and users receive roles. DAC lets the owner of a file or object grant access at their own discretion.",
+    "Decisions based on attributes such as time and location describe attribute-based or rule-based control."
+   ],
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q4623",
+   "domain": "4.0",
+   "objective_id": "4.6",
+   "concept_id": "4.6-C13",
+   "difficulty": "medium",
+   "question_type": "MCQ",
+   "prompt": "How can a role-based access control model help enforce separation of duties?",
+   "options": [
+    "By giving every user the same role, so that nobody has more rights than anyone else",
+    "By letting each user approve their own role requests, which spreads responsibility",
+    "By assigning roles according to seniority, so senior staff hold every role in a process",
+    "By defining roles that conflict, such as creating and approving payments, so they cannot be held by one user"
+   ],
+   "correct_answer": 4,
+   "explanation": "Mutually exclusive role constraints turn a separation-of-duties policy into an enforced rule.",
+   "option_explanations": [
+    "A single shared role removes the distinction between duties rather than separating them.",
+    "Self-approval defeats separation of duties.",
+    "Holding every role in a process is exactly what separation of duties prevents.",
+    "Correct. RBAC can include constraints that prevent the same user from holding mutually exclusive roles, so no one person can complete a sensitive process alone."
+   ],
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q4624",
+   "domain": "4.0",
+   "objective_id": "4.6",
+   "concept_id": "4.6-C16",
+   "difficulty": "medium",
+   "question_type": "MCQ",
+   "prompt": "A user signed in at 17:30, and a time-of-day restriction blocks her account from 18:00. Why might she still be working at 18:30?",
+   "options": [
+    "Time-of-day restrictions apply only to failed sign-ins, not to successful ones",
+    "The rule is often checked only at sign-in, so an open session continues unless forced sign-out is enabled",
+    "The restriction is ignored for any user who has signed in at least once that day",
+    "Time-of-day restrictions take effect only after the account's next password change, which has not happened yet"
+   ],
+   "correct_answer": 2,
+   "explanation": "When restricted hours matter, administrators confirm whether the system also ends existing sessions.",
+   "option_explanations": [
+    "The restriction is meant to block sign-ins outside allowed hours, whether or not the password is correct.",
+    "Correct. Logon-hour rules are commonly evaluated when a session starts. Ending sessions already open needs a separate setting, such as a policy that forces sign-out when allowed hours expire.",
+    "Prior sign-ins do not exempt a user; the issue is how open sessions are handled.",
+    "Restrictions apply as soon as they are configured; they are unrelated to password changes."
+   ],
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q4625",
+   "domain": "4.0",
+   "objective_id": "4.6",
+   "concept_id": "4.6-C16",
+   "difficulty": "easy",
+   "question_type": "MCQ",
+   "prompt": "What risk does a time-of-day restriction reduce for an account that is needed only during business hours?",
+   "options": [
+    "The account's password cannot be guessed, because guessing is impossible outside business hours",
+    "Users with the account cannot read data they are not authorized to see",
+    "The account no longer needs a password, because access is already limited by the clock",
+    "Stolen credentials for the account cannot be used to sign in during the hours it is blocked"
+   ],
+   "correct_answer": 4,
+   "explanation": "Time-of-day restrictions are a contextual condition that narrows when valid credentials work.",
+   "option_explanations": [
+    "Guessing attempts can still be made; the restriction prevents successful sign-in in blocked hours, not guessing itself.",
+    "Authorization to specific data is governed by permissions, not by allowed sign-in times.",
+    "A time restriction adds a condition; it does not replace authentication.",
+    "Correct. Limiting sign-in to working hours shrinks the time window in which an attacker holding valid credentials can use them, and attempts outside it stand out in logs."
+   ],
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q4626",
+   "domain": "4.0",
+   "objective_id": "4.6",
+   "concept_id": "4.6-C20",
+   "difficulty": "medium",
+   "question_type": "MCQ",
+   "prompt": "Why can a fake login page on a look-alike domain not obtain a usable response from a user's FIDO2 security key?",
+   "options": [
+    "The key displays the site's name, and users always notice when it differs",
+    "The key generates a new one-time password for each site, and the attacker cannot replay it fast enough to sign in",
+    "The key works only on the company's internal network, so internet sites cannot reach it",
+    "The credential is bound to the real site's domain, which the browser checks against the page's actual origin"
+   ],
+   "correct_answer": 4,
+   "explanation": "Origin binding is what makes FIDO2 phishing-resistant, unlike one-time codes that a user can type into any page.",
+   "option_explanations": [
+    "Phishing resistance does not depend on users noticing anything; the protocol checks the origin automatically.",
+    "Security keys do not generate typed passwords; they sign challenges with private keys.",
+    "Security keys work with internet sites; network location is not what stops the phishing page.",
+    "Correct. FIDO2/WebAuthn credentials are scoped to the relying party's domain, and the browser supplies the actual origin. A look-alike domain cannot obtain a signature the real site would accept."
+   ],
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q4627",
+   "domain": "4.0",
+   "objective_id": "4.6",
+   "concept_id": "4.6-C20",
+   "difficulty": "medium",
+   "question_type": "MCQ",
+   "prompt": "When a user registers a FIDO2 security key with a website, what does the website store for later sign-ins?",
+   "options": [
+    "A copy of the key's private key, encrypted with the user's password",
+    "A hash of a one-time code that the key generates every 30 seconds",
+    "A public key for the credential, while the matching private key stays on the security key",
+    "The serial number printed on the key, which the user types at each sign-in"
+   ],
+   "correct_answer": 3,
+   "explanation": "Public-key authentication means the server holds no secret that could be replayed after a breach.",
+   "option_explanations": [
+    "The private key is not exported to the site, encrypted or otherwise.",
+    "Time-based codes describe TOTP authenticators, not FIDO2 keys.",
+    "Correct. Registration creates a key pair; the site keeps only the public key and verifies signatures with it. A breach of the site's database exposes nothing an attacker can use to sign in.",
+    "FIDO2 sign-in uses a cryptographic challenge and response, not a typed serial number."
+   ],
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q4628",
+   "domain": "4.0",
+   "objective_id": "4.6",
+   "concept_id": "4.6-C23",
+   "difficulty": "medium",
+   "question_type": "MCQ",
+   "prompt": "An administrator makes a fingerprint reader stricter by raising the score a scan must reach to count as a match. What effect does this usually have?",
+   "options": [
+    "Both false acceptances and false rejections fall, so accuracy improves on every measure",
+    "Fewer impostors are accepted, but more legitimate users are wrongly rejected",
+    "More impostors are accepted, because the reader spends more time matching",
+    "Error rates stay the same, but the reader no longer needs presentation attack detection"
+   ],
+   "correct_answer": 2,
+   "explanation": "Biometric tuning balances security (low FAR) against convenience (low FRR).",
+   "option_explanations": [
+    "Moving the threshold trades one error rate against the other; it does not lower both.",
+    "Correct. A stricter threshold lowers the false acceptance rate and raises the false rejection rate. The point where the two rates are equal is the crossover error rate.",
+    "A stricter threshold makes acceptance harder, not easier.",
+    "Threshold changes do affect error rates, and they do not replace liveness checks."
+   ],
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q4629",
+   "domain": "4.0",
+   "objective_id": "4.6",
+   "concept_id": "4.6-C25",
+   "difficulty": "medium",
+   "question_type": "MCQ",
+   "prompt": "Why does increasing password length raise the cost of a brute-force attack so sharply?",
+   "options": [
+    "Longer passwords are stored with a stronger hashing algorithm than shorter ones",
+    "Brute-force tools cannot process passwords longer than 12 characters",
+    "Each added character multiplies the possible passwords by the size of the character set",
+    "Each added character adds one fixed extra guess to the attacker's total, which slows the attack down"
+   ],
+   "correct_answer": 3,
+   "explanation": "Length is the strongest single lever on guessing cost, which is why current guidance emphasizes minimum length.",
+   "option_explanations": [
+    "Systems use the same hashing method regardless of password length.",
+    "Cracking tools handle long candidates; the issue is how many candidates exist.",
+    "Correct. The search space grows exponentially with length: with 26 possible characters, one more character makes 26 times as many combinations to try.",
+    "Growth is multiplicative, not one extra guess per character."
+   ],
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q4630",
+   "domain": "4.0",
+   "objective_id": "4.6",
+   "concept_id": "4.6-C25",
+   "difficulty": "medium",
+   "question_type": "MCQ",
+   "prompt": "Which threat is NOT reduced by requiring longer passwords?",
+   "options": [
+    "Offline cracking of password hashes taken from a database",
+    "Reuse of a password that was stolen in another site's breach",
+    "Online guessing of short passwords against a sign-in page",
+    "Brute-force trials of every combination up to a set length"
+   ],
+   "correct_answer": 2,
+   "explanation": "Length defends against guessing; it does nothing once the exact password is already known to an attacker.",
+   "option_explanations": [
+    "Longer passwords greatly increase the work needed to crack hashes offline.",
+    "Correct. Credential stuffing uses a known, valid password, so its length makes no difference. Unique passwords per site and MFA address this threat.",
+    "Longer passwords make online guessing far less likely to succeed.",
+    "Exhaustive trials become impractical as minimum length increases."
+   ],
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q4631",
+   "domain": "4.0",
+   "objective_id": "4.6",
+   "concept_id": "4.6-C26",
+   "difficulty": "medium",
+   "question_type": "MCQ",
+   "prompt": "In theory, how is requiring a mix of character types supposed to make a password stronger?",
+   "options": [
+    "It lets the system store the password without hashing, because mixed passwords cannot be guessed",
+    "It makes each password unique across the organization, preventing two users choosing the same one",
+    "It enlarges the set of possible characters at each position, increasing the number of combinations",
+    "It stops the password from appearing in breach lists, which contain only lowercase words"
+   ],
+   "correct_answer": 3,
+   "explanation": "The theory of complexity rules is a bigger character set; the observed behavior is predictable patterns, so their real benefit is small.",
+   "option_explanations": [
+    "Passwords must always be stored hashed, whatever their composition.",
+    "Composition rules do not stop two users from picking the same password.",
+    "Correct. Using upper and lower case, digits and symbols raises the possible characters per position from 26 to about 94. In practice users satisfy the rule predictably, which is why current guidance favors length.",
+    "Breach lists contain many passwords with mixed character types."
+   ],
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q4632",
+   "domain": "4.0",
+   "objective_id": "4.6",
+   "concept_id": "4.6-C28",
+   "difficulty": "medium",
+   "question_type": "MCQ",
+   "prompt": "Why does a 90-day password expiration policy do little against an attacker who steals a password today?",
+   "options": [
+    "The attacker can use the password immediately, long before the scheduled change takes effect",
+    "Expired passwords are emailed to the user, so the attacker receives the new one",
+    "Expiration applies only to administrator accounts, so user accounts are never changed",
+    "The attacker can stop the expiration clock by signing in with the stolen password"
+   ],
+   "correct_answer": 1,
+   "explanation": "Changing a password when compromise is suspected protects far more than changing it on a fixed calendar.",
+   "option_explanations": [
+    "Correct. Stolen credentials are usually used within hours or days, often to set up other access. A scheduled change weeks later comes too late.",
+    "Expiration does not email passwords; users choose new ones.",
+    "Expiration policies can apply to any account type.",
+    "Signing in does not reset or stop a password's age."
+   ],
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q4633",
+   "domain": "4.0",
+   "objective_id": "4.6",
+   "concept_id": "4.6-C28",
+   "difficulty": "easy",
+   "question_type": "MCQ",
+   "prompt": "Why should a temporary password issued by the help desk expire quickly and require a change at the first sign-in?",
+   "options": [
+    "Minimum age is the setting that stores old passwords, and history only decides how long those stored passwords are kept",
+    "Minimum age stops quick cycling through history; without history, the old password could be reused at once",
+    "Directories cannot apply lockout rules to temporary passwords",
+    "A temporary password satisfies complexity rules only for a single day"
+   ],
+   "correct_answer": 2,
+   "explanation": "Short expiry is still appropriate where a secret was shared by design, such as an initial or reset password.",
+   "option_explanations": [
+    "Any password should be stored hashed; storage format is not why temporary passwords expire.",
+    "Correct. A temporary password is known to more than one person and may have been sent by phone or email. Forcing a change at first use makes the user's password known only to the user.",
+    "Lockout rules apply to temporary passwords too.",
+    "Complexity rules do not change over time."
+   ],
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q4634",
+   "domain": "4.0",
+   "objective_id": "4.6",
+   "concept_id": "4.6-C29",
+   "difficulty": "medium",
+   "question_type": "MCQ",
+   "prompt": "Why is a minimum password age setting meaningful only when password history is also enforced?",
+   "options": [
+    "A minimum age longer than the maximum makes every new password expire on the same day that it is set",
+    "Without history, minimum age makes every password expire immediately",
+    "Minimum age applies only to administrator accounts unless history is enabled",
+    "Otherwise a forced change could fall inside the period when changes are still blocked"
+   ],
+   "correct_answer": 4,
+   "explanation": "Password settings work together: history, minimum age and maximum age each close a different gap.",
+   "option_explanations": [
+    "History keeps a record of recent password hashes; minimum age only sets how soon a password may change.",
+    "Minimum age does not cause expiry; maximum age does.",
+    "Minimum age applies to whatever accounts the policy covers, whether or not history is set.",
+    "Correct. History blocks reuse of recent passwords, and minimum age stops users from changing several times in a row to push the old one out of history. Without history there is nothing for minimum age to protect."
+   ],
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q4635",
+   "domain": "4.0",
+   "objective_id": "4.6",
+   "concept_id": "4.6-C29",
+   "difficulty": "medium",
+   "question_type": "MCQ",
+   "prompt": "Why must a domain's minimum password age be set shorter than its maximum password age?",
+   "options": [
+    "A longer minimum age would make every password expire on the day it is set",
+    "Otherwise users would be forced to change a password at a time when they are not yet allowed to change it",
+    "Directories store only one of the two values, so the shorter one is used",
+    "Maximum age applies to users, while minimum age applies to service accounts"
+   ],
+   "correct_answer": 2,
+   "explanation": "The two age settings define a window in which a user may change the password; it must be possible for that window to exist.",
+   "option_explanations": [
+    "Minimum age never makes a password expire; it only delays when it may be changed.",
+    "Correct. Maximum age forces a change after a period; minimum age blocks changes before a period. If the minimum were equal or longer, the forced change could fall inside the blocked period. Windows, for example, requires the minimum to be less than the maximum unless the maximum is disabled.",
+    "Directories store both settings separately.",
+    "Both settings apply to the same accounts covered by the policy."
+   ],
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q4636",
+   "domain": "4.0",
+   "objective_id": "4.6",
+   "concept_id": "4.6-C30",
+   "difficulty": "medium",
+   "question_type": "MCQ",
+   "prompt": "Why can a cloud password manager that uses client-side encryption not read its users' stored passwords?",
+   "options": [
+    "Vaults are encrypted on the device with a key from the master password, which the provider never gets",
+    "The provider deletes each vault after use and downloads a fresh copy from the user's browser at every sign-in",
+    "Passwords in the vault are hashed, so even the user cannot see them again",
+    "The provider stores only the first few characters of each password"
+   ],
+   "correct_answer": 1,
+   "explanation": "Client-side encryption limits the damage of a provider breach, which is why the master password and MFA protect the whole vault.",
+   "option_explanations": [
+    "Correct. With client-side (zero-knowledge) designs, the provider stores only encrypted vault data. Without the master password, the provider cannot derive the key to decrypt it.",
+    "Cloud managers keep the encrypted vault on their servers to sync it between devices.",
+    "Vault entries are encrypted, not hashed, because the manager must be able to fill them in.",
+    "Vaults store complete passwords, encrypted; partial storage would make filling impossible."
+   ],
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q4637",
+   "domain": "4.0",
+   "objective_id": "4.6",
+   "concept_id": "4.6-C30",
+   "difficulty": "easy",
+   "question_type": "MCQ",
+   "prompt": "How does a password manager limit the damage when one website's password database is breached?",
+   "options": [
+    "The manager deletes the user's account at the breached site automatically",
+    "Each site gets its own random password, so the stolen one does not open the user's other accounts",
+    "The manager encrypts the website's database so that the attacker cannot read it",
+    "The manager blocks the user from signing in to the breached site until it is fixed"
+   ],
+   "correct_answer": 2,
+   "explanation": "Unique passwords contain a breach to one account; reuse spreads it to every site sharing the password.",
+   "option_explanations": [
+    "Password managers do not close accounts on other sites.",
+    "Correct. A password manager makes unique, random passwords practical. A breach at one site then exposes only that site's password, which defeats credential stuffing elsewhere.",
+    "A password manager has no control over a website's own database.",
+    "Managers may warn about breached sites, but they do not block sign-ins there."
+   ],
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q4638",
+   "domain": "4.0",
+   "objective_id": "4.6",
+   "concept_id": "4.6-C31",
+   "difficulty": "medium",
+   "question_type": "MCQ",
+   "prompt": "A passkey on a phone is unlocked with the phone's fingerprint sensor before it signs in to a website. Why is this considered multifactor even though no password is typed?",
+   "options": [
+    "The website receives a copy of the fingerprint and compares it with the template stored on its own servers",
+    "The passkey contains a hidden password that the phone types automatically",
+    "The phone sends a text-message code at the same time as the fingerprint",
+    "It combines possession of the device holding the key with the fingerprint that unlocks it"
+   ],
+   "correct_answer": 4,
+   "explanation": "Passwordless does not mean single-factor: a device-bound key unlocked by a biometric or PIN provides two factors.",
+   "option_explanations": [
+    "The biometric match happens on the device; the site receives only a signed challenge.",
+    "Passkeys use public-key cryptography, not a hidden password.",
+    "No SMS code is involved in passkey sign-in.",
+    "Correct. The private key never leaves the device (something you have), and the local biometric check (something you are) is required to use it. The fingerprint is verified on the phone and is not sent to the site."
+   ],
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q4639",
+   "domain": "4.0",
+   "objective_id": "4.6",
+   "concept_id": "4.6-C32",
+   "difficulty": "medium",
+   "question_type": "MCQ",
+   "prompt": "Besides reducing standing privilege, what auditing benefit does just-in-time elevation provide?",
+   "options": [
+    "It removes the need to log privileged actions, because elevation is temporary",
+    "It stores administrators' passwords in the audit log so reviewers can sign in as them",
+    "It prevents auditors from seeing which accounts have administrator rights",
+    "Each elevation is logged with who asked, the reason, who approved it and when it ended"
+   ],
+   "correct_answer": 4,
+   "explanation": "JIT turns privilege into a series of recorded, approved events rather than a permanent attribute of an account.",
+   "option_explanations": [
+    "Privileged actions still need logging; temporary access does not make activity less important to record.",
+    "Audit logs must never contain passwords.",
+    "JIT makes privileged access more visible to auditors, not less.",
+    "Correct. Because privilege exists only after a request, every period of elevated access has a record tying it to a person, a justification and an approval, which makes privileged activity easier to review."
+   ],
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q4640",
+   "domain": "4.0",
+   "objective_id": "4.6",
+   "concept_id": "4.6-C34",
+   "difficulty": "medium",
+   "question_type": "MCQ",
+   "prompt": "A company replaces stored access keys with short-lived credentials issued by a token service at the start of each job. What new dependency does this introduce?",
+   "options": [
+    "Jobs must reach the issuing service each time they need credentials, so its availability is critical",
+    "Every job must now also keep a long-lived backup access key in case its short-lived credential expires mid-run",
+    "Developers must type a password into each job before it can run",
+    "The cloud provider must disable logging for jobs that use temporary credentials"
+   ],
+   "correct_answer": 1,
+   "explanation": "Moving secrets to an issuing service improves security but concentrates availability risk in that service.",
+   "option_explanations": [
+    "Correct. Ephemeral credentials are issued on demand. If the token service is down or unreachable, workloads cannot get credentials, so it must be designed for high availability.",
+    "Keeping a long-lived backup key would undo the benefit; jobs request a new credential instead.",
+    "Workloads obtain ephemeral credentials automatically, usually through a workload identity.",
+    "Use of temporary credentials is logged like any other access."
+   ],
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q4641",
+   "domain": "4.0",
+   "objective_id": "4.6",
+   "concept_id": "4.6-C35",
+   "difficulty": "medium",
+   "question_type": "MCQ",
+   "prompt": "An employee signed in with a password and a security key. Malware on her laptop later copied the browser's session cookie, and an attacker used it to reach her mailbox without being asked for either factor. Why did MFA not stop this?",
+   "options": [
+    "Security keys count as something you know, so this sign-in used only one factor type",
+    "MFA protects only the first application a user signs in to each day, not later ones",
+    "MFA is checked at sign-in, and the stolen cookie stands for a session that had already passed that check",
+    "The attacker's device must have been registered as a second security key for the account"
+   ],
+   "correct_answer": 3,
+   "explanation": "MFA strengthens authentication; protecting the session that results is a separate problem.",
+   "option_explanations": [
+    "A security key is something you have; the sign-in did use two factor types.",
+    "MFA is not limited to the first application; the issue is reuse of a session that already passed MFA.",
+    "Correct. After authentication, the application trusts the session token. Whoever replays a valid token inherits the authenticated session, so token protection, short session lifetimes and re-authentication for sensitive actions are also needed.",
+    "No new key was registered; the attacker replayed an existing session token instead of authenticating."
+   ],
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q4642",
+   "domain": "4.0",
+   "objective_id": "4.7",
+   "concept_id": "4.7-C01",
+   "difficulty": "medium",
+   "question_type": "MCQ",
+   "prompt": "Why do automated user provisioning designs usually treat the HR system as the authoritative source?",
+   "options": [
+    "HR systems store every user's password, so new accounts can be created with exactly the same password as before",
+    "HR records hires, moves and exits as they happen, so accounts follow real employment events",
+    "HR staff have administrator rights to every application, so they can approve any access",
+    "The HR system scans applications for vulnerabilities before accounts are created"
+   ],
+   "correct_answer": 2,
+   "explanation": "Joiner, mover and leaver events from an authoritative source drive consistent automated provisioning.",
+   "option_explanations": [
+    "HR systems should not hold passwords, and provisioning does not copy them.",
+    "Correct. Tying provisioning to the system of record means accounts are created, changed and removed when employment changes, rather than when someone remembers to file a request.",
+    "HR supplies employment events; it does not hold administrative rights to applications.",
+    "Vulnerability scanning is not an HR function."
+   ],
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q4643",
+   "domain": "4.0",
+   "objective_id": "4.7",
+   "concept_id": "4.7-C01",
+   "difficulty": "medium",
+   "question_type": "MCQ",
+   "prompt": "How does automated user provisioning make access audits easier?",
+   "options": [
+    "It deletes the access logs after each change, leaving less data for auditors to review",
+    "It lets every user grant themselves access, so no approval records are needed",
+    "Each account change follows a defined rule and is logged with the event that triggered it",
+    "It assigns all users the same access, so there is nothing to audit"
+   ],
+   "correct_answer": 3,
+   "explanation": "Consistent, logged automation turns access history into evidence auditors can trace.",
+   "option_explanations": [
+    "Deleting logs would harm audits; automation should keep records.",
+    "Self-granted access without approval is the opposite of controlled provisioning.",
+    "Correct. Automation applies the same rules every time and leaves a record linking each change to an HR event or approval, so auditors can trace why a user has an account and its access.",
+    "Automated provisioning assigns access by role; access still differs and is still audited."
+   ],
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q4644",
+   "domain": "4.0",
+   "objective_id": "4.7",
+   "concept_id": "4.7-C02",
+   "difficulty": "medium",
+   "question_type": "MCQ",
+   "prompt": "Why does a security mistake in an infrastructure provisioning template have a wider impact than the same mistake made by hand on one server?",
+   "options": [
+    "Templates are run with no logging, so the mistake cannot be found later",
+    "Mistakes in templates cannot be corrected once any server has been built",
+    "Every resource built from the template inherits the mistake",
+    "Hand-built servers are automatically patched, while template-built servers never are"
+   ],
+   "correct_answer": 3,
+   "explanation": "Automation multiplies both good configurations and errors, so templates are treated as code that must be reviewed.",
+   "option_explanations": [
+    "Template deployments can be logged and version-controlled; the issue is how widely the mistake spreads.",
+    "Fixing the template and redeploying can correct every resource, which is an advantage of templates.",
+    "Correct. Automation repeats whatever it is given. A mistake such as an open port in a template spreads to every instance, which is why templates need review and testing.",
+    "Patching depends on configuration and process, not on how the server was first built."
+   ],
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q4645",
+   "domain": "4.0",
+   "objective_id": "4.7",
+   "concept_id": "4.7-C02",
+   "difficulty": "medium",
+   "question_type": "MCQ",
+   "prompt": "How can declarative infrastructure-as-code tooling reveal manual changes made to deployed cloud resources?",
+   "options": [
+    "Comparing the deployed state with the definitions in code shows any differences, known as drift",
+    "The tooling blocks administrators from signing in to the cloud console at all",
+    "Every manual change automatically rewrites the code to match the new state",
+    "The tooling scans resources for malware signatures added during manual changes"
+   ],
+   "correct_answer": 1,
+   "explanation": "Infrastructure defined in code gives a baseline that makes unauthorized or undocumented changes visible.",
+   "option_explanations": [
+    "Correct. Declarative tools describe the intended state. A plan or drift check compares what is deployed against that description and lists changes made outside the code.",
+    "IaC tools do not lock out console access; access controls do that.",
+    "Tools report or revert differences; they do not silently rewrite the definitions.",
+    "Drift detection compares configuration, not malware signatures."
+   ],
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q4646",
+   "domain": "4.0",
+   "objective_id": "4.7",
+   "concept_id": "4.7-C04",
+   "difficulty": "medium",
+   "question_type": "MCQ",
+   "prompt": "An engineer wants a cloud security group to block one specific IP address while allowing all other HTTPS traffic, and finds no way to write a deny rule. Why?",
+   "options": [
+    "Security groups apply only to outbound traffic, so inbound IP addresses cannot be named",
+    "Deny rules exist but are hidden until the group is attached to a second instance",
+    "Security groups hold only allow rules, and anything not allowed is denied by default",
+    "Security groups filter only by port number and never by source address"
+   ],
+   "correct_answer": 3,
+   "explanation": "Allow-only, default-deny semantics shape how security groups are designed and when another filtering layer is needed.",
+   "option_explanations": [
+    "Security groups have both inbound and outbound rules.",
+    "Attachment does not reveal hidden rule types; security groups simply have no deny rules.",
+    "Correct. In common cloud security group designs (for example, AWS), rules can only permit traffic; there is no explicit deny. Blocking one address while allowing others needs a control that supports denies, such as a network ACL or firewall.",
+    "Security group rules can specify a source address range or another group."
+   ],
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q4647",
+   "domain": "4.0",
+   "objective_id": "4.7",
+   "concept_id": "4.7-C05",
+   "difficulty": "medium",
+   "question_type": "MCQ",
+   "prompt": "How does automatic ticket creation from security events support measuring incident response performance?",
+   "options": [
+    "Tickets replace the SIEM's own logs, so performance measurements no longer depend on how long logs are kept",
+    "Automatically created tickets are closed automatically, so every incident counts as resolved",
+    "Ticket timestamps record when issues are raised, taken and closed, giving measurable response times",
+    "Tickets hide low-severity events, so performance figures include only serious incidents"
+   ],
+   "correct_answer": 3,
+   "explanation": "Turning events into tracked work items creates the data needed to measure and improve response.",
+   "option_explanations": [
+    "Tickets track work; they do not replace the logs needed for investigation.",
+    "Auto-closing everything would make metrics meaningless; tickets are closed when work is done.",
+    "Correct. Because every event becomes a ticket with timestamps and status changes, the team can calculate measures such as mean time to respond and resolve, and see where work stalls.",
+    "Ticket creation records events; it does not hide them from reporting."
+   ],
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q4648",
+   "domain": "4.0",
+   "objective_id": "4.7",
+   "concept_id": "4.7-C08",
+   "difficulty": "medium",
+   "question_type": "MCQ",
+   "prompt": "Why is a flaw caught by an automated security test in continuous integration usually cheaper to fix than one found after release?",
+   "options": [
+    "Flaws found in CI are fixed automatically by the pipeline without any developer involvement",
+    "The developer fixes it within minutes of writing it, before other code depends on it or users are exposed",
+    "Released code cannot be changed, so flaws found later must be accepted permanently",
+    "CI tests find only cosmetic issues, which are cheaper by nature than security flaws"
+   ],
+   "correct_answer": 2,
+   "explanation": "Shifting testing left catches problems where they are cheapest and least risky to correct.",
+   "option_explanations": [
+    "Pipelines detect problems; developers still make the fixes.",
+    "Correct. CI tests each change as it is merged, so the author still has the context and the fix is small. After release, fixing may require patches, redeployment and incident handling.",
+    "Released code can be patched, but at greater cost and risk.",
+    "CI security tests can find serious flaws such as secrets and vulnerable dependencies."
+   ],
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q4649",
+   "domain": "4.0",
+   "objective_id": "4.7",
+   "concept_id": "4.7-C08",
+   "difficulty": "medium",
+   "question_type": "MCQ",
+   "prompt": "Why is the continuous integration system itself treated as a sensitive asset?",
+   "options": [
+    "It stores every employee's personal data along with the source code, which makes it a privacy target",
+    "It runs only on production servers, so any outage stops the business",
+    "It holds deployment secrets and builds the releases, so tampering can insert malicious code",
+    "It is the only place where source code backups are kept"
+   ],
+   "correct_answer": 3,
+   "explanation": "Protecting the pipeline protects the integrity of everything it builds and deploys.",
+   "option_explanations": [
+    "CI systems store code, build artifacts and secrets, not employee personal records in general.",
+    "CI usually runs on separate build infrastructure, not on production servers.",
+    "Correct. A compromised CI system can steal credentials or alter builds so that malicious code ships as a trusted release, a form of supply chain compromise.",
+    "Source code normally lives in a version control system with its own backups."
+   ],
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q4650",
+   "domain": "4.0",
+   "objective_id": "4.7",
+   "concept_id": "4.7-C09",
+   "difficulty": "medium",
+   "question_type": "MCQ",
+   "prompt": "Why do security teams prefer integrating tools through documented APIs rather than with scripts that scrape the tools' web consoles?",
+   "options": [
+    "APIs never require authentication, so no credentials have to be stored",
+    "Web consoles cannot be reached from automation platforms at all, so scraping them is not technically possible",
+    "APIs give stable, structured, authenticated access; console layouts can change and break scrapers",
+    "APIs return results only as images, which are easier to store than text"
+   ],
+   "correct_answer": 3,
+   "explanation": "Well-defined interfaces make integrations reliable, maintainable and easier to secure.",
+   "option_explanations": [
+    "APIs normally require authentication such as keys or tokens, which must be protected.",
+    "Scraping is possible; it is just fragile and harder to secure.",
+    "Correct. A documented API defines inputs, outputs and versions, and uses scoped credentials. A scraper depends on page layout, which can change without notice and often needs a full user login.",
+    "APIs return structured data such as JSON or XML, not images."
+   ],
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q4651",
+   "domain": "4.0",
+   "objective_id": "4.7",
+   "concept_id": "4.7-C17",
+   "difficulty": "medium",
+   "question_type": "MCQ",
+   "prompt": "Why can added complexity in a security automation workflow weaken security, not just reliability?",
+   "options": [
+    "Complex workflows always run more slowly, and firewalls block slow workflows as a possible denial-of-service",
+    "Complexity forces every workflow to store passwords in plaintext",
+    "Complex workflows cannot be logged, so no record of their actions exists",
+    "More branches and integrations are harder to review, so a wrong permission can go unnoticed"
+   ],
+   "correct_answer": 4,
+   "explanation": "Simplicity aids review; complexity creates hidden paths where security errors survive.",
+   "option_explanations": [
+    "Speed is not what firewalls evaluate, and complexity is not the same as slowness.",
+    "Storage of secrets is a design choice; complexity does not force plaintext storage.",
+    "Complex workflows can still be logged; the problem is understanding and reviewing them.",
+    "Correct. As workflows grow, few people understand every path and permission. Errors such as an over-broad credential or an unintended action branch are more likely to slip through review."
+   ],
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q4652",
+   "domain": "4.0",
+   "objective_id": "4.7",
+   "concept_id": "4.7-C19",
+   "difficulty": "medium",
+   "question_type": "MCQ",
+   "prompt": "Apart from outages, why does a single orchestration server that runs all security workflows concentrate risk?",
+   "options": [
+    "A single server cannot run more than one workflow at a time, so workflows conflict",
+    "Whoever compromises that one server can control every workflow and credential that depends on it",
+    "Workflows on one server cannot be documented, so their behavior is unknown",
+    "Single servers do not support API calls, so integrations must be done by hand"
+   ],
+   "correct_answer": 2,
+   "explanation": "A single point of failure is often also a single point of compromise.",
+   "option_explanations": [
+    "Orchestration servers commonly run many workflows at once; the risk is dependency, not concurrency.",
+    "Correct. A central automation component usually holds credentials for many tools. Compromising it gives an attacker the combined power of all its integrations, so it needs strong protection as well as redundancy.",
+    "Documentation does not depend on how many servers run the workflows.",
+    "A single server can make API calls; that is how orchestration works."
+   ],
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q4653",
+   "domain": "4.0",
+   "objective_id": "4.7",
+   "concept_id": "4.7-C21",
+   "difficulty": "medium",
+   "question_type": "MCQ",
+   "prompt": "Why does security automation built on a scripting runtime or library that is no longer supported threaten ongoing supportability?",
+   "options": [
+    "Without updates, flaws and incompatibilities build up and the workflow becomes risky to run or change",
+    "Unsupported runtimes run faster, which causes workflows to finish before logs are written",
+    "Automation that runs on an unsupported runtime cannot be assigned an owner team in the company's asset inventory",
+    "Unsupported libraries delete their own documentation when support ends"
+   ],
+   "correct_answer": 1,
+   "explanation": "Supportability includes keeping automation's dependencies current, not only assigning owners and documentation.",
+   "option_explanations": [
+    "Correct. Unsupported components stop receiving fixes. Over time they may break with newer systems or carry known vulnerabilities, and nobody can safely maintain the automation.",
+    "Support status does not change speed in this way.",
+    "An owner can be assigned; the problem is that the owner inherits an aging, unpatched dependency.",
+    "Documentation does not disappear; updates and fixes stop."
+   ],
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q4654",
+   "domain": "4.0",
+   "objective_id": "4.8",
+   "concept_id": "4.8-C02",
+   "difficulty": "medium",
+   "question_type": "MCQ",
+   "prompt": "Why does incident handling place analysis of an alert before an incident is formally declared?",
+   "options": [
+    "Many alerts are false positives or benign, so analysts confirm an incident and gauge its scope",
+    "Declaring an incident deletes the related alert, so it must be analyzed first",
+    "Analysis is required only for incidents that will be reported to law enforcement",
+    "Containment cannot legally begin until a full root-cause report has been written and approved by management"
+   ],
+   "correct_answer": 1,
+   "explanation": "Detection and analysis are paired because raw alerts need validation before they drive response.",
+   "option_explanations": [
+    "Correct. Detection produces signals of varying quality. Analysis validates them, correlates related events and estimates scope, so response effort goes to real incidents.",
+    "Declaring an incident does not delete alerts; evidence is preserved.",
+    "Analysis applies to every potential incident, not only reportable ones.",
+    "Containment often starts before root cause is known; analysis at detection is about confirming and scoping."
+   ],
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q4655",
+   "domain": "4.0",
+   "objective_id": "4.8",
+   "concept_id": "4.8-C04",
+   "difficulty": "medium",
+   "question_type": "MCQ",
+   "prompt": "What distinguishes the containment phase of incident response from eradication?",
+   "options": [
+    "Containment restores systems from backup; eradication isolates them from the network",
+    "Containment happens only after the lessons-learned meeting; eradication happens first",
+    "Containment applies to malware incidents only, while eradication applies to every incident type",
+    "Containment limits the spread and damage of an incident; eradication removes its cause and the attacker's footholds"
+   ],
+   "correct_answer": 4,
+   "explanation": "Phases have distinct goals: limit, then remove, then restore.",
+   "option_explanations": [
+    "Restoring from backup is recovery, and isolation is containment.",
+    "Lessons learned comes at the end; containment comes before eradication.",
+    "Both phases apply to all incident types.",
+    "Correct. Containment stops things getting worse, for example by isolating hosts or disabling accounts. Eradication follows and removes malware, persistence and the exploited weakness."
+   ],
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q4656",
+   "domain": "4.0",
+   "objective_id": "4.8",
+   "concept_id": "4.8-C04",
+   "difficulty": "medium",
+   "question_type": "MCQ",
+   "prompt": "Why do responders consider evidence when choosing between powering off a compromised server and disconnecting it from the network?",
+   "options": [
+    "Disconnecting the server from the network erases its disk, while powering it off keeps the disk intact",
+    "Powering off is the only way to preserve the system's logs",
+    "Evidence matters only after eradication, so it does not affect the containment choice",
+    "Powering off loses data held only in memory; network isolation keeps the system running"
+   ],
+   "correct_answer": 4,
+   "explanation": "Containment and evidence preservation must be balanced; the order of volatility guides what to protect first.",
+   "option_explanations": [
+    "Network isolation does not erase storage.",
+    "Logs on disk survive either action; memory contents are what power-off destroys.",
+    "Containment choices can destroy evidence, so evidence must be considered before acting.",
+    "Correct. Volatile evidence such as running processes, network connections and in-memory malware disappears at power-off. Isolating the network contains the threat while preserving that evidence."
+   ],
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q4657",
+   "domain": "4.0",
+   "objective_id": "4.8",
+   "concept_id": "4.8-C05",
+   "difficulty": "medium",
+   "question_type": "MCQ",
+   "prompt": "Why do responders often rebuild a compromised system from a known-good image rather than only removing the malware they found?",
+   "options": [
+    "They cannot be sure they found every change the attacker made, while a clean rebuild removes them all",
+    "Removing malware by hand is not permitted by incident response standards",
+    "Rebuilding automatically identifies the attacker and their location",
+    "A rebuilt system no longer needs patching, because images never contain vulnerabilities"
+   ],
+   "correct_answer": 1,
+   "explanation": "Rebuilding trades effort for confidence that no unknown persistence remains.",
+   "option_explanations": [
+    "Correct. Attackers may add hidden accounts, scheduled tasks or altered files. Rebuilding from a trusted image removes changes the team did not find, provided the exploited flaw is also fixed.",
+    "Manual removal is allowed; it simply gives less assurance.",
+    "Rebuilding does not attribute an attack.",
+    "Images must still be patched; otherwise the same flaw could be exploited again."
+   ],
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q4658",
+   "domain": "4.0",
+   "objective_id": "4.8",
+   "concept_id": "4.8-C06",
+   "difficulty": "medium",
+   "question_type": "MCQ",
+   "prompt": "Why is recovery after a major incident often done in stages instead of returning every system to production at once?",
+   "options": [
+    "Staging is needed because backups can restore only one system per day",
+    "It lets the team confirm each system is clean and working before adding more",
+    "Systems returned together share one IP address, which causes conflicts",
+    "Staged recovery lets the team skip testing between steps, which makes the overall process faster"
+   ],
+   "correct_answer": 2,
+   "explanation": "Controlled, verified restoration reduces the chance of reinfection spreading across the environment again.",
+   "option_explanations": [
+    "Backup throughput varies; it is not the reason recovery is staged.",
+    "Correct. Bringing systems back gradually, with testing and monitoring at each step, means a missed foothold or broken dependency affects fewer systems and is easier to trace.",
+    "Restored systems keep their own addresses; this is not a real constraint.",
+    "Staging adds checks between steps rather than skipping them."
+   ],
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q4659",
+   "domain": "4.0",
+   "objective_id": "4.8",
+   "concept_id": "4.8-C06",
+   "difficulty": "medium",
+   "question_type": "MCQ",
+   "prompt": "Why do teams increase monitoring of restored systems for a period after recovery?",
+   "options": [
+    "Monitoring is needed to rebuild the system's operating system each night",
+    "Restored systems cannot write their own logs for the first month",
+    "An undiscovered foothold or repeat attack may appear, and early detection limits the impact",
+    "Increased monitoring replaces the need to patch the vulnerability that was exploited during the incident"
+   ],
+   "correct_answer": 3,
+   "explanation": "Recovery ends with a watch period because eradication cannot be proven perfect.",
+   "option_explanations": [
+    "Monitoring observes systems; it does not rebuild them.",
+    "Restored systems can log normally.",
+    "Correct. Eradication may have missed something, and attackers sometimes return. Closer monitoring after recovery catches signs of reinfection quickly.",
+    "Monitoring does not fix vulnerabilities; patching is still required."
+   ],
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  }
+ ]
+}

@@ -1,0 +1,538 @@
+{
+ "pbq": {
+  "pbq_id": "PBQ-0046",
+  "title": "TLS server configuration review against a TLS policy",
+  "competency": "secure_protocols",
+  "objective_ids": [
+   "1.4",
+   "4.5",
+   "2.4"
+  ],
+  "concept_ids": [
+   "1.4-C10",
+   "1.4-C13",
+   "1.4-C14",
+   "1.4-C15",
+   "1.4-C37",
+   "1.4-C31",
+   "1.4-C35",
+   "4.5-C01",
+   "4.5-C16",
+   "2.4-C27",
+   "2.4-C18"
+  ],
+  "acronym_ids": [
+   "ACR-285",
+   "ACR-176",
+   "ACR-003",
+   "ACR-090",
+   "ACR-076",
+   "ACR-061",
+   "ACR-230",
+   "ACR-200",
+   "ACR-030",
+   "ACR-254",
+   "ACR-106",
+   "ACR-047"
+  ],
+  "difficulty": "hard",
+  "estimated_minutes": 12,
+  "source": "Original Security+ SY0-701 practice PBQ (Claude Code, 2026-11-08); not a CompTIA item",
+  "scenario": "An online garden-supplies retailer terminates TLS on one nginx reverse proxy for two virtual hosts: shop, the public storefront, and api-int, an internal API used by the warehouse. Before a payment-card assessment, you compare an external TLS scan and the proxy's configuration with the company TLS policy.",
+  "constraints": [
+   "Company TLS policy (policy): (1) only TLS 1.2 and TLS 1.3 may be offered; (2) every TLS 1.2 cipher suite must use ephemeral key exchange (ECDHE, or DHE with a group of at least 2048 bits) AND an AEAD cipher (AES-GCM or ChaCha20-Poly1305); (3) certificate keys must be RSA of at least 2048 bits or ECDSA P-256 or stronger, signed with SHA-256 or stronger; (4) the server must send the full chain except the root; (5) HTTPS responses must carry Strict-Transport-Security with max-age of at least 31536000 seconds (one year); (6) OCSP stapling must be enabled; (7) plain HTTP may only redirect to HTTPS.",
+   "Lines without a 'server' prefix are in nginx's http block and apply to both virtual hosts. The api-int scan returned the same protocol and cipher results as shop; only its certificate row is shown.",
+   "TLS 1.3 cipher suites are not set by ssl_ciphers; the TLS 1.3 suites the proxy offers all use ephemeral key exchange and AEAD ciphers.",
+   "Both TLS 1.2 and TLS 1.3 must remain enabled, because the supported warehouse clients require TLS 1.2."
+  ],
+  "exhibits": [
+   {
+    "title": "External TLS scan results, 2026-11-08",
+    "type": "table",
+    "columns": [
+     "Row",
+     "Host",
+     "Check",
+     "Observed"
+    ],
+    "rows": [
+     [
+      "S01",
+      "shop",
+      "Protocol TLS 1.3",
+      "Offered"
+     ],
+     [
+      "S02",
+      "shop",
+      "Protocol TLS 1.0",
+      "Offered"
+     ],
+     [
+      "S03",
+      "shop",
+      "Suite TLS_AES_256_GCM_SHA384 (TLS 1.3)",
+      "Accepted; key exchange X25519"
+     ],
+     [
+      "S04",
+      "shop",
+      "Suite ECDHE-RSA-AES128-GCM-SHA256 (TLS 1.2)",
+      "Accepted; key exchange X25519"
+     ],
+     [
+      "S05",
+      "shop",
+      "Suite ECDHE-RSA-AES128-SHA (TLS 1.2 and 1.0)",
+      "Accepted; key exchange X25519; AES-128 in CBC mode with HMAC-SHA1"
+     ],
+     [
+      "S06",
+      "shop",
+      "Suite AES256-SHA256 (TLS 1.2)",
+      "Accepted; RSA key transport; AES-256 in CBC mode"
+     ],
+     [
+      "S07",
+      "shop",
+      "Suite DHE-RSA-AES128-GCM-SHA256 (TLS 1.2)",
+      "Accepted; key exchange DH group of 1024 bits"
+     ],
+     [
+      "S08",
+      "shop",
+      "Leaf certificate",
+      "RSA 3072-bit key; signature sha256WithRSAEncryption; valid to 2027-08-14"
+     ],
+     [
+      "S09",
+      "shop",
+      "Certificate chain",
+      "Server sends the leaf certificate only; the issuing intermediate 'Example TLS RSA CA G2' is not sent"
+     ],
+     [
+      "S10",
+      "shop",
+      "Strict-Transport-Security header",
+      "max-age=86400"
+     ],
+     [
+      "S11",
+      "shop",
+      "OCSP stapling",
+      "No stapled OCSP response"
+     ],
+     [
+      "S12",
+      "shop",
+      "Plain HTTP (TCP 80)",
+      "Every request answered with 301 to the same URL over HTTPS"
+     ],
+     [
+      "S13",
+      "api-int",
+      "Leaf certificate",
+      "RSA 1024-bit key; signature sha1WithRSAEncryption; issued by Corp Issuing CA in 2019"
+     ]
+    ]
+   },
+   {
+    "title": "nginx TLS configuration excerpt",
+    "type": "log",
+    "lines": [
+     {
+      "id": "N01",
+      "text": "ssl_protocols TLSv1 TLSv1.2 TLSv1.3;"
+     },
+     {
+      "id": "N02",
+      "text": "ssl_ciphers ECDHE-RSA-AES128-GCM-SHA256:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-RSA-AES128-SHA:AES256-SHA256:DHE-RSA-AES128-GCM-SHA256;"
+     },
+     {
+      "id": "N03",
+      "text": "ssl_dhparam /etc/nginx/tls/dhparam-1024.pem;"
+     },
+     {
+      "id": "N04",
+      "text": "server shop: ssl_certificate /etc/nginx/tls/shop.crt;   # contains the leaf certificate only"
+     },
+     {
+      "id": "N05",
+      "text": "server shop: ssl_certificate_key /etc/nginx/tls/shop.key;   # RSA 3072-bit"
+     },
+     {
+      "id": "N06",
+      "text": "ssl_stapling off;"
+     },
+     {
+      "id": "N07",
+      "text": "add_header Strict-Transport-Security \"max-age=86400\" always;"
+     },
+     {
+      "id": "N08",
+      "text": "server shop (port 80): return 301 https://$host$request_uri;"
+     },
+     {
+      "id": "N09",
+      "text": "server api-int: ssl_certificate /etc/nginx/tls/api-int.crt;   # RSA 1024-bit, SHA-1 signed"
+     }
+    ]
+   }
+  ],
+  "tasks": [
+   {
+    "task_id": "T1",
+    "kind": "multi_select",
+    "points": 4,
+    "prompt": "Select EVERY scan row that does not comply with the company TLS policy.",
+    "choices": [
+     {
+      "id": "S01",
+      "label": "S01: shop, Protocol TLS 1.3"
+     },
+     {
+      "id": "S02",
+      "label": "S02: shop, Protocol TLS 1.0"
+     },
+     {
+      "id": "S03",
+      "label": "S03: shop, Suite TLS_AES_256_GCM_SHA384 (TLS 1.3)"
+     },
+     {
+      "id": "S04",
+      "label": "S04: shop, Suite ECDHE-RSA-AES128-GCM-SHA256 (TLS 1.2)"
+     },
+     {
+      "id": "S05",
+      "label": "S05: shop, Suite ECDHE-RSA-AES128-SHA (TLS 1.2 and 1.0)"
+     },
+     {
+      "id": "S06",
+      "label": "S06: shop, Suite AES256-SHA256 (TLS 1.2)"
+     },
+     {
+      "id": "S07",
+      "label": "S07: shop, Suite DHE-RSA-AES128-GCM-SHA256 (TLS 1.2)"
+     },
+     {
+      "id": "S08",
+      "label": "S08: shop, Leaf certificate"
+     },
+     {
+      "id": "S09",
+      "label": "S09: shop, Certificate chain"
+     },
+     {
+      "id": "S10",
+      "label": "S10: shop, Strict-Transport-Security header"
+     },
+     {
+      "id": "S11",
+      "label": "S11: shop, OCSP stapling"
+     },
+     {
+      "id": "S12",
+      "label": "S12: shop, Plain HTTP (TCP 80)"
+     },
+     {
+      "id": "S13",
+      "label": "S13: api-int, Leaf certificate"
+     }
+    ],
+    "solution": [
+     "S02",
+     "S05",
+     "S06",
+     "S07",
+     "S09",
+     "S10",
+     "S11",
+     "S13"
+    ],
+    "explanations": {
+     "S01": "Compliant: TLS 1.3 is allowed by rule 1.",
+     "S02": "Non-compliant: rule 1 allows only TLS 1.2 and 1.3. TLS 1.0 lacks modern cipher suites and gives an attacker an older version to downgrade clients to.",
+     "S03": "Compliant: the scan reports X25519 ephemeral key exchange and an AEAD cipher, and the constraints state that this proxy's TLS 1.3 suites all use ephemeral exchange. (TLS 1.3 also has a PSK-only mode without ephemeral exchange, so the property comes from the configuration, not from the version alone.)",
+     "S04": "Compliant: ECDHE gives forward secrecy and AES-GCM is an AEAD cipher.",
+     "S05": "Non-compliant: ECDHE gives forward secrecy, but AES-CBC with HMAC-SHA1 is not an AEAD cipher. Rule 2 needs both properties.",
+     "S06": "Non-compliant twice over: RSA key transport has no forward secrecy (the client encrypts the session secret with the server's long-term key), and AES-CBC is not AEAD.",
+     "S07": "Non-compliant: DHE is ephemeral and AES-GCM is AEAD, but the 1024-bit group is below the 2048-bit minimum in rule 2.",
+     "S08": "Compliant: RSA 3072 is above the 2048-bit minimum, SHA-256 is an allowed signature hash, and the certificate is valid. A bigger key is not required.",
+     "S09": "Non-compliant: rule 4 requires the intermediate to be sent. Clients that do not already hold 'Example TLS RSA CA G2' cannot build a path to a trusted root.",
+     "S10": "Non-compliant: 86,400 seconds is one day; rule 5 requires at least 31,536,000 seconds (one year).",
+     "S11": "Non-compliant: rule 6 requires OCSP stapling.",
+     "S12": "Compliant: rule 7 allows plain HTTP that only redirects to HTTPS. Keeping the redirect lets visitors who type the bare name reach HTTPS, after which HSTS takes over.",
+     "S13": "Non-compliant: a 1024-bit RSA key and a SHA-1 signature both break rule 3. Being internal does not exempt api-int: the policy applies to every host on the proxy."
+    }
+   },
+   {
+    "task_id": "T2",
+    "kind": "match",
+    "points": 5,
+    "prompt": "Choose the change, if any, that each configuration line needs so that both hosts comply with the policy. A choice may be used more than once or not at all.",
+    "items": [
+     {
+      "id": "N01",
+      "label": "N01"
+     },
+     {
+      "id": "N02",
+      "label": "N02"
+     },
+     {
+      "id": "N03",
+      "label": "N03"
+     },
+     {
+      "id": "N04",
+      "label": "N04"
+     },
+     {
+      "id": "N05",
+      "label": "N05"
+     },
+     {
+      "id": "N06",
+      "label": "N06"
+     },
+     {
+      "id": "N07",
+      "label": "N07"
+     },
+     {
+      "id": "N08",
+      "label": "N08"
+     },
+     {
+      "id": "N09",
+      "label": "N09"
+     }
+    ],
+    "choices": [
+     {
+      "id": "proto",
+      "label": "Remove every protocol version the policy does not allow"
+     },
+     {
+      "id": "proto13",
+      "label": "Offer TLS 1.3 only"
+     },
+     {
+      "id": "ciph",
+      "label": "Remove only the suites that lack ephemeral key exchange or an AEAD cipher"
+     },
+     {
+      "id": "ciphrsa",
+      "label": "Remove every suite whose name contains RSA"
+     },
+     {
+      "id": "dh",
+      "label": "Point it to a newly generated DH parameter file of at least 2048 bits"
+     },
+     {
+      "id": "chain",
+      "label": "Point it to a file that holds the leaf certificate followed by the issuing intermediate"
+     },
+     {
+      "id": "staple",
+      "label": "Set it to on, with ssl_stapling_verify on and a DNS resolver configured"
+     },
+     {
+      "id": "hsts",
+      "label": "Raise max-age to at least 31536000"
+     },
+     {
+      "id": "rsa4096",
+      "label": "Replace the key with a 4096-bit RSA key pair, because 3072-bit keys are below the policy minimum"
+     },
+     {
+      "id": "reissue",
+      "label": "Generate a new RSA 2048-bit or larger (or ECDSA P-256) key pair, submit a new CSR and install the new certificate, signed with SHA-256"
+     },
+     {
+      "id": "samekey",
+      "label": "Submit a CSR from the existing key and ask the internal CA to sign it with SHA-256"
+     },
+     {
+      "id": "drop80",
+      "label": "Remove the port 80 listener so that browsers can never use plain HTTP"
+     },
+     {
+      "id": "none",
+      "label": "No change needed"
+     }
+    ],
+    "solution": {
+     "N01": "proto",
+     "N02": "ciph",
+     "N03": "dh",
+     "N04": "chain",
+     "N05": "none",
+     "N06": "staple",
+     "N07": "hsts",
+     "N08": "none",
+     "N09": "reissue"
+    },
+    "explanations": {
+     "N01": "Removing TLSv1 leaves exactly TLSv1.2 and TLSv1.3: rule 1 allows them, and the constraints require both to stay enabled because the warehouse clients need TLS 1.2 (S02). Offering TLS 1.3 only would cut those clients off.",
+     "N02": "Remove ECDHE-RSA-AES128-SHA (S05: CBC with SHA-1 MAC) and AES256-SHA256 (S06: RSA key transport, CBC). The two ECDHE-GCM suites comply, and the DHE-GCM suite complies once its group is large enough. 'RSA' in ECDHE-RSA names the certificate's signature (authentication), not the key exchange, so removing every RSA suite would leave this RSA-certificate server with no TLS 1.2 suites at all.",
+     "N03": "S07 failed only because of the 1024-bit DH group. A parameter file of 2048 bits or more makes the DHE suite compliant.",
+     "N04": "S09: nginx sends whatever the ssl_certificate file contains, so the file must hold the leaf followed by the intermediate (the root is not sent).",
+     "N05": "No change: the shop key is RSA 3072, which complies (S08). A 4096-bit key is not required, and fixing the chain does not need a new key.",
+     "N06": "S11: stapling must be turned on. nginx also needs to verify the response and to resolve the CA's OCSP responder name, hence ssl_stapling_verify and a resolver.",
+     "N07": "S10: 31536000 seconds is the one-year minimum in rule 5.",
+     "N08": "No change: S12 shows plain HTTP only redirects, which rule 7 allows. Removing port 80 would break visitors who type the bare name and does not add protection that HSTS does not already give.",
+     "N09": "S13: both the 1024-bit key and the SHA-1 signature fail rule 3. A key cannot be enlarged, so a new key pair and a new CSR are needed; reusing the 1024-bit key with a SHA-256 signature still leaves the key too short."
+    }
+   },
+   {
+    "task_id": "T3",
+    "kind": "match",
+    "points": 3,
+    "prompt": "Match each policy rule to the problem it prevents.",
+    "items": [
+     {
+      "id": "R1",
+      "label": "Rule 1: TLS 1.2 and 1.3 only"
+     },
+     {
+      "id": "R2fs",
+      "label": "Rule 2: ephemeral key exchange"
+     },
+     {
+      "id": "R2ae",
+      "label": "Rule 2: AEAD ciphers only"
+     },
+     {
+      "id": "R3",
+      "label": "Rule 3: RSA keys of at least 2048 bits"
+     },
+     {
+      "id": "R5",
+      "label": "Rule 5: Strict-Transport-Security with a long max-age"
+     }
+    ],
+    "choices": [
+     {
+      "id": "down",
+      "label": "An on-path attacker pushes clients to negotiate an older protocol version with known weaknesses"
+     },
+     {
+      "id": "record",
+      "label": "An attacker who recorded encrypted sessions and later steals the server's private key decrypts the recordings"
+     },
+     {
+      "id": "oracle",
+      "label": "Padding-oracle and timing attacks against CBC-mode records, such as Lucky Thirteen"
+     },
+     {
+      "id": "factor",
+      "label": "Recovery of the private key by factoring a short RSA modulus"
+     },
+     {
+      "id": "strip",
+      "label": "SSL stripping: an on-path attacker keeps a returning visitor on plain HTTP by intercepting the first request before the redirect"
+     },
+     {
+      "id": "xss",
+      "label": "Cross-site scripting through the storefront's search box"
+     },
+     {
+      "id": "cookie",
+      "label": "Replay of a stolen session cookie after the user logs out"
+     },
+     {
+      "id": "ddos",
+      "label": "A volumetric DDoS attack against the proxy's public address"
+     }
+    ],
+    "solution": {
+     "R1": "down",
+     "R2fs": "record",
+     "R2ae": "oracle",
+     "R3": "factor",
+     "R5": "strip"
+    },
+    "explanations": {
+     "R1": "Offering only current versions removes the older protocol a downgrade attack would force.",
+     "R2fs": "With ECDHE or DHE each session key comes from a one-time key exchange, so stealing the long-term certificate key later does not unlock recorded traffic (perfect forward secrecy, PFS).",
+     "R2ae": "AEAD ciphers such as AES-GCM encrypt and authenticate in one step, removing the MAC-then-encrypt CBC padding that oracle and timing attacks exploit.",
+     "R3": "Short RSA moduli are within reach of well-resourced attackers; 2048 bits is the current minimum.",
+     "R5": "Once a browser has seen the header, it uses HTTPS for that host for max-age seconds without trying plain HTTP first, so there is no cleartext request to intercept."
+    }
+   }
+  ],
+  "debrief": "Review a TLS endpoint layer by layer against a written policy: protocol versions (TLS 1.2 and 1.3 only), each TLS 1.2 suite's key exchange (ephemeral ECDHE/DHE for forward secrecy, with an adequate DH group) and bulk cipher (AEAD such as AES-GCM, not CBC), the certificate (key type and size, signature hash, full chain), and the HTTP layer (HSTS with a long max-age, a redirect from port 80, OCSP stapling). A suite can fail one property while passing another, so check each. Fix the directive that causes each finding: you cannot enlarge an existing key, so a weak key needs a new key pair and CSR. Internal hosts are not exempt from the policy.",
+  "content_review": {
+   "batch": "pbq-c7",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ "subskills": {
+  "T1": [
+   "1.4-C10",
+   "1.4-C13",
+   "1.4-C14",
+   "1.4-C15",
+   "1.4-C37",
+   "4.5-C01",
+   "4.5-C16"
+  ],
+  "T2": [
+   "1.4-C13",
+   "1.4-C15",
+   "1.4-C35",
+   "1.4-C37",
+   "1.4-C31",
+   "4.5-C01"
+  ],
+  "T3": [
+   "2.4-C27",
+   "2.4-C18",
+   "1.4-C13",
+   "1.4-C15",
+   "4.5-C01"
+  ]
+ },
+ "reason": "State why TLS 1.2 must stay enabled (ADVP-07) and stop claiming TLS 1.3 always uses ephemeral key exchange (ADVP-08).",
+ "invalidates_prior_evidence": true,
+ "findings": [
+  "ADVP-07",
+  "ADVP-08"
+ ],
+ "changes": [
+  {
+   "path": "constraints",
+   "before": [
+    "Company TLS policy (policy): (1) only TLS 1.2 and TLS 1.3 may be offered; (2) every TLS 1.2 cipher suite must use ephemeral key exchange (ECDHE, or DHE with a group of at least 2048 bits) AND an AEAD cipher (AES-GCM or ChaCha20-Poly1305); (3) certificate keys must be RSA of at least 2048 bits or ECDSA P-256 or stronger, signed with SHA-256 or stronger; (4) the server must send the full chain except the root; (5) HTTPS responses must carry Strict-Transport-Security with max-age of at least 31536000 seconds (one year); (6) OCSP stapling must be enabled; (7) plain HTTP may only redirect to HTTPS.",
+    "Lines without a 'server' prefix are in nginx's http block and apply to both virtual hosts. The api-int scan returned the same protocol and cipher results as shop; only its certificate row is shown.",
+    "TLS 1.3 cipher suites are not set by ssl_ciphers; the TLS 1.3 suites the proxy offers all use ephemeral key exchange and AEAD ciphers."
+   ],
+   "after": [
+    "Company TLS policy (policy): (1) only TLS 1.2 and TLS 1.3 may be offered; (2) every TLS 1.2 cipher suite must use ephemeral key exchange (ECDHE, or DHE with a group of at least 2048 bits) AND an AEAD cipher (AES-GCM or ChaCha20-Poly1305); (3) certificate keys must be RSA of at least 2048 bits or ECDSA P-256 or stronger, signed with SHA-256 or stronger; (4) the server must send the full chain except the root; (5) HTTPS responses must carry Strict-Transport-Security with max-age of at least 31536000 seconds (one year); (6) OCSP stapling must be enabled; (7) plain HTTP may only redirect to HTTPS.",
+    "Lines without a 'server' prefix are in nginx's http block and apply to both virtual hosts. The api-int scan returned the same protocol and cipher results as shop; only its certificate row is shown.",
+    "TLS 1.3 cipher suites are not set by ssl_ciphers; the TLS 1.3 suites the proxy offers all use ephemeral key exchange and AEAD ciphers.",
+    "Both TLS 1.2 and TLS 1.3 must remain enabled, because the supported warehouse clients require TLS 1.2."
+   ],
+   "finding": "ADVP-07",
+   "source": "Codex ADVP-07 exact correction; RFC 8446 §4.2.1 (version negotiation)"
+  },
+  {
+   "path": "tasks[T2].explanations.N01",
+   "before": "Removing TLSv1 leaves exactly TLSv1.2 and TLSv1.3, the two versions rule 1 allows (S02). Offering TLS 1.3 only goes beyond the policy and would cut off clients that support only TLS 1.2.",
+   "after": "Removing TLSv1 leaves exactly TLSv1.2 and TLSv1.3: rule 1 allows them, and the constraints require both to stay enabled because the warehouse clients need TLS 1.2 (S02). Offering TLS 1.3 only would cut those clients off.",
+   "finding": "ADVP-07",
+   "source": "PBQ constraint (added)"
+  },
+  {
+   "path": "tasks[T1].explanations.S03",
+   "before": "Compliant: TLS 1.3 suites always use ephemeral key exchange and AEAD ciphers.",
+   "after": "Compliant: the scan reports X25519 ephemeral key exchange and an AEAD cipher, and the constraints state that this proxy's TLS 1.3 suites all use ephemeral exchange. (TLS 1.3 also has a PSK-only mode without ephemeral exchange, so the property comes from the configuration, not from the version alone.)",
+   "finding": "ADVP-08",
+   "source": "RFC 8446 §4.2.9 and Appendix E.1 (https://www.rfc-editor.org/rfc/rfc8446.html#section-4.2.9): psk_ke mode"
+  }
+ ],
+ "probes": [],
+ "probes_note": "No grading probe: Codex's primary correction (state the TLS 1.2 client requirement) keeps the key; N01=proto13 is still rejected, now with a stated reason."
+}

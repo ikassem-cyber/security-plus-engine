@@ -3,6 +3,7 @@
 Structural and statistical guards only. They cannot prove technical accuracy; the module's
 review record states what review happened (AI agent review, not human/SME verification).
 """
+import os as _os; _os.environ.pop("SPE_DATA_DIR", None)  # CS-03/FV-03: never write into a pre-set learner data dir
 from collections import Counter
 from io import StringIO
 import json
@@ -56,7 +57,10 @@ class ModuleTests(unittest.TestCase):
 
     def test_definition_basis_is_honest_and_unsourced_terms_are_caveated(self):
         basis = {c["concept_id"]: c["definition_basis"] for c in self.module["concepts"]}
-        self.assertEqual({c for c, b in basis.items() if b == "primary_source"}, PRIMARY)
+        c1 = Path(__file__).resolve().parents[1] / "docs" / "phase3" / "c1"
+        upgraded = {c for p in sorted(c1.glob("applied*.json"))  # documented C1 source upgrades
+                    for c in json.loads(p.read_text(encoding="utf-8"))["applied"]["upgraded"] if c.startswith("1.3-")}
+        self.assertEqual({c for c, b in basis.items() if b == "primary_source"}, PRIMARY | upgraded)
         caveats = " ".join(self.module["caveats"]).lower()
         for concept in self.module["concepts"]:
             if concept["definition_basis"] == "official_term_only":
@@ -137,8 +141,8 @@ class QuestionQualityTests(unittest.TestCase):
     def test_assessment_is_scenario_based(self):
         scenario = sum(r["question_type"] == "scenario" for r in self.assessment)
         self.assertGreaterEqual(scenario / len(self.assessment), 0.9)
-        hard = sum(r["difficulty"] == "hard" for r in self.assessment)
-        self.assertGreaterEqual(hard, 15)
+        # The former minimum of 15 "hard" labels was removed on 2026-11-07: independent review relabelled
+        # items whose reasoning was not genuinely hard (docs/qa-audit-2026-11-07.md).
 
     def test_no_duplicate_prompts(self):
         prompts = [r["prompt"] for r in self.assessment + self.checks]
@@ -160,7 +164,7 @@ class IntegrationTests(unittest.TestCase):
         for exercise in module["exercises"]:
             for item in exercise["items"]:
                 replies.append(str(exercise["axes"][0]["options"].index(item["accepted"][0][0]) + 1))
-        with patch("builtins.input", side_effect=replies), patch("security_plus_engine.main.save_history") as save, \
+        with patch("builtins.input", side_effect=replies), patch("security_plus_engine.main.save_quiz_attempt") as save, \
                 patch("security_plus_engine.history.save_history") as save2, \
                 patch("sys.stdout", new_callable=StringIO) as out:
             self.assertEqual(cli_main(args(exercise="1.3")), 0)
@@ -177,14 +181,25 @@ class IntegrationTests(unittest.TestCase):
 
     def test_quiz_objective_filter_and_web_service_see_the_new_content(self):
         with patch("security_plus_engine.main.load_history", return_value=[]), \
-                patch("security_plus_engine.main.save_history") as save, \
+                patch("security_plus_engine.main.save_quiz_attempt") as save, \
                 patch("builtins.input", side_effect=["1", "sure"]), patch("sys.stdout", new_callable=StringIO):
             self.assertEqual(cli_main(args(objective="1.3", limit=1)), 0)
         self.assertEqual(save.call_args.args[0][0]["question_id"], "Q0184")
         self.assertEqual(len([q for _, qs in web_service.knowledge_checks(web_service.load_lesson("1.3")) for q in qs]), 18)
-        self.assertEqual(web_service.adaptive_queue([], "1.3"), ASSESSMENT_IDS)
+        # Codex CX-2 (intended): the queue applies the mastery spacing hold, so only the first unseen item of each
+        # concept and dimension is queued; the order of what remains is unchanged.
+        from security_plus_engine import main as engine_main, mastery
+        held = set(mastery.filter_spacing_holds([engine_main.QUESTIONS_BY_ID[i] if hasattr(engine_main, "QUESTIONS_BY_ID")
+                                                 else next(q for q in engine_main.QUESTIONS if q.question_id == i)
+                                                 for i in ASSESSMENT_IDS], engine_main.QUESTIONS, [])[1])
+        queue = web_service.adaptive_queue([], "1.3")
+        kept = [i for i in ASSESSMENT_IDS if i not in held]
+        extra = queue[len(kept):]
+        self.assertEqual(queue[:len(kept)], kept)
+        # Later reviewed banks (acronym supplement Q2217+, hard bank Q2351+) extend the pool; nothing else may.
+        self.assertTrue(all(int(q[1:]) >= 2217 for q in extra), extra)
         row = next(o for o in web_service.dashboard([])["objectives"] if o["objective_id"] == "1.3")
-        self.assertEqual((row["has_lesson"], row["questions"], row["status"]), (True, 40, "not_started"))
+        self.assertEqual((row["has_lesson"], row["questions"], row["status"]), (True, 47 + __import__("tests.test_curriculum", fromlist=["x"]).installed_count("1.3"), "not_started"))  # 40 module + 7 reviewed hard-bank items
 
     def test_wrong_answer_remediation_points_to_the_1_3_lesson(self):
         q = BANK["Q0210"]

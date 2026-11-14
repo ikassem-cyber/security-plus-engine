@@ -1,0 +1,106 @@
+{
+ "reviewer": "independent AI agent (not human/SME)",
+ "batch": "pbq-c2",
+ "items": [
+  {
+   "pbq_id": "PBQ-0013",
+   "verdict": "approve_with_minor_edits",
+   "issues": [
+    "Earlier review's blocking fix is applied correctly: the requested deny flows (internal->mgmt ssh, ot->internal smb, dmz->internal smb, guest->dmz ssh, mgmt->internal smb, internal->dmz ssh, dmz->internet https) are present as F21-F27, the critical pairs were added, and the critical_rule was updated. The reference scores 6/6, validate_pbq and the new_pbqs gate pass, and undetected_extra_allows() is empty. I scanned every single extra allow placed on top of the reference: 131 score 0 (critical), 38 lose credit (5.88), and only the 4 declared permitted_extra_allows keep 6/6.",
+    "All 22 critical pairs match the public critical_rule text (internet to any non-DMZ zone; guest/internal to mgmt, OT or each other; DMZ to mgmt/OT/guest/internal beyond SMTP; mgmt to internet/guest/OT beyond RDP; OT to anything). critical_pair_breaches skips the required dmz->internal smtp and mgmt->ot rdp flows, so the reference is safe. Two pairs are stated only in critical_rule and not in the constraints: internal->guest, and any zone reaching mgmt (internal->mgmt follows only from 'Both connections originate in the management VLAN'). The critical_rule is shown before submission, so this is not a hidden trap, but the constraints should say it too (edit below).",
+    "permitted_extra_allows (internal/guest -> dmz https/smtp) are justified: constraint 4 explicitly makes them optional, and they reach only the same public services the internet already uses. The old permitted_generalizations were removed, so 'allow any dmz https' now scores 0 through ot->dmz. This is consistent with constraint 6 (OT must not reach anything else) and is a fair penalty for a common shortcut.",
+    "T1 is no longer a lookup: the exhibit now says only 'Administrative zone' and 'Industrial control segment', and the items describe function (jump server, PLC, HMI) without naming the zone. It is still medium rather than hard, which is acceptable.",
+    "Common misconceptions score correctly: 'any internet https' = 0 (opens OT/mgmt to the internet); 'mgmt ot any' = 0; RDP from internal straight to OT = 0; 'dmz internal any' = 0; 'internet dmz any' = 0; allow-all = 0; missing RDP rule = 5.14; deny-first plus reference = 5.14 (it blocks the required RDP).",
+    "Small inconsistency, not blocking: mgmt->guest is critical but mgmt->internal and mgmt->dmz beyond SSH are only ordinary denies, although the same constraint sentence covers all of them. This is defensible as a severity gradation."
+   ],
+   "edits": [
+    {
+     "path": "constraints[5]",
+     "from": "and nothing else may reach the OT segment.",
+     "to": "nothing else may reach the OT segment or the management VLAN, and the internal and guest networks must not reach each other."
+    }
+   ]
+  },
+  {
+   "pbq_id": "PBQ-0016",
+   "verdict": "revise",
+   "issues": [
+    "T1 is accurate: B1, B3, B4, B5, B6 and B8 are deviations; B2, B7, B9 and B10 meet or exceed the baseline. Selecting all scores 0, and adding B7 and B9 scores 1.5.",
+    "T2 (6 of 11 points) is close to a giveaway. Each correct choice label names its own setting ('Set the SSH daemon option...', 'Stop, disable and uninstall the unneeded service', 'Set SELinux to enforcing...', 'file integrity monitoring on the web root', 'domain Group Policy'), and the only distractors (DLP, EDR) are plainly unrelated. The prompt says 'keeps it corrected' and constraint 4 requires central or self-enforced fixes, but no choice tests those ideas, so the common misconceptions cannot lose points.",
+    "Required revision (structural, so not an edit): add choices for the plausible but wrong fixes, for example: (a) 'Block TCP 21 with a firewall rule and leave vsftpd installed' (wrong for B3); (b) 'Run setenforce 1 on WEB-07', which does not survive a reboot (wrong for B4; keep 'make it persistent' in the correct choice); (c) 'Fix the setting manually on the workstation' (wrong for B6/B8 under constraint 4); (d) 'Change the root password' (wrong for B1). Make the sshd choice less literal, e.g. 'Correct the setting in the baseline configuration file and redeploy it with configuration management'. Keep the solution mapping. Re-run the gate.",
+    "T3 order (tailor/establish -> pilot test and approve -> deploy -> audit/maintain) is genuinely sequential: you cannot test before tailoring or audit before deploying. It matches SY0-701 4.1's establish/deploy/maintain and is fair to grade. Deploying before testing scores 1.33 and the reversed order scores 0.",
+    "Technical content is correct: SELinux permissive mode logs without blocking and persistence is set in /etc/selinux/config; GPO can enforce local group membership and Defender Firewall profiles; FIM fits B5. The concept mapping is appropriate."
+   ],
+   "edits": []
+  },
+  {
+   "pbq_id": "PBQ-0017",
+   "verdict": "approve_with_minor_edits",
+   "issues": [
+    "The expired-intermediate setup is realistic. CAs do re-issue an intermediate with the same key and subject and a new validity period, so a leaf verifies under either copy; a server still sending the old copy (expired 2026-11-01) produces 'chain contains an expired certificate', and that is distinct from K6's missing intermediate. The dates are consistent: K3's leaf expired 2026-11-06 and the tickets are dated 2026-11-09.",
+    "T1 has one defensible answer per ticket, and the keylen and pinning distractors are plausible. K4 is correct: a self-signed cert is untrusted even on managed devices because it was not issued by the internal CA.",
+    "OCSP stapling statements: S1-S3 are true and S5-S6 are false, all correctly. S4 ('lets a revoked certificate keep working until it expires') is correctly false, but the explanation overstates it: a server can keep stapling a previously obtained 'good' response until that response's nextUpdate time, and soft-fail clients may accept a missing staple. Edit below adds the nuance without changing the key.",
+    "T3 is correct: stretching/salting for passwords, a signature for origin plus integrity, a hash for accidental corruption, AES for bulk data, and the recipient's public key for key delivery. The sym_pw distractor targets a real misconception. Choosing hash for R2 loses a point.",
+    "Concept and acronym mapping is fine (SAN, OCSP, CRL, CA, PKI, AES, SHA, TLS)."
+   ],
+   "edits": [
+    {
+     "path": "tasks[1].explanations.S4",
+     "from": "and the client rejects the certificate.",
+     "to": "and the client rejects the certificate. A 'good' response obtained before revocation stays acceptable only until its own short validity (nextUpdate) ends, not until the certificate expires."
+    }
+   ]
+  },
+  {
+   "pbq_id": "PBQ-0018",
+   "verdict": "approve_with_minor_edits",
+   "issues": [
+    "Overlap with PBQ-0008 T1 is substantial: the same label/owner/job/attributes discriminations for MAC, DAC, RBAC and ABAC, and M5 has almost the same structure as PBQ-0008's ABAC item (an attribute match plus a managed device). PBQ-0018 adds rule-based (time window, M4) and a second RBAC item. That is acceptable as sibling practice in a different scenario, but it does not add a new skill. T2 (MFA combinations) and T3 (least-privilege trim) are new compared with PBQ-0008's factor-category and JIT tasks.",
+    "T1 answers are correct under SY0-701 conventions (M4 time-of-day is rule-based; 'dominate the label' is correct lattice/MAC language). T2 is correct: card+PIN, password+TOTP and FIDO2 key+fingerprint are MFA; two knows, two ares and two haves are not.",
+    "T3 separation of duties is sound: P3 (bank details belong to Treasury) and P4 (approval belongs to the AP manager) are removed, which prevents one person entering an invoice and redirecting or approving payment. P6 and P7 are least-privilege removals. Select-all scores 0.",
+    "One ambiguity: the constraints never say clerks use the Finance\\AP folder, so a strict least-privilege reader may also remove P8 (that scores 2.25/3). The P8 explanation ('where the clerk's working documents belong') relies on facts not in the stem. Edit below states it in the constraint."
+   ],
+   "edits": [
+    {
+     "path": "constraints[1]",
+     "from": "and run the AP aging report.",
+     "to": "and run the AP aging report, keeping their working files in the AP folder of the Finance share."
+    }
+   ]
+  },
+  {
+   "pbq_id": "PBQ-0019",
+   "verdict": "approve",
+   "issues": [
+    "I recomputed every numeric answer from the exhibit (failure Thursday 15:00; full Sunday 01:00; incremental or differential Monday-Saturday 01:00). FILES-01 needs the Sunday full plus the Mon, Tue, Wed and Thu incrementals = 5. SQL-01 needs the Sunday full plus Thursday's differential = 2. Loss = Thu 01:00 to 15:00 = 14 h. If Wednesday's incremental is broken, the last consistent point is Tue 01:00, and Tue 01:00 to Thu 15:00 = 24 + 24 + 14 = 62 h. All are correct, and tolerance 0 suits integer answers. Misconceptions (2 sets, 5 sets, 38 h) lose credit.",
+    "Fairness: SY0-701 3.4 lists backups (frequency, onsite/offsite, snapshots, replication, journaling, recovery) but does not name full/incremental/differential. Because constraint 2 defines all three, the task tests applying the definitions to backup frequency and recovery, not recall of unlisted terms. It is fair, and the subskill mapping to 3.4-C17/C20/C27 and 5.2-C31 is appropriate.",
+    "T2's dependency table gives a strict total order (network -> directory -> DB -> app -> dashboard), so the order is fully gradable.",
+    "T3 is correct: sync over 2 km for RPO 0; async because 1,100 km rules out sync for RPO 15 min with a site-loss requirement; nightly offsite for 24 h/8 h; weekly offsite tape for 7 d/5 d at lowest cost. Using nightly for R4 loses a point under 'lowest reasonable cost'. The snapshot distractor is explained (it does not survive the loss of the array).",
+    "Minor style point, no change needed: the 'snapshots fit none of these' note sits in the R4 explanation rather than the debrief."
+   ],
+   "edits": []
+  },
+  {
+   "pbq_id": "PBQ-0020",
+   "verdict": "approve",
+   "issues": [
+    "The classifications are correct from the non-credentialed scan's point of view. N2 is a false positive (RHEL backports fixes without changing the upstream version, which is a standard example; constraint 3 makes the vendor advisory authoritative). N3 is a false negative (the host firewall hides the browser, and the credentialed scan sees it). N4 is a false positive (a build-string inference disproved by update history and file versions). N5 is a true negative. N1 and N6 are true positives. Misclassifying N2 or N6 loses credit.",
+    "T2 is correct: segmentation, a restrictive ACL, a documented time-limited exception and monitoring are appropriate; moving the port, closing the finding as a false positive and descoping the device are not. Select-all scores 0, and adding C5/C7 scores 1.0/3.",
+    "T3 follows the 4.3 sequence identification -> analysis/prioritization -> response/remediation -> validation (rescan) -> reporting. The step labels carry phase prefixes, but knowing that sequence is the skill being tested, so this is acceptable.",
+    "Non-blocking mapping note: T3 subskills include 4.3-C24 Patching, but S3 removes a feature rather than applying a patch. Consider adding 4.3-C16 Prioritization (S2) to concept_ids and to T3's subskills, and keeping or dropping C24."
+   ],
+   "edits": []
+  },
+  {
+   "pbq_id": "PBQ-0021",
+   "verdict": "approve",
+   "issues": [
+    "The answers are correct and match SY0-701 5.3 agreement types. Merging SOW/WO is faithful, because the official objectives list 'Work order (WO)/statement of work (SOW)' as one item. MOU vs MOA is defensibly separated: G5 is non-binding intent (MOU), and G6 formally documents each party's agreed responsibilities (MOA, more formal and more specific). Swapping them loses 1.5 points.",
+    "8 items onto 8 choices: the prompt does not say each choice is used once, but the equal counts suggest it, so a learner who knows 7 gets the 8th by elimination (worth 0.75 of 6 points). This is a minor weakness and not blocking. A future revision could add one plausible distractor. Note that ISA was in SY0-601 and is not in SY0-701; an in-scope option would be a 5.3 vendor-assessment document such as a questionnaire.",
+    "T2 is correct: independent assessments, questionnaires with evidence, right to audit, supply chain analysis and conflict of interest are all 5.3 terms, and the three distractors are clearly wrong for stated reasons. Select-all scores 0.",
+    "Minor: the exhibit duplicates the item labels word for word. Harmless."
+   ],
+   "edits": []
+  }
+ ]
+}

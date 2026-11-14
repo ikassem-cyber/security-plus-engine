@@ -1,0 +1,1059 @@
+{
+ "batch": "adv-d4-c1",
+ "target": "domain_4_advanced_c1.json",
+ "allow_demand": [
+  "application",
+  "advanced"
+ ],
+ "classifier_disputes": {
+  "Q3234": "Three independent constraints (rules of engagement forbid removing malware; forbid analyzing it; a real attacker may be active while the report is two weeks away) each eliminate a different distractor. The heuristic counts 0 constraints because they are phrased with 'forbid' and 'due in two weeks', not its keyword list.",
+  "Q3239": "Learner must weigh a 50 GB/day license cap against a credential-misuse use case across four sources with stated volumes; each distractor fails a different constraint (severity filtering drops successful sign-ins, missing VPN/IdP logs, missing DC logs). Constraints are given as figures, which the heuristic does not count.",
+  "Q3248": "Two constraints (no baseline for new accounts; insider-risk history in first-month accounts) plus the effect on established users each eliminate a different distractor. Phrased with 'objects that' and 'no baseline', so the heuristic counts 0.",
+  "Q3251": "Three constraints (security questions defeated via social media; the phone holding the factor was stolen; she cannot reach email without MFA) each eliminate a different distractor. The heuristic's keyword list matches none of the phrasings.",
+  "Q3257": "Legal hold scope (chat and local drive) vs. routine offboarding deletion and custodian self-collection: each distractor misses a different covered location or integrity requirement. Constraints are expressed as facts about where data lives, which the heuristic does not count.",
+  "Q3259": "Requires judging header trust boundaries: sender-controlled pre-gateway headers eliminate two distractors, internal origin of the top lines eliminates another. Constraints are stated as facts about who added each header, so the heuristic counts 0."
+ },
+ "items": [
+  {
+   "question_id": "Q3223",
+   "domain": "4.0",
+   "objective_id": "4.1",
+   "concept_id": "4.1-C11",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "At a gas-processing plant, operators sign in to the HMI consoles in the control room to acknowledge alarms and open or close valves. Safety rules require each valve action to be attributable to a named operator. An audit recommends locking each HMI account for 30 minutes after five failed sign-ins, but operations objects that an operator who mistypes during an emergency must still be able to act within seconds. The consoles also accept sign-ins from the engineering VLAN. Which response BEST addresses both the finding and the objection?",
+   "options": [
+    "Apply the recommended 30-minute lockout and give each shift supervisor a way to unlock accounts",
+    "Skip lockout on the HMI, restrict sign-ins to control-room consoles, and alert on failures",
+    "Replace the operators' accounts with one shared console account that stays signed in for each shift",
+    "Keep the lockout but shorten it to five minutes so that operators regain access more quickly"
+   ],
+   "correct_answer": 2,
+   "explanation": "In ICS/SCADA environments, safety and availability come first. Controls that can lock operators out of an HMI are replaced with compensating controls: restricting where sign-ins can originate and monitoring failed attempts.",
+   "option_explanations": [
+    "Any lockout can block an operator during an emergency, and waiting for a supervisor to unlock the account costs time the process may not have.",
+    "Correct. Avoiding lockout keeps operators able to act in an emergency, while limiting where sign-ins can come from and alerting on failures still counters password guessing from the network.",
+    "A shared, always-signed-in account removes the attribution of valve actions to named operators that the safety rules require.",
+    "A five-minute lockout still prevents an operator from acting within seconds during an emergency."
+   ],
+   "selection_explanation": "The emergency constraint eliminates both lockout options (30-minute with supervisor unlock, and five-minute); the attribution rule eliminates the shared account. Restricting sign-ins to the physically controlled consoles plus alerting meets the audit's intent without creating a safety hazard.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q3224",
+   "domain": "4.0",
+   "objective_id": "4.1",
+   "concept_id": "4.1-C27",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "A network team manages 400 routers and switches with a shared local admin account on each device. Auditors now require engineers to sign in with their own directory credentials, require each configuration command to be authorized against the engineer's group before it runs, and want every command logged centrally. The company already runs RADIUS for Wi-Fi 802.1X and wants that service left unchanged. Which approach should the team adopt for device administration?",
+   "options": [
+    "Add the network devices as clients of the existing RADIUS server used for Wi-Fi access",
+    "A named local account for each engineer on each device, with syslog sent to a central server",
+    "A TACACS+ server tied to the directory for device logins and per-command authorization",
+    "Have the devices bind to the directory over LDAPS to check each engineer's password"
+   ],
+   "correct_answer": 3,
+   "explanation": "TACACS+ is the AAA protocol commonly used for network device administration: it encrypts the whole payload and supports separate, per-command authorization and accounting. RADIUS is typically used for network access such as 802.1X.",
+   "option_explanations": [
+    "RADIUS combines authentication and authorization and does not authorize individual commands, and adding device administration would change the Wi-Fi RADIUS service the company wants left alone.",
+    "Local accounts on 400 devices do not use directory credentials, and group-based command authorization would have to be maintained separately on each device.",
+    "Correct. TACACS+ separates authentication, authorization and accounting, so it can check each command against the engineer's directory group and log every command centrally.",
+    "An LDAPS bind checks the password but provides neither per-command authorization nor command accounting."
+   ],
+   "selection_explanation": "The per-command authorization and accounting requirement eliminates the LDAPS bind and the RADIUS option (which also conflicts with keeping the Wi-Fi service unchanged); the directory-credential requirement eliminates per-device local accounts.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q3225",
+   "domain": "4.0",
+   "objective_id": "4.1",
+   "concept_id": "4.1-C18",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "A consulting firm's 60 contractors bring their own phones and need company email and the document app, including offline access to client files while traveling. Each phone is already enrolled in the contractor's own employer's MDM, and a phone can be enrolled in only one MDM at a time. The firm has no budget to issue devices, but it must be able to require a PIN for its apps and erase its data when a contract ends without touching other content. Which approach should the firm use?",
+   "options": [
+    "Enroll each phone in the firm's own MDM with a work profile that holds the firm's apps",
+    "Give contractors browser-based webmail and block the document app on their phones",
+    "Issue a corporate-owned phone to each contractor for the length of the contract",
+    "App protection policies on the email and document apps, applied without enrolling the phones"
+   ],
+   "correct_answer": 4,
+   "explanation": "BYOD deployments must protect company data while respecting the owner's control of the device. Where full enrollment is not possible, mobile application management policies protect and selectively wipe the company's apps and data.",
+   "option_explanations": [
+    "The phones are already enrolled in the contractors' employers' MDM, so they cannot also be enrolled in the firm's.",
+    "Browser-only access would not give contractors the offline access to client files they need while traveling.",
+    "Issuing phones would give full control, but the firm has no budget to issue devices.",
+    "Correct. App-level protection can require a PIN for the firm's apps and selectively wipe their data, and it works on phones already managed by another organization's MDM."
+   ],
+   "selection_explanation": "The single-MDM constraint eliminates enrolling the phones, the offline-access need eliminates browser-only webmail, and the budget constraint eliminates issued phones; app protection policies meet each requirement.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q3226",
+   "domain": "4.0",
+   "objective_id": "4.1",
+   "concept_id": "4.1-C17",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "A utility issues 300 MDM-managed tablets to field inspectors, who often work for several days in areas with no cellular or Wi-Fi coverage. The tablets store inspection photos and customer addresses locally so inspectors can keep working offline. Last month a tablet was stolen from a truck in a remote area, and the remote-wipe command queued in the MDM console never reached it. Which MDM policy change BEST protects the data on a tablet lost out of coverage?",
+   "options": [
+    "Enforce device encryption and a passcode, with a local wipe after repeated failed unlocks",
+    "Shorten the MDM check-in interval so that remote-wipe commands reach the tablets sooner",
+    "Turn on location tracking so that stolen tablets can be found and recovered quickly",
+    "Require inspectors to upload their data and delete it from the tablet at the end of each day"
+   ],
+   "correct_answer": 1,
+   "explanation": "MDM policies that work without connectivity, such as encryption, passcodes and local wipe after failed attempts, protect devices that may be lost where remote commands cannot reach them.",
+   "option_explanations": [
+    "Correct. Encryption with a passcode protects the stored data without any connection, and a device-enforced wipe after repeated failed unlocks defeats guessing even while the tablet is offline.",
+    "A tablet with no coverage cannot check in at any interval, so the wipe command still never arrives.",
+    "Tracking needs connectivity to report a location, and finding a device does not protect the data on it.",
+    "Inspectors work offline for several days at a time, so a daily upload-and-delete routine is not possible."
+   ],
+   "selection_explanation": "Lack of coverage eliminates the check-in and tracking options, and multi-day offline work eliminates the daily upload routine; only controls enforced on the device itself protect a tablet that cannot be reached.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q3227",
+   "domain": "4.0",
+   "objective_id": "4.1",
+   "concept_id": "4.1-C06",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "A public library offers 20 Windows workstations where patrons sign in with a library card, browse the web and print. Patrons have found earlier users' webmail sessions still signed in and personal files left in the downloads folder. Patrons need to download and print forms, so downloads cannot be blocked, and staff have no time to check machines between sessions. Which hardening change BEST addresses this?",
+   "options": [
+    "Block downloads and printing through the browser's policy settings",
+    "Use a non-persistent session that resets the profile and clears downloads at sign-out",
+    "Post a sign asking patrons to sign out of websites and delete their files before leaving",
+    "Add an application allow list so that patrons can run the browser and print tools alone"
+   ],
+   "correct_answer": 2,
+   "explanation": "Hardening shared workstations includes making sessions non-persistent so that each user starts from a clean state and nothing carries over between users.",
+   "option_explanations": [
+    "Patrons need to download and print forms, so blocking these functions breaks the service.",
+    "Correct. Resetting the profile at sign-out removes cookies, sessions and downloaded files automatically, so the next patron cannot see them and staff do not need to intervene.",
+    "Patrons already leave sessions and files behind, so relying on them to clean up does not solve the problem.",
+    "An allow list limits which programs run but does not remove the sessions and files one patron leaves for the next."
+   ],
+   "selection_explanation": "The download requirement eliminates blocking downloads, the observed patron behaviour and lack of staff time eliminate the sign, and the allow list addresses a different risk; only a reset at sign-out removes leftover data.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q3228",
+   "domain": "4.0",
+   "objective_id": "4.1",
+   "concept_id": "4.1-C21",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "A water company's 150 pumping-station controllers report to the control center through cellular modems. Each modem has a public IP address from the carrier, and scans show their web management pages reachable from the internet. The stations are in remote areas without wired service, and the controllers' firmware cannot run VPN client software. Which change BEST reduces the exposure?",
+   "options": [
+    "Replace the cellular modems with wired DSL lines that have firewall filtering at each station",
+    "Install a VPN client on each controller so that its traffic is tunneled to the control center",
+    "Move the modems to a carrier private APN with a private link to the control center",
+    "Change the default password on each modem's management page and keep the public addresses"
+   ],
+   "correct_answer": 3,
+   "explanation": "Cellular connections for remote devices can be hardened by removing public addressing, for example with a private APN from the carrier, so that devices are reachable only from the organization's network.",
+   "option_explanations": [
+    "The stations have no wired service, so DSL lines are not available.",
+    "The controllers' firmware cannot run VPN client software.",
+    "Correct. A private APN gives the modems addresses that are not reachable from the internet and carries their traffic to the control center over a private link, without changes to the controllers.",
+    "Stronger passwords help, but the management pages stay reachable from the internet and exposed to exploits."
+   ],
+   "selection_explanation": "The lack of wired service eliminates DSL, the firmware limit eliminates a controller VPN client, and the continued internet exposure eliminates the password-only change.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q3229",
+   "domain": "4.0",
+   "objective_id": "4.2",
+   "concept_id": "4.2-C06",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "A drive in a storage array holding patient records has failed and no longer responds to any commands. The array is under warranty, and the vendor will ship a replacement only after the failed drive is returned. The drive is an SSD, and the hospital's media policy says storage that held patient data may not leave the hospital's custody until it is sanitized. Which action should the storage team take?",
+   "options": [
+    "Run the drive's cryptographic erase command, then return it to the vendor for the replacement",
+    "Degauss the drive with the hospital's degausser and return it to the vendor under warranty",
+    "Return the drive in a sealed box, since the vendor's contract includes a confidentiality clause",
+    "Keep the drive under a drive-retention option and have it shredded with a certificate"
+   ],
+   "correct_answer": 4,
+   "explanation": "Sanitization must suit the media and its condition. Failed drives often cannot be purged electronically, so they are destroyed, and vendors commonly offer drive-retention terms so failed media need not be returned.",
+   "option_explanations": [
+    "A drive that no longer responds to commands cannot run a cryptographic erase.",
+    "Degaussing does not sanitize flash memory, so the SSD would leave custody with its data still present.",
+    "A confidentiality clause does not sanitize the drive, and the policy forbids it leaving custody first.",
+    "Correct. Keeping the drive satisfies the custody policy, and physical destruction with a certificate sanitizes media that can no longer accept commands."
+   ],
+   "selection_explanation": "The unresponsive drive eliminates cryptographic erase, the SSD media type eliminates degaussing, and the custody policy eliminates returning the drive under contract terms.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q3230",
+   "domain": "4.0",
+   "objective_id": "4.2",
+   "concept_id": "4.2-C01",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "A company is selecting a SaaS HR platform that will hold records for its EU staff. Requirements: sign-in through the company's SAML identity provider, a SOC 2 Type II report covering the past year, and data stored within the EU. Vendor A offers SAML and EU hosting but has only a SOC 2 Type I report. Vendor B offers SAML, a Type II report and EU hosting. Vendor C has a Type II report and EU hosting but supports local passwords with MFA. Vendor D has SAML and a Type II report but stores data in the US. Which vendor should procurement select?",
+   "options": [
+    "Vendor B, since it meets the sign-in, assurance and data-location requirements",
+    "Vendor A, since a SOC 2 Type I report shows that its controls have been assessed",
+    "Vendor C, since local passwords with MFA give stronger sign-in than SAML does",
+    "Vendor D, since its US storage is covered by its SOC 2 Type II report"
+   ],
+   "correct_answer": 1,
+   "explanation": "Security requirements in procurement, such as identity integration, independent assurance and data location, let an organization reject products that would create risk before they are bought.",
+   "option_explanations": [
+    "Correct. Vendor B meets each stated requirement: SAML sign-in, a Type II report and EU data storage.",
+    "A Type I report covers control design at a point in time, not operating effectiveness over a period as required.",
+    "Local passwords bypass the company's identity provider, which the sign-in requirement calls for.",
+    "An audit report does not change where data is stored, and the requirement is EU storage."
+   ],
+   "selection_explanation": "The Type II requirement eliminates Vendor A, the SAML requirement eliminates Vendor C, and the EU storage requirement eliminates Vendor D.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q3231",
+   "domain": "4.0",
+   "objective_id": "4.3",
+   "concept_id": "4.3-C07",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "A regional bank has contained a phishing campaign that used a new malware loader, and it holds fresh indicators: sender domains, file hashes and command-and-control addresses. Other banks in its sector ISAC are likely targets this week. Legal counsel forbids disclosing customer details or anything that identifies the bank while a regulator's review is open. Which sharing approach should the security team take?",
+   "options": [
+    "Send the full incident report to the ISAC so that members get each detail of the attack",
+    "Share the indicators through the ISAC without the bank's identity or customer data, with a TLP marking",
+    "Hold the indicators until the regulator's review closes, then share the complete report",
+    "Share the indicators by phone with contacts at two peer banks the team knows personally"
+   ],
+   "correct_answer": 2,
+   "explanation": "Information-sharing organizations such as ISACs let members exchange timely indicators, often anonymously and under Traffic Light Protocol markings, so peers can defend against the same campaign.",
+   "option_explanations": [
+    "A full report would disclose customer details and the bank's identity, which legal forbids during the review.",
+    "Correct. Sanitized indicators shared through the ISAC reach the likely targets this week, and leaving out the bank's identity and customer data meets legal's restriction; the TLP marking tells members how far to pass them on.",
+    "The other banks are likely targets this week, so holding the indicators until the review closes makes them stale.",
+    "Two personal contacts reach a fraction of the banks at risk, which the ISAC can reach at once."
+   ],
+   "selection_explanation": "Legal's restriction eliminates the full report, the one-week targeting window eliminates waiting for the review, and the sector-wide threat eliminates sharing with two personal contacts.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q3232",
+   "domain": "4.0",
+   "objective_id": "4.3",
+   "concept_id": "4.3-C25",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "A manufacturer's internet-facing supplier portal runs on an unsupported platform with known, unpatched vulnerabilities, and suppliers submit orders through it daily. Its replacement will take nine months. The CFO proposes buying cyber insurance instead of spending on interim controls, but the insurer's draft policy excludes losses caused by known vulnerabilities left unpatched, and the risk register rates the portal's risk above the board's stated tolerance. What should the security manager recommend?",
+   "options": [
+    "Buy the policy and record the portal's risk as transferred to the insurer",
+    "Formally accept the risk until the replacement goes live in nine months",
+    "Add interim controls to bring the risk within tolerance, with insurance for the residual risk",
+    "Shut the portal down until the replacement is live and take orders by email"
+   ],
+   "correct_answer": 3,
+   "explanation": "Insurance transfers some financial impact but does not fix vulnerabilities, and policies often exclude losses from known, unremediated flaws, so it complements rather than replaces risk reduction.",
+   "option_explanations": [
+    "The policy excludes losses from known unpatched vulnerabilities, so this risk would not actually be transferred.",
+    "The portal's risk is above the board's tolerance, so accepting it as it stands is outside the board's limits.",
+    "Correct. Interim controls reduce the likelihood of a breach to a tolerable level, and insurance can then cover residual financial loss the exclusion does not apply to.",
+    "Suppliers depend on the portal daily, so shutting it down for nine months disrupts the business."
+   ],
+   "selection_explanation": "The exclusion clause eliminates treating insurance as a transfer, the tolerance limit eliminates acceptance, and daily supplier use eliminates shutting the portal down.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q3233",
+   "domain": "4.0",
+   "objective_id": "4.3",
+   "concept_id": "4.3-C21",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "A scanner reports a critical remote code execution flaw in the file-upload component of the customer portal, which stores scanned identity documents. The portal is published to the internet through a web application firewall, and public advisories say the exploit works without signing in. An engineer proposes lowering the finding's priority because the WAF has a rule for this exploit, but the portal's WAF policy has been in monitoring mode since a false-positive incident last year. A vendor patch can be applied in this week's window. How should the analyst set the finding's priority?",
+   "options": [
+    "Lower it, since the WAF already has a rule that matches this exploit's traffic pattern",
+    "Lower it, since customers have to sign in to the portal before they can upload files",
+    "Raise it above critical and take the portal offline until the vendor ships a patch",
+    "Keep it critical and patch this week, since the WAF logs but does not block this exploit"
+   ],
+   "correct_answer": 4,
+   "explanation": "Environmental variables adjust a finding's priority for local conditions, but only controls that actually operate in that environment reduce it. A detection-only control does not mitigate exploitation.",
+   "option_explanations": [
+    "In monitoring mode the rule only records matching traffic, so it does not reduce the likelihood of exploitation.",
+    "The advisories say the exploit works without signing in, so the sign-in requirement does not reduce exposure.",
+    "A patch already exists and can be applied this week, so taking the portal offline to wait for one is unnecessary.",
+    "Correct. A WAF in monitoring mode does not block the exploit, the portal is exposed and holds sensitive documents, so the finding stays critical and the available patch should go in this week."
+   ],
+   "selection_explanation": "Monitoring mode eliminates lowering for the WAF rule, the unauthenticated exploit eliminates lowering for sign-in, and the available patch eliminates taking the portal offline.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q3234",
+   "domain": "4.0",
+   "objective_id": "4.3",
+   "concept_id": "4.3-C09",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "During an authorized external penetration test, the tester gains access to a web server and finds a web shell and a scheduled task that predate the engagement and connect to an unknown external address. The rules of engagement name the client's security manager as the emergency contact and forbid testers from analyzing or removing third-party malware. The final report is due in two weeks. What should the tester do?",
+   "options": [
+    "Pause testing on that server and alert the security manager now with the evidence",
+    "Remove the web shell and the task, then note the cleanup in the report",
+    "Continue the test as planned and describe the web shell in the final report in two weeks",
+    "Follow the scheduled task's connection to the external address to identify the attacker"
+   ],
+   "correct_answer": 1,
+   "explanation": "Penetration tests operate under rules of engagement that define scope and emergency contacts. Evidence of a real compromise is escalated immediately rather than handled by the tester.",
+   "option_explanations": [
+    "Correct. Signs of a real compromise need the client's immediate attention, and the rules of engagement name the emergency contact; pausing on that server avoids disturbing evidence.",
+    "The rules of engagement forbid removing third-party malware, and removal could destroy evidence.",
+    "A real attacker may be active now, so waiting two weeks to report it delays the client's response.",
+    "The rules of engagement forbid analyzing third-party malware, and probing the attacker's server is out of scope."
+   ],
+   "selection_explanation": "The no-removal rule eliminates cleanup, the risk of an active attacker eliminates waiting for the report, and the no-analysis rule eliminates tracing the connection.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q3235",
+   "domain": "4.0",
+   "objective_id": "4.3",
+   "concept_id": "4.3-C08",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "A threat intelligence service reports a dark web forum post offering 'VPN access to the company, domain user, working as of two days ago' for sale. The post names no account. The company's VPN uses passwords without MFA, 800 staff depend on it daily, and policy forbids paying or contacting criminal sellers. Which response should the security team take?",
+   "options": [
+    "Buy the listing through an intermediary so the team learns which account is being sold",
+    "Hunt VPN logs for unusual sign-ins, reset the accounts involved, and add MFA",
+    "Shut down the VPN until the team identifies which account is being sold",
+    "Record the post as unverified and wait for a second source before acting"
+   ],
+   "correct_answer": 2,
+   "explanation": "Dark web monitoring can reveal credentials or access for sale. Findings are acted on by investigating related logs, removing the compromised access and closing the weakness that made it valuable.",
+   "option_explanations": [
+    "Policy forbids paying or contacting criminal sellers, and paying would fund the criminals.",
+    "Correct. Log review can find the account being misused, resetting it removes the access being sold, and MFA stops a stolen password from being enough.",
+    "Staff depend on the VPN daily, so shutting it down for an open-ended investigation is disproportionate.",
+    "The listing is specific and recent, and password-only VPN access is easy to misuse, so waiting leaves the access open."
+   ],
+   "selection_explanation": "The policy eliminates buying the listing, business dependence eliminates shutting down the VPN, and the specific, recent claim against a password-only VPN eliminates waiting.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q3236",
+   "domain": "4.0",
+   "objective_id": "4.3",
+   "concept_id": "4.3-C29",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "After an emergency kernel patch, the patch-management console reports the update installed on 120 Linux servers. A credentialed rescan still flags 15 of them as vulnerable, and each of the 15 shows a pending reboot. The remediation tickets are due to close at quarter end on Friday, but the owners of the 15 servers allow reboots in Saturday's maintenance window alone. How should the vulnerability team handle the 15 findings?",
+   "options": [
+    "Close them now, since the console shows the patch as installed",
+    "Mark them as false positives, since the patch is recorded as installed on the servers",
+    "Keep them open, reboot in Saturday's window, and close each after a clean rescan",
+    "Reboot the 15 servers during business hours today so the tickets close by Friday"
+   ],
+   "correct_answer": 3,
+   "explanation": "Rescanning validates remediation. A finding is closed when verification shows the fix is in effect, not when a deployment tool reports success.",
+   "option_explanations": [
+    "An installed but inactive kernel patch does not remediate the running system, so closing now misreports risk.",
+    "The rescan is accurate: the vulnerable kernel is still running, so these are not false positives.",
+    "Correct. Until a reboot loads the patched kernel, the servers still run the vulnerable one; a clean rescan after the reboot verifies the remediation.",
+    "The server owners allow reboots in the Saturday window, so an unscheduled business-hours reboot breaks change control."
+   ],
+   "selection_explanation": "The pending reboot eliminates closing the findings and labelling them false positives, and the maintenance-window rule eliminates an unscheduled reboot; the Friday deadline is a reporting date, not a reason to misreport.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q3237",
+   "domain": "4.0",
+   "objective_id": "4.4",
+   "concept_id": "4.4-C10",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "This morning a new heuristic antivirus detection quarantined 40 copies of the finance team's macro-enabled reconciliation workbook across a file share. Month-end close starts in two days and depends on the workbook. Its macros were changed last week by a finance analyst, and the antivirus vendor says the heuristic is new and still being tuned. Which action should the security analyst take?",
+   "options": [
+    "Exclude the finance share from scanning so that the workbook is not quarantined again",
+    "Restore the 40 copies now, since the vendor admits the new detection is still being tuned",
+    "Delete the quarantined copies and have finance rebuild the workbook before month-end",
+    "Keep the copies quarantined, submit a sample for analysis, and restore by hash if cleared"
+   ],
+   "correct_answer": 4,
+   "explanation": "Quarantine isolates suspicious files where they cannot run but can still be analyzed or restored, which suits detections that may be false positives.",
+   "option_explanations": [
+    "Excluding the whole share would leave every file on it unscanned, far beyond this one workbook.",
+    "The macros changed last week, so the detection could be genuine; restoring before analysis risks running malware.",
+    "Deleting the copies discards files that may be clean, and rebuilding the workbook in two days risks the close.",
+    "Correct. Quarantine keeps the files contained but recoverable; analysis decides whether the recent macro change is malicious, and a hash-specific restore keeps protection in place for other files."
+   ],
+   "selection_explanation": "The recent macro change eliminates restoring without analysis, the month-end deadline eliminates deleting and rebuilding, and the breadth of a share exclusion eliminates that option.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q3238",
+   "domain": "4.0",
+   "objective_id": "4.4",
+   "concept_id": "4.4-C05",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "A SOC sends each SIEM alert, about 900 a night, to a shared email inbox. One analyst is on call overnight, and last month an alert for ransomware staging on a file server sat unread for seven hours. The on-call analyst says being paged for each alert would make sleep impossible, and the SOC manager cannot add overnight staff or buy outside services this year. Which alerting change should the manager make?",
+   "options": [
+    "Page on call for high-severity, high-fidelity rules and queue the rest for the morning",
+    "Page the on-call analyst for each of the alerts as soon as it fires overnight",
+    "Keep the email inbox and ask the on-call analyst to check it once an hour throughout the night",
+    "Hire a managed SOC to watch the overnight alerts and escalate the serious ones"
+   ],
+   "correct_answer": 1,
+   "explanation": "Alerting should route notifications by severity and confidence so urgent events reach someone quickly without causing alert fatigue.",
+   "option_explanations": [
+    "Correct. Routing the few reliable, severe alerts to a pager gets urgent ones handled in minutes, while lower priority alerts wait for the day shift.",
+    "Paging for 900 alerts a night would exhaust the single on-call analyst and bury urgent pages in noise.",
+    "Hourly checks of 900 messages still leave critical alerts buried among routine ones.",
+    "The manager has no budget for outside services this year."
+   ],
+   "selection_explanation": "The analyst's fatigue eliminates paging for each alert, the seven-hour miss in a flooded inbox eliminates hourly inbox checks, and the budget eliminates a managed SOC.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q3239",
+   "domain": "4.0",
+   "objective_id": "4.4",
+   "concept_id": "4.4-C15",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "A company's new SIEM license allows 50 GB of logs a day. Its first use case is detecting stolen credentials used against remote access and privileged accounts. Candidate sources are domain controller security logs (12 GB a day), VPN and identity-provider sign-in logs (4 GB), workstation debug logs (45 GB) and internal firewall allow logs (38 GB). Which onboarding plan BEST fits the license and the use case?",
+   "options": [
+    "Each of the sources, filtered to warnings and errors so that the total fits the license",
+    "Domain controller, VPN and identity-provider logs first, then others as the license allows",
+    "Domain controller logs and internal firewall allow logs, which together fill the 50 GB",
+    "Workstation debug logs and VPN logs, since endpoints are where credentials are stolen"
+   ],
+   "correct_answer": 2,
+   "explanation": "SIEM onboarding is prioritized by use case and data volume: the sources that best answer the detection goal are collected first within licensing and storage limits.",
+   "option_explanations": [
+    "Successful sign-ins are informational events, so filtering to warnings and errors drops the events that reveal stolen credentials.",
+    "Correct. These sources record sign-ins to remote access and privileged accounts, directly serve the use case and use 16 GB of the 50 GB allowance.",
+    "This fits the license but leaves out the VPN and identity-provider sign-ins that show remote-access misuse.",
+    "This fits the license but leaves out the domain controller logs that record privileged account use."
+   ],
+   "selection_explanation": "The license cap eliminates sending each source unfiltered, and the use case eliminates the plans that omit the remote-access sign-ins or the privileged-account logs; filtering by severity loses the needed events.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q3240",
+   "domain": "4.0",
+   "objective_id": "4.4",
+   "concept_id": "4.4-C18",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "A monitoring team polls 60 legacy industrial switches with SNMP to track port errors. The switches support only SNMPv1 and v2c, their replacement is budgeted for next year, and they still use the default read-write community string. Operations needs the polling to continue. Which interim configuration should the network team apply?",
+   "options": [
+    "Move the switches' SNMP configuration to SNMPv3 with authentication and privacy",
+    "Disable SNMP on the switches and check their port errors by hand each week",
+    "A new read-only community string, with an ACL allowing the monitoring server's address",
+    "Replace the default community with a long random read-write string on each switch"
+   ],
+   "correct_answer": 3,
+   "explanation": "SNMP traps and polling support monitoring, but v1 and v2c use cleartext community strings. Where SNMPv3 is not available, read-only access and source restrictions reduce the risk.",
+   "option_explanations": [
+    "The switches support SNMPv1 and v2c, so SNMPv3 is not available until they are replaced.",
+    "Operations needs the polling to continue, so disabling SNMP breaks monitoring.",
+    "Correct. Polling needs read access alone, and restricting SNMP to the monitoring server limits who can use a community string that v2c sends in cleartext.",
+    "SNMPv2c sends the community in cleartext, so anyone who captures it gains write access to the switch."
+   ],
+   "selection_explanation": "The version limit eliminates SNMPv3, the polling requirement eliminates disabling SNMP, and cleartext communities eliminate keeping read-write access with a longer string.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q3241",
+   "domain": "4.0",
+   "objective_id": "4.4",
+   "concept_id": "4.4-C04",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "A retailer forwards logs from point-of-sale servers in 200 stores straight to its central SIEM over UDP syslog. Store WAN links drop several times a week, sometimes for hours, and the SIEM shows gaps that match the outages. Stores have no IT staff, the budget does not cover new circuits, and the payment card assessor expects complete log collection. Which change BEST closes the gaps?",
+   "options": [
+    "Switch the stores' syslog from UDP to TCP so that each message is acknowledged by the SIEM",
+    "Install a full SIEM instance in each store so that the logs are kept and analyzed on site",
+    "Add a second WAN circuit at each store as a backup path for logs",
+    "A forwarder at each store that queues logs on disk and sends them when the link returns"
+   ],
+   "correct_answer": 4,
+   "explanation": "Log aggregation must collect events completely and reliably from every source, including sites with unreliable links, so analysts have a full record in one place.",
+   "option_explanations": [
+    "TCP confirms delivery while the link is up, but a sender with no queue still loses events during an outage of hours.",
+    "Running and analyzing 200 separate SIEM instances needs staff and budget the stores do not have.",
+    "The budget does not cover new circuits.",
+    "Correct. Local queuing holds events during an outage of hours and delivers them once the link is back, without staff at the store."
+   ],
+   "selection_explanation": "The hours-long outages eliminate a protocol switch alone, the lack of store IT staff eliminates per-store SIEMs, and the budget eliminates backup circuits.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q3242",
+   "domain": "4.0",
+   "objective_id": "4.5",
+   "concept_id": "4.5-C05",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "A partner must upload order files to a manufacturer each night. The manufacturer's firewall policy says internet traffic may not reach the internal network directly, servers in the screened subnet may not open connections to internal systems, and files from outside must be malware-scanned before internal users can open them. Which design meets the policy?",
+   "options": [
+    "An SFTP server in the screened subnet, and an internal job that pulls and scans files",
+    "An SFTP server on the internal network, reached through a port forward",
+    "An SFTP server in the screened subnet that pushes each upload to an internal file share",
+    "An SFTP server in the screened subnet whose upload folder internal users map and open"
+   ],
+   "correct_answer": 1,
+   "explanation": "A screened subnet holds internet-facing services so that a compromise there does not give direct access inward; connections are initiated from the more trusted side.",
+   "option_explanations": [
+    "Correct. The partner reaches the screened subnet, the internal job opens the connection outward to collect the files, and scanning happens before users see them.",
+    "A port forward lets internet traffic reach an internal server directly, which the policy forbids.",
+    "A push from the screened subnet opens connections into the internal network, which the policy forbids.",
+    "Users would open files that have not been scanned, which the policy forbids."
+   ],
+   "selection_explanation": "The no-direct-inbound rule eliminates the port forward, the no-connections-from-the-screened-subnet rule eliminates the push, and the scanning rule eliminates users opening files in place.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q3243",
+   "domain": "4.0",
+   "objective_id": "4.5",
+   "concept_id": "4.5-C26",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "A company is enforcing 802.1X on each wired switch port. Its 150 network printers cannot run an 802.1X supplicant, and testers showed that a printer's MAC address can be copied onto a laptop in minutes. The printers must still receive jobs from the print servers. Which NAC configuration should the network team use for the printer ports?",
+   "options": [
+    "MAC authentication bypass that places the printers on the normal user VLAN",
+    "MAC authentication bypass into a VLAN reachable from the print servers",
+    "Issue certificates to the printers so that they can authenticate with EAP-TLS",
+    "Exempt the printer ports from NAC and record them in the exceptions register"
+   ],
+   "correct_answer": 2,
+   "explanation": "NAC must handle devices that cannot authenticate with 802.1X. MAC-based admission is weak, so it is paired with restricted network placement.",
+   "option_explanations": [
+    "A spoofed MAC address would give an attacker's laptop full user-VLAN access.",
+    "Correct. MAC bypass admits devices that cannot run 802.1X, and a restricted printer VLAN limits what a laptop spoofing a printer's MAC address could reach.",
+    "EAP-TLS needs an 802.1X supplicant on the device, which the printers lack.",
+    "Exempt ports provide no admission control, so anyone unplugging a printer gets network access."
+   ],
+   "selection_explanation": "The missing supplicant eliminates EAP-TLS, the ease of MAC spoofing eliminates placing printers on the user VLAN and exempting the ports, and the print-server requirement shapes the restricted VLAN.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q3244",
+   "domain": "4.0",
+   "objective_id": "4.5",
+   "concept_id": "4.5-C23",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "A company's MX records point to its secure email gateway, which relays clean mail to the company's cloud mailbox service. A phishing message reached 40 inboxes without the gateway's scan headers, and the mailbox service's logs show it was delivered straight to the tenant's default inbound address from an unknown server. The sender used a look-alike domain that passes its own SPF and DKIM checks. Which change BEST stops this path?",
+   "options": [
+    "Tighten the gateway's phishing and link-analysis rules",
+    "Publish a DMARC reject policy for the company's domain to stop spoofed messages",
+    "Set the mailbox service to reject inbound mail not received through the gateway",
+    "Add the gateway's backup address to the MX records alongside its primary address"
+   ],
+   "correct_answer": 3,
+   "explanation": "A secure email gateway protects only mail that passes through it; the mail platform must be configured so that attackers cannot deliver around it.",
+   "option_explanations": [
+    "The message never passed through the gateway, so stricter gateway rules would not have seen it.",
+    "The sender used a different, look-alike domain that passes its own checks, so the company's DMARC policy does not apply.",
+    "Correct. Restricting the mailbox service to accept mail from the gateway closes the direct path, so every inbound message is scanned.",
+    "The attacker bypassed the MX records entirely, so adding another MX entry does not close the path."
+   ],
+   "selection_explanation": "The missing scan headers eliminate tuning the gateway, the look-alike domain eliminates DMARC on the company's domain, and the direct delivery eliminates MX changes.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q3245",
+   "domain": "4.0",
+   "objective_id": "4.5",
+   "concept_id": "4.5-C09",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "Policy says data-center servers may reach the internet for vendor software updates and nothing else, and critical updates must be installed within seven days. The update sites are served from content delivery networks whose IP addresses change daily, so the firewall team cannot maintain an address list. A recent intrusion used an outbound HTTPS connection from a server to an attacker's site. Which control BEST meets the policy?",
+   "options": [
+    "Allow outbound TCP 443 from the servers to internet destinations and log the connections",
+    "Create firewall rules allowing the update sites' current IP addresses from the servers",
+    "Disable server internet access and install updates from media carried in each quarter",
+    "Route server web traffic via a proxy allowing the vendors' update domains alone"
+   ],
+   "correct_answer": 4,
+   "explanation": "A centralized proxy can enforce destination-based policy for outbound web traffic, which suits allow lists of named sites whose addresses change.",
+   "option_explanations": [
+    "Logging alone would still have let the intrusion's outbound connection through, against the policy.",
+    "The CDN addresses change daily, so address-based rules would break updates or go stale.",
+    "Quarterly media cannot meet the seven-day requirement for critical updates.",
+    "Correct. A proxy can allow by domain name, which stays stable when CDN addresses change, and blocks other destinations such as the attacker's site."
+   ],
+   "selection_explanation": "The intrusion and the policy eliminate open outbound 443, the changing CDN addresses eliminate IP-based rules, and the seven-day requirement eliminates quarterly media.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q3246",
+   "domain": "4.0",
+   "objective_id": "4.5",
+   "concept_id": "4.5-C14",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "An audit requires the company to stop NTLM authentication in its Windows domain by the end of the quarter, two months away. Nobody knows which applications still depend on NTLM, several of them run payroll and manufacturing, and a domain-wide outage is not acceptable. Which plan should the administrator follow?",
+   "options": [
+    "Audit NTLM use by GPO, fix the systems it reveals, then enforce the block in stages",
+    "Link a GPO that blocks NTLM at the domain root this weekend and handle failures afterward",
+    "Leave NTLM enabled and record a risk acceptance, since the dependencies are unknown",
+    "Block NTLM ports at the firewall between the user networks and the server networks"
+   ],
+   "correct_answer": 1,
+   "explanation": "Group Policy applies security settings across a Windows domain; restrictive settings are commonly deployed in audit mode first and then enforced in stages.",
+   "option_explanations": [
+    "Correct. Group Policy can audit NTLM use before restricting it, which reveals dependencies, and staged enforcement meets the deadline without a domain-wide outage.",
+    "Blocking domain-wide without knowing the dependencies risks the payroll and manufacturing outage that is not acceptable.",
+    "The audit requires NTLM to stop by the quarter's end, so accepting the risk does not meet it.",
+    "NTLM travels inside protocols such as SMB and HTTP rather than on its own port, so a port block would break those services."
+   ],
+   "selection_explanation": "The no-outage constraint eliminates an immediate domain-wide block, the audit deadline eliminates risk acceptance, and the way NTLM is carried eliminates a port block.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q3247",
+   "domain": "4.0",
+   "objective_id": "4.5",
+   "concept_id": "4.5-C30",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "A company's public web application runs on vendor appliances behind a load balancer that terminates TLS and sends plain HTTP to the appliances on an internal segment. Security wants known exploit traffic aimed at the application dropped automatically. The vendor forbids installing software on the appliances, and an IDS on the internet side of the load balancer sees only encrypted sessions. Where should the team deploy intrusion prevention?",
+   "options": [
+    "An inline IPS on the internet link in front of the load balancer",
+    "An inline IPS on the segment between the load balancer and the appliances",
+    "A host-based IPS agent installed on each of the web appliances",
+    "An IDS fed by a tap on the segment between the load balancer and appliances"
+   ],
+   "correct_answer": 2,
+   "explanation": "Network IPS placement must match where traffic can be inspected and must be inline to block; passive IDS placements only detect.",
+   "option_explanations": [
+    "In front of the load balancer the sessions are encrypted, so the IPS cannot inspect the exploit content.",
+    "Correct. After TLS termination the traffic is plain HTTP, so an inline IPS there can inspect and drop exploit traffic.",
+    "The vendor forbids installing software on the appliances.",
+    "A tap-fed IDS can see the plain traffic but can only alert, not drop it as security wants."
+   ],
+   "selection_explanation": "Encryption in front of the load balancer eliminates that position, the vendor's software ban eliminates a host agent, and the blocking requirement eliminates the tap-fed IDS.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q3248",
+   "domain": "4.0",
+   "objective_id": "4.5",
+   "concept_id": "4.5-C28",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "A company's user behavior analytics tool raises dozens of high-risk alerts a week for new employees, because accounts younger than 30 days have no baseline and their routine actions look unusual. Analysts propose suppressing UBA alerts for new accounts for 90 days. The insider risk team objects that two of last year's three data-theft cases involved accounts in their first month. Which change should the SOC make?",
+   "options": [
+    "Suppress UBA alerts for new accounts during their first 90 days of activity",
+    "Raise the risk threshold for each user so that new accounts generate fewer alerts",
+    "Score new accounts against peers in the same role until a baseline forms",
+    "Exclude new accounts from UBA and review their activity in a weekly manual report"
+   ],
+   "correct_answer": 3,
+   "explanation": "User behavior analytics compares activity with a baseline; when an individual baseline does not exist, peer-group baselines can stand in.",
+   "option_explanations": [
+    "Suppression creates a blind spot during the month when recent data-theft cases happened.",
+    "A higher threshold for every user also reduces detection for established accounts.",
+    "Correct. Peer-group comparison gives new accounts a meaningful baseline from day one, cutting false alerts while still flagging unusual behavior.",
+    "A weekly manual review delays detection and adds analyst work the SOC is trying to reduce."
+   ],
+   "selection_explanation": "The insider-risk history eliminates suppression and exclusion, and the impact on established users eliminates a global threshold change.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q3249",
+   "domain": "4.0",
+   "objective_id": "4.6",
+   "concept_id": "4.6-C01",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "A sales director is being dismissed at 10:00 today for misconduct, and HR suspects he may try to download customer lists. He is signed in to the SaaS CRM and email through SSO on his laptop and phone, with sessions that stay valid for 12 hours. Legal requires his mailbox and files to be preserved for a possible lawsuit. Which de-provisioning steps should IT take at 10:00?",
+   "options": [
+    "Delete his identity account and mailbox so that the directory leaves him with zero access",
+    "Disable his identity account at 10:00 and let the nightly sync remove his app access",
+    "Reset his password at 10:00 and remove him from the sales groups in the directory",
+    "Disable his account, revoke his active sessions and tokens, and place his data on hold"
+   ],
+   "correct_answer": 4,
+   "explanation": "De-provisioning removes access promptly when a role ends. For SSO-based apps this includes revoking existing sessions and tokens, while retention or legal requirements decide what happens to data.",
+   "option_explanations": [
+    "Deleting the mailbox destroys data that legal requires to be preserved.",
+    "His existing SSO sessions stay valid for hours, and the nightly sync leaves the app access in place until then.",
+    "A password reset does not end sessions that are already signed in, so he could keep downloading.",
+    "Correct. Disabling the account stops new sign-ins, revoking sessions ends access he already has, and a hold preserves the data legal needs."
+   ],
+   "selection_explanation": "The legal requirement eliminates deletion, and the 12-hour sessions eliminate the options that rely on the nightly sync or a password reset.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q3250",
+   "domain": "4.0",
+   "objective_id": "4.6",
+   "concept_id": "4.6-C17",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "Developers of the billing service must diagnose production errors within an hour of an incident being raised, but the operations team takes about a day to export logs on request. Production databases hold full card numbers and customer addresses, while application logs are masked before reaching the central log platform. The CISO wants developers kept out of production data stores. Which access should developers receive?",
+   "options": [
+    "Read-only access to the billing service's masked logs in the central log platform",
+    "Read-only accounts on the production billing database to look at failing records",
+    "Faster log exports from operations, with a four-hour target for each request",
+    "Administrator access to production servers during incidents, with manager approval"
+   ],
+   "correct_answer": 1,
+   "explanation": "Least privilege grants only the access a task requires: here, reading masked logs rather than reaching the data or systems that generate them.",
+   "option_explanations": [
+    "Correct. Read-only access to masked logs gives developers what they need within the hour without exposing card data or production systems.",
+    "Read access to the database exposes card numbers and conflicts with keeping developers out of data stores.",
+    "A four-hour target still misses the one-hour requirement.",
+    "Administrator access to production servers grants far more than diagnosis needs and reaches the data stores."
+   ],
+   "selection_explanation": "The CISO's restriction eliminates database and server access, and the one-hour requirement eliminates faster exports.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q3251",
+   "domain": "4.0",
+   "objective_id": "4.6",
+   "concept_id": "4.6-C03",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "An employee traveling abroad calls the help desk: her phone, which held her authenticator app, was stolen, and she needs her MFA reset before a client meeting in two hours. Attackers recently used details from employees' social media profiles to pass the help desk's security questions. Her manager is reachable by phone, and HR holds a photo ID for each employee. Which verification should the help desk use before re-enrolling her MFA?",
+   "options": [
+    "Her answers to the standard security questions about her birthplace and first school",
+    "A live video call matched to the HR photo ID, confirmed by her manager",
+    "A one-time code sent by SMS to the mobile number recorded on her account",
+    "An email to her corporate mailbox asking her to confirm the reset request"
+   ],
+   "correct_answer": 2,
+   "explanation": "Identity proofing for account recovery must use evidence the claimant can present and an impostor cannot easily obtain, especially when the usual factor has been lost.",
+   "option_explanations": [
+    "Attackers have passed these questions with details from social media.",
+    "Correct. Comparing her face with the ID on file and confirming with her manager checks identity through channels an impostor is unlikely to control.",
+    "Her phone was stolen, so an SMS code would go to whoever holds it.",
+    "She cannot reach her mailbox without MFA, and a thief with her credentials might read it."
+   ],
+   "selection_explanation": "The social-media attacks eliminate security questions, the stolen phone eliminates SMS, and the MFA lockout eliminates email confirmation.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q3252",
+   "domain": "4.0",
+   "objective_id": "4.6",
+   "concept_id": "4.6-C33",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "During a ransomware incident, administrators could not sign in to the privileged access vault because the vault authenticated through the domain controllers the attacker had encrypted. The company wants an emergency path for next time, but auditors insist that its use be rare, attributable and detected. Which design should the security team adopt?",
+   "options": [
+    "A second vault instance that authenticates its users through the same domain controllers",
+    "A shared admin password known to the senior administrators for use in emergencies",
+    "Sealed break-glass credentials outside the domain, in split custody, alerted on use",
+    "Remove the vault so that administrators keep standing admin passwords of their own"
+   ],
+   "correct_answer": 3,
+   "explanation": "Password vaulting controls privileged credentials; a break-glass process covers the vault being unavailable without abandoning control over emergency use.",
+   "option_explanations": [
+    "A second vault with the same dependency fails in the same way when the domain controllers are down.",
+    "A shared password known to several people is not attributable, and its use would not be detected.",
+    "Correct. Credentials that do not depend on the domain work when it is down, and split custody plus alerting make each use deliberate, attributable and noticed.",
+    "Standing passwords for each administrator make privileged access routine, not rare."
+   ],
+   "selection_explanation": "The domain dependency eliminates the second vault, the attribution and detection requirements eliminate the shared password, and the rare-use requirement eliminates standing passwords.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q3253",
+   "domain": "4.0",
+   "objective_id": "4.7",
+   "concept_id": "4.7-C04",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "In a cloud deployment, the web tier runs in an auto-scaling group whose instances get new private IP addresses each time they launch. The application tier must accept TCP 8443 from web-tier instances and nothing else, and the subnet holding the web tier also holds a batch-processing fleet. Engineers update the app tier's rules by hand after scaling events, and stale entries remain. Which automation change should the cloud team make?",
+   "options": [
+    "Allow TCP 8443 in the app tier's security group from the web subnet's CIDR range",
+    "Run a script after each scaling event that adds new web instances' IPs to the rule",
+    "Allow TCP 8443 from the load balancer that sits in front of the web tier instances",
+    "Allow TCP 8443 in the app tier's group from the web tier's security group"
+   ],
+   "correct_answer": 4,
+   "explanation": "Security groups can reference other security groups, which keeps access rules accurate as automated scaling changes the addresses of instances.",
+   "option_explanations": [
+    "The subnet range also covers the batch-processing fleet, which should not reach the app tier.",
+    "Scripting IP updates still leaves windows where rules lag scaling, and released addresses can be reused by other resources.",
+    "The app tier receives connections from the web instances, not the load balancer, so this rule blocks the real traffic.",
+    "Correct. Referencing the web tier's security group admits whichever instances belong to it at the moment, so rules follow scaling automatically and exclude other workloads."
+   ],
+   "selection_explanation": "The shared subnet eliminates the CIDR rule, IP churn and stale entries eliminate scripted IP updates, and the traffic path eliminates the load-balancer rule.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q3254",
+   "domain": "4.0",
+   "objective_id": "4.7",
+   "concept_id": "4.7-C13",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "An exploited flaw in the web server package affects a cloud application's auto-scaling fleet. Overnight, engineers patched the 20 running instances by logging in to each one, but by morning 12 newly launched instances were vulnerable again. The fleet must keep scaling to handle peak demand, and the security team wants each new instance patched from the moment it starts. Which action should the team take?",
+   "options": [
+    "Patch the base image, update the launch template, and replace the instances",
+    "Patch each newly launched instance by hand as soon as monitoring reports that it is up",
+    "Turn off auto-scaling and run a fixed set of patched instances until the next release",
+    "Add a WAF rule for the exploit and keep launching new instances from the current image"
+   ],
+   "correct_answer": 1,
+   "explanation": "Secure scaling means each new resource starts with the required controls, which is achieved by fixing the image or template that automation builds from.",
+   "option_explanations": [
+    "Correct. New instances inherit the patched image, so they are secure from launch, and replacing running ones removes any that were missed.",
+    "Each new instance would run unpatched until someone reaches it, which misses the from-launch requirement.",
+    "The fleet must keep scaling for peak demand, so a fixed set of instances fails that requirement.",
+    "A WAF rule may reduce exposure, but new instances would still launch with the vulnerable package."
+   ],
+   "selection_explanation": "The from-launch requirement eliminates manual patching and the WAF-only option, and the scaling requirement eliminates a fixed fleet.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q3255",
+   "domain": "4.0",
+   "objective_id": "4.8",
+   "concept_id": "4.8-C01",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "While updating its incident response plan, a company reviews a peer's ransomware incident in which the attacker read the responders' email and chat, and the encrypted domain also took down the VoIP phone system. The company's own email, chat and phones all depend on its domain and network. Which preparation step BEST addresses this lesson?",
+   "options": [
+    "Require responders to encrypt their incident emails so that the attacker cannot read them",
+    "Set up and test out-of-band channels, such as a separate chat tenant and phone list",
+    "Add a second chat platform that signs in through the company's existing domain accounts",
+    "Print the incident response plan and keep copies at each site"
+   ],
+   "correct_answer": 2,
+   "explanation": "Preparation includes out-of-band communication that does not depend on systems an attacker may control or disable during an incident.",
+   "option_explanations": [
+    "Email depends on the domain that may be down, and an attacker with mailbox access can read decrypted messages.",
+    "Correct. A channel independent of the company's domain and network stays available and private when the attacker controls or disables the usual tools.",
+    "A chat platform that signs in through the domain fails or is exposed when the domain is compromised.",
+    "Printed plans help responders follow procedures but give them no way to communicate."
+   ],
+   "selection_explanation": "The attacker's access to messaging eliminates encrypted email, the domain dependency eliminates the second chat platform, and the need to communicate eliminates printed plans.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q3256",
+   "domain": "4.0",
+   "objective_id": "4.8",
+   "concept_id": "4.8-C05",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "A finance executive's laptop was reimaged after a malware infection, but within hours the EDR again detected the same implant beaconing. Forensic analysis found the implant in the laptop's UEFI firmware flash, from which it reinstalls itself at boot. The executive needs a working laptop by tomorrow, and the company wants eradication it can rely on. Which action should the response team take?",
+   "options": [
+    "Reimage the drive again from the gold image and enable full-disk encryption on the drive",
+    "Restore the laptop from last week's full disk backup, taken before the infection",
+    "Reflash the firmware from the maker's signed image or swap the board, then reimage",
+    "Run a full antivirus scan from a bootable USB drive and remove what it detects"
+   ],
+   "correct_answer": 3,
+   "explanation": "Eradication removes every persistence mechanism. Firmware-level implants survive reimaging and must be removed by reflashing trusted firmware or replacing the component.",
+   "option_explanations": [
+    "Reimaging and encrypting the drive leave the firmware implant in place to reinstall itself.",
+    "A disk backup does not touch the firmware, so the implant would reinstall itself after the restore.",
+    "Correct. The implant lives in firmware, so the firmware must be replaced with a trusted image or the hardware replaced before the operating system is reinstalled.",
+    "A disk-based scan does not reliably examine or clean firmware flash, so it cannot give dependable eradication."
+   ],
+   "selection_explanation": "The implant's firmware location eliminates reimaging and disk restore, and the need for dependable eradication eliminates a disk-based scan; the deadline is met by reflashing or a board swap.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q3257",
+   "domain": "4.0",
+   "objective_id": "4.8",
+   "concept_id": "4.8-C13",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "Legal has issued a hold covering documents and communications about Project Orion. One custodian, an engineer, resigns effective Friday. Standard offboarding wipes the laptop for reissue and deletes the user's mailbox, chat history and cloud files 30 days later. The engineer kept Project Orion design notes on the laptop's local drive and discussed the project in chat. What should IT do with this custodian's data?",
+   "options": [
+    "Export his mailbox to a file before the 30-day deletion and let the rest of offboarding proceed",
+    "Ask him to copy his Project Orion files to the shared drive before Friday, then wipe the laptop",
+    "Hold the mailbox and cloud files, then reissue the laptop after the standard wipe",
+    "Suspend the deletion steps, hold his mailbox, chat and cloud files, and image the laptop"
+   ],
+   "correct_answer": 4,
+   "explanation": "A legal hold suspends normal deletion for every location holding covered data, including endpoints and collaboration tools, and preservation is done by IT, not by the custodian.",
+   "option_explanations": [
+    "Chat history and the laptop's local files are also covered, and the offboarding would destroy them.",
+    "Self-selection by a departing custodian is incomplete and alters metadata, and the wipe destroys the originals.",
+    "The design notes on the laptop's local drive are covered and would be destroyed by the wipe.",
+    "Correct. Each location that holds covered data, including chat and the local drive, is preserved, and the routine deletion steps are suspended."
+   ],
+   "selection_explanation": "The chat discussions eliminate the mailbox-only export, the local design notes eliminate the standard wipe, and evidence integrity eliminates custodian self-collection.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q3258",
+   "domain": "4.0",
+   "objective_id": "4.8",
+   "concept_id": "4.8-C20",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "EDR on a cloud web server in an auto-scaling group shows a fileless implant running in memory. The group's health check will mark the instance unhealthy within minutes and terminate it, deleting its volume. Investigators need the memory contents and the disk, and the evidence must be defensible if the case goes to court. What should the responder do FIRST?",
+   "options": [
+    "Detach the instance from the group to stop termination, then capture memory and disk",
+    "Snapshot the volume now and let the instance terminate, since the disk will hold the evidence",
+    "Sign in and run diagnostic tools on the instance to see what the implant is doing in memory",
+    "Let the group replace the instance and analyze the new instance that the group launches"
+   ],
+   "correct_answer": 1,
+   "explanation": "Digital forensics collects the most volatile evidence first while preserving integrity. In the cloud, automation that terminates instances must be paused before evidence is lost.",
+   "option_explanations": [
+    "Correct. Stopping the automatic termination preserves the volatile evidence long enough to capture memory with forensic tools and snapshot the volume.",
+    "The implant is fileless, so the evidence lives in memory and is lost when the instance terminates.",
+    "Ad hoc commands change the system's state and are hard to defend; a forensic memory capture comes first.",
+    "The replacement instance is built from a clean image and holds none of the evidence."
+   ],
+   "selection_explanation": "The fileless implant eliminates a disk-only snapshot, the court requirement eliminates interactive diagnostics, and the termination timeline eliminates waiting for a replacement; stopping termination comes first because each later step depends on the instance still existing.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q3259",
+   "domain": "4.0",
+   "objective_id": "4.9",
+   "concept_id": "4.9-C07",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "An analyst is tracing a phishing email whose headers contain five Received lines. The bottom two name servers the sender claims relayed the message; the middle one was added by the company's secure email gateway and records the connecting server's IP address; the top two were added by internal mail servers. The sender controls the message content, including headers added before it reached the gateway. Which value should the analyst trust as the sending server's address?",
+   "options": [
+    "The IP address in the bottom Received line, since it records the earliest hop",
+    "The connecting IP address in the Received line added by the company's gateway",
+    "The IP address in the top Received line, since it records the most recent hop",
+    "The X-Originating-IP header, which webmail providers add"
+   ],
+   "correct_answer": 2,
+   "explanation": "Email header metadata is trustworthy only from the point it entered infrastructure the organization controls; earlier entries are claims made by the sender.",
+   "option_explanations": [
+    "Lines added before the gateway are under the sender's control and can be forged.",
+    "Correct. The gateway recorded the address of the server that actually connected to it, and the sender cannot alter what the company's own server wrote.",
+    "The top lines were added by internal servers and show internal hops, not the sender.",
+    "This header is added before the gateway, so it can be forged or absent."
+   ],
+   "selection_explanation": "The sender's control of earlier headers eliminates the bottom line and X-Originating-IP, and the internal origin of the top lines eliminates the most recent hop.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q3260",
+   "domain": "4.0",
+   "objective_id": "4.9",
+   "concept_id": "4.9-C02",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "An analyst must identify which client address sent a burst of malicious requests to a web application. The application sits behind a load balancer that terminates TLS, and the web server's access logs show the load balancer's address as the source of each request. Request logging on the load balancer has been enabled since launch. Packet captures exist only for the encrypted traffic in front of the load balancer. Which data source should the analyst use?",
+   "options": [
+    "The web server's access logs, filtered to the time window of the burst of requests",
+    "The packet captures in front of the load balancer, decoded to show each request URL",
+    "The load balancer's request logs, which pair each client address with the request URL",
+    "The firewall's connection logs for the load balancer's public address during the burst"
+   ],
+   "correct_answer": 3,
+   "explanation": "Application and infrastructure logs differ in what they can see; behind a TLS-terminating load balancer, its own logs or forwarded-client headers are what preserve the original client address.",
+   "option_explanations": [
+    "These logs show the load balancer's address as the source of each request, not the client's.",
+    "The captured traffic is encrypted, so request URLs cannot be decoded from it.",
+    "Correct. The load balancer sees the client connection and the decrypted request, so its logs tie each malicious request to the client that sent it.",
+    "Connection logs show which clients connected but not which of them sent the malicious requests."
+   ],
+   "selection_explanation": "The proxied source address eliminates the web server logs, encryption eliminates the captures, and the lack of request detail eliminates firewall connection logs.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q3261",
+   "domain": "4.0",
+   "objective_id": "4.9",
+   "concept_id": "4.9-C03",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "Proxy logs show that 12 laptops downloaded a trojanized installer from a compromised vendor site yesterday. Antivirus has no signature for it and logged nothing. Eight of the laptops are now off the corporate network, but their EDR agents still upload telemetry to the cloud console. The incident lead needs to know which laptops actually ran the installer. Which data source should the analyst use?",
+   "options": [
+    "The proxy logs, which list each laptop that downloaded the installer file",
+    "The antivirus console's detection history for the 12 laptops since yesterday",
+    "Firewall logs from the office for connections made by those laptops since",
+    "EDR process-creation events on each laptop for the installer's file hash"
+   ],
+   "correct_answer": 4,
+   "explanation": "Endpoint logs such as EDR telemetry record process execution on the host, which network logs and signature-based tools cannot confirm.",
+   "option_explanations": [
+    "A download shows the file arrived, not that it ran.",
+    "With no signature, the antivirus recorded nothing, so its history cannot answer the question.",
+    "Eight laptops are off the corporate network, so office firewall logs miss their activity.",
+    "Correct. EDR process telemetry records whether the file was executed, and it is still collected from laptops that are off the corporate network."
+   ],
+   "selection_explanation": "Download-only evidence eliminates the proxy logs, the missing signature eliminates antivirus history, and the off-network laptops eliminate office firewall logs.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q3262",
+   "domain": "4.0",
+   "objective_id": "4.9",
+   "concept_id": "4.9-C11",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "An analyst suspects that a compromised application VM is attacking a database VM, and both run on the same hypervisor host in the company's virtualization cluster. A capture from the core switch's SPAN port shows none of their traffic, and the firewall between server zones does not see it either. Forensics requires that the suspect VM itself stay unaltered. Where should the analyst capture the traffic?",
+   "options": [
+    "Mirror the VMs' virtual switch ports to a capture VM on the same host",
+    "Extend the core switch SPAN session to include each port in the server VLAN",
+    "Install a capture tool on the application VM and record its network interface",
+    "Enable full packet logging on the firewall rules between the server zones"
+   ],
+   "correct_answer": 1,
+   "explanation": "Packet captures must be taken where the traffic actually flows; traffic between virtual machines on one host is visible on the virtual switch rather than on physical network devices.",
+   "option_explanations": [
+    "Correct. Traffic between VMs on one host stays inside the virtual switch, so mirroring there captures it without touching the suspect VM.",
+    "The traffic never leaves the host, so no physical switch port carries it.",
+    "Installing software on the suspect VM alters it, which forensics forbids.",
+    "The traffic does not pass through the firewall, so the firewall cannot log it."
+   ],
+   "selection_explanation": "The same-host path eliminates the physical SPAN and the firewall, and the no-alteration requirement eliminates capturing on the suspect VM.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  }
+ ],
+ "note": "Drafted as advanced; installed with application-or-advanced demand because the independent reviewer relabelled 8 items hard->medium (sound application items, not genuinely advanced)."
+}

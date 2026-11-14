@@ -1,0 +1,870 @@
+[
+ {
+  "question_id": "Q2453",
+  "domain": "3.0",
+  "objective_id": "3.1",
+  "concept_id": "3.1-C02",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "A team deploys all cloud resources through a pipeline from version-controlled IaC templates. A weekly scan reports that a production storage bucket now allows public reads. The template in the main branch defines the bucket as private, and the last pipeline run, three weeks ago, succeeded. The audit log shows a console policy change last Tuesday by an engineer, who confirms making it while troubleshooting. Which change BEST prevents a recurrence?",
+  "options": [
+   "Restrict console write access in production and alert on configuration drift from the deployed templates",
+   "Rewrite the bucket's template to declare the private setting explicitly and then rerun the pipeline",
+   "Add static analysis of templates to the pipeline so public-access settings are blocked before merge",
+   "Rotate the engineer's credentials and enable MFA on the account that made the console change"
+  ],
+  "correct_answer": 1,
+  "explanation": "The template is correct and the pipeline did not cause the exposure; a manual console change created configuration drift outside the IaC process. Preventing recurrence means limiting out-of-band changes to production and detecting any drift from the declared templates quickly. Together these keep the deployed state matching the reviewed code.",
+  "source": "Original Security+ SY0-701 practice question",
+  "option_explanations": [
+   "Correct. Limiting console changes removes the bypass, and drift detection catches any change that differs from the templates.",
+   "The template already declares the bucket private; rerunning fixes this one instance but does nothing to stop the next manual change.",
+   "Template scanning is a good IaC control, but this change never passed through the pipeline, so the scanner would not have seen it.",
+   "The engineer made the change legitimately, so there is no evidence of compromised credentials for rotation or MFA to address."
+  ],
+  "selection_explanation": "Template scanning is the strongest IaC-security distractor and would be right if a bad template had been merged. The audit log shows the change bypassed the pipeline entirely, so only controlling and detecting out-of-band changes prevents a repeat.",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "hard-bank-d3",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2454",
+  "domain": "3.0",
+  "objective_id": "3.1",
+  "concept_id": "3.1-C03",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "An attacker exploited a deserialization flaw in a third-party library used by a serverless function that resizes uploaded images. The function's execution role held full administrative rights to the account's object storage, and the attacker used it to delete backups in unrelated buckets. The provider manages the runtime and the underlying servers. Which change would MOST reduce the impact of a similar flaw in the future?",
+  "options": [
+   "Install a host-based intrusion prevention agent on the servers that run the function code",
+   "Move the function to a customer-managed virtual machine so its operating system can be hardened",
+   "Scan the function's third-party dependencies for known flaws in the build pipeline before deployment",
+   "Scope the function's execution role to read and write its own upload and output buckets"
+  ],
+  "correct_answer": 4,
+  "explanation": "In serverless, the customer cannot reach the servers but still owns its code, dependencies and the permissions granted to each function. The damage came from an over-privileged execution role, not from the flaw alone. Restricting the role to the buckets the function needs limits what any future flaw in that function can reach.",
+  "source": "Original Security+ SY0-701 practice question",
+  "option_explanations": [
+   "The provider runs the servers, and the customer has no host to install an agent on in a serverless model.",
+   "Moving to a VM gives up the serverless benefits and still leaves the over-broad storage permissions as the real problem.",
+   "Dependency scanning lowers the chance of a known flaw shipping, but a similar unknown flaw would still inherit full storage rights.",
+   "Correct. A least-privilege execution role limits the blast radius of any compromise of this function to its own data."
+  ],
+  "selection_explanation": "Dependency scanning is valuable and partly right, but it reduces likelihood of known flaws, while the question asks about impact. The deciding fact is the role's account-wide storage rights, which least privilege directly removes.",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "hard-bank-d3",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2455",
+  "domain": "3.0",
+  "objective_id": "3.1",
+  "concept_id": "3.1-C04",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "An e-commerce platform runs 40 microservices in one cluster. Internet traffic passes through an API gateway with a WAF, but services call each other's internal APIs without authentication because the cluster network is treated as trusted. After exploiting a flaw in the product-review service, attackers queried the payment service's internal API directly. Which control BEST limits this kind of movement?",
+  "options": [
+   "Add stricter WAF rules at the API gateway to block exploit payloads aimed at the review service",
+   "Require mutual authentication and per-service authorization on internal service-to-service API calls",
+   "Merge the services into a single application so internal calls no longer cross the network",
+   "Place the cluster in its own VLAN behind an internal firewall with tightly scoped rules"
+  ],
+  "correct_answer": 2,
+  "explanation": "The attackers moved laterally because internal service-to-service calls were trusted by network location alone. Requiring each service to prove its identity and checking which services may call which APIs stops a compromised service from reaching unrelated ones. This addresses east-west movement that the perimeter WAF never sees.",
+  "source": "Original Security+ SY0-701 practice question",
+  "option_explanations": [
+   "Better WAF rules may block this exploit, but the gateway inspects only north-south traffic and cannot stop calls made from inside the cluster.",
+   "Correct. Mutual authentication plus per-service authorization removes implicit trust between services, so the review service cannot call the payment API.",
+   "Rebuilding as a monolith discards the microservices design and its benefits, a disproportionate change for an access-control gap.",
+   "A VLAN and firewall around the whole cluster leave traffic between services inside it unrestricted, which is the path used."
+  ],
+  "selection_explanation": "Both the WAF and the cluster firewall are real controls, but they sit at boundaries the attacker had already crossed. The deciding fact is movement between services inside the cluster, which only service-level authentication and authorization controls.",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "hard-bank-d3",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2456",
+  "domain": "3.0",
+  "objective_id": "3.1",
+  "concept_id": "3.1-C10",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "A water utility wants a cloud analytics service to receive pump and flow readings from its SCADA network in near real time. Operations insists that nothing outside can initiate connections into the control network, and that the control network itself keep no direct internet path. Management rejects any design that stops the analytics project. Which architecture BEST meets these requirements?",
+  "options": [
+   "Install the analytics vendor's cloud connector on the PLC network with outbound internet access",
+   "Build a site-to-site VPN from the cloud provider into the control network for data collection",
+   "Replicate readings to an industrial DMZ historian that sends data outbound to the cloud",
+   "Keep the control network air-gapped and carry exported readings to the cloud weekly by USB"
+  ],
+  "correct_answer": 3,
+  "explanation": "An intermediate zone between the control network and outside networks lets data leave without giving the control network an internet path. The control network sends readings to a historian in the DMZ, and the historian, not the control network, connects outbound to the cloud. Nothing outside initiates connections inward, and near-real-time data still flows.",
+  "source": "Original Security+ SY0-701 practice question",
+  "option_explanations": [
+   "An outbound connector on the PLC network gives the control network a direct internet path, which operations has forbidden.",
+   "A VPN from the cloud into the control network lets an outside party initiate connections inward, breaking the main requirement.",
+   "Correct. A DMZ historian keeps the control network off the internet while still delivering readings outbound in near real time.",
+   "A weekly USB transfer fails the near-real-time requirement and adds removable-media risk to the control environment."
+  ],
+  "selection_explanation": "Each distractor meets part of the brief: the connector avoids inbound connections and the air gap maximises isolation. Only the DMZ historian satisfies all three constraints together: no inbound initiation, no direct internet path from the control network, and near-real-time delivery.",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "hard-bank-d3",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2457",
+  "domain": "3.0",
+  "objective_id": "3.1",
+  "concept_id": "3.1-C32",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "A utility is deploying 20,000 battery-powered soil sensors that must run for five years on one battery. Each has a small microcontroller with little memory and reports over a low-power radio to a site gateway. The architect requires that readings cannot be forged or read in transit. A colleague proposes installing the company's standard endpoint protection agent on each sensor. Which approach BEST meets the requirement?",
+  "options": [
+   "Install the standard endpoint agent with reduced scanning to lower its processor and battery use",
+   "Use lightweight authenticated encryption from sensors to a hardened gateway that enforces policy",
+   "Send readings unencrypted on a dedicated radio channel monitored by company gateways alone",
+   "Run full TLS with certificate-chain validation and online revocation checks on each sensor"
+  ],
+  "correct_answer": 2,
+  "explanation": "Constrained devices lack the compute, memory and power budget for heavy security software, so protection is designed to fit them. Lightweight authenticated encryption provides confidentiality and integrity in transit at low cost, and the more capable gateway handles policy and monitoring. This meets the requirement without draining the five-year battery.",
+  "source": "Original Security+ SY0-701 practice question",
+  "option_explanations": [
+   "An endpoint agent built for full computers will not fit a small microcontroller, and scanning does not protect readings in transit.",
+   "Correct. Lightweight authenticated encryption meets the forgery and confidentiality goals within the sensors' compute and power limits.",
+   "A dedicated channel is not a security control; anyone with a suitable radio can listen to or inject unencrypted readings.",
+   "Full TLS with chain validation and online revocation checks meets the security goal but costs memory, processing and radio time the sensors lack."
+  ],
+  "selection_explanation": "Full TLS is partly right because it would meet the in-transit requirement on a capable device. The deciding constraints are the tiny microcontroller and five-year battery, which favour lightweight cryptography with heavier work moved to the gateway.",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "hard-bank-d3",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2458",
+  "domain": "3.0",
+  "objective_id": "3.1",
+  "concept_id": "3.1-C08",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "A company's virtualization cluster hosts internet-facing web server VMs and HR database VMs on the same physical hosts, separated by VLANs. A vendor advisory describes a flaw that lets code in a guest VM escape to the hypervisor. The fix requires host reboots that cannot be scheduled for two weeks. Which interim change BEST reduces the risk to the HR data?",
+  "options": [
+   "Move the HR database VMs into a separate VLAN with stricter firewall rules between the tiers",
+   "Take daily snapshots of the HR database VMs so they can be restored after a compromise",
+   "Migrate the web servers into containers on the same hosts to reduce their attack surface",
+   "Run the internet-facing VMs and the HR database VMs on separate physical host clusters"
+  ],
+  "correct_answer": 4,
+  "explanation": "A VM escape lets an attacker who controls one guest reach the hypervisor and so every guest on that host. Network separation does not help, because the attack crosses the shared host rather than the network. Placing the exposed web VMs and the sensitive HR VMs on different physical hosts removes the shared hypervisor until the patch is applied.",
+  "source": "Original Security+ SY0-701 practice question",
+  "option_explanations": [
+   "VLANs and firewalls separate network traffic, but an escape travels through the shared hypervisor and ignores network boundaries.",
+   "Snapshots help recovery after a breach but do nothing to stop an escaped attacker from reading HR data first.",
+   "Containers share a kernel and isolate less strongly than VMs, and they would still run on the vulnerable hosts.",
+   "Correct. Separating trust levels onto different physical hosts removes the shared hypervisor an escape would use."
+  ],
+  "selection_explanation": "Stronger network segmentation is the tempting choice because it is the usual way to separate tiers. The deciding fact is that the threat is a hypervisor escape, so only physical host separation addresses the path the attacker would take.",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "hard-bank-d3",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2459",
+  "domain": "3.0",
+  "objective_id": "3.2",
+  "concept_id": "3.2-C07",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "A hospital runs an inline IPS between clinical workstations and its electronic health record servers. Last month the IPS crashed and clinicians could not reach patient records for 40 minutes. The same IPS model also guards the segment that accepts payment-card traffic from the internet, where policy forbids uninspected traffic. Bypass modules can be configured on both deployments. Which configuration BEST balances these requirements?",
+  "options": [
+   "Configure both IPS deployments to fail closed so no segment receives uninspected traffic",
+   "Configure both IPS deployments to fail open so device failures do not cause outages",
+   "Set the clinical IPS to fail open and keep the payment-segment IPS failing closed",
+   "Set the clinical IPS to fail closed and let the payment-segment IPS fail open"
+  ],
+  "correct_answer": 3,
+  "explanation": "Failure mode should follow what matters most for each control. Clinical access to records is a patient-safety availability need, so a failed clinical IPS should pass traffic. The payment segment faces the internet and policy forbids uninspected traffic, so that IPS should block when it fails.",
+  "source": "Original Security+ SY0-701 practice question",
+  "option_explanations": [
+   "Failing closed everywhere repeats the 40-minute loss of patient records the hospital has already experienced.",
+   "Failing open everywhere lets internet traffic into the payment segment uninspected, which policy forbids.",
+   "Correct. Each device's failure mode matches its priority: availability for clinical care, security for internet-facing payment traffic.",
+   "This reverses the priorities, risking patient care while letting uninspected internet traffic reach the payment segment."
+  ],
+  "selection_explanation": "Each uniform setting is right for one segment and wrong for the other. The deciding facts are the patient-safety outage on the clinical path and the explicit no-uninspected-traffic policy on the payment segment, which call for different failure modes.",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "hard-bank-d3",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2460",
+  "domain": "3.0",
+  "objective_id": "3.2",
+  "concept_id": "3.2-C10",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "A security team wants to evaluate a new intrusion prevention product's signatures against production traffic for 30 days before enforcing them. The change board approved the evaluation only if it adds no latency and creates no new point of failure on the production link. The team also needs a complete traffic copy, including at peak load. Which deployment BEST fits?",
+  "options": [
+   "Install the device inline in blocking mode with a reduced set of high-confidence signatures",
+   "Install the device inline in detection mode so it logs signature matches without blocking traffic",
+   "Install host-based agents on the production servers and compare their alerts with it",
+   "Feed the device from a passive network tap and review alerts before moving it inline"
+  ],
+  "correct_answer": 4,
+  "explanation": "A network tap copies traffic to the device without placing it in the production path. The device can therefore be evaluated on real traffic with no added latency, and its failure cannot interrupt the link. Once the signatures are tuned, the team can move it inline to enforce.",
+  "source": "Original Security+ SY0-701 practice question",
+  "option_explanations": [
+   "Inline blocking adds latency and a failure point, and it risks blocking legitimate traffic before the signatures are tuned.",
+   "Detection-only mode avoids blocking, but the device still sits inline, adding latency and a point of failure the board forbids.",
+   "Host agents are a different product with different visibility and do not test this device's network signatures.",
+   "Correct. A passive tap feed gives a full traffic copy for evaluation with no latency and no new failure point."
+  ],
+  "selection_explanation": "Inline detection-only mode is the partly right option because it avoids false-positive blocking. The deciding constraints are no added latency and no new failure point, which only a passive tap deployment meets.",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "hard-bank-d3",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2461",
+  "domain": "3.0",
+  "objective_id": "3.2",
+  "concept_id": "3.2-C18",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "A penetration test finds SQL injection in a search parameter of a customer-facing web application. The developers need six weeks to fix the code, and the application must stay online. HTTPS currently terminates on the web servers themselves, so the network IPS monitoring that segment sees only encrypted sessions. Which control BEST reduces the risk until the fix ships?",
+  "options": [
+   "A web application firewall in front of the servers that terminates TLS and filters the parameter",
+   "An NGFW policy that permits the web application's identified traffic on TCP 443 and nothing else",
+   "Additional SQL injection signatures added to the network IPS that monitors the web server segment",
+   "Moving the web servers into a screened subnet with inbound access limited to TCP 443"
+  ],
+  "correct_answer": 1,
+  "explanation": "A WAF that decrypts traffic in front of the servers can inspect HTTP requests and block injection attempts in the vulnerable parameter. This acts as a virtual patch while developers fix the code, and the application stays online. Network-layer controls either cannot see inside the encrypted sessions or do not inspect request content.",
+  "source": "Original Security+ SY0-701 practice question",
+  "option_explanations": [
+   "Correct. A TLS-terminating WAF sees the decrypted requests and can filter the injectable parameter as a virtual patch.",
+   "Application identification lets the web traffic through as allowed; it does not inspect parameter values for injection.",
+   "New signatures cannot match payloads the IPS cannot read, because TLS terminates on the servers behind it.",
+   "Limiting inbound traffic to TCP 443 still admits the attacks, which arrive over HTTPS on that port."
+  ],
+  "selection_explanation": "The IPS signature option is attractive because IPS often catches injection, but the stated encryption leaves it blind. The deciding facts are encrypted sessions and an application-layer flaw, which together point to a TLS-terminating WAF.",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "hard-bank-d3",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2462",
+  "domain": "3.0",
+  "objective_id": "3.2",
+  "concept_id": "3.2-C20",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "Policy now bans a consumer file-sharing service that staff were using to move company documents. The service runs over HTTPS on TCP 443 from frequently changing content-delivery addresses shared with sites the business depends on. The current edge firewall filters only on addresses and ports, and blocking all outbound TCP 443 is unacceptable. Which control BEST enforces the ban?",
+  "options": [
+   "Add the file-sharing service's current IP addresses to a deny rule on the edge firewall",
+   "Deploy an NGFW whose application-aware rules identify and block the service",
+   "Deploy a passive IDS sensor that alerts when traffic to the service's domains is seen",
+   "Limit outbound TCP 443 to a reviewed list of approved business destination addresses"
+  ],
+  "correct_answer": 2,
+  "explanation": "The service cannot be separated from needed traffic by port or address, because it shares both with business sites. A next-generation firewall identifies applications from traffic behaviour and metadata, not just ports. It can block the file-sharing service while letting other HTTPS traffic through.",
+  "source": "Original Security+ SY0-701 practice question",
+  "option_explanations": [
+   "The addresses change often and are shared with needed sites, so an address rule either goes stale or blocks business traffic.",
+   "Correct. Application-aware rules can tell the banned service apart from other HTTPS traffic on the same port and addresses.",
+   "A passive IDS only alerts and cannot enforce the ban, so documents would still leave before anyone responds.",
+   "An address allowlist breaks on shared delivery addresses, since allowing a needed site's address also allows the banned service."
+  ],
+  "selection_explanation": "The address allowlist looks strong because it is restrictive, but shared delivery addresses defeat it, just as they defeat a denylist. The deciding fact is that only application identity separates the service from needed traffic, which requires an NGFW.",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "hard-bank-d3",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2463",
+  "domain": "3.0",
+  "objective_id": "3.2",
+  "concept_id": "3.2-C25",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "Twenty external auditors need access to one internal web-based document review application for three months. They work from client sites and hotels on their firm's laptops, which the company cannot manage, and their firm prohibits installing VPN clients. Security wants the auditors unable to reach any other internal system. Which remote access design BEST fits?",
+  "options": [
+   "Issue IPsec remote-access VPN client profiles that place auditors on an internal network segment",
+   "Build a site-to-site IPsec tunnel between the company and the audit firm's office network",
+   "Publish the application through a clientless TLS portal that brokers access to that application",
+   "Forward a public port on the edge firewall directly to the document application's server"
+  ],
+  "correct_answer": 3,
+  "explanation": "A clientless TLS VPN portal runs in the browser, so it needs no installed client. It authenticates users and can expose only the one approved application, keeping auditors off the wider internal network. This matches unmanaged devices, varied locations and a single-application scope.",
+  "source": "Original Security+ SY0-701 practice question",
+  "option_explanations": [
+   "An IPsec remote-access client must be installed, which the auditors' firm prohibits, and it grants network-level access.",
+   "A site-to-site tunnel helps only when auditors are in their own office, and they work from client sites and hotels.",
+   "Correct. A browser-based TLS portal needs no client software and can limit each session to the one application.",
+   "Publishing the server directly exposes it to the internet without a brokered, authenticated access layer."
+  ],
+  "selection_explanation": "Site-to-site IPsec avoids client installs and so looks like a fit, but the auditors are rarely at their own office. The deciding constraints are no client software, roaming locations and one-application scope, which a clientless TLS portal meets together.",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "hard-bank-d3",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2464",
+  "domain": "3.0",
+  "objective_id": "3.2",
+  "concept_id": "3.2-C22",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "All remote staff use a full-tunnel VPN so their web traffic passes through the head-office secure web gateway. Since a video-conferencing SaaS was adopted, the head-office internet link saturates daily and calls drop. Funding for a faster circuit was refused. The conferencing provider publishes its service address ranges, and policy still requires inspection of general web browsing. Which change BEST resolves the problem?",
+  "options": [
+   "Exclude the conferencing provider's published ranges from the tunnel and keep other traffic tunneled",
+   "Switch to split tunneling so internet traffic goes direct and internal traffic uses the VPN",
+   "Apply quality-of-service rules on the head-office link to prioritise conferencing over other traffic",
+   "Block video-conferencing traffic on the VPN and require staff to join calls from mobile phones"
+  ],
+  "correct_answer": 1,
+  "explanation": "A narrow split-tunnel exception sends traffic for one trusted, published service directly from the user's connection. That removes the heavy conferencing load from the head-office link. All other web traffic still passes through the gateway, so the inspection policy is preserved.",
+  "source": "Original Security+ SY0-701 practice question",
+  "option_explanations": [
+   "Correct. A narrow exclusion relieves the link while general browsing stays tunneled and inspected as policy requires.",
+   "Broad split tunneling relieves the link, but general browsing would bypass the gateway, breaking the inspection policy.",
+   "Prioritising conferencing helps call quality but leaves the link saturated, so other tunneled traffic suffers instead.",
+   "Forcing calls onto mobile phones disrupts the business service the company deliberately adopted."
+  ],
+  "selection_explanation": "Broad split tunneling solves the bandwidth problem and is the closest competitor. The deciding constraint is the requirement to keep inspecting general browsing, which only a narrow exclusion for the published conferencing ranges preserves.",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "hard-bank-d3",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2465",
+  "domain": "3.0",
+  "objective_id": "3.2",
+  "concept_id": "3.2-C28",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "A retailer's 200 stores backhaul all internet traffic over MPLS to headquarters, where a firewall stack inspects it. Cloud applications are slow in stores and MPLS costs keep rising. Leadership wants stores to use local broadband, with one security policy enforced consistently across stores, but without buying, patching and managing security appliances in each store. Which approach BEST meets these goals?",
+  "options": [
+   "Deploy SD-WAN edges with direct internet breakout at each store and rely on the stores' routers",
+   "Install a next-generation firewall at each store and manage the fleet from a central console",
+   "Upgrade the MPLS circuits so backhauled traffic reaches headquarters inspection with less delay",
+   "Combine SD-WAN connectivity with cloud-delivered security services under one central policy"
+  ],
+  "correct_answer": 4,
+  "explanation": "SASE combines network connectivity such as SD-WAN with security services delivered from the cloud close to users. Stores can use local broadband, and traffic is inspected by the cloud service under one central policy. No security appliances need to be bought or maintained in each store.",
+  "source": "Original Security+ SY0-701 practice question",
+  "option_explanations": [
+   "SD-WAN alone uses broadband well, but direct breakout without cloud security leaves store traffic largely uninspected.",
+   "Store firewalls can enforce a central policy, but leadership explicitly ruled out buying and maintaining appliances in each store.",
+   "Upgrading MPLS increases the cost leadership wants reduced and keeps the backhaul design that slows cloud applications.",
+   "Correct. SD-WAN with cloud-delivered security gives broadband connectivity and consistent inspection without store appliances."
+  ],
+  "selection_explanation": "Both SD-WAN alone and per-store NGFWs meet some goals. The deciding constraints are consistent inspection and no in-store appliances, which together require security delivered from the cloud alongside SD-WAN.",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "hard-bank-d3",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2466",
+  "domain": "3.0",
+  "objective_id": "3.2",
+  "concept_id": "3.2-C16",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "A company is enabling 802.1X on all wired access ports. Laptops authenticate successfully, but 150 network printers and badge-reader controllers have no 802.1X supplicant, and the vendor offers none. Security will not leave any port open without some form of authentication, and wants a device that spoofs one of their MAC addresses to reach as little of the network as possible. Which approach BEST handles these devices?",
+  "options": [
+   "Disable 802.1X on the ports where printers and badge readers connect and label those ports",
+   "Admit those devices by registered MAC address into a restricted VLAN with tight ACLs",
+   "Configure those ports with a guest VLAN that admits any device failing 802.1X authentication",
+   "Use port security to allow one learned MAC address per port in the existing user VLAN"
+  ],
+  "correct_answer": 2,
+  "explanation": "Devices that cannot run a supplicant can be checked against a register of known MAC addresses as a fallback. Because MAC addresses can be spoofed, those devices are placed in a restricted VLAN with ACLs that allow only the traffic they need. Every port still requires some authentication, and a spoofed MAC gains little.",
+  "source": "Original Security+ SY0-701 practice question",
+  "option_explanations": [
+   "Disabling 802.1X leaves those ports open without authentication, which security has ruled out.",
+   "Correct. MAC-based fallback authentication keeps every port controlled, and the restricted VLAN limits what a spoofed address can reach.",
+   "A guest VLAN limits placement, but it admits any device without authentication, which security has ruled out.",
+   "Port security does check a MAC address, but a spoofed address would land on the user VLAN with broad access, failing the containment goal."
+  ],
+  "selection_explanation": "Port security is partly right because it also checks MAC addresses, and the guest VLAN is partly right because it restricts placement. The deciding constraints are authentication on every port plus minimal reach for a spoofed address, which only MAC-authenticated admission into a restricted VLAN meets.",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "hard-bank-d3",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2467",
+  "domain": "3.0",
+  "objective_id": "3.2",
+  "concept_id": "3.2-C11",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "Administrators work on-site and connect by RDP straight from their everyday workstations to servers in the data-center management zone. After phishing compromised one administrator's workstation, the attacker used that path to reach a dozen servers. The team wants a single, controlled and audited entry point to the management zone. Which design BEST achieves this?",
+  "options": [
+   "Require administrators to connect through the remote-access VPN before opening RDP sessions",
+   "Deploy a network IDS in the management zone to alert on unusual RDP session patterns",
+   "Route management-zone access through a hardened jump server with MFA and session recording",
+   "Require longer administrator passwords and rotate them monthly on the managed servers"
+  ],
+  "correct_answer": 3,
+  "explanation": "A jump server is a hardened host that is the only permitted route into a sensitive zone. Firewall rules allow management traffic only from it, MFA protects entry, and session recording provides the audit trail. A compromised workstation can no longer reach servers directly, and every administrative session passes one monitored point.",
+  "source": "Original Security+ SY0-701 practice question",
+  "option_explanations": [
+   "The administrators are on-site, and a VPN would still start from the compromised workstation without creating a controlled entry point.",
+   "An IDS may detect misuse but does not control or limit the path, so the attacker can still reach the servers.",
+   "Correct. A hardened jump server with MFA and recording becomes the single controlled and audited route into the zone.",
+   "Longer passwords do little against a compromised workstation that can capture credentials as administrators type them."
+  ],
+  "selection_explanation": "A VPN adds authentication and looks like a gateway, but these administrators are already inside the network. The deciding requirement is a single, controlled and audited entry point, which a jump server enforced by firewall rules provides.",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "hard-bank-d3",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2468",
+  "domain": "3.0",
+  "objective_id": "3.2",
+  "concept_id": "3.2-C14",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "After a web application moved behind a new layer 7 load balancer that terminates TLS, its rate limiter began blocking all customers at once whenever a single client sent bursts of requests. The limiter throttles by source IP address. Application logs now show every request arriving from the same internal address, 10.0.5.10. Which change BEST fixes this?",
+  "options": [
+   "Move the rate limiter to the edge firewall and have it throttle traffic by destination port",
+   "Raise the limiter's threshold so the shared address can carry the combined customer requests",
+   "Remove the load balancer and publish each web server directly behind the edge firewall",
+   "Have the limiter use the client address from the forwarded header the load balancer inserts"
+  ],
+  "correct_answer": 4,
+  "explanation": "A proxying load balancer opens its own connections to the servers, so the servers see its address as the source of every request. The rate limiter therefore treats all customers as one client. Using the original client address that the load balancer passes in a forwarded header, trusted only from the load balancer, restores per-client limiting.",
+  "source": "Original Security+ SY0-701 practice question",
+  "option_explanations": [
+   "Throttling by destination port would treat all web traffic as one stream and still could not tell clients apart.",
+   "A higher threshold stops the false blocking but lets an abusive client send far more requests, defeating the limiter.",
+   "Removing the load balancer gives up its availability and TLS offload benefits to fix a configuration issue.",
+   "Correct. The forwarded client address lets the limiter tell customers apart again while keeping the load balancer."
+  ],
+  "selection_explanation": "Raising the threshold makes the symptom disappear and is the tempting quick fix. The deciding fact is that the load balancer hides client addresses, so only restoring the real client address keeps both the load balancer and effective per-client limits.",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "hard-bank-d3",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2469",
+  "domain": "3.0",
+  "objective_id": "3.2",
+  "concept_id": "3.2-C15",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "A company's only network IDS sensor sits outside the internet edge firewall. It generates thousands of daily alerts for scans the firewall already blocks, yet it missed an intruder who moved from a compromised user workstation to internal file servers over SMB. Users and servers are in separate internal zones joined at the core switch. Where should a sensor be added to BEST detect this activity?",
+  "options": [
+   "Inside the edge firewall, on the link between the firewall and the core switch",
+   "On a tap or SPAN of core switch traffic between the user and server zones",
+   "In the screened subnet beside the public web servers, watching their inbound sessions",
+   "Outside the edge firewall as a second sensor that shares the first sensor's alert load"
+  ],
+  "correct_answer": 2,
+  "explanation": "A sensor detects only what passes the point it monitors. The intruder's traffic moved internally from the user zone to the server zone through the core switch and never crossed the internet edge. A sensor fed by a tap or SPAN of core switch traffic between those zones sees this east-west traffic.",
+  "source": "Original Security+ SY0-701 practice question",
+  "option_explanations": [
+   "Inside the firewall cuts the noise but still sees only traffic to and from the internet, not internal movement.",
+   "Correct. Monitoring core switch traffic between the user and server zones gives visibility of the internal SMB movement.",
+   "The screened subnet holds public servers; the attack path ran between internal user and server zones.",
+   "A second outside sensor adds more of the same noisy, internet-facing view and still misses internal traffic."
+  ],
+  "selection_explanation": "Moving the sensor inside the firewall is the partly right option because it improves alert quality. The deciding fact is that the intrusion moved between internal zones, so only a sensor watching core switch traffic between them sees it.",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "hard-bank-d3",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2470",
+  "domain": "3.0",
+  "objective_id": "3.3",
+  "concept_id": "3.3-C15",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "A research firm will run genomic analysis on a public cloud. The data is already encrypted in storage with customer-managed keys and travels over TLS. A partner contract also requires protection against a privileged cloud operator or a compromised hypervisor reading the data while analysis runs. The algorithms need the real values, not substitutes. Which control BEST meets the remaining requirement?",
+  "options": [
+   "Rotate the customer-managed storage keys more often and keep them in a hardware security module",
+   "Require mutual TLS with certificate pinning between the analysis nodes and the storage service",
+   "Process the data inside hardware secure enclaves that keep memory encrypted from the host",
+   "Tokenize the genomic records before upload and run the analysis against the tokens"
+  ],
+  "correct_answer": 3,
+  "explanation": "The remaining gap is data in use: while being processed, data sits decrypted in memory, where a hypervisor or privileged operator could read it. A hardware secure enclave (a trusted execution environment) keeps that memory encrypted and isolated from the host. The analysis runs on real values while the cloud operator cannot see them.",
+  "source": "Original Security+ SY0-701 practice question",
+  "option_explanations": [
+   "Key rotation and an HSM strengthen protection at rest, which is already covered; they do not protect data while processing.",
+   "Mutual TLS strengthens data in transit, which is also already covered, and leaves the data readable in memory during processing.",
+   "Correct. A secure enclave protects data in use from the host and its operators while analysis runs on real values.",
+   "Tokenization hides the real values, but the algorithms need the real data, so analysis on tokens would not work."
+  ],
+  "selection_explanation": "Each distractor is a sound data-protection control, but for a state that is already covered or a use the scenario rules out. The deciding facts are the data-in-use threat and the need for real values, which point to processing inside a secure enclave.",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "hard-bank-d3",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2471",
+  "domain": "3.0",
+  "objective_id": "3.3",
+  "concept_id": "3.3-C22",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "An online subscription business stores full card numbers in its billing, support and analytics databases. It wants to reduce the number of systems in PCI DSS scope. Billing must charge the same card again each month, support agents need only the last four digits, and analytics needs a consistent identifier for each card. Which approach BEST meets these needs?",
+  "options": [
+   "Hash card numbers with SHA-256 in each database and show agents the last four digits",
+   "Encrypt card numbers in each database with a key held by that database's application",
+   "Mask card numbers in the support interface while keeping full numbers in each database",
+   "Replace card numbers with vault-issued tokens in each database and show agents the last four digits"
+  ],
+  "correct_answer": 4,
+  "explanation": "Tokenization replaces each card number with a token that has no exploitable value, while the real number stays in one secured vault. Billing can use the vault to charge the card again, and analytics uses the consistent token as an identifier. The other databases no longer hold card numbers, which shrinks PCI DSS scope.",
+  "source": "Original Security+ SY0-701 practice question",
+  "option_explanations": [
+   "Hashes cannot be reversed, so billing could not recover the card number, and unsalted hashes of card numbers can be brute-forced.",
+   "Encrypted card numbers with local keys keep every database handling cardholder data, so scope does not shrink.",
+   "Masking only changes what agents see; the full numbers stay in every database, so scope is unchanged.",
+   "Correct. Tokens keep card numbers in one vault, support repeat billing and give analytics a stable identifier."
+  ],
+  "selection_explanation": "Encryption is partly right because it protects stored card numbers and allows recovery. The deciding goal is reducing scope while keeping repeat billing, which tokenization meets by removing card numbers from most systems.",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "hard-bank-d3",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2472",
+  "domain": "3.0",
+  "objective_id": "3.3",
+  "concept_id": "3.3-C16",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "A national health insurer must, by law, store citizens' claims data only within its own country. Its cloud database runs in an in-country region, but the default disaster-recovery setting replicates encrypted copies to a paired region in a neighbouring country. The provider operates two regions inside the insurer's country. Disaster-recovery capability must be kept. What should the insurer do?",
+  "options": [
+   "Reconfigure replication to target the provider's second region inside the country",
+   "Keep the foreign replica because the copies are encrypted with keys the insurer controls",
+   "Disable cross-region replication and rely on snapshots stored in the primary region",
+   "Pseudonymize claimant names in the replica so the foreign copy holds no direct identifiers"
+  ],
+  "correct_answer": 1,
+  "explanation": "Data sovereignty means the data is subject to the laws of where it is stored, and this law requires in-country storage. Replicating to the second in-country region keeps disaster-recovery capability while every copy stays within the border. The geographic restriction is enforced through the replication configuration.",
+  "source": "Original Security+ SY0-701 practice question",
+  "option_explanations": [
+   "Correct. An in-country replica target satisfies the storage law and keeps a separate recovery region.",
+   "Encryption protects confidentiality, but the law restricts where the data is stored, and an encrypted foreign copy is still stored abroad.",
+   "Dropping replication meets the law but gives up the disaster-recovery capability the insurer must keep.",
+   "Pseudonymized claims data is still personal data under most privacy laws and would still be stored abroad."
+  ],
+  "selection_explanation": "Encryption is the common misconception here because it addresses confidentiality, not location. The deciding constraints are an in-country storage law plus a requirement to keep DR, which only an in-country second region meets.",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "hard-bank-d3",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2473",
+  "domain": "3.0",
+  "objective_id": "3.3",
+  "concept_id": "3.3-C13",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "A file server holding merger documents uses full-disk encryption, which an auditor confirmed is active. A contractor whose account had read access to the entire departmental share copied the merger folder to a personal cloud drive. Management asks why the encryption did not stop this and what should change. Which response BEST explains the gap and fixes it?",
+  "options": [
+   "The disk encryption key was likely exposed, so rotate the key and re-encrypt the server volume",
+   "Disk encryption protects offline media, so restrict the merger folder to the deal team",
+   "Disk encryption does not cover network shares, so require TLS for the file-sharing protocol",
+   "Disk encryption was not bound to a TPM, so enable TPM-protected keys on the server"
+  ],
+  "correct_answer": 2,
+  "explanation": "Full-disk encryption protects data at rest when a disk is removed or a system is powered off. On a running server, an authorized account reads files already decrypted by the system. The real gap was over-broad permissions, so restricting access to the people working on the deal fixes it.",
+  "source": "Original Security+ SY0-701 practice question",
+  "option_explanations": [
+   "There is no sign the key leaked; the contractor used normal permissions, which re-encryption would not change.",
+   "Correct. Disk encryption does not limit authorized users on a running system, so least-privilege permissions close the gap.",
+   "Encrypting the file-sharing traffic protects data in transit but would not stop an account that is allowed to read the folder.",
+   "Binding keys to a TPM protects the disk if it is removed, but the server was running and the contractor read files through granted permissions."
+  ],
+  "selection_explanation": "Encrypting the share traffic is partly reasonable, as transit protection is good practice. The deciding fact is that the contractor used valid read permissions, which no encryption state blocks; only narrowing permissions addresses the misuse.",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "hard-bank-d3",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2474",
+  "domain": "3.0",
+  "objective_id": "3.4",
+  "concept_id": "3.4-C08",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "A distributor's order system has a recovery time objective of 24 hours and a recovery point objective of 24 hours, and nightly backups are shipped offsite. Funding for a fully staffed, continuously synchronized secondary data center was rejected. Procuring and installing servers in an empty facility is estimated to take two weeks. Which recovery site option BEST fits?",
+  "options": [
+   "A hot site with real-time replication that can take over the workload within minutes",
+   "A cold site with power and space where servers are bought after a disaster is declared",
+   "Restoring nightly backups to replacement servers at the primary site once it is repaired",
+   "A warm site with staged servers and network connectivity, restored from the nightly backups"
+  ],
+  "correct_answer": 4,
+  "explanation": "A warm site already has hardware and connectivity, so restoring the nightly backups can be done within a day. The nightly backups meet the 24-hour RPO, and the site avoids the cost of continuous replication and staffing. It is the cheapest option that meets the 24-hour RTO.",
+  "source": "Original Security+ SY0-701 practice question",
+  "option_explanations": [
+   "A hot site meets the objectives easily but is the continuously synchronized option whose funding was rejected.",
+   "A cold site needs about two weeks to equip, far beyond the 24-hour recovery time objective.",
+   "Waiting for the primary site to be repaired has no defined time and fails if the site itself is lost.",
+   "Correct. Staged hardware plus nightly backups meets both 24-hour objectives without hot-site costs."
+  ],
+  "selection_explanation": "The hot site meets the objectives but breaks the budget, and the cold site fits the budget but misses the RTO. The deciding facts are a 24-hour RTO and a two-week procurement time, which a warm site meets at moderate cost.",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "hard-bank-d3",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2475",
+  "domain": "3.0",
+  "objective_id": "3.4",
+  "concept_id": "3.4-C03",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "A bank protects its payment network with two firewall tiers, outer and inner, both running the same vendor's operating system. Attackers used one zero-day in that operating system to bypass both tiers in a single afternoon. The bank already applies vendor fixes within 72 hours of release and can afford to manage a second product line. Which change BEST reduces the chance of a repeat?",
+  "options": [
+   "Replace the inner tier with a firewall platform from a different vendor and codebase",
+   "Add a third firewall tier from the same vendor between the existing outer and inner tiers",
+   "Shorten the firewall patching target from 72 hours to 24 hours after vendor release",
+   "Move the payment applications to a second cloud provider for multi-cloud redundancy"
+  ],
+  "correct_answer": 1,
+  "explanation": "Both tiers shared one codebase, so one flaw defeated both, a single point of failure in the design. Platform diversity means a flaw in one vendor's code is unlikely to exist in the other's, so an attacker needs separate exploits for each tier. The bank has stated it can manage the extra product line.",
+  "source": "Original Security+ SY0-701 practice question",
+  "option_explanations": [
+   "Correct. A different platform on the inner tier means one exploit can no longer bypass both layers.",
+   "A third tier on the same codebase falls to the same exploit, so it adds cost without adding real depth.",
+   "Faster patching helps with known flaws, but a zero-day has no fix to apply at the time of attack.",
+   "Multi-cloud addresses provider outages, not a shared firewall flaw protecting the payment network."
+  ],
+  "selection_explanation": "Faster patching is partly right as general hygiene, but the attack used a flaw with no available fix. The deciding fact is a shared codebase across both tiers, which only platform diversity breaks, and the bank can absorb the extra management.",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "hard-bank-d3",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2476",
+  "domain": "3.0",
+  "objective_id": "3.4",
+  "concept_id": "3.4-C22",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "An order database's recovery assets are a nightly full backup at 01:00, a continuous transaction journal, hourly storage snapshots and a synchronized replica at the DR site. At 14:50 a faulty application update began writing corrupt values into order records, which was found at 15:30; every record written after 14:50 is treated as invalid and will be re-entered. The business accepts losing no more than five minutes of valid transactions from before the fault. Which recovery approach BEST meets the requirement?",
+  "options": [
+   "Fail over to the DR replica, which holds the most recent copy of the order records",
+   "Restore the 14:00 storage snapshot and ask staff to re-enter later orders by hand",
+   "Restore the 01:00 full backup, then replay the transaction journal forward up to 14:49",
+   "Restore the 01:00 full backup and accept the loss of the orders placed since then"
+  ],
+  "correct_answer": 3,
+  "explanation": "Journaling records each change, so the database can be rebuilt from the last full backup and the changes replayed up to a chosen moment. Stopping just before 14:50 recovers valid transactions while excluding the corrupt writes. This meets the five-minute loss limit.",
+  "source": "Original Security+ SY0-701 practice question",
+  "option_explanations": [
+   "The replica is synchronized, so it already holds the same corrupt values as the primary.",
+   "The 14:00 snapshot loses 50 minutes of valid orders, well beyond the five-minute limit.",
+   "Correct. Replaying the journal to 14:49 restores valid transactions up to just before the corruption.",
+   "Restoring only the nightly backup loses almost 14 hours of orders, far beyond the limit."
+  ],
+  "selection_explanation": "The snapshot is the partly right option because it is fast and predates the corruption. The deciding constraint is the five-minute loss limit combined with corruption that the replica has already copied, which only point-in-time journal replay meets.",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "hard-bank-d3",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2477",
+  "domain": "3.0",
+  "objective_id": "3.4",
+  "concept_id": "3.4-C15",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "A payroll provider has built a new recovery platform at its secondary site. Before relying on it, management wants evidence that it calculates a full pay run correctly at production volume. The live payroll must not be interrupted or put at risk during the test, and results must be compared line by line. Which test method BEST fits?",
+  "options": [
+   "A tabletop exercise in which payroll and IT staff walk through the recovery runbook",
+   "Processing the same pay cycle on both platforms at once and reconciling the results",
+   "A failover test that switches live payroll processing to the recovery platform for one cycle",
+   "A simulation that injects a mock outage to test how staff escalate and communicate"
+  ],
+  "correct_answer": 2,
+  "explanation": "Parallel processing runs the recovery system on the same real workload as production at the same time. Because production keeps running untouched, there is no risk to live payroll, and outputs can be compared line by line. It directly tests whether the recovery platform calculates correctly at full volume.",
+  "source": "Original Security+ SY0-701 practice question",
+  "option_explanations": [
+   "A tabletop tests understanding of the runbook but produces no technical evidence that the platform calculates correctly.",
+   "Correct. Parallel processing tests the recovery platform on real volume while production keeps running, allowing direct comparison.",
+   "A failover test gives strong evidence, but moving live payroll to an unproven platform puts the pay run at risk.",
+   "A simulation tests people and communication, not whether the platform produces correct pay calculations."
+  ],
+  "selection_explanation": "A failover test is the closest competitor because it exercises the real platform under load. The deciding constraint is that live payroll must not be put at risk, which parallel processing meets while still allowing line-by-line comparison.",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "hard-bank-d3",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2478",
+  "domain": "3.0",
+  "objective_id": "3.4",
+  "concept_id": "3.4-C24",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "During a utility power cut, the data center's generator started and took the load 20 seconds later, as designed. Even so, every server in the main room rebooted at the moment of the outage. Maintenance records show the generator passed its last monthly start test, and the UPS feeding the main room is six years old with no recent runtime test. Which action BEST prevents a repeat?",
+  "options": [
+   "Buy a larger generator so it can carry the full data center load more quickly",
+   "Install dual power supplies in the servers and connect both to the same UPS output",
+   "Load-test the UPS runtime and replace batteries that cannot bridge the generator start",
+   "Add a second fuel tank so the generator can run for several days without a delivery"
+  ],
+  "correct_answer": 3,
+  "explanation": "The UPS must carry the load for the seconds before the generator takes over. Servers rebooting at the instant of the outage, while the generator performed as designed, show that the UPS failed to bridge that gap; an untested six-year-old UPS very likely has degraded batteries. Load-testing its runtime and replacing weak batteries restores the bridge.",
+  "source": "Original Security+ SY0-701 practice question",
+  "option_explanations": [
+   "The generator started and took the load as designed; the failure happened in the seconds before it did.",
+   "Dual power supplies fed by the same failed UPS lose power together, so they do not help here.",
+   "Correct. A runtime load test exposes batteries that can no longer carry the load for the 20 seconds before the generator starts, and replacing them restores the bridge.",
+   "Extra fuel extends generator runtime, which was not the problem in an outage that failed at the first instant."
+  ],
+  "selection_explanation": "Generator upgrades are tempting because the outage involved generator power. The timing decides it: servers rebooted at the moment of the outage, before the generator was due and while it worked as designed, which points to the UPS bridge.",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "hard-bank-d3",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2479",
+  "domain": "3.0",
+  "objective_id": "3.4",
+  "concept_id": "3.4-C16",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "Ransomware encrypted a company's file servers and then its nightly backup repository, a domain-joined NAS in the same server room, using a stolen domain administrator account. The backups had been encrypted with AES when they were written. Leadership asks what single change would MOST improve the chance of recovery next time. What should the security team recommend?",
+  "options": [
+   "Keep an immutable or offline backup copy offsite, under credentials separate from the domain",
+   "Increase backup frequency to hourly so less data is lost between consecutive backup jobs",
+   "Strengthen backup encryption to a longer key so attackers cannot read the backup files",
+   "Take hourly snapshots on the NAS so files can be rolled back after a future infection"
+  ],
+  "correct_answer": 1,
+  "explanation": "The backups failed because the attacker could reach and change them with the same domain credentials used against production. A copy that is immutable or offline, offsite and outside the domain's credentials cannot be encrypted or deleted by that account. This keeps a clean copy available for recovery.",
+  "source": "Original Security+ SY0-701 practice question",
+  "option_explanations": [
+   "Correct. An immutable or offline offsite copy with separate credentials stays out of reach of a compromised domain account.",
+   "More frequent backups reduce data loss but would sit on the same reachable NAS and be encrypted too.",
+   "Backup encryption protects confidentiality; it does not stop an attacker with access from encrypting or deleting the files again.",
+   "Snapshots on the same NAS can be deleted by a domain administrator account, so they share the same exposure."
+  ],
+  "selection_explanation": "Snapshots are partly right because they often aid ransomware recovery. The deciding fact is that the attacker held domain admin rights over the NAS, so only a copy outside that trust boundary and location reliably survives.",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "hard-bank-d3",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2480",
+  "domain": "3.0",
+  "objective_id": "3.4",
+  "concept_id": "3.4-C02",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "An insurer runs its claims portal in two availability zones of one cloud region, about 30 km apart. A regional flood took both zones offline for two days. The board now requires the portal to survive a regional disaster. The operations team knows only this provider, and management refused funding to build skills on a second one. Which design BEST meets the requirement?",
+  "options": [
+   "Add a third availability zone in the same region to increase redundancy against outages",
+   "Deploy a standby copy in a distant region of the same cloud provider",
+   "Spread the portal across two different cloud providers so either one can carry the load",
+   "Increase instance sizes in both zones so either zone alone can carry the peak load"
+  ],
+  "correct_answer": 2,
+  "explanation": "Zones in one region can share regional risks such as a flood, so surviving a regional disaster needs geographic dispersion. A standby in a distant region of the same provider achieves that. It uses the skills the team already has, which fits the funding decision.",
+  "source": "Original Security+ SY0-701 practice question",
+  "option_explanations": [
+   "Another zone in the same region shares the regional hazard that took the first two offline.",
+   "Correct. A distant region of the same provider survives a regional disaster and uses the team's existing skills.",
+   "Multi-cloud also provides dispersion, but management refused funding for second-provider skills, so it fails a stated constraint.",
+   "Larger instances add capacity, not geographic separation, so both zones would still fail together."
+  ],
+  "selection_explanation": "Multi-cloud is partly right because it disperses the service and also protects against provider failure. The deciding facts are a regional, not provider-wide, threat and refused funding for second-provider skills, which favour a second region with the same provider.",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "hard-bank-d3",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ }
+]

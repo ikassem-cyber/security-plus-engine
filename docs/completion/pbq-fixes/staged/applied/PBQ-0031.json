@@ -1,0 +1,429 @@
+{
+ "pbq": {
+  "pbq_id": "PBQ-0031",
+  "title": "Business email compromise playbook execution",
+  "competency": "incident_response",
+  "objective_ids": [
+   "4.8",
+   "4.9"
+  ],
+  "concept_ids": [
+   "4.8-C19",
+   "4.8-C01",
+   "4.8-C02",
+   "4.8-C03",
+   "4.8-C04",
+   "4.8-C05",
+   "4.8-C06",
+   "4.8-C07",
+   "4.8-C17",
+   "4.9-C01",
+   "4.9-C02",
+   "4.9-C03",
+   "4.9-C07",
+   "4.9-C11"
+  ],
+  "acronym_ids": [
+   "ACR-126",
+   "ACR-148",
+   "ACR-078",
+   "ACR-115",
+   "ACR-269",
+   "ACR-062"
+  ],
+  "difficulty": "hard",
+  "estimated_minutes": 11,
+  "source": "Original Security+ SY0-701 practice PBQ (Claude Code, 2026-11-08); not a CompTIA item",
+  "scenario": "At 09:20 on Friday 6 November a supplier called a construction firm's accounts payable team to ask why its $184,000 invoice had not been paid. Finance found that the payment had gone to a new bank account two days earlier, after an email from the chief financial officer (CFO) asked for the supplier's bank details to be changed. The CFO says she never sent it. The firm uses a cloud email and identity service, and you are the incident handler running its business email compromise playbook.",
+  "constraints": [
+   "The firm expects to involve its insurer and possibly law enforcement, so evidence must be preserved before anything is changed or deleted.",
+   "The attacker must not be alerted before their access is cut off.",
+   "EDR has reported no detections on the CFO's laptop (CFO-LT01) since it was deployed in October."
+  ],
+  "exhibits": [
+   {
+    "title": "Interview notes, Friday 6 November",
+    "type": "table",
+    "columns": [
+     "When",
+     "What was reported"
+    ],
+    "rows": [
+     [
+      "Mon 2 Nov, about 08:50",
+      "CFO: opened a 'shared Q4 budget' link in an email, typed her password into a page that looked like the company sign-in page, and approved a sign-in prompt on her phone a minute later."
+     ],
+     [
+      "Tue 3 Nov, 10:14",
+      "Accounts payable clerk: received an email from the CFO's address asking her to change supplier Brickworks Ltd's bank details before Wednesday's payment run. She replied asking for confirmation and received 'Confirmed - urgent' two minutes later."
+     ],
+     [
+      "Tue 3 Nov, 11:02",
+      "Clerk: changed Brickworks' bank details in the finance system. The policy requires a call-back to the supplier's phone number on file; no call was made."
+     ],
+     [
+      "Wed 4 Nov, 16:00",
+      "Finance: the payment run paid Brickworks' invoice of $184,000 to the new account."
+     ],
+     [
+      "Fri 6 Nov, 09:20",
+      "Brickworks called about the unpaid invoice."
+     ],
+     [
+      "Fri 6 Nov",
+      "CFO: the bank-change email and the reply are not in her Sent Items, and she has stopped receiving supplier invoices by email since Monday."
+     ]
+    ]
+   }
+  ],
+  "tasks": [
+   {
+    "task_id": "T1",
+    "kind": "order",
+    "points": 3,
+    "prompt": "Put the work on this incident in order, from the earliest activity to the last.",
+    "items": [
+     {
+      "id": "prep",
+      "label": "Months earlier: the BEC playbook was approved, mailbox audit logging was enabled and the bank's fraud-desk contacts were recorded"
+     },
+     {
+      "id": "detect",
+      "label": "The supplier's call is logged as a suspected incident and the incident team is paged"
+     },
+     {
+      "id": "analyze",
+      "label": "Confirm that the CFO's account was compromised and work out what else the attacker touched"
+     },
+     {
+      "id": "contain",
+      "label": "Cut off the attacker's current access and stop further loss, preserving evidence"
+     },
+     {
+      "id": "eradicate",
+      "label": "Remove everything the attacker left behind in the email and identity service"
+     },
+     {
+      "id": "recover",
+      "label": "Return the account and the payment process to normal use and watch for re-entry"
+     },
+     {
+      "id": "lessons",
+      "label": "Hold the post-incident review and fix the control gaps that allowed the fraud"
+     }
+    ],
+    "solution": [
+     "prep",
+     "detect",
+     "analyze",
+     "contain",
+     "eradicate",
+     "recover",
+     "lessons"
+    ],
+    "explanation": "These follow the incident response process: preparation (done before any incident), detection, analysis, containment, eradication, recovery and lessons learned. Analysis comes before containment so that the team knows the scope (every account and rule involved) and cuts it all off at once; eradication follows containment; recovery returns the service to normal; and the review closes the incident.",
+    "must_precede": [
+     [
+      "prep",
+      "detect"
+     ],
+     [
+      "detect",
+      "analyze"
+     ],
+     [
+      "contain",
+      "eradicate"
+     ],
+     [
+      "eradicate",
+      "recover"
+     ]
+    ],
+    "prerequisite_rule": "Preparation happened months before the incident, and the incident must be detected before it can be analysed. The attacker's current access must be cut off before anything they left behind is removed (removing persistence first warns them), and everything they left must be removed before the account and payment process return to normal use. Breaking any of these dependencies scores 0 for the task; other ordering errors still earn partial credit."
+   },
+   {
+    "task_id": "T2",
+    "kind": "match",
+    "points": 6,
+    "prompt": "Analysis confirmed the compromise. Classify each proposed action.",
+    "items": [
+     {
+      "id": "A1",
+      "label": "Revoke all of the CFO's active sessions and refresh tokens, and reset her password"
+     },
+     {
+      "id": "A2",
+      "label": "Export the details of the inbox rule that forwards 'invoice' emails to an outside address, then disable the rule"
+     },
+     {
+      "id": "A3",
+      "label": "Call the bank's fraud desk to recall or freeze the $184,000 transfer"
+     },
+     {
+      "id": "A4",
+      "label": "Once containment is confirmed and the evidence has been exported, delete the authenticator app the attacker registered on the CFO's account, the inbox rules it created and the third-party mail app it granted access to"
+     },
+     {
+      "id": "A5",
+      "label": "Re-enable the CFO's normal mailbox use with a FIDO2 security key and keep extra sign-in alerting on the account for 30 days"
+     },
+     {
+      "id": "A6",
+      "label": "Restore Brickworks' correct bank details after confirming them by phone with the supplier, and pay the invoice"
+     },
+     {
+      "id": "A7",
+      "label": "Delete the CFO's mailbox and create a new one so nothing malicious remains"
+     },
+     {
+      "id": "A8",
+      "label": "Send an email from the CFO's account to the attacker's address saying the fraud has been discovered"
+     }
+    ],
+    "choices": [
+     {
+      "id": "contain",
+      "label": "Containment"
+     },
+     {
+      "id": "eradicate",
+      "label": "Eradication"
+     },
+     {
+      "id": "recover",
+      "label": "Recovery"
+     },
+     {
+      "id": "avoid",
+      "label": "Do not do: destroys evidence or alerts the attacker"
+     }
+    ],
+    "solution": {
+     "A1": "contain",
+     "A2": "contain",
+     "A3": "contain",
+     "A4": "eradicate",
+     "A5": "recover",
+     "A6": "recover",
+     "A7": "avoid",
+     "A8": "avoid"
+    },
+    "explanations": {
+     "A1": "Revoking sessions and tokens and resetting the password cuts off the attacker's current access: containment.",
+     "A2": "Exporting first preserves the evidence; disabling the rule stops the attacker diverting more invoices: containment.",
+     "A3": "Stopping the money from leaving the recipient bank limits the loss, and it is urgent: containment.",
+     "A4": "Removing the persistence the attacker set up (their authenticator, rules and app access) is eradication, done after containment and after the evidence has been exported.",
+     "A5": "Returning the account to normal use with stronger, phishing-resistant authentication and watching for re-entry is recovery.",
+     "A6": "Restoring the correct business data, verified out of band, and resuming the normal payment is recovery.",
+     "A7": "Deleting the mailbox destroys the audit evidence and the CFO's mail. It is not needed: the malicious items can be removed one by one.",
+     "A8": "Telling the attacker alerts them, and the compromised account must not be used to talk to them."
+    }
+   },
+   {
+    "task_id": "T3",
+    "kind": "match",
+    "points": 5,
+    "prompt": "Select the BEST evidence source for answering each question. A choice may be used more than once.",
+    "items": [
+     {
+      "id": "E1",
+      "label": "Which IP addresses signed in to the CFO's account since Monday, from where, and how MFA was satisfied"
+     },
+     {
+      "id": "E2",
+      "label": "Who created the forwarding inbox rule, and when"
+     },
+     {
+      "id": "E3",
+      "label": "Which relay path and SPF/DKIM results accompanied the bank-change email?"
+     },
+     {
+      "id": "E4",
+      "label": "Which of the CFO's messages the attacker opened or searched"
+     },
+     {
+      "id": "E5",
+      "label": "Who changed Brickworks' bank details and who approved the payment run"
+     },
+     {
+      "id": "E6",
+      "label": "Whether information-stealing malware on CFO-LT01 could have taken the password"
+     }
+    ],
+    "choices": [
+     {
+      "id": "idp",
+      "label": "Identity service sign-in logs"
+     },
+     {
+      "id": "mailaudit",
+      "label": "Mailbox audit log of the cloud email service"
+     },
+     {
+      "id": "headers",
+      "label": "Message headers (email metadata) of the bank-change email"
+     },
+     {
+      "id": "erp",
+      "label": "Audit trail of the finance system"
+     },
+     {
+      "id": "edr",
+      "label": "EDR telemetry from CFO-LT01"
+     },
+     {
+      "id": "firewall",
+      "label": "Office perimeter firewall logs"
+     },
+     {
+      "id": "pcap",
+      "label": "Packet capture at the office internet edge"
+     }
+    ],
+    "solution": {
+     "E1": "idp",
+     "E2": "mailaudit",
+     "E3": "headers",
+     "E4": "mailaudit",
+     "E5": "erp",
+     "E6": "edr"
+    },
+    "explanations": {
+     "E1": "The identity service records each sign-in's IP address, location and MFA result. An attacker signing in from elsewhere never crosses the office firewall, so its logs would not show it.",
+     "E2": "Mailbox rule creation is recorded in the email service's audit log, with the account and IP address that made it.",
+     "E3": "Headers show the recorded relay path and domain-authentication (SPF and DKIM) results. They do not by themselves show which mailbox submitted the message: correlate them with the email provider's message trace and the mailbox's submission and audit events to decide whether the CFO's mailbox actually sent it.",
+     "E4": "Mail access and search events are recorded in the mailbox audit log (when audit logging is enabled, as the playbook prepared).",
+     "E5": "The finance system's application audit trail records who changed the vendor's bank details and who approved the run.",
+     "E6": "Endpoint telemetry answers whether malware ran on the laptop. The CFO's account of a look-alike page suggests credential phishing, and EDR's clean record supports that."
+    }
+   }
+  ],
+  "debrief": "A business email compromise is investigated in the cloud services, not on the network edge: sign-in logs show who got in and how MFA was satisfied, the mailbox audit log shows rules and mail access, message headers record a claimed relay path and domain-authentication results (identify which fields trusted infrastructure added, and corroborate them with provider message traces and mailbox submission or audit events before attributing a message to a mailbox), and the finance system's audit trail shows the fraudulent change. Follow the incident response process: analyse the scope, then contain (revoke sessions, reset, disable rules, call the bank fast), eradicate the persistence, recover with phishing-resistant MFA and verified data, and fix the process gap (no call-back) in lessons learned. Preserve evidence before deleting anything, and never tip off the attacker.",
+  "content_review": {
+   "batch": "pbq-c4",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ "subskills": {
+  "T1": [
+   "4.8-C19",
+   "4.8-C01",
+   "4.8-C02",
+   "4.8-C03",
+   "4.8-C04",
+   "4.8-C05",
+   "4.8-C06",
+   "4.8-C07"
+  ],
+  "T2": [
+   "4.8-C04",
+   "4.8-C05",
+   "4.8-C06",
+   "4.8-C17"
+  ],
+  "T3": [
+   "4.9-C01",
+   "4.9-C02",
+   "4.9-C03",
+   "4.9-C07",
+   "4.9-C11"
+  ]
+ },
+ "reason": "Enforce the incident dependencies in T1 (ADVP1-01, ADVPF-01), stop presenting headers as mailbox attribution in E3 and the debrief (ADVP1-05, ADVPF-07).",
+ "invalidates_prior_evidence": true,
+ "findings": [
+  "ADVP1-01",
+  "ADVP1-05",
+  "ADVPF-01",
+  "ADVPF-07"
+ ],
+ "changes": [
+  {
+   "path": "tasks[T1].must_precede",
+   "before": null,
+   "after": [
+    [
+     "prep",
+     "detect"
+    ],
+    [
+     "detect",
+     "analyze"
+    ],
+    [
+     "contain",
+     "eradicate"
+    ],
+    [
+     "eradicate",
+     "recover"
+    ]
+   ],
+   "finding": "ADVP1-01",
+   "source": "NIST SP 800-61r3 (https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-61r3.pdf), RS.MI-01/RS.MI-02; RC.RP (recovery after eradication); prep<detect and detect<analyze are stated facts of the scenario (preparation months earlier; the call opens the incident)"
+  },
+  {
+   "path": "tasks[T1].prerequisite_rule",
+   "before": null,
+   "after": "Preparation happened months before the incident, and the incident must be detected before it can be analysed. The attacker's current access must be cut off before anything they left behind is removed (removing persistence first warns them), and everything they left must be removed before the account and payment process return to normal use. Breaking any of these dependencies scores 0 for the task; other ordering errors still earn partial credit.",
+   "finding": "ADVPF-01",
+   "source": "NIST SP 800-61r3 (https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-61r3.pdf), RS.MI-01/RS.MI-02; PBQ constraint 2 (the attacker must not be alerted before their access is cut off)"
+  },
+  {
+   "path": "tasks[T3].items[E3].label",
+   "before": "Whether the bank-change email was sent from the CFO's own mailbox or spoofed from an outside server (relay path, SPF and DKIM results)",
+   "after": "Which relay path and SPF/DKIM results accompanied the bank-change email?",
+   "finding": "ADVP1-05",
+   "source": "RFC 6376 §1.2 (https://www.rfc-editor.org/rfc/rfc6376.html#section-1.2): signing identity is separate from authorship"
+  },
+  {
+   "path": "tasks[T3].explanations.E3",
+   "before": "The headers show the servers that relayed the message and the SPF and DKIM results, which separate a message sent from the real mailbox from a spoofed one.",
+   "after": "Headers show the recorded relay path and domain-authentication (SPF and DKIM) results. They do not by themselves show which mailbox submitted the message: correlate them with the email provider's message trace and the mailbox's submission and audit events to decide whether the CFO's mailbox actually sent it.",
+   "finding": "ADVP1-05",
+   "source": "RFC 6376 §1.2"
+  },
+  {
+   "path": "debrief",
+   "before": "A business email compromise is investigated in the cloud services, not on the network edge: sign-in logs show who got in and how MFA was satisfied, the mailbox audit log shows rules and mail access, message headers show where a message really came from, and the finance system's audit trail shows the fraudulent change. Follow the incident response process: analyse the scope, then contain (revoke sessions, reset, disable rules, call the bank fast), eradicate the persistence, recover with phishing-resistant MFA and verified data, and fix the process gap (no call-back) in lessons learned. Preserve evidence before deleting anything, and never tip off the attacker.",
+   "after": "A business email compromise is investigated in the cloud services, not on the network edge: sign-in logs show who got in and how MFA was satisfied, the mailbox audit log shows rules and mail access, message headers record a claimed relay path and domain-authentication results (identify which fields trusted infrastructure added, and corroborate them with provider message traces and mailbox submission or audit events before attributing a message to a mailbox), and the finance system's audit trail shows the fraudulent change. Follow the incident response process: analyse the scope, then contain (revoke sessions, reset, disable rules, call the bank fast), eradicate the persistence, recover with phishing-resistant MFA and verified data, and fix the process gap (no call-back) in lessons learned. Preserve evidence before deleting anything, and never tip off the attacker.",
+   "finding": "ADVPF-07",
+   "source": "RFC 8601 §7.1 (https://www.rfc-editor.org/rfc/rfc8601.html#section-7.1); RFC 6376 §1.2"
+  }
+ ],
+ "probes": [
+  {
+   "task": "T1",
+   "response": [
+    "prep",
+    "detect",
+    "analyze",
+    "eradicate",
+    "contain",
+    "recover",
+    "lessons"
+   ],
+   "partial": true,
+   "expect": "zero",
+   "why": "ADVP1-01: eradicate before contain (live 2.7143/3)."
+  },
+  {
+   "task": "T1",
+   "response": [
+    "prep",
+    "detect",
+    "analyze",
+    "contain",
+    "recover",
+    "eradicate",
+    "lessons"
+   ],
+   "partial": true,
+   "expect": "zero",
+   "why": "ADVPF-01 (Codex round-2 probe): return to normal use before removing persistence (live 2.7143/3)."
+  }
+ ],
+ "round": 2
+}

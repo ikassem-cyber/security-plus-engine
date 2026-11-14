@@ -10,8 +10,8 @@
     "options": [
       "A key management system that rotates symmetric keys each month",
       "A public key infrastructure with its own certificate authority",
-      "A blockchain shared by all of the company's devices",
-      "A wildcard certificate installed on every device in the company"
+      "A blockchain shared among the company's devices",
+      "One wildcard certificate installed across the company's devices"
     ],
     "correct_answer": 2,
     "explanation": "A PKI is a framework established to issue, maintain and revoke public key certificates (FIPS 186-5).",
@@ -38,16 +38,16 @@
     "question_type": "scenario",
     "prompt": "A security architect is designing an internal PKI. To limit damage if a signing key is ever compromised, which design is MOST appropriate?",
     "options": [
-      "Issue every certificate directly from an always-online root CA",
+      "Issue certificates directly from a single online root CA",
       "Give each department its own copy of the root CA's private key",
       "Keep the root CA offline and issue from online intermediate CAs",
-      "Use self-signed certificates on each server instead of any CA"
+      "Use self-signed certificates on each server instead of a CA"
     ],
     "correct_answer": 3,
     "explanation": "PKIs commonly use a hierarchy: an offline root CA certifies intermediate (subordinate) CAs, which issue end-entity certificates.",
     "source": "Original Security+ SY0-701 practice question",
     "option_explanations": [
-      "If the only, always-online root is compromised, every certificate it issued becomes untrustworthy, and the root must be replaced in every trust store.",
+      "If a single online root is compromised, every certificate it issued becomes untrustworthy, and the root must be replaced in every trust store.",
       "Copying the root's private key multiplies the chances it will leak, and a leak compromises the whole PKI.",
       "Correct. An offline root is rarely exposed. If an online intermediate is compromised, the root can revoke it and issue a new one without rebuilding trust everywhere.",
       "Self-signed certificates avoid a CA but give no central trust or revocation, which the PKI is meant to provide."
@@ -101,7 +101,7 @@
     "prompt": "An administrator inspects a server's X.509 certificate. Which item would the administrator expect to find in it?",
     "options": [
       "The server's private key, protected by a passphrase",
-      "A list of every user who has connected to the server",
+      "A list of users who have connected to the server",
       "The symmetric session keys used by recent TLS connections",
       "The server's public key and the CA's signature"
     ],
@@ -131,9 +131,9 @@
     "prompt": "A company requires that if an employee leaves or loses their smart card, the security team can still decrypt the employee's encrypted business email. Which arrangement BEST meets this requirement?",
     "options": [
       "Key escrow of employees' encryption keys with controlled recovery",
-      "Revoking the departed employee's certificate through the CA's CRL",
+      "Revoking the departed employee's certificate through the issuing CA's CRL",
       "Hashing each email message before it is encrypted and sent",
-      "Issuing every employee a wildcard certificate for their mailbox"
+      "Issuing employees wildcard certificates for their mailboxes"
     ],
     "correct_answer": 1,
     "explanation": "Key escrow is the retention of the private key associated with an encryption certificate to support key recovery (CNSSI 4009-2022).",
@@ -157,13 +157,13 @@
     "domain": "1.0",
     "objective_id": "1.4",
     "concept_id": "1.4-C03",
-    "difficulty": "hard",
+    "difficulty": "medium",
     "question_type": "scenario",
     "prompt": "A company escrows employees' private keys so that encrypted data can be recovered. A lawyer warns that escrowing the keys employees use to digitally sign contracts could weaken the company's position in disputes. Why is the lawyer's concern valid?",
     "options": [
       "Escrowed keys can no longer be used to verify any earlier signatures",
       "Another copy of the signing key lets the signer blame someone else",
-      "Escrow silently converts the signing keys into symmetric keys",
+      "Escrow forces the certificate to be reissued, voiding past contracts",
       "Signing keys must be published in the CRL once they are escrowed"
     ],
     "correct_answer": 2,
@@ -172,7 +172,7 @@
     "option_explanations": [
       "Verification uses the public key, which escrow does not affect.",
       "Correct. Non-repudiation relies on the signer alone controlling the private key. If another party holds a copy, the signer can plausibly deny making the signature. For this reason, organizations often escrow encryption keys but not signing keys.",
-      "Escrow stores a copy of a key. It does not change the type of key.",
+      "Escrow stores a copy of the private key. It does not reissue the certificate, and earlier signatures still verify.",
       "A CRL lists revoked certificates, not escrowed keys."
     ],
     "purpose": "assessment",
@@ -217,12 +217,12 @@
     "domain": "1.0",
     "objective_id": "1.4",
     "concept_id": "1.4-C29",
-    "difficulty": "hard",
+    "difficulty": "medium",
     "question_type": "scenario",
     "prompt": "An investigation reveals that attackers broke into an intermediate CA and used it to issue a certificate for a well-known bank's domain. What is the MOST important immediate response by the parent CA and browser vendors?",
     "options": [
-      "Ask the bank to lengthen its own certificate's public key",
-      "Tell users to clear their browser caches and restart",
+      "Revoke the fraudulent bank certificate and keep the CA trusted",
+      "Have the bank replace its key pair and reissue its certificate",
       "Wait for the fraudulent certificate to expire naturally",
       "Revoke the intermediate CA and distrust what it issued"
     ],
@@ -230,8 +230,8 @@
     "explanation": "Trust in every certificate depends on the issuing CA; a compromised CA must be revoked or distrusted.",
     "source": "Original Security+ SY0-701 practice question",
     "option_explanations": [
-      "The bank's own key was not compromised. The problem is a fraudulent certificate issued by someone else.",
-      "Clearing caches does nothing to stop a fraudulent but trusted certificate.",
+      "A compromised CA can issue more certificates for any name, including ones not yet discovered. Revoking one certificate leaves the source of fraud trusted.",
+      "The bank's own key was not compromised; rekeying does nothing to stop a fraudulent certificate issued by the compromised CA.",
       "Waiting leaves users exposed to impersonation for the remaining validity period, which may be months.",
       "Correct. A compromised CA can issue certificates for any name, so the CA itself must lose trust through revocation of its certificate (and, if needed, distrust in browsers). Otherwise attackers can impersonate the bank, and other sites, convincingly."
     ],
@@ -314,7 +314,7 @@
     "prompt": "An attacker with administrator access installs their own root CA certificate on a victim's laptop. Which outcome is MOST concerning?",
     "options": [
       "Attacker-issued certificates will be trusted, so fake HTTPS sites look valid",
-      "All of the laptop's existing certificates will be revoked automatically",
+      "The laptop's existing root certificates will stop being trusted",
       "The laptop's TPM will stop releasing the disk-encryption key at boot",
       "The attacker's certificate will make the laptop's traffic impossible to read"
     ],
@@ -323,7 +323,7 @@
     "source": "Original Security+ SY0-701 practice question",
     "option_explanations": [
       "Correct. Every certificate that chains to a trusted root is accepted. A rogue root lets the attacker issue certificates for any site and intercept HTTPS traffic without browser warnings, which is why the trust store is security-critical.",
-      "Adding a root does not revoke other certificates.",
+      "Adding a root certificate does not remove or distrust the existing ones; the danger is that the new root is trusted alongside them.",
       "The TPM's disk-key release depends on boot measurements, not the browser certificate trust store.",
       "The concern is the reverse. It enables the attacker to decrypt traffic by impersonating sites."
     ],
@@ -344,7 +344,7 @@
     "question_type": "scenario",
     "prompt": "After a server's certificate is renewed, some mobile clients report \"unable to verify certificate\" errors, while desktop browsers work. Investigation shows that the certificate chain the server presents changed with the renewal. What is the MOST likely cause?",
     "options": [
-      "The root CA certificate was added to every client's trust store",
+      "The root CA certificate was added to the clients' trust stores",
       "The server's renewed certificate is now a wildcard certificate",
       "The server is not sending the intermediate CA certificate",
       "The renewal used a longer validity period than the old one"
@@ -371,7 +371,7 @@
     "domain": "1.0",
     "objective_id": "1.4",
     "concept_id": "1.4-C37",
-    "difficulty": "hard",
+    "difficulty": "medium",
     "question_type": "scenario",
     "prompt": "A client validates a server certificate chain: server certificate, then intermediate CA, then root CA. Which check is part of validating the chain?",
     "options": [
@@ -432,12 +432,12 @@
     "domain": "1.0",
     "objective_id": "1.4",
     "concept_id": "1.4-C35",
-    "difficulty": "medium",
+    "difficulty": "easy",
     "question_type": "scenario",
     "prompt": "A CA receives a CSR for www.example.com. Why is the CSR signed with the requester's private key?",
     "options": [
       "It proves the requester holds the matching private key",
-      "It encrypts the CSR so that only the CA can read the requested domain name",
+      "It encrypts the CSR so the requested domain name stays confidential in transit",
       "It lets the CA extract the requester's private key for escrow",
       "It replaces the CA's own signature on the issued certificate"
     ],
@@ -446,7 +446,7 @@
     "source": "Original Security+ SY0-701 practice question",
     "option_explanations": [
       "Correct. Signing the CSR shows proof of possession: whoever sent it controls the matching private key. Separately, the CA still validates control of the domain.",
-      "A signature does not encrypt. The CSR's contents are readable by the CA.",
+      "A signature does not encrypt. The CSR's contents, including the domain name, are readable.",
       "A signature reveals nothing about the private key.",
       "The issued certificate is signed by the CA. The CSR signature only authenticates the request."
     ],
@@ -498,7 +498,7 @@
     "prompt": "Users connecting to a public website suddenly see a warning that the site's certificate is self-signed. The site normally uses a certificate from a public CA. What should the security team suspect FIRST?",
     "options": [
       "The public CA has upgraded the site to a stronger self-signed certificate",
-      "Users' browsers have all revoked the public CA's trusted root certificate overnight",
+      "Browser vendors have distrusted the public CA's root certificate overnight",
       "An on-path attack or misconfiguration is presenting an untrusted certificate",
       "Self-signed warnings are normal and can be safely ignored on public sites"
     ],
@@ -559,9 +559,9 @@
     "question_type": "scenario",
     "prompt": "An organization's internal servers use certificates from its own internal CA, while its public website uses a certificate from a commercial CA. Which statement BEST explains this choice?",
     "options": [
-      "Commercial CA certificates cannot be used inside a private network at all",
+      "Commercial CA certificates do not work for servers on a private network",
       "Internal CA certificates use symmetric keys, so they are faster for internal traffic",
-      "Public websites are legally required to use only self-signed certificates",
+      "Commercial CA certificates provide stronger encryption than internal ones",
       "Internal clients can be set to trust the internal CA; the public trusts browser CAs"
     ],
     "correct_answer": 4,
@@ -570,7 +570,7 @@
     "option_explanations": [
       "Public CA certificates work internally too. They are just often unnecessary or unsuited to internal names.",
       "All X.509 certificates bind public keys; none use symmetric keys.",
-      "Public websites use third-party certificates precisely to avoid self-signed warnings.",
+      "Encryption strength depends on the key and cipher suite, not on who issued the certificate. The difference is which clients trust the issuer.",
       "Correct. The organization controls its own devices' trust stores, so an internal CA is cheap and flexible internally. The public's browsers trust only well-known third-party CAs."
     ],
     "selection_explanation": "BEST: the deciding factor is who the clients are and whose CA they already trust.",
@@ -616,23 +616,23 @@
     "domain": "1.0",
     "objective_id": "1.4",
     "concept_id": "1.4-C36",
-    "difficulty": "hard",
+    "difficulty": "medium",
     "question_type": "scenario",
     "prompt": "A company uses one wildcard certificate, *.corp-example.com, on 60 servers run by different teams. One team's server is compromised and its private key is stolen. What is the MOST significant consequence?",
     "options": [
-      "The attacker can impersonate every covered subdomain until the certificate is revoked and replaced",
-      "Only the compromised server's hostname is affected, because each server has its own key",
+      "The attacker can impersonate the covered subdomains until the certificate is revoked and replaced",
+      "The impact is limited to the compromised server's hostname, as each server has its own key",
       "Wildcard certificates cannot be revoked, so the company must change its domain names",
-      "The attacker can now read past email that was encrypted under employees' own keys"
+      "The attacker can decrypt recorded past sessions that used forward secrecy"
     ],
     "correct_answer": 1,
     "explanation": "A wildcard certificate trades convenience for a larger blast radius: one key covers many hosts.",
     "source": "Original Security+ SY0-701 practice question",
     "option_explanations": [
-      "Correct. One private key protects every single-label subdomain, so stealing it lets the attacker impersonate all of them, and replacing it means touching all 60 servers. This is the main risk of widely shared wildcard keys.",
+      "Correct. One private key protects every single-label subdomain, so stealing it lets the attacker impersonate all of them until the certificate is revoked and replaced on all 60 servers. This is the main risk of a widely shared wildcard key.",
       "With one wildcard certificate deployed everywhere, the same private key is on every server.",
       "Wildcard certificates can be revoked like any other certificate.",
-      "The server's TLS key is unrelated to employees' email encryption keys."
+      "Forward secrecy uses temporary keys for each session, so a stolen long-term key cannot decrypt sessions recorded earlier."
     ],
     "selection_explanation": "MOST significant: the shared key's compromise affects every host it covers, not just one.",
     "purpose": "assessment",
@@ -713,8 +713,8 @@
     "question_type": "scenario",
     "prompt": "A company has repeatedly suffered outages caused by expired certificates on hundreds of servers. Which solution MOST effectively prevents recurrence?",
     "options": [
-      "Buying certificates with the longest validity period any CA offers",
-      "Switching all servers to self-signed certificates that never expire",
+      "Buying certificates with the longest validity period available",
+      "Switching the servers to self-signed certificates with 20-year lifetimes",
       "Automated discovery, expiry monitoring and renewal, e.g. with ACME",
       "Asking each administrator to keep a personal calendar reminder"
     ],
@@ -723,7 +723,7 @@
     "source": "Original Security+ SY0-701 practice question",
     "option_explanations": [
       "Longer lifetimes delay the problem rather than solving it, and public CAs are reducing the maximum allowed lifetimes.",
-      "Self-signed certificates still have expiry dates, and external clients would not trust them.",
+      "Long-lived self-signed certificates still expire eventually, have no practical revocation, and external clients would not trust them.",
       "Correct. Automating discovery, monitoring and renewal removes human error. It also copes with shrinking maximum certificate lifetimes for public TLS certificates.",
       "Manual reminders are what failed. They do not scale to hundreds of servers."
     ],
@@ -745,9 +745,9 @@
     "prompt": "A server's private key was stolen yesterday, and its certificate was revoked this morning. The CA publishes a new CRL once a week, and a client that checks revocation using a CRL downloaded two days ago still accepts the certificate. Why?",
     "options": [
       "The client's cached CRL predates the revocation, so it is not listed",
-      "CRLs list only certificates that have already passed their expiry date",
-      "A CRL can be checked only by the server that owns the certificate",
-      "Revocation takes effect only when the certificate reaches its expiry date"
+      "CRLs are meant to list expired certificates rather than revoked ones",
+      "The CRL is checked by the server that owns the certificate, not the client",
+      "Revocation takes effect at the certificate's next scheduled renewal"
     ],
     "correct_answer": 1,
     "explanation": "A CRL is a list of revoked certificates, created and digitally signed by the CA and published periodically.",
@@ -755,8 +755,8 @@
     "option_explanations": [
       "Correct. A CRL is a signed list published periodically. A client using an older copy will not know about revocations since then. This delay is a key weakness of CRLs.",
       "CRLs normally list revoked certificates that have not yet expired. Expired certificates are rejected anyway.",
-      "Any relying party can download and check the CA's CRL.",
-      "Revocation ends trust immediately for clients that see it. That is its whole purpose."
+      "Clients and other relying parties download and check the CA's CRL; it is not the certificate owner's job.",
+      "Revocation ends trust as soon as relying parties see it. It does not wait for renewal or expiry."
     ],
     "purpose": "assessment",
     "content_review": {
@@ -774,18 +774,18 @@
     "question_type": "scenario",
     "prompt": "A CA publishes a new certificate revocation list every 24 hours. Which statement about this CRL is MOST accurate?",
     "options": [
-      "It lists every certificate the CA has issued, revoked or not",
+      "It lists the certificates the CA has issued, with each one's status",
       "It is signed by the CA, so clients can confirm it is genuine",
-      "It is encrypted so that only the certificate owners can read it",
+      "It is encrypted so that relying parties cannot tamper with it",
       "It must be downloaded from each server that holds a certificate"
     ],
     "correct_answer": 2,
     "explanation": "CRLs are signed by the CA and published at distribution points for any relying party.",
     "source": "Original Security+ SY0-701 practice question",
     "option_explanations": [
-      "A CRL normally lists only revoked, unexpired certificates, not every certificate.",
+      "A CRL lists revoked, unexpired certificates. It is not a full inventory of issued certificates and their status.",
       "Correct. CRLs are digitally signed by the issuing CA, so a client can verify that the list came from the CA and was not modified, even when served over plain HTTP.",
-      "CRLs are public documents meant for any relying party.",
+      "CRLs are public and not encrypted. Tamper protection comes from the CA's signature, not from encryption.",
       "CRLs are published by the CA at distribution points named in certificates."
     ],
     "selection_explanation": "MOST accurate: the signature is what lets clients trust a CRL obtained from anywhere.",
@@ -832,13 +832,13 @@
     "domain": "1.0",
     "objective_id": "1.4",
     "concept_id": "1.4-C31",
-    "difficulty": "hard",
+    "difficulty": "medium",
     "question_type": "scenario",
     "prompt": "A busy website wants to improve page-load speed and stop every visitor's browser from contacting the CA's certificate-status responder, which also reveals visited sites to the CA. Which technique BEST addresses both concerns?",
     "options": [
       "Removing revocation checking from the website's certificate",
-      "Replacing the certificate with a self-signed certificate",
-      "Publishing the full CRL on the website's home page",
+      "Shortening the certificate's validity to 90 days",
+      "Having browsers download the CA's full CRL instead",
       "OCSP stapling by the web server in the TLS handshake"
     ],
     "correct_answer": 4,
@@ -846,8 +846,8 @@
     "source": "Original Security+ SY0-701 practice question",
     "option_explanations": [
       "Removing revocation checking would leave revoked certificates undetected.",
-      "Visitors would get warnings, and nothing would be gained for revocation.",
-      "Browsers do not check revocation by reading a page. CRLs are fetched from distribution points listed in certificates.",
+      "Shorter validity limits how long a compromised certificate is useful, but browsers still contact the responder, so neither speed nor privacy improves.",
+      "A CRL does not reveal which site is visited, but downloading a large list is slower, so page-load speed gets worse.",
       "Correct. With stapling, the server fetches the CA-signed status periodically and includes it in the handshake. Browsers need not contact the responder, which saves time and protects visitor privacy, and the CA's signature still prevents forgery."
     ],
     "selection_explanation": "BEST: stapling solves both the speed and the privacy problems while keeping revocation checking.",
@@ -863,14 +863,14 @@
     "domain": "1.0",
     "objective_id": "1.4",
     "concept_id": "1.4-C31",
-    "difficulty": "medium",
+    "difficulty": "easy",
     "question_type": "scenario",
     "prompt": "An analyst compares CRLs and OCSP. Which statement is MOST accurate?",
     "options": [
       "A CRL is a periodically published list; OCSP answers a query about one certificate",
-      "OCSP lists every revoked certificate; a CRL answers a query about one certificate",
+      "OCSP publishes a periodic revoked list; a CRL answers a query about one certificate",
       "Both are encrypted channels used to transfer private keys",
-      "CRLs are used only for self-signed certificates, while OCSP is for all others"
+      "CRLs are used for self-signed certificates, while OCSP is for CA-issued ones"
     ],
     "correct_answer": 1,
     "explanation": "CRL: periodic full list. OCSP: per-certificate status query.",
@@ -925,11 +925,11 @@
     "domain": "1.0",
     "objective_id": "1.4",
     "concept_id": "1.4-C39",
-    "difficulty": "hard",
+    "difficulty": "medium",
     "question_type": "scenario",
     "prompt": "A company pinned its API's exact server certificate inside its mobile app. After the certificate was renewed with a new key pair, every installed copy of the app stopped connecting. Which lesson is MOST accurate?",
     "options": [
-      "Pinning should be avoided entirely because it weakens TLS encryption",
+      "Pinning should be avoided because it weakens TLS encryption",
       "The renewed certificate must have been revoked by its issuing CA",
       "Plan pin rotation, e.g. backup pins and app updates before renewal",
       "The new certificate should have been self-signed to match the pin"

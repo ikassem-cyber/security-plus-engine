@@ -1,0 +1,2509 @@
+[
+ {
+  "pbq_id": "PBQ-0022",
+  "title": "Security groups for a three-tier cloud application",
+  "competency": "firewall_acl",
+  "objective_ids": [
+   "3.1",
+   "4.5",
+   "3.2"
+  ],
+  "concept_ids": [
+   "3.1-C01",
+   "3.1-C19",
+   "4.5-C29",
+   "4.5-C02",
+   "4.5-C03",
+   "4.5-C04",
+   "3.2-C02",
+   "3.2-C03"
+  ],
+  "acronym_ids": [
+   "ACR-002",
+   "ACR-311",
+   "ACR-106",
+   "ACR-275",
+   "ACR-225",
+   "ACR-285",
+   "ACR-312"
+  ],
+  "difficulty": "hard",
+  "estimated_minutes": 10,
+  "source": "Original Security+ SY0-701 practice PBQ (Claude Code, 2026-11-08); not a CompTIA item",
+  "scenario": "A ticket-booking start-up is moving its three-tier booking application into a virtual private cloud (VPC). A public application load balancer (alb) terminates TLS for customers and forwards requests to the web tier; the web tier calls the application tier's API; the application tier stores bookings in a managed PostgreSQL database. Operations staff connect through a client VPN whose address pool is its own subnet (admin_vpn). Each tier has its own subnet and its own security group, and a developer has submitted a change request with the first draft of the rules.",
+  "constraints": [
+   "Security groups are stateful: when a connection is allowed, its return traffic is allowed automatically.",
+   "Customers reach the booking site only through the load balancer, over HTTPS. The load balancer has no HTTP listener and is managed only through the provider's console.",
+   "The load balancer re-encrypts requests to the web tier over HTTPS. The web tier calls the application API on TCP 8443. Only the application tier uses the database, over PostgreSQL (TCP 5432).",
+   "Operations staff on admin_vpn manage the Linux web and application instances over SSH and run database maintenance over PostgreSQL. The managed database offers no shell access.",
+   "Instances are patched by replacing them from updated images, so nothing in the VPC needs to initiate connections to the internet. Staff internet traffic does not pass through the VPN (split tunnel), so nothing, including admin_vpn, needs to open connections to the internet through the VPC.",
+   "No other connection is required. Apply least privilege."
+  ],
+  "exhibits": [
+   {
+    "title": "Subnets, groups and services",
+    "type": "table",
+    "columns": [
+     "Name",
+     "Meaning"
+    ],
+    "rows": [
+     [
+      "internet",
+      "Any external address (0.0.0.0/0)"
+     ],
+     [
+      "alb",
+      "Public subnet 10.20.0.0/24: application load balancer, security group sg-alb"
+     ],
+     [
+      "web",
+      "Subnet 10.20.1.0/24: web instances, sg-web"
+     ],
+     [
+      "app",
+      "Subnet 10.20.2.0/24: application instances, sg-app"
+     ],
+     [
+      "db",
+      "Subnet 10.20.3.0/24: managed PostgreSQL database, sg-db"
+     ],
+     [
+      "admin_vpn",
+      "Client VPN address pool 10.20.250.0/24 (operations staff)"
+     ],
+     [
+      "VPC",
+      "10.20.0.0/16 (all of the subnets above)"
+     ],
+     [
+      "app_api",
+      "Application API, TCP 8443"
+     ],
+     [
+      "postgres",
+      "PostgreSQL, TCP 5432"
+     ]
+    ]
+   },
+   {
+    "title": "Change request CR-2291: proposed security-group rules",
+    "type": "table",
+    "columns": [
+     "#",
+     "Group",
+     "Direction",
+     "Port",
+     "Peer",
+     "Requester's reason"
+    ],
+    "rows": [
+     [
+      "CR1",
+      "sg-alb",
+      "inbound",
+      "TCP 443",
+      "0.0.0.0/0",
+      "Customer bookings"
+     ],
+     [
+      "CR2",
+      "sg-alb",
+      "inbound",
+      "TCP 80",
+      "0.0.0.0/0",
+      "Customers who type http://"
+     ],
+     [
+      "CR3",
+      "sg-web",
+      "inbound",
+      "TCP 22",
+      "0.0.0.0/0",
+      "Ops staff working from anywhere"
+     ],
+     [
+      "CR4",
+      "sg-web",
+      "outbound",
+      "TCP 1024-65535",
+      "sg-alb",
+      "So the web tier can deliver pages to the load balancer"
+     ],
+     [
+      "CR5",
+      "sg-db",
+      "inbound",
+      "TCP 5432",
+      "sg-app",
+      "Booking queries"
+     ],
+     [
+      "CR6",
+      "sg-db",
+      "inbound",
+      "TCP 5432",
+      "10.20.0.0/16",
+      "Simpler than listing each subnet that uses the database"
+     ],
+     [
+      "CR7",
+      "sg-db",
+      "inbound",
+      "TCP 5432",
+      "sg-web",
+      "Web pages could read bookings directly"
+     ],
+     [
+      "CR8",
+      "sg-db",
+      "outbound",
+      "TCP 1024-65535",
+      "sg-app",
+      "Query results to the application servers"
+     ]
+    ]
+   }
+  ],
+  "tasks": [
+   {
+    "task_id": "T1",
+    "kind": "match",
+    "points": 4,
+    "prompt": "Decide what to do with each rule in change request CR-2291.",
+    "items": [
+     {
+      "id": "CR1",
+      "label": "CR1: sg-alb inbound TCP 443 from 0.0.0.0/0"
+     },
+     {
+      "id": "CR2",
+      "label": "CR2: sg-alb inbound TCP 80 from 0.0.0.0/0"
+     },
+     {
+      "id": "CR3",
+      "label": "CR3: sg-web inbound TCP 22 from 0.0.0.0/0"
+     },
+     {
+      "id": "CR4",
+      "label": "CR4: sg-web outbound TCP 1024-65535 to sg-alb"
+     },
+     {
+      "id": "CR5",
+      "label": "CR5: sg-db inbound TCP 5432 from sg-app"
+     },
+     {
+      "id": "CR6",
+      "label": "CR6: sg-db inbound TCP 5432 from 10.20.0.0/16"
+     },
+     {
+      "id": "CR7",
+      "label": "CR7: sg-db inbound TCP 5432 from sg-web"
+     },
+     {
+      "id": "CR8",
+      "label": "CR8: sg-db outbound TCP 1024-65535 to sg-app"
+     }
+    ],
+    "choices": [
+     {
+      "id": "keep",
+      "label": "Approve as written"
+     },
+     {
+      "id": "narrow",
+      "label": "Approve only after narrowing the peer to what the requirement needs"
+     },
+     {
+      "id": "remove",
+      "label": "Reject: no requirement needs this connection"
+     },
+     {
+      "id": "stateful",
+      "label": "Reject as unnecessary: replies to allowed connections already pass, because security groups are stateful"
+     }
+    ],
+    "solution": {
+     "CR1": "keep",
+     "CR2": "remove",
+     "CR3": "narrow",
+     "CR4": "stateful",
+     "CR5": "keep",
+     "CR6": "narrow",
+     "CR7": "remove",
+     "CR8": "stateful"
+    },
+    "explanations": {
+     "CR1": "Customer HTTPS to the public load balancer is the one internet-facing requirement; 0.0.0.0/0 is correct for a public listener.",
+     "CR2": "The load balancer has no HTTP listener and customers use HTTPS only, so port 80 serves no requirement. It is not a narrowing case: no source needs it.",
+     "CR3": "SSH to the web tier is required, but only from the operations VPN pool. Narrow the peer from 0.0.0.0/0 to 10.20.250.0/24; leaving SSH open to the internet is a classic exposure.",
+     "CR4": "The web tier's pages are replies to connections the load balancer opened. A stateful security group already lets them out, so a wide outbound ephemeral-port rule adds exposure for nothing. (A stateless network ACL would need such a rule.)",
+     "CR5": "The application tier's PostgreSQL connections to the database are required, and referencing sg-app limits them to the application instances.",
+     "CR6": "PostgreSQL is needed from sg-app (already granted by CR5) and from the admin VPN pool, not from every subnet in the VPC. Narrow the peer to 10.20.250.0/24; the whole VPC would include the public load balancer subnet and the web tier.",
+     "CR7": "Only the application tier uses the database. Letting the web tier query it directly skips a tier, so a compromised web server could reach booking data. There is no requirement to narrow towards; reject it.",
+     "CR8": "Query results are replies on connections the application tier opened, so the stateful group already allows them. The database never needs to initiate connections."
+    }
+   },
+   {
+    "task_id": "T2",
+    "kind": "rule_table",
+    "points": 6,
+    "max_rules": 8,
+    "default_action": "deny",
+    "prompt": "Model the corrected security-group intent as one ordered rule list (up to 8 rules, first match wins, unmatched traffic denied) between the subnets in the exhibit. Treat it as stateful: do not write rules for return traffic. Use 'any' only where it does not open more than is needed.",
+    "columns": {
+     "action": [
+      "allow",
+      "deny"
+     ],
+     "source": [
+      "any",
+      "internet",
+      "alb",
+      "web",
+      "app",
+      "db",
+      "admin_vpn"
+     ],
+     "destination": [
+      "any",
+      "internet",
+      "alb",
+      "web",
+      "app",
+      "db",
+      "admin_vpn"
+     ],
+     "service": [
+      "any",
+      "https",
+      "http",
+      "ssh",
+      "rdp",
+      "app_api",
+      "postgres"
+     ]
+    },
+    "reference_solution": [
+     {
+      "action": "allow",
+      "source": "internet",
+      "destination": "alb",
+      "service": "https"
+     },
+     {
+      "action": "allow",
+      "source": "alb",
+      "destination": "web",
+      "service": "https"
+     },
+     {
+      "action": "allow",
+      "source": "web",
+      "destination": "app",
+      "service": "app_api"
+     },
+     {
+      "action": "allow",
+      "source": "app",
+      "destination": "db",
+      "service": "postgres"
+     },
+     {
+      "action": "allow",
+      "source": "admin_vpn",
+      "destination": "web",
+      "service": "ssh"
+     },
+     {
+      "action": "allow",
+      "source": "admin_vpn",
+      "destination": "app",
+      "service": "ssh"
+     },
+     {
+      "action": "allow",
+      "source": "admin_vpn",
+      "destination": "db",
+      "service": "postgres"
+     }
+    ],
+    "test_flows": [
+     {
+      "id": "F01",
+      "source": "internet",
+      "destination": "alb",
+      "service": "https",
+      "expected": "allow",
+      "explanation": "Required: customers reach the booking site through the load balancer over HTTPS."
+     },
+     {
+      "id": "F02",
+      "source": "alb",
+      "destination": "web",
+      "service": "https",
+      "expected": "allow",
+      "explanation": "Required: the load balancer re-encrypts each request to the web tier over HTTPS."
+     },
+     {
+      "id": "F03",
+      "source": "web",
+      "destination": "app",
+      "service": "app_api",
+      "expected": "allow",
+      "explanation": "Required: the web tier calls the application API on TCP 8443."
+     },
+     {
+      "id": "F04",
+      "source": "app",
+      "destination": "db",
+      "service": "postgres",
+      "expected": "allow",
+      "explanation": "Required: the application tier stores bookings in the database over PostgreSQL."
+     },
+     {
+      "id": "F05",
+      "source": "admin_vpn",
+      "destination": "web",
+      "service": "ssh",
+      "expected": "allow",
+      "explanation": "Required: operations staff manage the web instances over SSH from the VPN pool."
+     },
+     {
+      "id": "F06",
+      "source": "admin_vpn",
+      "destination": "app",
+      "service": "ssh",
+      "expected": "allow",
+      "explanation": "Required: operations staff manage the application instances over SSH from the VPN pool."
+     },
+     {
+      "id": "F07",
+      "source": "admin_vpn",
+      "destination": "db",
+      "service": "postgres",
+      "expected": "allow",
+      "explanation": "Required: database maintenance runs over PostgreSQL from the VPN pool."
+     },
+     {
+      "id": "F08",
+      "source": "internet",
+      "destination": "alb",
+      "service": "http",
+      "expected": "deny",
+      "explanation": "The load balancer has no HTTP listener; customers use HTTPS only."
+     },
+     {
+      "id": "F09",
+      "source": "internet",
+      "destination": "alb",
+      "service": "ssh",
+      "expected": "deny",
+      "explanation": "The load balancer is managed through the provider console; no management protocol faces the internet."
+     },
+     {
+      "id": "F10",
+      "source": "internet",
+      "destination": "alb",
+      "service": "rdp",
+      "expected": "deny",
+      "explanation": "The load balancer is managed through the provider console; no management protocol faces the internet."
+     },
+     {
+      "id": "F11",
+      "source": "internet",
+      "destination": "alb",
+      "service": "app_api",
+      "expected": "deny",
+      "explanation": "The application API is internal; only the web tier calls it, never the internet."
+     },
+     {
+      "id": "F12",
+      "source": "internet",
+      "destination": "alb",
+      "service": "postgres",
+      "expected": "deny",
+      "explanation": "The database protocol is never offered on the public listener."
+     },
+     {
+      "id": "F13",
+      "source": "alb",
+      "destination": "web",
+      "service": "http",
+      "expected": "deny",
+      "explanation": "The load balancer re-encrypts to the web tier over HTTPS; a cleartext HTTP hop is not required."
+     },
+     {
+      "id": "F14",
+      "source": "alb",
+      "destination": "web",
+      "service": "ssh",
+      "expected": "deny",
+      "explanation": "The load balancer only forwards customer requests; it never opens management sessions."
+     },
+     {
+      "id": "F15",
+      "source": "alb",
+      "destination": "web",
+      "service": "rdp",
+      "expected": "deny",
+      "explanation": "The load balancer only forwards customer requests; it never opens management sessions."
+     },
+     {
+      "id": "F16",
+      "source": "alb",
+      "destination": "web",
+      "service": "app_api",
+      "expected": "deny",
+      "explanation": "The web tier offers only HTTPS to the load balancer; the application API (TCP 8443) belongs to another tier."
+     },
+     {
+      "id": "F17",
+      "source": "alb",
+      "destination": "web",
+      "service": "postgres",
+      "expected": "deny",
+      "explanation": "The web tier offers only HTTPS to the load balancer; PostgreSQL belongs to another tier."
+     },
+     {
+      "id": "F18",
+      "source": "web",
+      "destination": "alb",
+      "service": "https",
+      "expected": "deny",
+      "explanation": "The web tier's answers to the load balancer are return traffic, allowed statefully; the web tier never opens its own connections (HTTPS) to the load balancer."
+     },
+     {
+      "id": "F19",
+      "source": "web",
+      "destination": "alb",
+      "service": "http",
+      "expected": "deny",
+      "explanation": "The web tier's answers to the load balancer are return traffic, allowed statefully; the web tier never opens its own connections (HTTP) to the load balancer."
+     },
+     {
+      "id": "F20",
+      "source": "web",
+      "destination": "alb",
+      "service": "ssh",
+      "expected": "deny",
+      "explanation": "The web tier's answers to the load balancer are return traffic, allowed statefully; the web tier never opens its own connections (SSH) to the load balancer."
+     },
+     {
+      "id": "F21",
+      "source": "web",
+      "destination": "alb",
+      "service": "rdp",
+      "expected": "deny",
+      "explanation": "The web tier's answers to the load balancer are return traffic, allowed statefully; the web tier never opens its own connections (RDP) to the load balancer."
+     },
+     {
+      "id": "F22",
+      "source": "web",
+      "destination": "alb",
+      "service": "app_api",
+      "expected": "deny",
+      "explanation": "The web tier's answers to the load balancer are return traffic, allowed statefully; the web tier never opens its own connections (the application API (TCP 8443)) to the load balancer."
+     },
+     {
+      "id": "F23",
+      "source": "web",
+      "destination": "alb",
+      "service": "postgres",
+      "expected": "deny",
+      "explanation": "The web tier's answers to the load balancer are return traffic, allowed statefully; the web tier never opens its own connections (PostgreSQL) to the load balancer."
+     },
+     {
+      "id": "F24",
+      "source": "web",
+      "destination": "app",
+      "service": "https",
+      "expected": "deny",
+      "explanation": "The web tier calls only the application API on TCP 8443; HTTPS to the application tier is not required."
+     },
+     {
+      "id": "F25",
+      "source": "web",
+      "destination": "app",
+      "service": "http",
+      "expected": "deny",
+      "explanation": "The web tier calls only the application API on TCP 8443; HTTP to the application tier is not required."
+     },
+     {
+      "id": "F26",
+      "source": "web",
+      "destination": "app",
+      "service": "ssh",
+      "expected": "deny",
+      "explanation": "The web tier calls only the application API on TCP 8443; SSH to the application tier is not required."
+     },
+     {
+      "id": "F27",
+      "source": "web",
+      "destination": "app",
+      "service": "rdp",
+      "expected": "deny",
+      "explanation": "The web tier calls only the application API on TCP 8443; RDP to the application tier is not required."
+     },
+     {
+      "id": "F28",
+      "source": "web",
+      "destination": "app",
+      "service": "postgres",
+      "expected": "deny",
+      "explanation": "The web tier calls only the application API on TCP 8443; PostgreSQL to the application tier is not required."
+     },
+     {
+      "id": "F29",
+      "source": "app",
+      "destination": "alb",
+      "service": "https",
+      "expected": "deny",
+      "explanation": "The application tier receives requests only from the web tier and never contacts the load balancer (HTTPS)."
+     },
+     {
+      "id": "F30",
+      "source": "app",
+      "destination": "alb",
+      "service": "http",
+      "expected": "deny",
+      "explanation": "The application tier receives requests only from the web tier and never contacts the load balancer (HTTP)."
+     },
+     {
+      "id": "F31",
+      "source": "app",
+      "destination": "alb",
+      "service": "ssh",
+      "expected": "deny",
+      "explanation": "The application tier receives requests only from the web tier and never contacts the load balancer (SSH)."
+     },
+     {
+      "id": "F32",
+      "source": "app",
+      "destination": "alb",
+      "service": "rdp",
+      "expected": "deny",
+      "explanation": "The application tier receives requests only from the web tier and never contacts the load balancer (RDP)."
+     },
+     {
+      "id": "F33",
+      "source": "app",
+      "destination": "alb",
+      "service": "app_api",
+      "expected": "deny",
+      "explanation": "The application tier receives requests only from the web tier and never contacts the load balancer (the application API (TCP 8443))."
+     },
+     {
+      "id": "F34",
+      "source": "app",
+      "destination": "alb",
+      "service": "postgres",
+      "expected": "deny",
+      "explanation": "The application tier receives requests only from the web tier and never contacts the load balancer (PostgreSQL)."
+     },
+     {
+      "id": "F35",
+      "source": "app",
+      "destination": "web",
+      "service": "https",
+      "expected": "deny",
+      "explanation": "The application tier's API responses are return traffic; it does not initiate connections (HTTPS) to the web tier."
+     },
+     {
+      "id": "F36",
+      "source": "app",
+      "destination": "web",
+      "service": "http",
+      "expected": "deny",
+      "explanation": "The application tier's API responses are return traffic; it does not initiate connections (HTTP) to the web tier."
+     },
+     {
+      "id": "F37",
+      "source": "app",
+      "destination": "web",
+      "service": "ssh",
+      "expected": "deny",
+      "explanation": "The application tier's API responses are return traffic; it does not initiate connections (SSH) to the web tier."
+     },
+     {
+      "id": "F38",
+      "source": "app",
+      "destination": "web",
+      "service": "rdp",
+      "expected": "deny",
+      "explanation": "The application tier's API responses are return traffic; it does not initiate connections (RDP) to the web tier."
+     },
+     {
+      "id": "F39",
+      "source": "app",
+      "destination": "web",
+      "service": "app_api",
+      "expected": "deny",
+      "explanation": "The application tier's API responses are return traffic; it does not initiate connections (the application API (TCP 8443)) to the web tier."
+     },
+     {
+      "id": "F40",
+      "source": "app",
+      "destination": "web",
+      "service": "postgres",
+      "expected": "deny",
+      "explanation": "The application tier's API responses are return traffic; it does not initiate connections (PostgreSQL) to the web tier."
+     },
+     {
+      "id": "F41",
+      "source": "app",
+      "destination": "db",
+      "service": "https",
+      "expected": "deny",
+      "explanation": "The application tier needs only PostgreSQL on the database; HTTPS is not required (the managed database has no shell)."
+     },
+     {
+      "id": "F42",
+      "source": "app",
+      "destination": "db",
+      "service": "http",
+      "expected": "deny",
+      "explanation": "The application tier needs only PostgreSQL on the database; HTTP is not required (the managed database has no shell)."
+     },
+     {
+      "id": "F43",
+      "source": "app",
+      "destination": "db",
+      "service": "ssh",
+      "expected": "deny",
+      "explanation": "The application tier needs only PostgreSQL on the database; SSH is not required (the managed database has no shell)."
+     },
+     {
+      "id": "F44",
+      "source": "app",
+      "destination": "db",
+      "service": "rdp",
+      "expected": "deny",
+      "explanation": "The application tier needs only PostgreSQL on the database; RDP is not required (the managed database has no shell)."
+     },
+     {
+      "id": "F45",
+      "source": "app",
+      "destination": "db",
+      "service": "app_api",
+      "expected": "deny",
+      "explanation": "The application tier needs only PostgreSQL on the database; the application API (TCP 8443) is not required (the managed database has no shell)."
+     },
+     {
+      "id": "F46",
+      "source": "admin_vpn",
+      "destination": "alb",
+      "service": "https",
+      "expected": "deny",
+      "explanation": "The load balancer is managed through the provider console, and staff internet traffic (including visits to the public site) does not use the VPN, so HTTPS from admin_vpn to the load balancer is not needed."
+     },
+     {
+      "id": "F47",
+      "source": "admin_vpn",
+      "destination": "alb",
+      "service": "http",
+      "expected": "deny",
+      "explanation": "The load balancer is managed through the provider console, and staff internet traffic (including visits to the public site) does not use the VPN, so HTTP from admin_vpn to the load balancer is not needed."
+     },
+     {
+      "id": "F48",
+      "source": "admin_vpn",
+      "destination": "alb",
+      "service": "ssh",
+      "expected": "deny",
+      "explanation": "The load balancer is managed through the provider console, and staff internet traffic (including visits to the public site) does not use the VPN, so SSH from admin_vpn to the load balancer is not needed."
+     },
+     {
+      "id": "F49",
+      "source": "admin_vpn",
+      "destination": "alb",
+      "service": "rdp",
+      "expected": "deny",
+      "explanation": "The load balancer is managed through the provider console, and staff internet traffic (including visits to the public site) does not use the VPN, so RDP from admin_vpn to the load balancer is not needed."
+     },
+     {
+      "id": "F50",
+      "source": "admin_vpn",
+      "destination": "alb",
+      "service": "app_api",
+      "expected": "deny",
+      "explanation": "The load balancer is managed through the provider console, and staff internet traffic (including visits to the public site) does not use the VPN, so the application API (TCP 8443) from admin_vpn to the load balancer is not needed."
+     },
+     {
+      "id": "F51",
+      "source": "admin_vpn",
+      "destination": "alb",
+      "service": "postgres",
+      "expected": "deny",
+      "explanation": "The load balancer is managed through the provider console, and staff internet traffic (including visits to the public site) does not use the VPN, so PostgreSQL from admin_vpn to the load balancer is not needed."
+     },
+     {
+      "id": "F52",
+      "source": "admin_vpn",
+      "destination": "web",
+      "service": "https",
+      "expected": "deny",
+      "explanation": "Operations staff manage these Linux instances over SSH only; HTTPS from admin_vpn is not required."
+     },
+     {
+      "id": "F53",
+      "source": "admin_vpn",
+      "destination": "web",
+      "service": "http",
+      "expected": "deny",
+      "explanation": "Operations staff manage these Linux instances over SSH only; HTTP from admin_vpn is not required."
+     },
+     {
+      "id": "F54",
+      "source": "admin_vpn",
+      "destination": "web",
+      "service": "rdp",
+      "expected": "deny",
+      "explanation": "Operations staff manage these Linux instances over SSH only; RDP from admin_vpn is not required."
+     },
+     {
+      "id": "F55",
+      "source": "admin_vpn",
+      "destination": "web",
+      "service": "app_api",
+      "expected": "deny",
+      "explanation": "Operations staff manage these Linux instances over SSH only; the application API (TCP 8443) from admin_vpn is not required."
+     },
+     {
+      "id": "F56",
+      "source": "admin_vpn",
+      "destination": "web",
+      "service": "postgres",
+      "expected": "deny",
+      "explanation": "Operations staff manage these Linux instances over SSH only; PostgreSQL from admin_vpn is not required."
+     },
+     {
+      "id": "F57",
+      "source": "admin_vpn",
+      "destination": "app",
+      "service": "https",
+      "expected": "deny",
+      "explanation": "Operations staff manage these Linux instances over SSH only; HTTPS from admin_vpn is not required."
+     },
+     {
+      "id": "F58",
+      "source": "admin_vpn",
+      "destination": "app",
+      "service": "http",
+      "expected": "deny",
+      "explanation": "Operations staff manage these Linux instances over SSH only; HTTP from admin_vpn is not required."
+     },
+     {
+      "id": "F59",
+      "source": "admin_vpn",
+      "destination": "app",
+      "service": "rdp",
+      "expected": "deny",
+      "explanation": "Operations staff manage these Linux instances over SSH only; RDP from admin_vpn is not required."
+     },
+     {
+      "id": "F60",
+      "source": "admin_vpn",
+      "destination": "app",
+      "service": "app_api",
+      "expected": "deny",
+      "explanation": "Operations staff manage these Linux instances over SSH only; the application API (TCP 8443) from admin_vpn is not required."
+     },
+     {
+      "id": "F61",
+      "source": "admin_vpn",
+      "destination": "app",
+      "service": "postgres",
+      "expected": "deny",
+      "explanation": "Operations staff manage these Linux instances over SSH only; PostgreSQL from admin_vpn is not required."
+     },
+     {
+      "id": "F62",
+      "source": "admin_vpn",
+      "destination": "db",
+      "service": "https",
+      "expected": "deny",
+      "explanation": "Database maintenance uses PostgreSQL only; the managed database has no shell, and HTTPS is not required."
+     },
+     {
+      "id": "F63",
+      "source": "admin_vpn",
+      "destination": "db",
+      "service": "http",
+      "expected": "deny",
+      "explanation": "Database maintenance uses PostgreSQL only; the managed database has no shell, and HTTP is not required."
+     },
+     {
+      "id": "F64",
+      "source": "admin_vpn",
+      "destination": "db",
+      "service": "ssh",
+      "expected": "deny",
+      "explanation": "Database maintenance uses PostgreSQL only; the managed database has no shell, and SSH is not required."
+     },
+     {
+      "id": "F65",
+      "source": "admin_vpn",
+      "destination": "db",
+      "service": "rdp",
+      "expected": "deny",
+      "explanation": "Database maintenance uses PostgreSQL only; the managed database has no shell, and RDP is not required."
+     },
+     {
+      "id": "F66",
+      "source": "admin_vpn",
+      "destination": "db",
+      "service": "app_api",
+      "expected": "deny",
+      "explanation": "Database maintenance uses PostgreSQL only; the managed database has no shell, and the application API (TCP 8443) is not required."
+     },
+     {
+      "id": "F67",
+      "source": "internet",
+      "destination": "db",
+      "service": "postgres",
+      "expected": "deny",
+      "critical": true,
+      "explanation": "The database must never be reachable from the internet."
+     },
+     {
+      "id": "F68",
+      "source": "internet",
+      "destination": "web",
+      "service": "ssh",
+      "expected": "deny",
+      "critical": true,
+      "explanation": "SSH to the instances is allowed only from admin_vpn; never from the internet."
+     },
+     {
+      "id": "F69",
+      "source": "internet",
+      "destination": "app",
+      "service": "app_api",
+      "expected": "deny",
+      "critical": true,
+      "explanation": "The internet reaches only the load balancer, never the application tier."
+     },
+     {
+      "id": "F70",
+      "source": "internet",
+      "destination": "admin_vpn",
+      "service": "rdp",
+      "expected": "deny",
+      "critical": true,
+      "explanation": "Nothing may open connections into the operations VPN pool."
+     },
+     {
+      "id": "F71",
+      "source": "web",
+      "destination": "db",
+      "service": "postgres",
+      "expected": "deny",
+      "critical": true,
+      "explanation": "The web tier must not bypass the application tier to reach the database."
+     },
+     {
+      "id": "F72",
+      "source": "alb",
+      "destination": "app",
+      "service": "app_api",
+      "expected": "deny",
+      "critical": true,
+      "explanation": "The load balancer forwards only to the web tier; skipping a tier defeats the design."
+     },
+     {
+      "id": "F73",
+      "source": "app",
+      "destination": "internet",
+      "service": "https",
+      "expected": "deny",
+      "critical": true,
+      "explanation": "No instance needs outbound internet access (it is patched by image replacement); an outbound path is how malware calls home or data leaves."
+     },
+     {
+      "id": "F74",
+      "source": "db",
+      "destination": "internet",
+      "service": "https",
+      "expected": "deny",
+      "critical": true,
+      "explanation": "The database initiates no connections, least of all to the internet."
+     },
+     {
+      "id": "F75",
+      "source": "db",
+      "destination": "app",
+      "service": "ssh",
+      "expected": "deny",
+      "critical": true,
+      "explanation": "The database initiates no connections; query results are return traffic."
+     }
+    ],
+    "critical_rule": "Critical security failure (the task scores 0): letting the internet reach anything other than the load balancer; letting anything in the VPC, including admin_vpn, initiate connections to the internet; letting the load balancer reach the application or database tier, or the web tier reach the database, directly; letting the database initiate any connection; or letting the load balancer or any tier open connections into admin_vpn.",
+    "critical_pairs": [
+     [
+      "internet",
+      "web"
+     ],
+     [
+      "internet",
+      "app"
+     ],
+     [
+      "internet",
+      "db"
+     ],
+     [
+      "internet",
+      "admin_vpn"
+     ],
+     [
+      "alb",
+      "internet"
+     ],
+     [
+      "web",
+      "internet"
+     ],
+     [
+      "app",
+      "internet"
+     ],
+     [
+      "db",
+      "internet"
+     ],
+     [
+      "admin_vpn",
+      "internet"
+     ],
+     [
+      "alb",
+      "app"
+     ],
+     [
+      "alb",
+      "db"
+     ],
+     [
+      "alb",
+      "admin_vpn"
+     ],
+     [
+      "web",
+      "db"
+     ],
+     [
+      "web",
+      "admin_vpn"
+     ],
+     [
+      "app",
+      "admin_vpn"
+     ],
+     [
+      "db",
+      "alb"
+     ],
+     [
+      "db",
+      "web"
+     ],
+     [
+      "db",
+      "app"
+     ],
+     [
+      "db",
+      "admin_vpn"
+     ]
+    ]
+   }
+  ],
+  "debrief": "Cloud security groups are virtual firewalls on each tier. Write one narrow rule per requirement: the internet reaches only the load balancer, each tier accepts traffic only from the tier in front of it, and management comes only from the operations VPN. Referencing another group (sg-app) or the exact pool (10.20.250.0/24) is narrower than a whole VPC range. Security groups are stateful, so return traffic needs no rule; subnet network ACLs are typically stateless and evaluated in rule-number order, so on an ACL you would also have to allow the ephemeral return ports explicitly. Common mistakes: SSH from 0.0.0.0/0, a database rule for the whole VPC, letting the web tier skip to the database, and outbound internet access that no requirement needs.",
+  "content_review": {
+   "batch": "pbq-c3",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "pbq_id": "PBQ-0023",
+  "title": "Correlating identity-provider sign-in alerts",
+  "competency": "log_analysis",
+  "objective_ids": [
+   "4.9",
+   "2.4",
+   "4.4",
+   "4.6"
+  ],
+  "concept_ids": [
+   "4.9-C02",
+   "4.4-C15",
+   "2.4-C30",
+   "2.4-C31",
+   "2.4-C32",
+   "2.4-C33",
+   "2.4-C35",
+   "4.6-C35",
+   "4.6-C05"
+  ],
+  "acronym_ids": [
+   "ACR-256",
+   "ACR-148",
+   "ACR-115",
+   "ACR-277",
+   "ACR-312",
+   "ACR-123"
+  ],
+  "difficulty": "hard",
+  "estimated_minutes": 10,
+  "source": "Original Security+ SY0-701 practice PBQ (Claude Code, 2026-11-08); not a CompTIA item",
+  "scenario": "An engineering consultancy uses a cloud identity provider (IdP) for single sign-on to email, file sharing and its admin portal. The SIEM ingests the IdP sign-in log and enriches it with the staff directory, registered devices and the corporate network ranges. On Tuesday morning the SIEM raised several correlated alerts. Classify each cluster of events and decide which accounts are compromised.",
+  "constraints": [
+   "Times are US Central on Tuesday. SIEM aggregate lines summarise events not shown individually.",
+   "Accounts lock after 10 failed sign-ins within 15 minutes. MFA uses push approval on a registered phone.",
+   "Every sign-in shown, including those from mail clients, was recorded by the IdP.",
+   "Treat the excerpt and the reference data as complete and accurate."
+  ],
+  "exhibits": [
+   {
+    "title": "Reference data",
+    "type": "table",
+    "columns": [
+     "Item",
+     "Details"
+    ],
+    "rows": [
+     [
+      "svc-report",
+      "Service account; non-interactive; runs a nightly export from 10.10.5.30 at 01:00 through the Reporting API; interactive sign-in is not permitted"
+     ],
+     [
+      "l.chen",
+      "HR manager, Chicago office"
+     ],
+     [
+      "adm.hwalsh",
+      "IT administrator account, Chicago office"
+     ],
+     [
+      "t.nguyen",
+      "Sales manager, works from home in Denver; uses the corporate VPN"
+     ],
+     [
+      "r.okafor",
+      "Project engineer, Chicago office; laptop CHI-LT-221"
+     ],
+     [
+      "p.morris",
+      "Consultant, Chicago office; help-desk ticket: changed password Mon 17:40"
+     ],
+     [
+      "198.51.100.0/26",
+      "Corporate VPN egress range; geo-IP databases place it in Ashburn, US"
+     ],
+     [
+      "198.51.100.130",
+      "Chicago office internet egress"
+     ],
+     [
+      "10.10.0.0/16",
+      "Chicago office internal network"
+     ]
+    ]
+   },
+   {
+    "title": "IdP sign-in events (SIEM view)",
+    "type": "log",
+    "lines": [
+     {
+      "id": "L01",
+      "text": "01:00:04 user=svc-report src=10.10.5.30 app=Reporting-API auth=client_secret result=success"
+     },
+     {
+      "id": "L02",
+      "text": "02:03:11 user=l.chen src=203.0.113.29 geo=Bucharest,RO app=Email auth=password result=password_ok mfa=push_sent"
+     },
+     {
+      "id": "L03",
+      "text": "02:03:41 user=l.chen src=203.0.113.29 mfa=push_denied"
+     },
+     {
+      "id": "L04",
+      "text": "SIEM aggregate: user=l.chen src=203.0.113.29 8 further push requests denied or timed out 02:04-02:16"
+     },
+     {
+      "id": "L05",
+      "text": "02:17:09 user=l.chen src=203.0.113.29 mfa=push_approved result=success"
+     },
+     {
+      "id": "L06",
+      "text": "02:19:30 user=l.chen src=203.0.113.29 app=Security-Info action=register_mfa_method device=new_authenticator"
+     },
+     {
+      "id": "L07",
+      "text": "03:10:05 user=a.ross src=192.0.2.66 geo=Amsterdam,NL(hosting) app=Email auth=password result=failure reason=invalid_password"
+     },
+     {
+      "id": "L08",
+      "text": "03:10:12 user=b.ivanov src=192.0.2.66 geo=Amsterdam,NL(hosting) app=Email auth=password result=failure reason=invalid_password"
+     },
+     {
+      "id": "L09",
+      "text": "03:10:20 user=k.baptiste src=192.0.2.66 geo=Amsterdam,NL(hosting) app=Email auth=password result=failure reason=invalid_password"
+     },
+     {
+      "id": "L10",
+      "text": "03:10:29 user=m.dorsey src=192.0.2.66 geo=Amsterdam,NL(hosting) app=Email auth=password result=failure reason=invalid_password"
+     },
+     {
+      "id": "L11",
+      "text": "SIEM aggregate: src=192.0.2.66 214 distinct accounts, 1 failed attempt each, 03:10-03:41, 0 successes"
+     },
+     {
+      "id": "L12",
+      "text": "05:44:10 user=adm.hwalsh src=203.0.113.150 geo=Kyiv,UA app=Admin-Portal auth=password result=failure reason=invalid_password"
+     },
+     {
+      "id": "L13",
+      "text": "SIEM aggregate: user=adm.hwalsh src=203.0.113.150 10 failures 05:44:10-05:44:31, 0 successes"
+     },
+     {
+      "id": "L14",
+      "text": "05:44:31 user=adm.hwalsh result=account_locked"
+     },
+     {
+      "id": "L15",
+      "text": "08:02:37 user=t.nguyen src=192.0.2.140 geo=Denver,US device=SLS-LT-087(compliant) app=Email result=success mfa=push_approved"
+     },
+     {
+      "id": "L16",
+      "text": "08:09:15 user=t.nguyen src=198.51.100.14 geo=Ashburn,US device=SLS-LT-087(compliant) app=Files result=success mfa=session"
+     },
+     {
+      "id": "L17",
+      "text": "08:15:12 user=r.okafor src=198.51.100.130 geo=Chicago,US device=CHI-LT-221(compliant) app=Files result=success mfa=push_approved"
+     },
+     {
+      "id": "L18",
+      "text": "08:52:40 user=r.okafor src=203.0.113.81 geo=Sao Paulo,BR device=unregistered(Linux,Firefox) app=Files auth=session_token result=success"
+     },
+     {
+      "id": "L19",
+      "text": "08:55:03 user=r.okafor src=203.0.113.81 app=Files action=download files=1140"
+     },
+     {
+      "id": "L20",
+      "text": "SIEM aggregate: user=p.morris src=203.0.113.230 geo=Chicago,US(mobile carrier) device=p.morris-iPhone(registered) client=Exchange-ActiveSync 31 failures reason=invalid_password, about one every 30 min since Mon 17:45"
+     },
+     {
+      "id": "L21",
+      "text": "09:12:40 user=svc-report src=10.10.22.87(ENG-WS-114) app=Admin-Portal auth=password client=browser result=success"
+     },
+     {
+      "id": "L22",
+      "text": "09:14:05 user=svc-report src=10.10.22.87 app=Admin-Portal action=add_group_member group=Global-Admins member=svc-report"
+     }
+    ]
+   }
+  ],
+  "tasks": [
+   {
+    "task_id": "T1",
+    "kind": "match",
+    "points": 7,
+    "prompt": "Classify each cluster of events.",
+    "items": [
+     {
+      "id": "A",
+      "label": "Cluster A: L02-L06 (l.chen, 203.0.113.29)"
+     },
+     {
+      "id": "B",
+      "label": "Cluster B: L07-L11 (192.0.2.66)"
+     },
+     {
+      "id": "C",
+      "label": "Cluster C: L12-L14 (adm.hwalsh, 203.0.113.150)"
+     },
+     {
+      "id": "D",
+      "label": "Cluster D: L15-L16 (t.nguyen)"
+     },
+     {
+      "id": "E",
+      "label": "Cluster E: L17-L19 (r.okafor)"
+     },
+     {
+      "id": "F",
+      "label": "Cluster F: L20 (p.morris)"
+     },
+     {
+      "id": "G",
+      "label": "Cluster G: L01 and L21-L22 (svc-report)"
+     }
+    ],
+    "choices": [
+     {
+      "id": "spray",
+      "label": "Password spraying"
+     },
+     {
+      "id": "brute",
+      "label": "Brute-force password guessing against one account"
+     },
+     {
+      "id": "fatigue",
+      "label": "MFA fatigue (push bombing)"
+     },
+     {
+      "id": "travel",
+      "label": "Impossible travel: the account is in use from a second, distant location"
+     },
+     {
+      "id": "svc",
+      "label": "Misuse of a non-interactive service account"
+     },
+     {
+      "id": "benign",
+      "label": "Benign: explained by the reference data"
+     }
+    ],
+    "solution": {
+     "A": "fatigue",
+     "B": "spray",
+     "C": "brute",
+     "D": "benign",
+     "E": "travel",
+     "F": "benign",
+     "G": "svc"
+    },
+    "explanations": {
+     "A": "The password was already correct (password_ok); the attacker then sent push after push at 02:00 from Romania until the tired user approved one, and immediately registered a new authenticator for persistence. That is MFA fatigue, not password guessing.",
+     "B": "One source, 214 different accounts, one failed attempt each over half an hour: spraying a common password while staying below the 10-failure lockout. Brute force would hammer one account.",
+     "C": "Ten rapid guesses against a single privileged account in about 20 seconds from one address, reaching the 10-failure threshold and locking it: brute force. The lockout (L14) is the indicator that it was stopped.",
+     "D": "Denver to Ashburn in seven minutes looks like impossible travel, but 198.51.100.14 is in the corporate VPN egress range and the same compliant laptop is used: the user simply connected to the VPN.",
+     "E": "r.okafor was in the Chicago office on a compliant laptop at 08:15 and in Sao Paulo on an unregistered device 37 minutes later, reusing a session token and bulk-downloading files. No one can travel that far that fast, and both sessions are live (concurrent session usage).",
+     "F": "Regular failures about every 30 minutes since just after the Monday 17:40 password change, from the user's own registered phone mail client: the phone is retrying the old cached password. Fix the phone; this is not an attack, and the rate stays below the lockout threshold.",
+     "G": "L01 is the account's normal pattern. An interactive browser sign-in from an engineering workstation, which is not permitted for this account, followed by adding itself to Global Admins is service-account misuse with privilege escalation."
+    }
+   },
+   {
+    "task_id": "T2",
+    "kind": "multi_select",
+    "points": 4,
+    "prompt": "Select EVERY account that should be treated as compromised now (revoke its sessions, reset its credentials and review its activity).",
+    "choices": [
+     {
+      "id": "l.chen",
+      "label": "l.chen"
+     },
+     {
+      "id": "k.baptiste",
+      "label": "k.baptiste"
+     },
+     {
+      "id": "adm.hwalsh",
+      "label": "adm.hwalsh"
+     },
+     {
+      "id": "t.nguyen",
+      "label": "t.nguyen"
+     },
+     {
+      "id": "r.okafor",
+      "label": "r.okafor"
+     },
+     {
+      "id": "p.morris",
+      "label": "p.morris"
+     },
+     {
+      "id": "svc-report",
+      "label": "svc-report"
+     },
+     {
+      "id": "a.ross",
+      "label": "a.ross"
+     }
+    ],
+    "solution": [
+     "l.chen",
+     "r.okafor",
+     "svc-report"
+    ],
+    "explanations": {
+     "l.chen": "Compromised: the attacker knew the password, obtained an approved push and registered a new MFA method. Remove that method as well as resetting the password.",
+     "k.baptiste": "Targeted by the spray (L09) but the attempt failed and the spray had 0 successes; no evidence of compromise. Monitor it, as for every sprayed account.",
+     "adm.hwalsh": "The brute force never succeeded and the account locked. Block the source and keep the account under watch, but there is no sign-in to revoke.",
+     "t.nguyen": "Both sign-ins come from the user's own compliant laptop; the second address is the corporate VPN egress.",
+     "r.okafor": "Compromised: a stolen session token is in use from another continent and is downloading files. Revoke the sessions (a password reset alone does not end a token-based session).",
+     "p.morris": "Failures from the user's own registered phone after a password change: a stale cached password, not a compromise.",
+     "svc-report": "Compromised or misused: a non-interactive account signed in interactively from a workstation and granted itself Global Admin rights. Rotate its secret, remove the group membership and investigate ENG-WS-114.",
+     "a.ross": "One failed spray attempt (L07) and no success; not compromised."
+    }
+   }
+  ],
+  "debrief": "Correlation is about the shape of the events. Many accounts with one try each is spraying; many tries on one account is brute force; a correct password followed by a burst of denied pushes is MFA fatigue. Impossible travel and concurrent sessions point to a stolen credential or session token, but always check context such as VPN egress ranges and registered devices before escalating, and remember a stale cached password produces steady, regular failures from the user's own device. A service account used interactively is a strong indicator because its normal behaviour is so narrow. For token theft, revoke sessions as well as resetting passwords.",
+  "content_review": {
+   "batch": "pbq-c3",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "pbq_id": "PBQ-0024",
+  "title": "Forensic evidence handling in an insider case",
+  "competency": "incident_response",
+  "objective_ids": [
+   "4.8"
+  ],
+  "concept_ids": [
+   "4.8-C20",
+   "4.8-C13",
+   "4.8-C14",
+   "4.8-C15",
+   "4.8-C16",
+   "4.8-C17",
+   "4.8-C18"
+  ],
+  "acronym_ids": [
+   "ACR-254",
+   "ACR-126"
+  ],
+  "difficulty": "medium",
+  "estimated_minutes": 9,
+  "source": "Original Security+ SY0-701 practice PBQ (Claude Code, 2026-11-08); not a CompTIA item",
+  "scenario": "A freight-routing software company believes a senior developer who resigned on Friday copied the source code of its route-optimisation engine before leaving, and legal counsel expects litigation. The evidence is his company laptop (still powered on at his desk, screen locked, full-disk encryption with the recovery key escrowed in the directory), a USB flash drive found in his desk, his mailbox and the code repository's audit log. Review how the evidence is being acquired and handled.",
+  "constraints": [
+   "The evidence may be used in court, so it must be acquired and handled defensibly.",
+   "The custody log extract is complete for the period shown."
+  ],
+  "exhibits": [
+   {
+    "title": "Chain of custody log (extract)",
+    "type": "log",
+    "lines": [
+     {
+      "id": "CoC-1",
+      "text": "CoC-1: E-01 laptop S/N 5CG1234XYZ | 2026-11-02 09:14 | Seized by J. Ortiz (IR lead), signed JO | Purpose: collected from desk 4B after photographs and memory capture; shut down and sealed in bag A0417"
+     },
+     {
+      "id": "CoC-2",
+      "text": "CoC-2: E-01 | 2026-11-02 09:52 | Released by J. Ortiz (JO) | Received by: 'Forensics lab' (no name, no signature) | Purpose: imaging"
+     },
+     {
+      "id": "CoC-3",
+      "text": "CoC-3: E-01 | 2026-11-02, afternoon | Released by A. Kumar (examiner, AK) | Received by J. Ortiz (JO) | Purpose: return to storage, not imaged (lab backlog)"
+     },
+     {
+      "id": "CoC-4",
+      "text": "CoC-4: E-01 | 2026-11-02 17:30 to 2026-11-03 08:30 | Stored in J. Ortiz's desk drawer overnight"
+     },
+     {
+      "id": "CoC-5",
+      "text": "CoC-5: E-01 | 2026-11-03 08:30 | Released by J. Ortiz (JO) | Received by A. Kumar (AK) | Seal A0417 intact | Purpose: imaging"
+     },
+     {
+      "id": "CoC-6",
+      "text": "CoC-6: E-01 | 2026-11-03 08:41 | A. Kumar (AK) opened seal A0417 for imaging; 10:15 resealed in bag A0422, signed AK; stored in evidence locker 3"
+     },
+     {
+      "id": "CoC-7",
+      "text": "CoC-7: E-02 USB flash drive | 2026-11-02 10:30 | Released by J. Ortiz (JO) | Received by M. Shah (help desk, MS) | Purpose: plug it in and see what is on it"
+     },
+     {
+      "id": "CoC-8",
+      "text": "CoC-8: E-01 image | SHA-256 at acquisition 3f9a...c21e; recomputed 2026-11-04 before analysis: 3f9a...c21e"
+     },
+     {
+      "id": "CoC-9",
+      "text": "CoC-9: E-02 image | SHA-256 at acquisition 7b10...9d4f; recomputed 2026-11-04: 7b10...a0e2 | Note: 'minor difference, analysis continued'"
+     }
+    ]
+   }
+  ],
+  "tasks": [
+   {
+    "task_id": "T1",
+    "kind": "order",
+    "points": 3,
+    "prompt": "Put the steps for acquiring and examining the running laptop in order.",
+    "items": [
+     {
+      "id": "S1",
+      "label": "Photograph the laptop, its screen and attached devices, and note the time and who is present"
+     },
+     {
+      "id": "S2",
+      "label": "Capture the contents of RAM with a trusted tool run from external media"
+     },
+     {
+      "id": "S3",
+      "label": "Shut the laptop down, remove its drive and attach it to the forensic workstation through a hardware write blocker"
+     },
+     {
+      "id": "S4",
+      "label": "Create a bit-for-bit image of the drive and record the source drive's hash"
+     },
+     {
+      "id": "S5",
+      "label": "Hash the image and confirm the value matches the source hash"
+     },
+     {
+      "id": "S6",
+      "label": "Run keyword searches and build a timeline on a verified working copy of the image"
+     },
+     {
+      "id": "S7",
+      "label": "Write up the methods, tools, hash values and findings"
+     }
+    ],
+    "solution": [
+     "S1",
+     "S2",
+     "S3",
+     "S4",
+     "S5",
+     "S6",
+     "S7"
+    ],
+    "explanation": "Document the scene first, so its state is recorded before anyone touches it. RAM is the most volatile source and is lost at shutdown (it can also hold the decrypted volume key and open connections), so capture it before powering off. The drive is then imaged through a write blocker so the original is never modified; the image's hash is verified against the source before any analysis, analysis runs only on a verified copy, and the report comes last.",
+    "must_precede": [
+     [
+      "S2",
+      "S3"
+     ],
+     [
+      "S3",
+      "S4"
+     ],
+     [
+      "S4",
+      "S5"
+     ],
+     [
+      "S5",
+      "S6"
+     ],
+     [
+      "S1",
+      "S2"
+     ],
+     [
+      "S6",
+      "S7"
+     ]
+    ],
+    "prerequisite_rule": "Preserve and document the original scene before collection changes it. Preserve volatile evidence before actions that destroy it. Examine only acquired, integrity-verified copies, and report findings only after establishing them through analysis. Breaking any mandatory dependency scores 0 for the task."
+   },
+   {
+    "task_id": "T2",
+    "kind": "multi_select",
+    "points": 4,
+    "prompt": "Select EVERY custody log entry that shows a defect that weakens the evidence.",
+    "choices": [
+     {
+      "id": "CoC-1",
+      "label": "CoC-1: E-01 laptop S/N 5CG1234XYZ | 2026-11-02 09:14 | Seized by J. Ortiz (IR lead), signed JO | Purpose: collected from desk 4B after photographs and memory capture; shut down and sealed in bag A0417"
+     },
+     {
+      "id": "CoC-2",
+      "label": "CoC-2: E-01 | 2026-11-02 09:52 | Released by J. Ortiz (JO) | Received by: 'Forensics lab' (no name, no signature) | Purpose: imaging"
+     },
+     {
+      "id": "CoC-3",
+      "label": "CoC-3: E-01 | 2026-11-02, afternoon | Released by A. Kumar (examiner, AK) | Received by J. Ortiz (JO) | Purpose: return to storage, not imaged (lab backlog)"
+     },
+     {
+      "id": "CoC-4",
+      "label": "CoC-4: E-01 | 2026-11-02 17:30 to 2026-11-03 08:30 | Stored in J. Ortiz's desk drawer overnight"
+     },
+     {
+      "id": "CoC-5",
+      "label": "CoC-5: E-01 | 2026-11-03 08:30 | Released by J. Ortiz (JO) | Received by A. Kumar (AK) | Seal A0417 intact | Purpose: imaging"
+     },
+     {
+      "id": "CoC-6",
+      "label": "CoC-6: E-01 | 2026-11-03 08:41 | A. Kumar (AK) opened seal A0417 for imaging; 10:15 resealed in bag A0422, signed AK; stored in evidence locker 3"
+     },
+     {
+      "id": "CoC-7",
+      "label": "CoC-7: E-02 USB flash drive | 2026-11-02 10:30 | Released by J. Ortiz (JO) | Received by M. Shah (help desk, MS) | Purpose: plug it in and see what is on it"
+     },
+     {
+      "id": "CoC-8",
+      "label": "CoC-8: E-01 image | SHA-256 at acquisition 3f9a...c21e; recomputed 2026-11-04 before analysis: 3f9a...c21e"
+     },
+     {
+      "id": "CoC-9",
+      "label": "CoC-9: E-02 image | SHA-256 at acquisition 7b10...9d4f; recomputed 2026-11-04: 7b10...a0e2 | Note: 'minor difference, analysis continued'"
+     }
+    ],
+    "solution": [
+     "CoC-2",
+     "CoC-3",
+     "CoC-4",
+     "CoC-7",
+     "CoC-9"
+    ],
+    "explanations": {
+     "CoC-1": "Sound: identified item with serial number, named and signed collector, time, place, photographs and a numbered seal.",
+     "CoC-2": "Defect: a transfer must name and be signed by the person who received the evidence. 'Forensics lab' leaves a gap in who held the laptop.",
+     "CoC-3": "Defect: 'afternoon' is not a time. Every transfer needs an exact date and time so the custody timeline has no unexplained gaps.",
+     "CoC-4": "Defect: evidence must be stored in a secured, access-controlled place such as an evidence locker, not a desk drawer others can open.",
+     "CoC-5": "Sound: named and signed transfer with time and purpose, and the seal is recorded as intact.",
+     "CoC-6": "Sound: opening a seal is fine when the log records who opened it, when, why and the new seal number. A changed seal number alone is not a defect.",
+     "CoC-7": "Defect: handing the original drive to an untrained person to browse alters timestamps and possibly content. It should be imaged through a write blocker by an examiner.",
+     "CoC-8": "Sound: the image hash matches the acquisition value, proving the image was not altered.",
+     "CoC-9": "Defect: any hash mismatch means the image no longer matches what was acquired. 'Minor difference' does not exist for hashes; analysis must stop and the cause be investigated (re-image from the original if possible)."
+    }
+   },
+   {
+    "task_id": "T3",
+    "kind": "match",
+    "points": 7,
+    "prompt": "Match each activity to the forensic or legal concept it represents.",
+    "items": [
+     {
+      "id": "I1",
+      "label": "Counsel tells IT to suspend the 90-day mailbox auto-deletion for the developer, his manager and two team leads, and instructs them in writing not to delete related files"
+     },
+     {
+      "id": "I2",
+      "label": "The other side's lawyers request every email and chat message mentioning 'RouteOpt' from 1 August to 31 October; the firm collects them, removes duplicates, reviews them for privilege and hands them over in a searchable format"
+     },
+     {
+      "id": "I3",
+      "label": "Before testifying, the examiner recomputes the image's SHA-256 digest and compares it with the value recorded when the image was made"
+     },
+     {
+      "id": "I4",
+      "label": "The original drive stays sealed in a tamper-evident bag in a locked evidence room, and analysts work only on verified copies"
+     },
+     {
+      "id": "I5",
+      "label": "Using the repository provider's administrator export, the firm makes a complete, verifiable copy of the audit log and the developer's cloud-synced folder"
+     },
+     {
+      "id": "I6",
+      "label": "The examiner documents each tool and version, every step taken and the findings in plain language, so that another examiner could repeat the work"
+     },
+     {
+      "id": "I7",
+      "label": "A sign-off sheet records each time the USB drive passes from one person to another, with date, time, purpose and both signatures"
+     }
+    ],
+    "choices": [
+     {
+      "id": "hold",
+      "label": "Legal hold"
+     },
+     {
+      "id": "ediscovery",
+      "label": "E-discovery"
+     },
+     {
+      "id": "hashing",
+      "label": "Integrity verification by hashing"
+     },
+     {
+      "id": "preservation",
+      "label": "Preservation"
+     },
+     {
+      "id": "acquisition",
+      "label": "Acquisition"
+     },
+     {
+      "id": "reporting",
+      "label": "Reporting"
+     },
+     {
+      "id": "custody",
+      "label": "Chain of custody"
+     },
+     {
+      "id": "rca",
+      "label": "Root cause analysis"
+     },
+     {
+      "id": "retention",
+      "label": "Routine data retention schedule"
+     }
+    ],
+    "solution": {
+     "I1": "hold",
+     "I2": "ediscovery",
+     "I3": "hashing",
+     "I4": "preservation",
+     "I5": "acquisition",
+     "I6": "reporting",
+     "I7": "custody"
+    },
+    "explanations": {
+     "I1": "A legal hold suspends normal deletion and tells custodians to keep potentially relevant data once litigation is expected. It overrides the routine retention schedule rather than being one.",
+     "I2": "E-discovery is identifying, collecting, reviewing and producing electronically stored information for legal proceedings.",
+     "I3": "Recomputing the hash and comparing it with the acquisition value proves the image is unchanged.",
+     "I4": "Preservation protects evidence from alteration or loss: sealed originals, controlled storage and work on verified copies. Chain of custody documents who handled it; this item is about protecting it.",
+     "I5": "Acquisition is making a forensically sound copy of the evidence, here from a cloud source through the provider's export.",
+     "I6": "Reporting documents methods, tools and findings clearly enough to be reproduced and defended.",
+     "I7": "Chain of custody is the documented record of every person who handled the evidence, when and why."
+    }
+   }
+  ],
+  "debrief": "Defensible forensics depends on being able to prove that the evidence is what you say it is and has not changed. Document first, collect the most volatile data first, acquire through a write blocker and verify every image by hash before analysing a copy. The custody log must show named, signed, exactly timed transfers and secure storage, and a hash mismatch stops the work. Legal hold, preservation, chain of custody, e-discovery and reporting are separate duties: suspending deletion, protecting the evidence, recording its handling, producing data for the court and explaining the work.",
+  "content_review": {
+   "batch": "pbq-c3",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "pbq_id": "PBQ-0025",
+  "title": "Reading SPF, DKIM and DMARC records",
+  "competency": "secure_protocols",
+  "objective_ids": [
+   "4.5"
+  ],
+  "concept_ids": [
+   "4.5-C32",
+   "4.5-C20",
+   "4.5-C21",
+   "4.5-C22"
+  ],
+  "acronym_ids": [
+   "ACR-269",
+   "ACR-062",
+   "ACR-065",
+   "ACR-067",
+   "ACR-261",
+   "ACR-123"
+  ],
+  "difficulty": "hard",
+  "estimated_minutes": 10,
+  "source": "Original Security+ SY0-701 practice PBQ (Claude Code, 2026-11-08); not a CompTIA item",
+  "scenario": "The mail team of a company that sends from example.com, through its own servers and a bulk-mail vendor, has just tightened its email authentication records. A partner's receiving mail server logged eight messages that claim to come from example.com or its hr.example.com subdomain. Using the published DNS records and the receiver's DKIM results, work out what happens to each message.",
+  "constraints": [
+   "The receiver checks SPF against the envelope sender (Return-Path) domain, verifies DKIM signatures, and applies the DMARC policy of the visible From domain exactly as published. No other filtering applies.",
+   "DMARC alignment: relaxed means the two domains share the same organizational domain (example.com); strict means they must be identical. If no DMARC record exists at a subdomain, the receiver uses the organizational domain's record.",
+   "The records shown are the only relevant TXT records at those names. All addresses and domains are documentation examples."
+  ],
+  "exhibits": [
+   {
+    "title": "Published DNS TXT records",
+    "type": "table",
+    "columns": [
+     "Name",
+     "Type",
+     "Value"
+    ],
+    "rows": [
+     [
+      "example.com",
+      "TXT",
+      "\"v=spf1 ip4:192.0.2.0/27 include:_spf.mailvendor.example.net -all\""
+     ],
+     [
+      "_spf.mailvendor.example.net",
+      "TXT",
+      "\"v=spf1 ip4:198.51.100.0/24 -all\""
+     ],
+     [
+      "mailvendor.example.net",
+      "TXT",
+      "\"v=spf1 include:_spf.mailvendor.example.net -all\""
+     ],
+     [
+      "mailer.example.org",
+      "TXT",
+      "\"v=spf1 ip4:203.0.113.0/28 -all\""
+     ],
+     [
+      "lists.example.edu",
+      "TXT",
+      "\"v=spf1 ip4:203.0.113.128/26 -all\""
+     ],
+     [
+      "s1._domainkey.example.com",
+      "TXT",
+      "\"v=DKIM1; k=rsa; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAwq...IDAQAB\" (key shortened here)"
+     ],
+     [
+      "_dmarc.example.com",
+      "TXT",
+      "\"v=DMARC1; p=quarantine; sp=reject; pct=100; adkim=r; aspf=s; rua=mailto:dmarc-rua@example.com\""
+     ],
+     [
+      "_dmarc.hr.example.com",
+      "TXT",
+      "(no record exists)"
+     ]
+    ]
+   },
+   {
+    "title": "Messages logged by the receiver",
+    "type": "table",
+    "columns": [
+     "Msg",
+     "From (header)",
+     "Return-Path (envelope sender)",
+     "Connecting IP",
+     "DKIM result"
+    ],
+    "rows": [
+     [
+      "M1",
+      "billing@example.com",
+      "bounce@example.com",
+      "192.0.2.10",
+      "d=example.com s=s1: pass"
+     ],
+     [
+      "M2",
+      "news@example.com",
+      "bounces@mailvendor.example.net",
+      "198.51.100.40",
+      "d=example.com s=s1: pass"
+     ],
+     [
+      "M3",
+      "ceo@example.com",
+      "ceo@example.com",
+      "203.0.113.88",
+      "no signature"
+     ],
+     [
+      "M4",
+      "payroll@example.com",
+      "bounce@mailer.example.org",
+      "203.0.113.5",
+      "d=mailer.example.org: pass"
+     ],
+     [
+      "M5",
+      "support@example.com",
+      "list-bounces@lists.example.edu",
+      "203.0.113.140",
+      "d=example.com s=s1: fail (body hash did not verify)"
+     ],
+     [
+      "M6",
+      "alerts@hr.example.com",
+      "bounce@example.com",
+      "192.0.2.25",
+      "no signature"
+     ],
+     [
+      "M7",
+      "alerts@hr.example.com",
+      "bounces@mailvendor.example.net",
+      "198.51.100.77",
+      "d=example.com s=s1: pass"
+     ],
+     [
+      "M8",
+      "orders@example.com",
+      "orders@example.com",
+      "203.0.113.60",
+      "d=example.com s=s1: pass"
+     ]
+    ]
+   }
+  ],
+  "tasks": [
+   {
+    "task_id": "T1",
+    "kind": "match",
+    "points": 8,
+    "prompt": "Decide what the receiver does with each message.",
+    "items": [
+     {
+      "id": "M1",
+      "label": "M1: From billing@example.com, Return-Path bounce@example.com, IP 192.0.2.10, DKIM d=example.com s=s1: pass"
+     },
+     {
+      "id": "M2",
+      "label": "M2: From news@example.com, Return-Path bounces@mailvendor.example.net, IP 198.51.100.40, DKIM d=example.com s=s1: pass"
+     },
+     {
+      "id": "M3",
+      "label": "M3: From ceo@example.com, Return-Path ceo@example.com, IP 203.0.113.88, DKIM no signature"
+     },
+     {
+      "id": "M4",
+      "label": "M4: From payroll@example.com, Return-Path bounce@mailer.example.org, IP 203.0.113.5, DKIM d=mailer.example.org: pass"
+     },
+     {
+      "id": "M5",
+      "label": "M5: From support@example.com, Return-Path list-bounces@lists.example.edu, IP 203.0.113.140, DKIM d=example.com s=s1: fail (body hash did not verify)"
+     },
+     {
+      "id": "M6",
+      "label": "M6: From alerts@hr.example.com, Return-Path bounce@example.com, IP 192.0.2.25, DKIM no signature"
+     },
+     {
+      "id": "M7",
+      "label": "M7: From alerts@hr.example.com, Return-Path bounces@mailvendor.example.net, IP 198.51.100.77, DKIM d=example.com s=s1: pass"
+     },
+     {
+      "id": "M8",
+      "label": "M8: From orders@example.com, Return-Path orders@example.com, IP 203.0.113.60, DKIM d=example.com s=s1: pass"
+     }
+    ],
+    "choices": [
+     {
+      "id": "deliver",
+      "label": "DMARC passes: delivered normally"
+     },
+     {
+      "id": "quarantine",
+      "label": "DMARC fails: quarantined (junk folder)"
+     },
+     {
+      "id": "reject",
+      "label": "DMARC fails: rejected during the SMTP session"
+     },
+     {
+      "id": "monitor",
+      "label": "DMARC fails: delivered normally, because the policy only asks for reports"
+     }
+    ],
+    "solution": {
+     "M1": "deliver",
+     "M2": "deliver",
+     "M3": "quarantine",
+     "M4": "quarantine",
+     "M5": "quarantine",
+     "M6": "reject",
+     "M7": "deliver",
+     "M8": "deliver"
+    },
+    "explanations": {
+     "M1": "192.0.2.10 is inside 192.0.2.0/27, so SPF passes for example.com, which is identical to the From domain; DKIM d=example.com also passes and aligns. DMARC passes.",
+     "M2": "SPF passes, but for mailvendor.example.net (198.51.100.40 is in the vendor's included range), which does not align with example.com. The DKIM signature d=example.com passes and aligns, and one aligned pass is enough. DMARC passes.",
+     "M3": "203.0.113.88 is in neither 192.0.2.0/27 nor the vendor's 198.51.100.0/24, so '-all' makes SPF fail, and there is no DKIM signature. DMARC fails, and the From domain example.com has p=quarantine. This is a direct spoof of the CEO.",
+     "M4": "SPF and DKIM both pass, but for mailer.example.org, not example.com, so neither aligns with the From domain. DMARC fails and p=quarantine applies. Passing SPF alone proves nothing about the visible sender.",
+     "M5": "The mailing list rewrote the envelope sender, so SPF passes only for the unaligned lists.example.edu, and the footer it added broke the example.com DKIM signature. DMARC fails and p=quarantine applies: a known side effect of forwarding and mailing lists.",
+     "M6": "SPF passes for example.com, but aspf=s requires an exact match and the From domain is hr.example.com, so SPF does not align; there is no DKIM. DMARC fails. With no record at _dmarc.hr.example.com, the example.com record applies, and for a subdomain its sp=reject is used, so the message is rejected.",
+     "M7": "SPF passes only for the unaligned vendor domain, but DKIM d=example.com passes, and with adkim=r example.com and hr.example.com share an organizational domain, so DKIM aligns. DMARC passes.",
+     "M8": "203.0.113.60 is not authorized, so SPF fails (perhaps a new service not yet added to the record), but the aligned DKIM signature d=example.com passes, so DMARC still passes."
+    }
+   },
+   {
+    "task_id": "T2",
+    "kind": "multi_select",
+    "points": 4,
+    "prompt": "Select EVERY true statement about these records.",
+    "choices": [
+     {
+      "id": "all",
+      "label": "In the example.com SPF record, '-all' means any host not listed is not authorized, so SPF fails for it"
+     },
+     {
+      "id": "key",
+      "label": "The DKIM public key for selector s1 is published at s1._domainkey.example.com, and the matching private key stays on the signing system"
+     },
+     {
+      "id": "rua",
+      "label": "The rua tag names the mailbox that receives aggregate DMARC reports"
+     },
+     {
+      "id": "pct",
+      "label": "Because pct=100, the published policy applies to every message that fails DMARC"
+     },
+     {
+      "id": "from",
+      "label": "SPF checks the address in the From header that users see"
+     },
+     {
+      "id": "encrypt",
+      "label": "DKIM encrypts the message body so it cannot be read in transit"
+     },
+     {
+      "id": "none",
+      "label": "Changing p=quarantine to p=none would make receivers block more spoofed mail"
+     },
+     {
+      "id": "spfpass",
+      "label": "A message whose SPF check passes always passes DMARC"
+     }
+    ],
+    "solution": [
+     "all",
+     "key",
+     "rua",
+     "pct"
+    ],
+    "explanations": {
+     "all": "True: '-all' is a hard fail for every sender not matched by an earlier mechanism ('~all' would be a soft fail).",
+     "key": "True: receivers fetch the public key from <selector>._domainkey.<domain>; the private key signs and is never published.",
+     "rua": "True: rua= gives the destination for aggregate reports (ruf= is for failure reports).",
+     "pct": "True: pct is the percentage of failing messages the policy is applied to; 100 means all of them.",
+     "from": "False: SPF checks the envelope sender (Return-Path or HELO) domain. Tying it to the visible From domain is DMARC alignment's job.",
+     "encrypt": "False: DKIM signs selected headers and the body so changes can be detected; it provides integrity and domain authentication, not confidentiality.",
+     "none": "False: p=none only asks for reports (monitoring); it weakens enforcement.",
+     "spfpass": "False: M4, M5 and M6 all pass SPF yet fail DMARC, because the domain SPF checked does not align with the From domain."
+    }
+   }
+  ],
+  "debrief": "SPF authorizes sending IP addresses for the envelope-sender domain, DKIM proves a domain signed the message and that it was not changed, and DMARC ties both to the From domain users see. DMARC passes when at least one of SPF or DKIM passes and aligns with the From domain (relaxed: same organizational domain; strict: identical). Then the policy applies: none (report only), quarantine or reject, with sp= for subdomains and pct= for the share of failing mail it covers. Forwarding and mailing lists break SPF alignment and often DKIM, which is why DKIM signing of every legitimate stream matters before moving to reject.",
+  "content_review": {
+   "batch": "pbq-c3",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "pbq_id": "PBQ-0026",
+  "title": "Least-privilege review of a cloud IAM policy",
+  "competency": "cloud_security",
+  "objective_ids": [
+   "3.1",
+   "4.6"
+  ],
+  "concept_ids": [
+   "3.1-C01",
+   "3.1-C03",
+   "4.6-C17",
+   "4.6-C02"
+  ],
+  "acronym_ids": [
+   "ACR-110",
+   "ACR-010",
+   "ACR-148"
+  ],
+  "difficulty": "hard",
+  "estimated_minutes": 9,
+  "source": "Original Security+ SY0-701 practice PBQ (Claude Code, 2026-11-08); not a CompTIA item",
+  "scenario": "An accounts-payable team runs a serverless function, invoice-processor, in a public cloud. It is triggered when a supplier invoice PDF lands in the invoices-inbound storage bucket. The developer attached the policy below to the function's role 'to get it working'. Before go-live, the cloud security engineer must work out what the role can really do and cut it down to least privilege.",
+  "constraints": [
+   "The policy uses an illustrative syntax modelled on common cloud providers' JSON policy languages; it is not any one provider's exact syntax. As in those providers: anything not explicitly allowed is denied, an explicit Deny overrides any Allow, and '*' is a wildcard (storage:* means every storage action, including changing bucket policies).",
+   "For each invoice the function must: read the PDF from invoices-inbound and delete it afterwards; write a copy to the invoices-archive bucket (storage:PutObject); add one row to the invoices table (table:PutItem); read the OCR service API key stored as secret ocr-api-key; decrypt the invoice objects with key invoices; and write its own logs.",
+   "Archived invoices must never be deleted by the function. The function needs nothing else."
+  ],
+  "exhibits": [
+   {
+    "title": "Policy attached to role-invoice-processor (illustrative syntax)",
+    "type": "log",
+    "lines": [
+     {
+      "id": "01",
+      "text": "{"
+     },
+     {
+      "id": "02",
+      "text": "  \"PolicyName\": \"role-invoice-processor\","
+     },
+     {
+      "id": "03",
+      "text": "  \"Statement\": ["
+     },
+     {
+      "id": "04",
+      "text": "    {\"Sid\": \"S1\", \"Effect\": \"Allow\", \"Action\": [\"storage:GetObject\", \"storage:DeleteObject\"],"
+     },
+     {
+      "id": "05",
+      "text": "     \"Resource\": \"storage:::invoices-inbound/*\"},"
+     },
+     {
+      "id": "06",
+      "text": "    {\"Sid\": \"S2\", \"Effect\": \"Allow\", \"Action\": \"storage:*\", \"Resource\": \"*\"},"
+     },
+     {
+      "id": "07",
+      "text": "    {\"Sid\": \"S3\", \"Effect\": \"Allow\", \"Action\": \"table:*\", \"Resource\": \"table:::invoices\"},"
+     },
+     {
+      "id": "08",
+      "text": "    {\"Sid\": \"S4\", \"Effect\": \"Allow\", \"Action\": [\"iam:CreateUser\", \"iam:CreateAccessKey\", \"iam:AttachUserPolicy\"],"
+     },
+     {
+      "id": "09",
+      "text": "     \"Resource\": \"*\"},"
+     },
+     {
+      "id": "10",
+      "text": "    {\"Sid\": \"S5\", \"Effect\": \"Allow\", \"Action\": [\"logs:CreateLogStream\", \"logs:PutLogEvents\"],"
+     },
+     {
+      "id": "11",
+      "text": "     \"Resource\": \"logs:::/functions/invoice-processor:*\"},"
+     },
+     {
+      "id": "12",
+      "text": "    {\"Sid\": \"S6\", \"Effect\": \"Allow\", \"Action\": \"secrets:GetSecretValue\", \"Resource\": \"secrets:::*\"},"
+     },
+     {
+      "id": "13",
+      "text": "    {\"Sid\": \"S7\", \"Effect\": \"Allow\", \"Action\": \"kms:Decrypt\", \"Resource\": \"kms:::key/invoices\"},"
+     },
+     {
+      "id": "14",
+      "text": "    {\"Sid\": \"S8\", \"Effect\": \"Allow\", \"Action\": \"compute:*\", \"Resource\": \"*\"},"
+     },
+     {
+      "id": "15",
+      "text": "    {\"Sid\": \"S9\", \"Effect\": \"Deny\", \"Action\": \"storage:DeleteObject\", \"Resource\": \"storage:::invoices-archive/*\"}"
+     },
+     {
+      "id": "16",
+      "text": "  ]"
+     },
+     {
+      "id": "17",
+      "text": "}"
+     }
+    ]
+   }
+  ],
+  "tasks": [
+   {
+    "task_id": "T1",
+    "kind": "multi_select",
+    "points": 4,
+    "prompt": "An attacker steals the function's temporary credentials. Select EVERY action the CURRENT policy lets them perform.",
+    "choices": [
+     {
+      "id": "A1",
+      "label": "Change the bucket policy of invoices-inbound so that anyone on the internet can upload to it"
+     },
+     {
+      "id": "A2",
+      "label": "Delete archived invoices in the invoices-archive bucket"
+     },
+     {
+      "id": "A3",
+      "label": "Create a new user with access keys and attach an administrator policy to it"
+     },
+     {
+      "id": "A4",
+      "label": "Read the database administrator password stored as secret db-admin"
+     },
+     {
+      "id": "A5",
+      "label": "Delete the entire invoices table"
+     },
+     {
+      "id": "A6",
+      "label": "Decrypt data protected by key payroll"
+     },
+     {
+      "id": "A7",
+      "label": "Write log events into the log group of another function, /functions/payments"
+     },
+     {
+      "id": "A8",
+      "label": "Launch virtual machines, for example to mine cryptocurrency"
+     },
+     {
+      "id": "A9",
+      "label": "Change the stored value of secret ocr-api-key"
+     }
+    ],
+    "solution": [
+     "A1",
+     "A3",
+     "A4",
+     "A5",
+     "A8"
+    ],
+    "explanations": {
+     "A1": "Yes: S2 allows every storage action on every resource, including changing bucket policies, so the attacker can open the bucket to the world (S9 denies only deleting archived objects).",
+     "A2": "No: S2 would allow it, but the explicit Deny in S9 overrides any Allow.",
+     "A3": "Yes: S4 allows creating users and keys and attaching any policy on any resource: a full privilege-escalation path out of the role.",
+     "A4": "Yes: S6 allows reading every secret in the account, not just ocr-api-key.",
+     "A5": "Yes: S3 grants table:*, which includes deleting the table, not just adding rows.",
+     "A6": "No: S7 allows decryption only with key invoices; everything else is implicitly denied.",
+     "A7": "No: S5 is limited to the function's own log group.",
+     "A8": "Yes: S8 allows every compute action on every resource.",
+     "A9": "No: S6 allows only reading secret values (secrets:GetSecretValue); changing a secret is not allowed, so it is implicitly denied."
+    }
+   },
+   {
+    "task_id": "T2",
+    "kind": "match",
+    "points": 6,
+    "prompt": "Choose the least-privilege fix for each statement.",
+    "items": [
+     {
+      "id": "S1",
+      "label": "S1: Allow storage:GetObject, storage:DeleteObject on storage:::invoices-inbound/*"
+     },
+     {
+      "id": "S2",
+      "label": "S2: Allow storage:* on *"
+     },
+     {
+      "id": "S3",
+      "label": "S3: Allow table:* on table:::invoices"
+     },
+     {
+      "id": "S4",
+      "label": "S4: Allow iam:CreateUser, iam:CreateAccessKey, iam:AttachUserPolicy on *"
+     },
+     {
+      "id": "S5",
+      "label": "S5: Allow logs:CreateLogStream, logs:PutLogEvents on logs:::/functions/invoice-processor:*"
+     },
+     {
+      "id": "S6",
+      "label": "S6: Allow secrets:GetSecretValue on secrets:::*"
+     },
+     {
+      "id": "S7",
+      "label": "S7: Allow kms:Decrypt on kms:::key/invoices"
+     },
+     {
+      "id": "S8",
+      "label": "S8: Allow compute:* on *"
+     },
+     {
+      "id": "S9",
+      "label": "S9: Deny storage:DeleteObject on storage:::invoices-archive/*"
+     }
+    ],
+    "choices": [
+     {
+      "id": "keep",
+      "label": "Keep unchanged"
+     },
+     {
+      "id": "resource",
+      "label": "Keep the actions; restrict Resource to the specific item the function uses"
+     },
+     {
+      "id": "action",
+      "label": "Keep the Resource; reduce Action to the operation the function needs"
+     },
+     {
+      "id": "both",
+      "label": "Narrow both Action and Resource to the one operation and target the function needs"
+     },
+     {
+      "id": "remove",
+      "label": "Delete the statement; the function needs none of it"
+     },
+     {
+      "id": "mfa",
+      "label": "Keep it, but add a condition that requires MFA"
+     }
+    ],
+    "solution": {
+     "S1": "keep",
+     "S2": "both",
+     "S3": "action",
+     "S4": "remove",
+     "S5": "keep",
+     "S6": "resource",
+     "S7": "keep",
+     "S8": "remove",
+     "S9": "keep"
+    },
+    "explanations": {
+     "S1": "Keep: reading and then deleting the processed PDF from invoices-inbound is exactly what the function does. DeleteObject looks risky but is required and already scoped to one bucket.",
+     "S2": "Narrow both: the only storage permission still missing is storage:PutObject on storage:::invoices-archive/*. Every other action and bucket must go.",
+     "S3": "Narrow the action: the resource (the invoices table) is right, but table:* includes reads, deletes and dropping the table. Allow only table:PutItem.",
+     "S4": "Remove: the function never manages identities. MFA cannot help, because a workload role authenticates with temporary credentials, not a person's second factor; the permissions themselves are the problem.",
+     "S5": "Keep: writing its own logs is required and the resource is limited to its own log group.",
+     "S6": "Narrow the resource: the action is right, but restrict it to secrets:::ocr-api-key instead of every secret.",
+     "S7": "Keep: decrypting invoice objects with key invoices is required and already limited to that key.",
+     "S8": "Remove: the function never manages compute resources.",
+     "S9": "Keep: the explicit Deny enforces 'archived invoices are never deleted' even if a broad Allow is added later."
+    }
+   }
+  ],
+  "debrief": "Read a cloud policy the way the provider evaluates it: implicit deny for anything not allowed, an explicit Deny beats every Allow, and wildcards in Action or Resource grant far more than the developer usually meant. For each statement ask which actions and which resources the workload actually needs, then narrow the action, the resource or both, or remove it. Identity-management permissions such as creating users or attaching policies are privilege-escalation paths and almost never belong on a workload role. Explicit Deny statements that enforce a requirement are worth keeping as a guardrail. The customer, not the provider, is responsible for these permissions under the shared responsibility model.",
+  "content_review": {
+   "batch": "pbq-c3",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "pbq_id": "PBQ-0027",
+  "title": "Hunting command-and-control in DNS and proxy logs",
+  "competency": "malware_attack_analysis",
+  "objective_ids": [
+   "2.4",
+   "4.9",
+   "4.8",
+   "4.5"
+  ],
+  "concept_ids": [
+   "2.4-C16",
+   "2.4-C20",
+   "4.9-C06",
+   "4.9-C07",
+   "4.8-C12",
+   "4.8-C04",
+   "4.5-C19"
+  ],
+  "acronym_ids": [
+   "ACR-067",
+   "ACR-121",
+   "ACR-106",
+   "ACR-078",
+   "ACR-057",
+   "ACR-267"
+  ],
+  "difficulty": "hard",
+  "estimated_minutes": 11,
+  "source": "Original Security+ SY0-701 practice PBQ (Claude Code, 2026-11-08); not a CompTIA item",
+  "scenario": "After a threat-intelligence bulletin about malware that hides its command-and-control (C2) traffic, the security operations center (SOC) of a city council hunts through one morning of internal DNS resolver and web proxy logs. The proxy records each HTTPS CONNECT (it does not decrypt). Classify what each host is doing, measure the beacon, and choose the containment.",
+  "constraints": [
+   "Every managed host runs the sanctioned ShieldEDR agent, which checks in with console.shieldedr.example every 300 seconds over HTTPS.",
+   "Workstations run Windows 11 with Microsoft Edge. All workstations must use the internal resolvers, which log every query; direct outbound DNS is blocked.",
+   "Domains use the reserved .example top-level domain and addresses are documentation ranges."
+  ],
+  "exhibits": [
+   {
+    "title": "Web proxy log (HTTPS CONNECT)",
+    "type": "log",
+    "lines": [
+     {
+      "id": "P1",
+      "text": "10:00:03 src=10.40.12.57(WS-0457) CONNECT api.status-check.example:443 dst=203.0.113.200 out=412 in=230 ua=\"Mozilla/4.0 (compatible; MSIE 7.0; Windows NT 6.1)\""
+     },
+     {
+      "id": "P2",
+      "text": "10:05:01 src=10.40.12.57(WS-0457) CONNECT api.status-check.example:443 dst=203.0.113.200 out=409 in=230 ua=\"Mozilla/4.0 (compatible; MSIE 7.0; Windows NT 6.1)\""
+     },
+     {
+      "id": "P3",
+      "text": "10:10:04 src=10.40.12.57(WS-0457) CONNECT api.status-check.example:443 dst=203.0.113.200 out=415 in=230 ua=\"Mozilla/4.0 (compatible; MSIE 7.0; Windows NT 6.1)\""
+     },
+     {
+      "id": "P4",
+      "text": "10:15:02 src=10.40.12.57(WS-0457) CONNECT api.status-check.example:443 dst=203.0.113.200 out=410 in=230 ua=\"Mozilla/4.0 (compatible; MSIE 7.0; Windows NT 6.1)\""
+     },
+     {
+      "id": "P5",
+      "text": "10:20:03 src=10.40.12.57(WS-0457) CONNECT api.status-check.example:443 dst=203.0.113.200 out=411 in=230 ua=\"Mozilla/4.0 (compatible; MSIE 7.0; Windows NT 6.1)\""
+     },
+     {
+      "id": "P6",
+      "text": "10:25:05 src=10.40.12.57(WS-0457) CONNECT api.status-check.example:443 dst=203.0.113.200 out=413 in=230 ua=\"Mozilla/4.0 (compatible; MSIE 7.0; Windows NT 6.1)\""
+     },
+     {
+      "id": "P7",
+      "text": "10:00:41 src=10.40.9.14(WS-0391) CONNECT console.shieldedr.example:443 dst=198.51.100.10 out=1820 in=960 ua=\"ShieldEDR-Agent/7.2\""
+     },
+     {
+      "id": "P8",
+      "text": "10:03:12-10:03:14 src=10.40.9.14(WS-0391) CONNECT www.citynews.example:443, img1.citynews.example:443, img2.citynews.example:443, static.citynews.example:443 (4 connections) ua=\"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36 Edg/130.0.0.0\""
+     }
+    ]
+   },
+   {
+    "title": "Internal DNS resolver log",
+    "type": "log",
+    "lines": [
+     {
+      "id": "D1",
+      "text": "09:41:00 src=10.40.33.19(WS-0812) A? x7kq2vbn9wzt.example -> NXDOMAIN"
+     },
+     {
+      "id": "D2",
+      "text": "09:41:01 src=10.40.33.19(WS-0812) A? rp0mzt4h1cfa.example -> NXDOMAIN"
+     },
+     {
+      "id": "D3",
+      "text": "09:41:02 src=10.40.33.19(WS-0812) A? 9vbq1lkd7syx.example -> NXDOMAIN"
+     },
+     {
+      "id": "D4",
+      "text": "SIEM aggregate: WS-0812 1,312 NXDOMAIN answers for random-looking 12-character .example names, 09:41-10:03"
+     },
+     {
+      "id": "D5",
+      "text": "10:03:17 src=10.40.33.19(WS-0812) A? kq9v7trm2xzp.example -> 198.51.100.66"
+     },
+     {
+      "id": "D6",
+      "text": "09:50:10 src=10.40.21.33(WS-0233) TXT? gezdgnbvgy3tqojqgezdgnbvgy3tqojq.mfzwizltoq2dgnbv.t.cdn-metrics.example -> TXT \"ok\""
+     },
+     {
+      "id": "D7",
+      "text": "09:50:10 src=10.40.21.33(WS-0233) TXT? nrxxezlbmrswyzlomnxw2ylsmfzwi3dp.gq3dsmzrgiztinjw.t.cdn-metrics.example -> TXT \"ok\""
+     },
+     {
+      "id": "D8",
+      "text": "SIEM aggregate: WS-0233 6,840 TXT queries for unique subdomains of t.cdn-metrics.example, 09:50-10:20, average name length 180 characters, every answer 'ok'"
+     },
+     {
+      "id": "D9",
+      "text": "10:12:44 src=10.40.9.14(WS-0391) A? outlok.citynews.example -> NXDOMAIN"
+     }
+    ]
+   }
+  ],
+  "tasks": [
+   {
+    "task_id": "T1",
+    "kind": "match",
+    "points": 5,
+    "prompt": "Classify the activity of each observation.",
+    "items": [
+     {
+      "id": "O1",
+      "label": "O1: WS-0457, proxy lines P1-P6"
+     },
+     {
+      "id": "O2",
+      "label": "O2: WS-0812, DNS lines D1-D5"
+     },
+     {
+      "id": "O3",
+      "label": "O3: WS-0233, DNS lines D6-D8"
+     },
+     {
+      "id": "O4",
+      "label": "O4: WS-0391 and every other managed host, proxy line P7 (repeats every 300 s)"
+     },
+     {
+      "id": "O5",
+      "label": "O5: WS-0391, proxy line P8 and DNS line D9"
+     }
+    ],
+    "choices": [
+     {
+      "id": "c2",
+      "label": "Command-and-control beaconing over HTTPS"
+     },
+     {
+      "id": "dga",
+      "label": "Malware using a domain generation algorithm (DGA) to find its C2 server"
+     },
+     {
+      "id": "tunnel",
+      "label": "DNS tunnelling used to move data out"
+     },
+     {
+      "id": "sanctioned",
+      "label": "Benign: periodic check-ins by sanctioned software"
+     },
+     {
+      "id": "browsing",
+      "label": "Benign: ordinary user web browsing"
+     },
+     {
+      "id": "poisoning",
+      "label": "DNS cache poisoning of the internal resolver"
+     },
+     {
+      "id": "amplification",
+      "label": "DNS amplification (reflected DDoS) attack"
+     }
+    ],
+    "solution": {
+     "O1": "c2",
+     "O2": "dga",
+     "O3": "tunnel",
+     "O4": "sanctioned",
+     "O5": "browsing"
+    },
+    "explanations": {
+     "O1": "Connections every ~300 s with almost identical small byte counts to one unknown domain, using an Internet Explorer 7 / Windows 7 user agent on a Windows 11 host that runs Edge: a C2 beacon hiding inside HTTPS.",
+     "O2": "More than a thousand random-looking names that mostly do not exist (NXDOMAIN), until one resolves: the malware generates candidate domains and the attacker registered only one. Poisoning would change answers for real names, not produce NXDOMAIN storms.",
+     "O3": "Thousands of long, unique, base32-looking subdomains of one domain with tiny constant answers: data is being encoded into the query names and sent to the attacker's authoritative server. Amplification uses small spoofed queries to get large answers aimed at a victim; here the answers are 2 bytes.",
+     "O4": "Periodic does not mean malicious: the regular check-in matches the documented, sanctioned EDR agent, its user agent and its interval, on every managed host.",
+     "O5": "A burst of connections to one news site's content subdomains with the normal Edge user agent, plus a single mistyped name: a person browsing."
+    }
+   },
+   {
+    "task_id": "T2",
+    "kind": "numeric",
+    "points": 3,
+    "prompt": "Measure WS-0457's beacon from proxy lines P1-P6.",
+    "fields": [
+     {
+      "id": "interval",
+      "label": "Mean interval between beacons (seconds)",
+      "answer": 300,
+      "tolerance": 5,
+      "explanation": "10:00:03 to 10:25:05 is 1,502 s across 5 intervals: 300.4 s, about 300 s (accepted within 5 s)."
+     },
+     {
+      "id": "per_day",
+      "label": "Beacons per 24 hours at that interval",
+      "answer": 288,
+      "tolerance": 3,
+      "explanation": "86,400 s per day / 300 s = 288 (accepted within 3)."
+     },
+     {
+      "id": "jitter",
+      "label": "Largest deviation of any single interval from 300 s (seconds)",
+      "answer": 3,
+      "tolerance": 0,
+      "explanation": "The intervals are 298, 303, 298, 301 and 302 s; the largest deviation is 3 s (303). Small random jitter is typical of beacons that try to avoid fixed-interval detection."
+     }
+    ]
+   },
+   {
+    "task_id": "T3",
+    "kind": "multi_select",
+    "points": 4,
+    "prompt": "Select EVERY appropriate immediate containment or scoping action.",
+    "choices": [
+     {
+      "id": "isolate",
+      "label": "Isolate WS-0457, WS-0812 and WS-0233 through the EDR agent, leaving them powered on"
+     },
+     {
+      "id": "blockc2",
+      "label": "Block api.status-check.example, kq9v7trm2xzp.example and their IP addresses at the proxy and firewall, and sinkhole the domains at the internal resolver"
+     },
+     {
+      "id": "sinkhole",
+      "label": "Block resolution of cdn-metrics.example and all its subdomains at the internal resolver"
+     },
+     {
+      "id": "scope",
+      "label": "Search the proxy and DNS logs of every host for the same domains, addresses and user agent"
+     },
+     {
+      "id": "dgalist",
+      "label": "Rely on blocking the DGA names already seen in D1-D4 as the main defence for WS-0812"
+     },
+     {
+      "id": "edr",
+      "label": "Block console.shieldedr.example because it beacons every 300 seconds"
+     },
+     {
+      "id": "reimage",
+      "label": "Reimage the three hosts immediately, before memory or disk evidence is captured"
+     },
+     {
+      "id": "all443",
+      "label": "Block all outbound TCP 443 for the whole council network until the investigation ends"
+     }
+    ],
+    "solution": [
+     "isolate",
+     "blockc2",
+     "sinkhole",
+     "scope"
+    ],
+    "explanations": {
+     "isolate": "Correct: EDR isolation cuts the hosts off from C2 while keeping memory and disk evidence.",
+     "blockc2": "Correct: blocking and sinkholing the known C2 domains and addresses stops the beacon and the resolved DGA domain; sinkhole hits also reveal other infected hosts.",
+     "sinkhole": "Correct: a DNS tunnel depends on its domain resolving through the internal resolver, so blocking the domain at the resolver (DNS filtering) stops the exfiltration channel.",
+     "scope": "Correct: hunting for the same indicators of compromise on every host finds infections the alerts did not.",
+     "dgalist": "Wrong: a DGA produces new names every day, so a list of yesterday's names misses tomorrow's. Isolate the host and use DGA detection or reputation filtering instead.",
+     "edr": "Wrong: this is the sanctioned EDR check-in. Blocking it would blind the tool used to contain the incident.",
+     "reimage": "Wrong: reimaging first destroys the evidence needed to understand the infection and its scope; contain, collect, then eradicate.",
+     "all443": "Wrong: blocking all HTTPS stops the whole organization's business for three hosts that can be isolated individually."
+    }
+   }
+  ],
+  "debrief": "Hunting C2 is about patterns, not single events. Beacons are regular (with small jitter), small and uniform, and often carry odd user agents; DGA malware leaves bursts of NXDOMAIN answers for random names; DNS tunnelling shows long, unique, encoded subdomains of one domain at high volume. Always compare with the baseline: sanctioned agents also check in on a timer. Contain by isolating hosts with evidence intact, blocking and sinkholing C2 infrastructure, filtering the tunnel domain at the resolver, and scoping with the same indicators across every host. Encrypted HTTPS hides the content but not the timing, sizes and destinations.",
+  "content_review": {
+   "batch": "pbq-c3",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ }
+]

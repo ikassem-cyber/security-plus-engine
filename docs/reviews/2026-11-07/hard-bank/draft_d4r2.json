@@ -1,0 +1,725 @@
+{
+ "batch": "d4r2",
+ "questions": [
+  {
+   "draft_id": "d4r2-1",
+   "objective_id": "4.5",
+   "concept_id": "4.5-C03",
+   "difficulty": "hard",
+   "prompt": "A firewall between user VLANs (10.1.0.0/16) and the server VLAN (10.9.5.0/24) evaluates rules top-down, first match wins. Rule 1: allow 10.1.0.0/16 to 10.9.5.0/24 TCP 443. Rule 2: deny 10.1.20.0/24 to 10.9.5.0/24 any. Rule 3: allow 10.1.20.0/24 to 10.9.5.30 TCP 443. Contractors on 10.1.20.0/24 should reach only the ticketing server 10.9.5.30, yet an audit shows them using the HR portal on 10.9.5.20. Employees need HTTPS to all servers. Which change BEST fixes this?",
+   "options": [
+    "Move rule 2 above rule 1 so contractor traffic to the server VLAN is denied first",
+    "Add an explicit default-deny rule at the end of the list to catch contractor traffic",
+    "Reorder the list as rule 3, then rule 2, then rule 1, leaving each rule unchanged",
+    "Narrow rule 1 so its destination is the ticketing server 10.9.5.30 instead of the whole VLAN"
+   ],
+   "correct_answer": 3,
+   "explanation": "Because the first matching rule wins, contractor HTTPS traffic matches the broad rule 1 before the deny is ever evaluated. The specific exception (rule 3) must come first, the contractor deny second and the broad employee allow last. That order lets contractors reach only 10.9.5.30 while employees keep HTTPS to every server.",
+   "option_explanations": [
+    "Moving the deny to the top blocks the HR portal but also blocks contractors' ticketing access, because rule 3 would then sit below the deny that matches it first.",
+    "A final default-deny rule never takes effect for this traffic, because rule 1 already matches contractor HTTPS and allows it.",
+    "Correct. Most-specific exception first, then the contractor deny, then the broad allow, gives exactly the required behaviour with first-match evaluation.",
+    "Narrowing rule 1 to the ticketing server stops contractors reaching the HR portal but removes employees' HTTPS access to the other servers, which the stem requires."
+   ],
+   "selection_explanation": "Two options stop the HR access; only the full reorder also preserves contractor access to the ticketing server and employee access to all servers. The deciding constraints are first-match processing combined with both access requirements.",
+   "hard_criteria": [
+    {
+     "code": "H4",
+     "why": "The learner must trace first-match evaluation through three overlapping rules to explain the audit finding."
+    },
+    {
+     "code": "H1",
+     "why": "Moving the deny up and narrowing rule 1 each fix the finding but break a stated requirement."
+    }
+   ],
+   "sources": [
+    "agent knowledge"
+   ]
+  },
+  {
+   "draft_id": "d4r2-2",
+   "objective_id": "4.5",
+   "concept_id": "4.5-C25",
+   "difficulty": "hard",
+   "prompt": "An email gateway's DLP policy blocks outbound messages containing customer account numbers, and its alerts have dropped sharply this quarter. A departing analyst's sent mail shows several .zip attachments to a personal address; the gateway logged each as 'content not inspectable' and delivered it. The same week, project teams legitimately sent password-protected archives to two external audit firms. Which change BEST closes the gap without disrupting the audit work?",
+   "options": [
+    "Add more account-number patterns and keyword dictionaries to the existing outbound DLP content rules",
+    "Quarantine encrypted attachments it cannot inspect, and route audit exchanges through an approved secure transfer service",
+    "Block outbound attachments above 10 MB sent to external recipients, with a manager-approved exception process",
+    "Enable TLS inspection on the mail gateway so its DLP engine can read the archive contents in transit"
+   ],
+   "correct_answer": 2,
+   "explanation": "The archives were password-protected, so the DLP engine could not see their contents and the policy let uninspectable content through. Holding encrypted attachments that cannot be inspected closes that bypass, and moving the legitimate audit exchanges to a sanctioned transfer channel keeps the business process working.",
+   "option_explanations": [
+    "New patterns cannot match content the engine cannot decrypt, so the encrypted archives would still pass.",
+    "Correct. It removes the fail-open handling of uninspectable content while giving the auditors' legitimate need an approved, controlled path.",
+    "Size is not what let the data out; small encrypted archives would still pass, and large legitimate audit files would be blocked.",
+    "TLS inspection decrypts the transport session, not a password-protected archive, so the archive contents stay unreadable."
+   ],
+   "selection_explanation": "Adding patterns and TLS inspection both sound like stronger inspection, but neither defeats archive encryption. The deciding facts are the 'not inspectable' log entries combined with the legitimate encrypted audit traffic, which requires a control on uninspectable content plus an approved alternative.",
+   "hard_criteria": [
+    {
+     "code": "H2",
+     "why": "The learner must infer from the log entries that encryption, not weak patterns, defeated DLP."
+    },
+    {
+     "code": "H3",
+     "why": "The fix must close the bypass while preserving legitimate encrypted exchanges with auditors."
+    },
+    {
+     "code": "H1",
+     "why": "TLS inspection and new patterns are real DLP improvements that fail on this specific cause."
+    }
+   ],
+   "sources": [
+    "agent knowledge"
+   ]
+  },
+  {
+   "draft_id": "d4r2-3",
+   "objective_id": "4.5",
+   "concept_id": "4.5-C08",
+   "difficulty": "hard",
+   "prompt": "A company's web proxy in its data center enforces category blocking and malware scanning, but only for traffic that reaches it. Most staff now work remotely on managed laptops through a split-tunnel VPN that carries only internal traffic. Last month three laptops were infected from drive-by sites visited from home networks. The VPN concentrator already runs near capacity during video calls. Which change BEST extends the proxy's existing protections to these users?",
+   "options": [
+    "Deploy agent-based web filtering on the laptops that enforces the same policy off-network",
+    "Switch the VPN to full tunnel so that laptop web traffic passes through the central proxy",
+    "Point the laptops' DNS settings at a filtering resolver that blocks malicious and risky domains",
+    "Publish a proxy auto-configuration file that directs laptop browsers to the data-center proxy"
+   ],
+   "correct_answer": 1,
+   "explanation": "Agent-based filtering enforces category and malware policy on the endpoint itself, so protection follows the laptop onto home and public networks. It does not add web traffic to the VPN concentrator, which has no spare capacity.",
+   "option_explanations": [
+    "Correct. The agent applies the web policy wherever the laptop is, without routing traffic back through the constrained VPN.",
+    "Full tunnel would bring all web traffic through the proxy, but the concentrator is already near capacity and video calls would suffer.",
+    "A filtering resolver blocks known-bad domains but does not provide the proxy's content categorization or malware scanning of downloads.",
+    "The data-center proxy is internal; pointing browsers at it either sends web traffic over the overloaded VPN or fails when the laptop is off the VPN."
+   ],
+   "selection_explanation": "Full tunnel and DNS filtering each partly help, but full tunnel collides with the stated VPN capacity limit and DNS filtering does not replicate the proxy's scanning. The deciding constraints are off-network use plus limited VPN capacity.",
+   "hard_criteria": [
+    {
+     "code": "H3",
+     "why": "VPN capacity rules out the option that would most simply reuse the existing proxy."
+    },
+    {
+     "code": "H1",
+     "why": "DNS filtering and full tunnel are both real remote-protection options that lose on a stated constraint."
+    }
+   ],
+   "sources": [
+    "agent knowledge"
+   ]
+  },
+  {
+   "draft_id": "d4r2-4",
+   "objective_id": "4.5",
+   "concept_id": "4.5-C30",
+   "difficulty": "hard",
+   "prompt": "An inline IPS protecting the ERP servers was switched from detection to prevention mode on Friday. On Monday, the nightly batch upload from a key supplier failed. IPS logs show one signature for suspicious file transfers dropping the supplier's sessions to the ERP upload endpoint. Analysts confirmed the matched files are the supplier's normal format, unchanged for years, and the same signature has also blocked two genuine malware downloads this week. Which change is BEST?",
+   "options": [
+    "Return the IPS to detection mode until the vendor publishes a corrected signature",
+    "Exempt the supplier's IP addresses from IPS inspection so their sessions are not examined",
+    "Disable the triggering signature across the IPS policy and monitor for related alerts",
+    "Add a signature exception limited to the supplier's source and the upload endpoint"
+   ],
+   "correct_answer": 4,
+   "explanation": "The block is a confirmed false positive for one traffic flow, while the same signature is catching real malware elsewhere. A narrowly scoped exception, covering only that signature for that source and destination, restores the upload while keeping prevention for everything else.",
+   "option_explanations": [
+    "Detection mode would restore the upload but remove blocking for every signature, including the one stopping real malware.",
+    "Exempting the supplier's addresses from all inspection removes every signature for that traffic, so a compromised supplier could send anything.",
+    "Disabling the signature everywhere would let through the malware downloads it blocked this week.",
+    "Correct. The exception is limited to the one signature, source and destination involved, so all other protection stays in place."
+   ],
+   "selection_explanation": "Each option restores the upload; they differ in how much protection they remove. The deciding facts are that the same signature is catching genuine malware and that the false positive involves one known flow, so the narrowest exception wins.",
+   "hard_criteria": [
+    {
+     "code": "H4",
+     "why": "The learner diagnoses a prevention-mode false positive from IPS logs and the change timeline."
+    },
+    {
+     "code": "H1",
+     "why": "Supplier allowlisting and disabling the signature both fix the outage but remove more protection than needed."
+    },
+    {
+     "code": "H3",
+     "why": "Business continuity with a key supplier competes with keeping prevention active."
+    }
+   ],
+   "sources": [
+    "agent knowledge"
+   ]
+  },
+  {
+   "draft_id": "d4r2-5",
+   "objective_id": "4.6",
+   "concept_id": "4.6-C04",
+   "difficulty": "hard",
+   "prompt": "A company hosts a project portal used by about 200 staff of a partner engineering firm and creates a local portal account for each on request. An audit found 60 active accounts belonging to people who left the partner months ago. The partner's own directory disables leavers' accounts the same day, and the partner already runs a SAML-capable identity provider. Which change BEST prevents stale partner access from recurring?",
+   "options": [
+    "Have a partner manager attest to the list of active portal accounts each quarter",
+    "Make partner portal accounts expire after 90 days unless the partner renews them",
+    "Federate the portal with the partner's identity provider for partner sign-ins",
+    "Require MFA on partner portal accounts so a leaver's password alone no longer works"
+   ],
+   "correct_answer": 3,
+   "explanation": "The partner already removes leavers promptly in its own directory; the problem is that the portal keeps separate accounts that nobody updates. Federating with the partner's identity provider means partner users authenticate there, so the partner's same-day disablement ends portal access automatically.",
+   "option_explanations": [
+    "Quarterly attestation would find stale accounts eventually but still leaves leavers with up to three months of access.",
+    "Expiry shortens the window but still leaves leavers active for up to 90 days and adds renewal work for every legitimate user.",
+    "Correct. Access then depends on the partner's live account status, which is already disabled on the day someone leaves.",
+    "MFA makes stolen passwords less useful, but a leaver still holds both the password and the registered factor."
+   ],
+   "selection_explanation": "Attestation and expiry both reduce the problem, but each leaves a window measured in months. The deciding facts are the partner's same-day deprovisioning and its existing SAML identity provider, which federation can reuse directly.",
+   "hard_criteria": [
+    {
+     "code": "H2",
+     "why": "The learner must infer that the fault is duplicate local identities that lose sync, not weak authentication."
+    },
+    {
+     "code": "H1",
+     "why": "Attestation and expiry are real controls that only shorten the exposure window."
+    }
+   ],
+   "sources": [
+    "agent knowledge"
+   ]
+  },
+  {
+   "draft_id": "d4r2-6",
+   "objective_id": "4.6",
+   "concept_id": "4.6-C15",
+   "difficulty": "hard",
+   "prompt": "A hospital's electronic health record uses roles such as 'Ward 4 Nurse'. Float nurses move between wards weekly and are added to each new ward's role, but removals are often missed; an audit found some float nurses with access to nine wards. The record system can check, at the moment of each request, the nurse's current assignment in the scheduling system and the patient's current ward. Which redesign BEST enforces least privilege for float nurses?",
+   "options": [
+    "Grant chart access when the nurse's scheduled ward assignment matches the patient's current ward",
+    "Hold monthly access reviews in which ward managers remove nurses no longer working on their ward",
+    "Create one Float Nurse role covering the whole hospital, with detailed auditing of chart access",
+    "Add time-of-day restrictions so that ward roles stop working outside each nurse's scheduled shift hours"
+   ],
+   "correct_answer": 1,
+   "explanation": "An attribute-based rule compares the nurse's current assignment with the patient's current ward at request time, so access follows the schedule automatically and nothing has to be removed by hand. That directly fixes the accumulation of ward roles.",
+   "option_explanations": [
+    "Correct. The decision uses live attributes from scheduling and patient location, so access ends as soon as the assignment changes.",
+    "Monthly reviews catch leftover roles but leave nurses with weeks of excess access and depend on the same manual removals that already fail.",
+    "A hospital-wide role formalizes the over-access; auditing only detects misuse after it happens.",
+    "Shift-hour limits reduce when access works, but a float nurse would still reach all nine wards during working hours."
+   ],
+   "selection_explanation": "Reviews and time restrictions both reduce exposure, but neither ties access to the current assignment. The deciding fact is that the system can evaluate scheduling and patient-ward attributes at request time, which makes an attribute-based rule practical.",
+   "hard_criteria": [
+    {
+     "code": "H2",
+     "why": "The learner must recognize role accumulation as the root cause before choosing an attribute-based design."
+    },
+    {
+     "code": "H1",
+     "why": "Time-of-day rules and access reviews are partly effective alternatives that leave excess access."
+    }
+   ],
+   "sources": [
+    "agent knowledge"
+   ]
+  },
+  {
+   "draft_id": "d4r2-7",
+   "objective_id": "4.6",
+   "concept_id": "4.6-C32",
+   "difficulty": "hard",
+   "prompt": "Nine cloud engineers hold a permanent administrator role in the company's cloud console, though change records show each uses it about two hours a month. They sign in with FIDO2 security keys from managed, compliant laptops. Last week infostealer malware on one laptop copied a browser session cookie after a valid sign-in, and the attacker replayed it to create new access keys. Which change MOST reduces the impact of a similar theft in future?",
+   "options": [
+    "Shorten console session lifetime to one hour and force reauthentication with the security key afterward",
+    "Move the administrator credentials into a password vault that rotates them automatically after each checkout",
+    "Block console sign-ins from devices that are not compliant, company-managed laptops",
+    "Replace standing admin roles with approved, time-limited elevation that requires a fresh key check"
+   ],
+   "correct_answer": 4,
+   "explanation": "The attacker did not need the password or the key; the stolen session simply carried a permanent administrator role. With just-in-time elevation, a session normally has no admin rights, and elevation needs approval and a new security-key check, so a stolen cookie rarely yields admin access.",
+   "option_explanations": [
+    "A shorter session narrows the replay window, but any session stolen within the hour would still carry full admin rights.",
+    "No password was used in the attack, so vaulting and rotating credentials does not affect a replayed session cookie.",
+    "The laptops were already managed and compliant, and the cookie was stolen from one of them, so a device rule would not have stopped the replay.",
+    "Correct. Removing standing privilege means most stolen sessions have no admin rights, and elevation needs a step the malware cannot replay."
+   ],
+   "selection_explanation": "Session lifetime limits are a real, partial mitigation, but they still leave every session fully privileged. The deciding facts are the rare actual use of the admin role and a theft that bypassed phishing-resistant MFA, which point to removing standing privilege.",
+   "hard_criteria": [
+    {
+     "code": "H2",
+     "why": "The learner must infer that standing privilege, not the authenticator, turned a session theft into admin compromise."
+    },
+    {
+     "code": "H1",
+     "why": "Shorter sessions are partly right but leave each stolen session fully privileged."
+    }
+   ],
+   "sources": [
+    "agent knowledge"
+   ]
+  },
+  {
+   "draft_id": "d4r2-8",
+   "objective_id": "4.6",
+   "concept_id": "4.6-C33",
+   "difficulty": "hard",
+   "prompt": "Network engineers administer 200 switches daily with named TACACS+ accounts. Each switch also keeps one local admin account, required for logins when the TACACS+ servers are unreachable, and every switch uses the same password, stored in a team spreadsheet. Two engineers who knew it have left, and changing it by hand on every switch has been postponed twice. Which approach BEST manages the local accounts?",
+   "options": [
+    "Remove the local account from each switch so that logins rely on the TACACS+ servers",
+    "Vault unique per-switch passwords with logged checkout and automatic rotation after use",
+    "Move the shared password into the team password manager, shared with current engineers",
+    "Change the shared password on a quarterly schedule and whenever an engineer leaves the team"
+   ],
+   "correct_answer": 2,
+   "explanation": "A privileged access vault can hold a unique password for each switch, record who checks one out and rotate it automatically after use. That removes the shared secret that leavers still know and the manual change work that keeps being postponed, while keeping the required fallback login.",
+   "option_explanations": [
+    "Removing the local account breaks the stated requirement to log in when the TACACS+ servers are unreachable.",
+    "Correct. Unique, automatically rotated passwords with logged checkout fix the shared-secret, leaver and manual-effort problems together.",
+    "A password manager hides the password better than a spreadsheet, but the same shared value stays valid and the leavers still know it.",
+    "Scheduled manual changes rely on the same 200-switch effort that has already been postponed twice."
+   ],
+   "selection_explanation": "The password manager and scheduled changes each improve on the spreadsheet, but both keep one shared password and manual rotation. The deciding facts are the mandatory fallback account and the repeated failure of manual changes, which point to automated vaulting.",
+   "hard_criteria": [
+    {
+     "code": "H3",
+     "why": "The fallback-login requirement rules out removing the account, and limited staff effort rules out manual rotation."
+    },
+    {
+     "code": "H1",
+     "why": "A password manager and a rotation schedule are both partial improvements that leave the core weakness."
+    }
+   ],
+   "sources": [
+    "agent knowledge"
+   ]
+  },
+  {
+   "draft_id": "d4r2-9",
+   "objective_id": "4.7",
+   "concept_id": "4.7-C06",
+   "difficulty": "hard",
+   "prompt": "A SOAR playbook automatically closes low-severity EDR alerts when enrichment finds no known-bad indicators, cutting analyst workload by about 70%. A post-incident review found that one server raised 31 low-severity alerts in 50 minutes, including a new local admin account, disabled logging and an unusual scheduled task. Each alert was closed on its own before the server was used to deploy ransomware. Which change BEST addresses this while keeping the efficiency gain?",
+   "options": [
+    "Stop auto-closing low-severity alerts and route each of them to analysts for manual triage instead",
+    "Raise the scheduled-task and disabled-logging detections to medium severity in the EDR policy",
+    "Add more threat-intelligence feeds so enrichment finds known-bad indicators more often",
+    "Escalate to an analyst when one host raises several low alerts within a short period"
+   ],
+   "correct_answer": 4,
+   "explanation": "Each alert looked harmless alone, but the cluster on one host was a clear attack pattern. Correlating alerts by host and time and escalating the cluster keeps automatic closure for isolated noise while sending a burst like this to a person.",
+   "option_explanations": [
+    "Manual triage of every low alert would catch the pattern but throws away the efficiency gain the stem asks to keep.",
+    "Raising two detections helps for those techniques only; an attacker using different low-severity actions would again be closed one by one.",
+    "These were attacker techniques, not known indicators, so more feeds would still return no match and the alerts would still close.",
+    "Correct. Aggregation by entity and time escalates suspicious clusters while isolated low alerts are still closed automatically."
+   ],
+   "selection_explanation": "Raising severities is partly right but tied to specific techniques. The deciding facts are that the attack showed up as many weak signals on one host and that the efficiency gain must be kept, which points to correlation-based escalation.",
+   "hard_criteria": [
+    {
+     "code": "H4",
+     "why": "The learner diagnoses why automation missed the attack from the review findings."
+    },
+    {
+     "code": "H1",
+     "why": "Raising severities is a plausible partial fix that does not generalize."
+    },
+    {
+     "code": "H3",
+     "why": "Detection coverage is weighed against the stated workload reduction."
+    }
+   ],
+   "sources": [
+    "agent knowledge"
+   ]
+  },
+  {
+   "draft_id": "d4r2-10",
+   "objective_id": "4.7",
+   "concept_id": "4.7-C09",
+   "difficulty": "hard",
+   "prompt": "A SOAR platform calls the APIs of the EDR console, the firewalls and the identity provider with one API key that has full administrator rights on all three. Its playbooks only isolate hosts, add block rules and disable user accounts. A penetration tester who compromised the SOAR server used the key to create a new identity-provider administrator. Each product supports API permissions scoped to specific actions. Which change BEST reduces this risk?",
+   "options": [
+    "Give each integration its own vaulted key scoped to the actions its playbooks perform",
+    "Restrict each product's API to calls originating from the SOAR server's IP address",
+    "Rotate the shared key monthly and keep it encrypted inside the SOAR platform's configuration",
+    "Remove the identity-provider integration and have analysts disable compromised accounts by hand"
+   ],
+   "correct_answer": 1,
+   "explanation": "The key gave far more power than the playbooks need, so compromising the SOAR server meant admin control of three platforms. Separate, scoped keys limit an attacker to isolating, blocking or disabling, and vaulting them reduces exposure on the server.",
+   "option_explanations": [
+    "Correct. Least-privilege, per-integration credentials shrink what a compromised orchestrator can do and remove the single all-powerful key.",
+    "The tester was already on the SOAR server, so an IP allow list would still accept the attacker's calls.",
+    "Rotation and encryption do not reduce the key's rights; whoever controls the SOAR server can still use the current key.",
+    "This loses automated account disabling and still leaves a full-admin key for the EDR console and firewalls."
+   ],
+   "selection_explanation": "An IP allow list is a sensible API control but does nothing against an attacker who controls the trusted source. The deciding facts are the narrow set of playbook actions and the availability of scoped permissions, which make least privilege achievable without losing automation.",
+   "hard_criteria": [
+    {
+     "code": "H2",
+     "why": "The learner must infer that excessive integration rights, not network exposure, created the impact."
+    },
+    {
+     "code": "H1",
+     "why": "IP allow listing and key rotation are real API hardening steps that fail against this attack path."
+    }
+   ],
+   "sources": [
+    "agent knowledge"
+   ]
+  },
+  {
+   "draft_id": "d4r2-11",
+   "objective_id": "4.7",
+   "concept_id": "4.7-C01",
+   "difficulty": "hard",
+   "prompt": "Accounts are provisioned automatically from the HR system. When HR marks someone as hired, the workflow creates an account or, if a matching disabled account exists, re-enables it. A review found that a contractor rehired into Marketing regained membership in finance and source-code groups from an engagement three years earlier. The same workflow handles about 40 hires and transfers a week. Which change to the automation BEST prevents this?",
+   "options": [
+    "Route rehire events to the help desk so a technician builds those accounts by hand",
+    "Delete disabled accounts after 90 days so that rehired staff receive brand-new accounts",
+    "On hire or rehire, reset group memberships to those defined for the current role",
+    "Add quarterly manager attestation of group memberships for each department's users"
+   ],
+   "correct_answer": 3,
+   "explanation": "The flaw is that re-enabling an account restores every old group membership. Having the workflow assign memberships only from the current role's definition on hire or rehire removes leftover access automatically, at the volume the team handles.",
+   "option_explanations": [
+    "Manual handling of rehires adds work and error risk, and a technician could still re-enable the old account with its groups.",
+    "Deleting accounts would avoid this case, but it discards account history and does not help rehires within 90 days or role changes.",
+    "Correct. Memberships are rebuilt from the current role, so earlier entitlements cannot carry over.",
+    "Attestation would eventually catch the leftover groups but only after the rehire has used them for weeks or months."
+   ],
+   "selection_explanation": "Deleting old accounts and attestation both reduce the risk, but one leaves gaps and the other only detects after the fact. The deciding fact is that the automation itself restores old memberships, so the fix belongs in the provisioning logic.",
+   "hard_criteria": [
+    {
+     "code": "H2",
+     "why": "The learner must infer that re-enabling preserved old group memberships, which the stem does not state."
+    },
+    {
+     "code": "H1",
+     "why": "Account deletion and attestation are plausible controls that leave gaps or act too late."
+    }
+   ],
+   "sources": [
+    "agent knowledge"
+   ]
+  },
+  {
+   "draft_id": "d4r2-12",
+   "objective_id": "4.8",
+   "concept_id": "4.8-C14",
+   "difficulty": "hard",
+   "prompt": "A forensic examiner imaged a suspect's laptop drive, recorded SHA-256 hashes of the original and the image, and logged both on the custody form. Preparing for trial, the examiner sees that the original drive was signed out to a colleague on Tuesday with no return entry; it was found Wednesday morning in the colleague's locked office. Re-hashing the original now gives the same value as at acquisition. What should the examiner do?",
+   "options": [
+    "Complete the missing return entry with Tuesday's date so the custody record is continuous",
+    "Document the gap and the matching hash result factually, with a statement from the colleague",
+    "Treat the drive as unusable and rely on findings from the forensic image alone",
+    "Re-image the original drive and replace the earlier image and custody form with new ones"
+   ],
+   "correct_answer": 2,
+   "explanation": "A custody gap must be disclosed, not hidden. Recording what happened, adding the colleague's account and noting that the hash still matches the acquisition value lets the court weigh the gap with evidence that the data itself was not altered.",
+   "option_explanations": [
+    "Adding an entry after the fact for an event nobody recorded is falsifying the record and could destroy the examiner's credibility.",
+    "Correct. Honest documentation plus matching hashes and a witness statement preserves integrity and admissibility arguments.",
+    "A gap does not make evidence automatically unusable, and the image's credibility depends on the same original and custody record.",
+    "Replacing the image and form erases the original acquisition record and would look like evidence tampering."
+   ],
+   "selection_explanation": "Abandoning the drive sounds cautious but is unnecessary given the matching hash, and backfilling or replacing records is improper. The deciding facts are the matching hash and the known whereabouts of the drive, which support transparent documentation.",
+   "hard_criteria": [
+    {
+     "code": "H1",
+     "why": "Treating the drive as unusable is a cautious, partly reasonable reaction that loses to transparent documentation."
+    },
+    {
+     "code": "H2",
+     "why": "The learner must connect the matching hash to integrity and separate it from the custody-record question."
+    }
+   ],
+   "sources": [
+    "agent knowledge"
+   ]
+  },
+  {
+   "draft_id": "d4r2-13",
+   "objective_id": "4.8",
+   "concept_id": "4.8-C11",
+   "difficulty": "hard",
+   "prompt": "A customer portal was rebuilt twice from a freshly patched image after web shells appeared, and each time a new web shell appeared within two days. Its database, which stores the portal's user and administrator accounts, was restored intact both times. Web logs show each shell was uploaded through the portal's admin file-upload page, minutes after a successful administrator login from an overseas address. What should the team do NEXT?",
+   "options": [
+    "Rebuild the portal from an older backup taken before the first web shell appeared",
+    "Add web application firewall signatures that block the specific web shell files uploaded",
+    "Reimage the web servers onto a different operating system to remove persistent malware",
+    "Reset the portal's administrator credentials and restrict the admin page before reconnecting it"
+   ],
+   "correct_answer": 4,
+   "explanation": "The logs show the attacker logging in as an administrator and using a legitimate feature; the restored database kept those compromised credentials each time. Eradication must remove that access by resetting the credentials and limiting who can reach the admin page, otherwise every rebuild is reinfected.",
+   "option_explanations": [
+    "An older backup restores the same database accounts and possibly an unpatched image, so the attacker can still log in.",
+    "The attacker can rename or alter the shell, and the compromised admin login would still work.",
+    "The operating system is not the entry point; the attacker comes in through a valid application login.",
+    "Correct. It removes the root cause revealed by the logs: compromised administrator credentials that survived each restore."
+   ],
+   "selection_explanation": "Rebuilding from an older backup looks thorough but repeats the mistake of restoring the credential store. The deciding evidence is the successful admin login before each upload together with the database being restored intact.",
+   "hard_criteria": [
+    {
+     "code": "H4",
+     "why": "The learner must read the web logs and restoration history to find why reinfection keeps happening."
+    },
+    {
+     "code": "H2",
+     "why": "The root cause, credentials surviving in the restored database, must be inferred before choosing the action."
+    }
+   ],
+   "sources": [
+    "agent knowledge"
+   ]
+  },
+  {
+   "draft_id": "d4r2-14",
+   "objective_id": "4.8",
+   "concept_id": "4.8-C06",
+   "difficulty": "hard",
+   "prompt": "Ransomware encrypted an application server today. Investigation shows the attacker installed a remote-access tool on it 19 days ago, with a scheduled task to relaunch it, and other persistence may exist. Nightly full backups of the server are kept for 30 days. Business owners want last night's backup restored to minimize data loss. Which recovery approach is BEST?",
+   "options": [
+    "Rebuild from a patched, clean image, then restore application data from last night's backup",
+    "Restore last night's backup, then run a full antivirus scan on the server before reconnecting it",
+    "Restore the full backup from 20 days ago, accepting the loss of data created since then",
+    "Restore last night's backup, then remove the remote-access tool and its scheduled task"
+   ],
+   "correct_answer": 1,
+   "explanation": "Every full backup from the past 19 days contains the attacker's foothold, and other persistence may be present. Rebuilding the system from a clean, patched image removes that foothold, while restoring only the application data from last night keeps data loss low.",
+   "option_explanations": [
+    "Correct. It separates the untrusted system state from the needed data, removing persistence while minimizing data loss.",
+    "The restored image already contains the attacker's tool, and an antivirus scan may not detect custom tools or every persistence method.",
+    "The older backup predates the tool but discards 19 days of data and still holds whatever weakness allowed the original intrusion.",
+    "Removing the known tool leaves any other persistence in place, which the investigation says may exist."
+   ],
+   "selection_explanation": "Restoring from before the intrusion is partly right because it avoids the known tool, but it sacrifices data and keeps the original weakness. The deciding facts are the 19-day dwell time and possible unknown persistence, which make full-system restores from that period untrustworthy.",
+   "hard_criteria": [
+    {
+     "code": "H2",
+     "why": "The learner must infer that every recent full backup contains the attacker's persistence."
+    },
+    {
+     "code": "H3",
+     "why": "Minimizing data loss is weighed against restoring a compromised system."
+    },
+    {
+     "code": "H1",
+     "why": "The pre-intrusion restore is a plausible alternative that loses on data loss and the unfixed entry point."
+    }
+   ],
+   "sources": [
+    "agent knowledge"
+   ]
+  },
+  {
+   "draft_id": "d4r2-15",
+   "objective_id": "4.8",
+   "concept_id": "4.8-C04",
+   "difficulty": "hard",
+   "prompt": "At 10:20 staff report an internal email from the CFO's account linking to a fake sign-in page. So far 600 of 2,000 recipients have received it, and the account is still sending. The CFO's mailbox also has a new inbox rule forwarding invoice emails to an external address. Legal wants to determine later exactly what the attacker accessed. Which action should the team take FIRST?",
+   "options": [
+    "Purge the phishing message from recipients' mailboxes before more users click the link",
+    "Delete the forwarding rule and the sent phishing messages from the CFO's mailbox",
+    "Revoke the CFO account's sessions, reset its credentials and block further sign-ins",
+    "Reimage the CFO's laptop in case malware on it captured the account credentials"
+   ],
+   "correct_answer": 3,
+   "explanation": "The compromised account is the active source of both the spread and the data loss. Revoking its sessions and blocking sign-ins stops new phishing and stops the attacker using the mailbox, without destroying the rule or messages Legal needs.",
+   "option_explanations": [
+    "Purging is an important next step, but while the account keeps sending, new copies arrive as fast as old ones are removed.",
+    "Deleting the rule and sent items destroys evidence Legal needs, and the attacker can still sign in and recreate them.",
+    "Correct. It cuts off the attacker at the source and leaves the mailbox contents and audit records intact for investigation.",
+    "The compromise is in the cloud account; reimaging the laptop does not end the attacker's session and may destroy evidence."
+   ],
+   "selection_explanation": "Purging messages is partly right because it protects recipients, but its order loses: the source is still active. The deciding facts are the ongoing sending and Legal's need to preserve the mailbox, which favour cutting off the account before cleanup.",
+   "hard_criteria": [
+    {
+     "code": "H5",
+     "why": "The order follows from the account still actively sending, which makes recipient cleanup futile until the source is stopped."
+    },
+    {
+     "code": "H3",
+     "why": "Stopping the spread is balanced against preserving the rule and messages as evidence."
+    },
+    {
+     "code": "H1",
+     "why": "Purging and rule deletion are real response actions placed in the wrong order or destroying evidence."
+    }
+   ],
+   "sources": [
+    "agent knowledge"
+   ]
+  },
+  {
+   "draft_id": "d4r2-16",
+   "objective_id": "4.9",
+   "concept_id": "4.9-C08",
+   "difficulty": "hard",
+   "prompt": "Attackers exploited a known flaw in a file-transfer server on 12 March. The patch had been released in January, and regulators ask whether the server was vulnerable for long before the attack. The patch management dashboard has shown the server as 'compliant' since 20 January. The server was rebuilt after the incident. Weekly credentialed vulnerability scans of the server are archived for a year. Which source BEST answers the regulators' question?",
+   "options": [
+    "The patch management dashboard history showing the server compliant since 20 January",
+    "Archived credentialed scan results for the server from the weeks before 12 March",
+    "A new credentialed scan of the rebuilt server confirming the patch is now installed",
+    "IDS logs from 12 March showing the exploit traffic that reached the server"
+   ],
+   "correct_answer": 2,
+   "explanation": "The question is about the server's actual state over the weeks before the attack. Archived credentialed scans record what was installed on each scan date, so they show whether and for how long the flaw was present.",
+   "option_explanations": [
+    "The dashboard said 'compliant' yet the flaw was exploited, so it likely reported deployment status rather than the verified installed state.",
+    "Correct. Dated credentialed scan results show the vulnerability's presence on the real server across the period in question.",
+    "A scan of the rebuilt server describes its state today, not before 12 March.",
+    "IDS logs show the exploitation on one day but not how long the server had been vulnerable."
+   ],
+   "selection_explanation": "The dashboard looks like the most direct record, but its 'compliant' status conflicts with the successful exploit, which undermines it. The deciding facts are that conflict, the post-incident rebuild and the year-long scan archive.",
+   "hard_criteria": [
+    {
+     "code": "H2",
+     "why": "The learner must infer that the dashboard is unreliable because it contradicts the exploitation."
+    },
+    {
+     "code": "H1",
+     "why": "The dashboard and IDS logs each answer a related question but not this one."
+    }
+   ],
+   "sources": [
+    "agent knowledge"
+   ]
+  },
+  {
+   "draft_id": "d4r2-17",
+   "objective_id": "4.9",
+   "concept_id": "4.9-C06",
+   "difficulty": "hard",
+   "prompt": "Threat intelligence links a command-and-control domain to malware that may have been on the network for three weeks. The domain's address records change every few minutes across hundreds of cloud IP addresses also used by legitimate sites. Egress rules allow DNS only from the internal resolvers, whose query logs are kept in the SIEM for 30 days. Proxy logs cover browser traffic only, and EDR telemetry is retained for 7 days. Which source BEST identifies the internal hosts that tried to reach the domain?",
+   "options": [
+    "Firewall allow logs matched against the IP addresses the domain has resolved to",
+    "Web proxy logs searched for requests containing the domain name in the URL",
+    "EDR network telemetry searched for process connections made to the domain",
+    "Internal resolver query logs searched for lookups of the domain and its subdomains"
+   ],
+   "correct_answer": 4,
+   "explanation": "Because outbound DNS is forced through the internal resolvers, any host trying to reach the domain by name must have queried them, and those logs cover the full 30 days. Searching them for the domain identifies the hosts without depending on the constantly changing addresses.",
+   "option_explanations": [
+    "The addresses rotate and are shared with legitimate sites, so IP matches would be incomplete and full of false positives.",
+    "Malware usually connects directly rather than through the browser proxy, so the proxy logs would miss it.",
+    "EDR telemetry would be precise but covers only the last 7 days of a three-week period.",
+    "Correct. Forced resolver use plus 30-day retention makes the query logs complete for the period and independent of IP churn."
+   ],
+   "selection_explanation": "EDR telemetry is the most detailed source but its retention is too short, and firewall logs have the retention but not reliable indicators. The deciding facts are forced DNS egress, address churn on shared infrastructure and the different retention periods.",
+   "hard_criteria": [
+    {
+     "code": "H1",
+     "why": "EDR telemetry and firewall logs each have a strength that loses on retention or reliability."
+    },
+    {
+     "code": "H2",
+     "why": "The learner must infer that forced resolver use makes DNS logs complete despite the address changes."
+    }
+   ],
+   "sources": [
+    "agent knowledge"
+   ]
+  },
+  {
+   "draft_id": "d4r2-18",
+   "objective_id": "4.9",
+   "concept_id": "4.9-C04",
+   "difficulty": "hard",
+   "prompt": "Last week an attacker controlled workstation WS-14, uninstalled its EDR agent at 02:58 and cleared its local event logs before leaving. Analysts believe the attacker then used RDP from WS-14 to file server FS-2 at about 03:10, and they need to know which account was used. FS-2 forwards its Windows Security log to the SIEM. Traffic between those VLANs is recorded only as flow records. Which source BEST answers the question?",
+   "options": [
+    "Flow records showing a TCP 3389 session from WS-14 to FS-2 around 03:10",
+    "FS-2's Windows Security log entries for remote logons around 03:10",
+    "WS-14's EDR telemetry from the hours before the agent was removed at 02:58",
+    "Recovered fragments of WS-14's cleared event logs carved from unallocated disk space"
+   ],
+   "correct_answer": 2,
+   "explanation": "The account is recorded where the logon happens. FS-2's Security log, already forwarded to the SIEM, records remote logons with the account name, logon type and source address, and the attacker on WS-14 could not clear it.",
+   "option_explanations": [
+    "Flow records can confirm an RDP session between the two hosts but carry no account information.",
+    "Correct. The destination server's security log records the authenticating account and was preserved centrally.",
+    "The EDR agent was removed before the RDP session, so its telemetry cannot show the logon at 03:10.",
+    "Carving might recover some events, but it is slow and uncertain when an intact record exists on the destination."
+   ],
+   "selection_explanation": "Recovering the source host's logs is a legitimate forensic technique, and flow records confirm the connection, but neither answers which account was used as directly and reliably. The deciding facts are where the logon was recorded and which logs the attacker could reach.",
+   "hard_criteria": [
+    {
+     "code": "H2",
+     "why": "The learner must reason that the target, not the attacker-controlled source, holds the authentication record."
+    },
+    {
+     "code": "H1",
+     "why": "Flow records and log carving each address part of the question but lose on account detail or reliability."
+    }
+   ],
+   "sources": [
+    "agent knowledge"
+   ]
+  },
+  {
+   "draft_id": "d4r2-19",
+   "objective_id": "4.2",
+   "concept_id": "4.2-C10",
+   "difficulty": "hard",
+   "prompt": "A company decommissioned a marketing microsite: the cloud VM was deleted, its public IP address released back to the provider, its data archived under the retention schedule and the asset removed from inventory. Each step was signed off in the decommissioning ticket. Six weeks later, customers report that promo.example.com serves a phishing page with a valid certificate for that name. The company's other sites are unaffected. What is the MOST likely cause?",
+   "options": [
+    "The deleted VM's disks were not sanitized, letting attackers restore the old site's content",
+    "Attackers poisoned customers' DNS resolver caches to send the name to their own server",
+    "The released address was reassigned while the company's DNS record still pointed to it",
+    "The microsite's TLS private key was archived with its data and later stolen from storage"
+   ],
+   "correct_answer": 3,
+   "explanation": "None of the listed steps removed the DNS record, so the name still pointed at an address the company no longer controls. Whoever was later assigned that address could serve content for the name and obtain a domain-validated certificate, because the name resolves to their server.",
+   "option_explanations": [
+    "The site serves a phishing page, not the old content, and recovering deleted cloud disks would not change where the name resolves.",
+    "Cache poisoning would not affect many customers' resolvers consistently for weeks, and it would not explain a new valid certificate.",
+    "Correct. A dangling DNS record pointing to a released address lets the address's new holder take over the subdomain.",
+    "A stolen key could impersonate the site, but attackers would still need traffic for the name to reach their server."
+   ],
+   "selection_explanation": "A stolen key explains the certificate but not how traffic reaches the attacker, and cache poisoning explains redirection but not its scale or the certificate. The deciding details are the released IP, the steps listed in the ticket and a new valid certificate.",
+   "hard_criteria": [
+    {
+     "code": "H2",
+     "why": "The learner must infer from the completed checklist that DNS cleanup was missed, which the stem does not state."
+    },
+    {
+     "code": "H4",
+     "why": "The cause is diagnosed from symptoms: a valid certificate, one affected name and a weeks-later onset."
+    }
+   ],
+   "sources": [
+    "agent knowledge"
+   ]
+  },
+  {
+   "draft_id": "d4r2-20",
+   "objective_id": "4.2",
+   "concept_id": "4.2-C03",
+   "difficulty": "hard",
+   "prompt": "For office-space planning, an analytics team combined three datasets, each classified Internal and readable by all 4,000 employees: badge-swipe times, the staff directory with office locations, and the travel booking calendar. Joined together, they show where each named employee is, and when they will be away, weeks in advance. The data catalog gives a combined dataset the highest label of its sources, so it is labeled Internal. What should the data owner do?",
+   "options": [
+    "Classify the combined dataset at a higher level reflecting its sensitivity and restrict access",
+    "Keep the Internal label, since none of the source datasets is classified above Internal",
+    "Reclassify the three source datasets as Confidential so the catalog raises the combined label",
+    "Remove executives' records from the combined dataset and leave its label and access unchanged"
+   ],
+   "correct_answer": 1,
+   "explanation": "Combining individually low-sensitivity data can create information more sensitive than any part, here a forward view of every named employee's location and absences. The combined dataset should be classified on what it reveals, with access restricted to the planners who need it.",
+   "option_explanations": [
+    "Correct. Classification follows the sensitivity of the aggregated information, not just the highest source label.",
+    "The highest-source rule misses aggregation, where the combination reveals more than each source.",
+    "Over-classifying the sources would restrict everyday data such as the staff directory that is appropriately Internal.",
+    "Removing executives reduces one risk, but the dataset still exposes the movements and absences of every other employee."
+   ],
+   "selection_explanation": "Removing executives and relying on the catalog rule both seem reasonable, but neither addresses the aggregated sensitivity for all staff. The deciding facts are that the join reveals named individuals' future whereabouts and that the dataset covers all employees.",
+   "hard_criteria": [
+    {
+     "code": "H2",
+     "why": "The learner must recognize aggregation raising sensitivity, which the stem never names."
+    },
+    {
+     "code": "H1",
+     "why": "Removing executives and over-classifying sources are partly reasonable responses that miss the real problem."
+    }
+   ],
+   "sources": [
+    "agent knowledge"
+   ]
+  }
+ ]
+}

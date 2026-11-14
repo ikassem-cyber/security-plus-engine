@@ -1,0 +1,585 @@
+
+## Q2362 [1.4 1.4-C23 Hashing] hard/scenario file=domain_1_hard_d1.json
+Two hospitals must count patients who appear in both of their datasets for a research study. Neither may disclose raw national ID numbers, which are nine digits long, to the other hospital or to the researchers, and nobody needs to recover the original IDs. The hospitals can share one secret value through a secure channel. Which technique BEST protects the IDs while still allowing matching?
+   1. Each hospital replaces IDs with an unsalted SHA-256 hash and sends the hashes to researchers
+  *2. Each hospital computes an HMAC of each ID with the shared secret and sends the HMACs to researchers
+   3. Each hospital hashes each ID with its own random per-record salt and sends the salted hashes
+   4. Each hospital tokenizes IDs through its own token vault and sends the resulting tokens to researchers
+  EXPL: Matching requires that the same ID always produces the same output at both hospitals, and protection requires that outsiders cannot reverse it. A nine-digit ID has only a billion possible values, so an unkeyed hash can be reversed by hashing every possible ID. A keyed hash (HMAC) with a shared secret is deterministic for matching, while the researchers, who lack the key, cannot run that search; the values must not be passed to the other key-holding hospital.
+  SEL: Plain hashing allows matching and salting is the usual answer for protecting hashes, so both are tempting. The deciding facts are the small nine-digit ID space, which makes unkeyed hashes reversible, and the need to match, which rules out random salts and separate vaults.
+
+## Q2380 [1.4 1.4-C34 Root of trust] hard/scenario file=domain_1_hard_d13r2.json
+Kiosk PCs in unattended branch lobbies were found running a bootkit that loaded before the operating system and concealed itself from the endpoint agent, which kept reporting the kiosks as healthy. The company wants each kiosk's boot integrity verified before it may join the internal network, and it can replace the hardware in an upcoming refresh. Which approach BEST meets this requirement?
+  *1. TPM-based measured boot with remote attestation checked before each kiosk is admitted
+   2. Full-disk encryption with the key sealed in the kiosk's TPM so a removed drive stays unreadable
+   3. UEFI Secure Boot enabled on each kiosk so firmware refuses unsigned boot loaders
+   4. Network access control that admits kiosks whose endpoint agent reports a healthy status
+  EXPL: Software running after a bootkit can be lied to, so the evidence must come from a hardware root of trust. Measured boot records each boot component in the TPM, and remote attestation lets the network verify those measurements before admitting the kiosk.
+  SEL: Secure Boot is a strong preventive layer, TPM-sealed encryption uses the right hardware for a different goal, and agent-based NAC has the right gate but trusts a compromised source. Only measured boot with remote attestation lets the network verify boot integrity from a root of trust below the bootkit before admitting the kiosk.
+
+## Q2377 [1.3 1.3-C15 Dependencies] hard/scenario file=domain_1_hard_d13r2.json
+An approved change moves internal DNS from an old server to a new server with a different IP address. Workstations receive DNS settings from DHCP with an eight-day lease, about 40 servers use static DNS settings, and firewall rules between network zones permit DNS traffic to the old server's address. Which implementation sequence BEST avoids name-resolution outages?
+   1. Repoint DHCP and static settings to the new server, add firewall rules for it, then retire the old one
+   2. Add firewall rules, repoint DHCP and static settings, and retire the old server in the same maintenance window
+  *3. Add firewall rules, run both servers, repoint DHCP and static settings, retire the old one after leases renew
+   4. Run both servers, repoint DHCP and static settings, retire the old one after leases renew, then add firewall rules
+  EXPL: Clients in other zones can reach the new server only after firewall rules allow it, so those rules come first. Both servers must then run in parallel until every workstation has renewed its DHCP lease and picked up the new address, after which the old server can be retired safely.
+  SEL: Two dependencies interact: the firewall path must exist before any client uses the new address, and the eight-day lease means the two servers must overlap. Retiring in the same window meets the firewall dependency but not the overlap; adding rules last keeps the overlap but breaks cross-zone resolution; switching first breaks both.
+
+## Q2358 [1.3 1.3-C06 Backout plan] hard/scenario file=domain_1_hard_d1.json
+A change will upgrade the firmware on a pair of high-availability firewalls during a four-hour window. The backout plan reads: 'If traffic fails, downgrade both units to the previous firmware.' The vendor's release notes state that this firmware enables anti-rollback protection, which prevents installing older versions after the upgrade. What is the BEST revision to the plan before the CAB approves it?
+  *1. Upgrade one unit first, keeping its peer on the old firmware as fallback until validation passes
+   2. Keep the plan as written because the vendor's support team can override anti-rollback during an outage
+   3. Take full configuration backups of both firewalls so they can be restored if the upgrade fails
+   4. Extend the maintenance window to eight hours so that engineers have more time to troubleshoot problems
+  EXPL: Anti-rollback means the documented backout step, a firmware downgrade, cannot be carried out, so the plan has no working reversal path. Upgrading one unit and leaving its peer on the known-good firmware keeps a real fallback: if validation fails, traffic returns to the untouched unit. The second unit is upgraded only after the first passes validation.
+  SEL: Configuration backups are part of a good backout plan, which makes that option attractive. The deciding detail is that anti-rollback blocks the downgrade itself; only keeping one unit on the old firmware gives a fallback that works.
+
+## Q2368 [1.4 1.4-C22 Data masking] medium/scenario file=domain_1_hard_d1.json
+A support portal shows agents the last four digits of customers' account numbers. During a penetration test, the tester opens the browser's developer tools and sees full account numbers in the JSON responses that the portal's API returns to the agent's browser. The page itself still displays masked values. What is the BEST fix?
+  *1. Apply masking on the server so the API returns partial account numbers to agent sessions
+   2. Disable browser developer tools on agents' workstations through a group policy setting
+   3. Encrypt the API responses with TLS so that account numbers cannot be read in transit
+   4. Obfuscate the portal's JavaScript so agents cannot easily find the code that hides the digits
+  EXPL: The masking happens in the browser, so the full value has already been sent to the agent's machine before it is hidden. Masking must happen on the server, before data leaves it, so the API returns the partial number to any client used by an agent.
+  SEL: Disabling developer tools does stop the tester's specific method, which makes it tempting. The deciding fact is that the full value is already delivered to the client, so the fix must stop sending it rather than hide the ways of seeing it.
+
+## Q2261 [1.2 1.2-C26 Access badges] easy/scenario file=domain_1_acronym_batch_identity.json
+A US federal agency's contractors used 125 kHz proximity badges, and several were cloned. The replacement must serve as both the building credential and the Windows smart card logon credential, use cryptographic challenge-response, and follow the government identity standard. Which credential meets these requirements?
+   1. NFC tags encoded with each contractor's static employee number
+  *2. PIV cards issued under FIPS 201 after identity proofing
+   3. Magnetic stripe badges printed with a photo and hologram
+   4. TOTP authenticator apps paired with the existing badges
+  EXPL: PIV cards hold certificates and private keys for cryptographic authentication at doors and computers and are the FIPS 201 federal standard.
+
+## Q2324 [1.4 1.4-C14 Encryption algorithms] medium/scenario file=domain_1_acronym_batch_crypto.json
+A developer encrypts two different messages with AES in counter mode (CTM, usually written CTR) and accidentally uses the same key and nonce for both. An attacker captures both ciphertexts but has no key. What can the attacker compute directly?
+   1. Nothing useful, because each counter block is encrypted separately
+   2. The AES key, by XORing either ciphertext with the nonce value
+   3. Each plaintext's hash, by XORing its ciphertext with the counter
+  *4. The XOR of both plaintexts, by XORing the two ciphertexts together
+  EXPL: The same key and nonce give the same keystream, and XORing the two ciphertexts cancels it, leaving plaintext XOR plaintext.
+
+## Q0314 [1.4 1.4-C25 Digital signatures] medium/scenario file=domain_1_objective_1_4_part_b.json
+A new team member is explaining how the company's document-signing tool works. Which description is MOST accurate?
+  *1. Hash the document, sign the hash with the signer's private key, verify with the signer's public key
+   2. It encrypts the whole document with the recipient's public key, which proves who sent it
+   3. It hashes the document, then signs that hash using the signer's public key so recipients can verify
+   4. It encrypts the hash with a symmetric key that employees share, which proves which employee signed
+  EXPL: A digital signature is created over a hash of the data with the signer's private key and verified with the signer's public key.
+  SEL: MOST accurate: only this option has the right key on each side (private to sign, public to verify) and includes the hashing step.
+
+## Q0041 [1.1 1.1-C04 Physical controls] medium/scenario file=domain_1_objective_1_1.json
+After an intruder follows an employee through the main office door, the company installs an access control vestibule: two doors, and the second opens only after the first has closed behind a single badge holder. Which control category BEST describes the vestibule?
+  *1. Physical
+   2. Technical
+   3. Managerial
+   4. Operational
+  EXPL: An access control vestibule controls physical entry into a space. Even when it uses electronic badge readers, its purpose and effect are physical, so it is classified as a physical control.
+  SEL: BEST is used because the vestibule has electronic parts. When a control's purpose is to restrict access to a physical space, the physical category fits best.
+
+## Q0258 [1.4 1.4-C15 Key length] medium/scenario file=domain_1_objective_1_4_part_a.json
+An organization chooses AES-256 instead of AES-128 for archived records that must stay confidential for decades. Why does the longer key increase protection against brute-force attacks?
+   1. AES-256 uses a different underlying cipher design than AES-128
+   2. AES-256 hides its key length from attackers
+   3. AES-256 encrypts each block twice, so attackers must break it twice
+  *4. Each added bit doubles the number of possible keys
+  EXPL: Key length is the size of the key in bits. For the same algorithm, longer keys mean a larger key space and more resistance to brute force, at some performance cost.
+
+## Q0129 [1.2 1.2-C35 Honeyfile] medium/scenario file=domain_1_objective_1_2_part_b.json
+An organization suspects an insider is browsing file shares they have no business reason to use, but there is no evidence yet. Which deception control would BEST give early, specific evidence without exposing real data?
+   1. Deploy a honeynet on a separate network segment
+   2. Remove all permissions from the shares until the review ends
+  *3. Honeyfiles with tempting names that alert when opened
+   4. Plant fake credentials as honeytokens in a public repository
+  EXPL: Honeyfiles are well suited to detecting snooping inside the network, including by insiders, because they sit among real files that legitimate users have no reason to open.
+  SEL: BEST asks for the control that gives specific evidence of the suspected activity without risking real data.
+
+## Q0249 [1.4 1.4-C01 Public key] easy/scenario file=domain_1_objective_1_4_part_a.json
+Alice wants to send Bob a confidential message using asymmetric encryption. Which key should Alice use to encrypt the message?
+   1. Alice's private key
+   2. Alice's public key
+  *3. Bob's public key
+   4. Bob's private key
+  EXPL: For confidentiality, encrypt with the recipient's public key. The recipient decrypts with their own private key.
+
+## Q0056 [1.2 1.2-C02 Integrity] foundational/MCQ file=domain_1_objective_1_2.json
+A software vendor publishes a SHA-256 hash next to each download so users can check that the file has not been altered. Which security goal does this support?
+   1. Confidentiality
+  *2. Integrity
+   3. Availability
+   4. Authorization
+  EXPL: A hash is a fixed-length fingerprint of the data. If the file changes, its hash changes, so matching hashes show the file was not altered. The hash is only trustworthy if it comes from a trusted source, such as the vendor's HTTPS site or a signed release file.
+
+## Q0051 [1.1 1.1-C09 Compensating controls] hard/scenario file=domain_1_objective_1_1.json
+A small clinic's policy requires that the person who creates user accounts must not be the person who approves them. The clinic has only one IT administrator, so it cannot meet this requirement. Which measure is the BEST compensating control?
+   1. Formally accept the risk and record a policy exception
+  *2. Have the manager review a weekly system report of account changes
+   3. Have the administrator justify each account change in a ticket
+   4. Give the administrator a second administrative account for approvals
+  EXPL: An independent review of account changes provides comparable independent oversight in place of the missing separation of duties. Compensating controls give equivalent or comparable protection when the required control is not feasible; they do not have to work the same way. Here the review detects misuse after the fact rather than preventing it, which is why it is the best available substitute rather than a perfect one.
+  SEL: BEST asks which option comes closest to the protection that separation of duties would give. Only the independent review adds a second person's oversight; accepting the risk or self-documentation adds none.
+
+## Q2437 [2.3 2.3-C15 Resource reuse] hard/scenario file=domain_2_hard_d2r2.json
+A hospital's non-persistent virtual desktops return to a shared pool at logoff, where a reset job reverts each to a clean snapshot; under load the job takes about six minutes per desktop. Several nurses report that a newly assigned desktop showed the previous user's open web session and clipboard contents. Hypervisor logs show no exploit activity. The reports cluster at shift change, and broker logs show those desktops were handed out two to three minutes after the previous logoff. Which change BEST addresses the root cause?
+   1. Patch the hypervisor, because data crossing between separate desktops indicates a virtual machine escape
+  *2. Hold each returned desktop out of the pool until its sanitization is verified complete
+   3. Add more desktops to the pool so heavy demand no longer forces early reassignment
+   4. Shorten idle session timeouts so previous users' sessions close before reassignment
+  EXPL: Desktops are being reused before their previous contents are cleared, which is resource reuse caused by reassignment outrunning sanitization. Making reassignment depend on a confirmed reset removes the cause regardless of load.
+  SEL: Adding capacity is partly right because it reduces how often the overlap occurs, but the broker logs show desktops handed out two to three minutes after logoff while the reset takes about six. The broker can reassign before sanitization completes, so only gating reassignment on a confirmed reset fixes the resource-reuse cause.
+
+## Q2423 [2.4 2.4-C23 Application replay] hard/scenario file=domain_2_hard_d2b.json
+A partner payment API authenticates each request with a signature computed over the request body, which contains only the source account, destination account and amount. Logs show one legitimate signed transfer request, then the identical body and signature submitted forty more times from a different address within minutes. Each was executed. The partner's signing key never left its server, and no browser sessions are involved. Which diagnosis and fix BEST fit?
+  *1. Application replay; sign a nonce and timestamp into each request and reject repeats
+   2. Credential replay; rotate the partner's signing key and issue a new key on a regular schedule
+   3. Cross-site request forgery; add anti-forgery tokens to each form that submits a transfer
+   4. Online brute force; rate-limit the API and lock clients after repeated failed signatures
+  EXPL: The attacker captured one valid transaction and re-sent it to repeat its effect, which is application replay. Because the signed body holds nothing that changes per request, the server cannot tell a repeat from a new request. Signing a nonce and timestamp and rejecting duplicates fixes the design flaw.
+  SEL: Key rotation is partly right because it invalidates this particular captured request, but the deciding fact is that the signed body carries no per-request value, so only nonce and timestamp checks prevent future replays.
+
+## Q2426 [2.5 2.5-C03 Application allow list] hard/scenario file=domain_2_hard_d2b.json
+Factory operator stations run one vendor control application on an operating system the vendor will not support if updated before recertification. The stations have no internet access, so anti-malware signatures cannot update automatically. Twice this year, malware arrived on contractors' USB drives and ran on the stations. Which control BEST prevents a repeat while respecting these constraints?
+  *1. Application allow list permitting the vendor application and blocking other executables
+   2. Signature-based anti-malware updated by hand from removable media once a month
+   3. Install current operating system patches despite the vendor's support conditions
+   4. Host-based firewall rules restricting the stations' inbound and outbound connections
+  EXPL: Fixed-function stations are ideal for allow-listing: anything not approved cannot execute, so unknown malware from USB drives is blocked without needing signature updates or OS patches. It works offline and fits the vendor's support conditions.
+  SEL: Manually updated anti-malware is partly right, but the offline stations, fixed workload and inability to patch make default-deny execution the control that fits every stated constraint.
+
+## Q2448 [2.4 2.4-C19 Credential replay] hard/scenario file=domain_2_hard_d2r2.json
+After one workstation is compromised, an attacker authenticates to 140 other workstations within an hour without ever recovering a plaintext password. Logs show network logons using NTLM with the built-in local administrator account on each host. All workstations were built from one image, and the local administrator password is 20 random characters, changed quarterly. Which change would MOST effectively stop this kind of spread?
+   1. Lengthen the local administrator password to 30 characters and rotate it monthly
+   2. Require MFA when domain users sign in interactively to their workstations
+  *3. Give each workstation a unique, automatically managed local administrator password
+   4. Deploy EDR configured to quarantine a workstation as soon as it raises an alert
+  EXPL: The attacker is replaying the local administrator's password hash, which is identical on every workstation because they share one password. Unique per-host passwords mean a hash taken from one machine is useless on the others.
+  SEL: EDR quarantine is the partly right option because it can contain incidents, and stronger passwords feel relevant, but the deciding detail is a shared local administrator password, which makes one hash valid everywhere. Only unique per-host passwords remove that.
+
+## Q2449 [2.5 2.5-C16 HIPS] medium/scenario file=domain_2_hard_d2r2.json
+An internet-facing web server must accept HTTPS from anyone and call a payment API hosted on a large public cloud. Its host firewall allows only inbound 443 and outbound 443. Attackers exploited a flaw in the application framework; the web server process started a command interpreter, which downloaded tools from storage on the same public cloud. The tools were freshly compiled and matched no known signatures. Which control would MOST likely have blocked this activity?
+   1. Tightening the host firewall so inbound HTTPS is accepted from known client ranges
+   2. Running weekly authenticated vulnerability scans of the web server and its framework
+   3. Signature-based anti-malware on the server with definition updates several times a day
+  *4. Host intrusion prevention that blocks abnormal child processes spawned by the web service
+  EXPL: The traffic used permitted ports and destinations, and the tools had no signatures, so network and signature controls see nothing abnormal. A host intrusion prevention rule that blocks the web process from launching a command interpreter stops the attack's behaviour regardless of the exploit or tool used.
+  SEL: The host firewall is the partly right option because it is the obvious host control, but the outbound traffic went to the same cloud the server legitimately uses and inbound must stay open. The deciding detail is the abnormal process chain, which only behaviour-based HIPS addresses.
+
+## Q2285 [2.3 2.3-C01 Memory injection] medium/scenario file=domain_2_acronym_batch_threatops.json
+An application installed in a folder that standard users can write to loads a library named version.dll by name at startup. An attacker with a standard account places a malicious version.dll in that folder, and the next time an administrator launches the application, the attacker's code runs with the administrator's privileges. Which description and fix fit?
+   1. An MBR bootkit; enable Secure Boot in the system's UEFI firmware
+   2. A buffer overflow in the loader; enable DEP for the application's process
+  *3. DLL hijacking; remove user write access and load libraries by full path
+   4. An SEH overwrite; recompile the application with the /SAFESEH linker option
+  EXPL: Planting a DLL where the application searches first is DLL hijacking, fixed by protecting the folder and using full paths.
+
+## Q2299 [2.4 2.4-C15 Reflected DDoS] medium/scenario file=domain_2_acronym_batch_netproto.json
+Monitoring shows a public NTP server sending large volumes of responses to a victim that never sent requests. The attacker's requests carried the victim's address as their source. Which protocol property makes this possible?
+  *1. UDP needs no handshake, and IP does not verify source addresses
+   2. TCP sequence numbers are predictable, so sessions can be taken over
+   3. ICMP redirects tell routers to forward the replies to the victim
+   4. NTP replies are encrypted, so edge filters cannot inspect them
+  EXPL: Because UDP has no handshake and IP accepts any source address, a spoofed request makes the server send its reply to the victim.
+
+## Q1185 [2.3 2.3-C01 Memory injection] medium/scenario file=domain_2_objective_2_3.json
+EDR reports that a trusted system process suddenly contains executable code written into its memory by another process, with no matching file on disk. Which vulnerability class is being exploited?
+  *1. Memory injection
+   2. SQL injection against a database
+   3. Cross-site scripting in a browser
+   4. Resource reuse between virtual machines
+  EXPL: Memory injection: code placed into another process's memory.
+
+## Q1114 [2.2 2.2-C10 Unsupported systems and applications] medium/scenario file=domain_2_objective_2_2.json
+Why are unsupported applications a growing risk over time?
+   1. They stop working after the end date
+  *2. New flaws are found but not fixed
+   3. Vendors delete them from computers
+   4. They become more expensive to license
+  EXPL: End of support = unpatched flaws accumulate.
+
+## Q1399 [2.5 2.5-C13 Hardening encryption] medium/scenario file=domain_2_objective_2_5.json
+Why is disabling obsolete protocol versions part of encryption hardening?
+   1. Old versions run faster
+   2. New versions use more power
+   3. Old versions tend to use longer keys
+  *4. Weak versions can be downgraded to and broken
+  EXPL: Remove weak crypto to block downgrade.
+
+## Q1291 [2.4 2.4-C19 Credential replay] medium/scenario file=domain_2_objective_2_4.json
+Which measure MOST directly prevents credential replay?
+   1. Longer minimum passwords
+  *2. Single-use, time-bound tokens
+   3. A larger monitor
+   4. More frequent screensaver activation
+  EXPL: Make authentication material single-use.
+  SEL: MOST directly: unique, time-bound tokens cannot be replayed.
+
+## Q2282 [2.2 2.2-C03 Instant messaging] easy/scenario file=domain_2_acronym_batch_threatops.json
+Employees on the company's workplace chat platform keep receiving unsolicited messages from outside accounts advertising "crypto bonuses" with links. No similar emails, texts or phone calls have been reported. Which identification and control fit?
+   1. Smishing; ask the mobile carrier to enable SMS spam filtering for staff phones
+   2. Vishing; train the help desk to use call-back verification
+   3. SPIT; deploy spam filtering on the VoIP call manager
+  *4. SPIM; restrict or label external chat contacts and filter links in messages
+  EXPL: Unsolicited bulk messages on an instant-messaging platform are SPIM, controlled on the chat platform.
+
+## Q0004 [2.1 2.1-C01 Nation-state] easy/MCQ file=domain_2.json
+A security team identifies a highly funded attacker conducting a long-term campaign to obtain another country's classified defense information. Which threat actor is MOST likely responsible?
+   1. Unskilled attacker
+  *2. Nation-state
+   3. Hacktivist
+   4. Shadow IT
+  EXPL: A nation-state actor may have substantial resources and conduct prolonged espionage campaigns in support of national interests. Funding and sophistication alone do not prove attribution, but the geopolitical intelligence objective makes a nation-state the best answer.
+  SEL: BEST/MOST asks for the strongest match to the stated evidence, without assuming unstated identity, access, skill, or motive. Strategic defense intelligence collection and sustained resources support a nation-state hypothesis, without proving attribution.
+
+## Q2388 [3.3 3.3-C19 Encryption] hard/scenario file=domain_3_hard_d13r2.json
+A company sends nightly payroll extracts to a benefits partner over SFTP. Each file then waits for up to three days on the partner's shared transfer server, which several partner operations staff administer, until the partner's benefits system imports it. The contract requires that only the benefits system can read the extracts at each stage. Which control BEST meets this requirement?
+   1. Require stronger SFTP ciphers and key-based authentication for the nightly transfer to the partner
+   2. Send the extracts through a site-to-site IPsec tunnel that ends at the transfer server
+  *3. Encrypt each extract with the end application's public key before it leaves the company
+   4. Require full-disk encryption on the partner's transfer server and audit its administrators
+  EXPL: The data passes through two states: in transit and at rest on an intermediate server whose administrators must not read it. Encrypting the file itself with the benefits system's public key keeps it protected in both states until that system decrypts it.
+  SEL: Transport and disk encryption each protect one state, and the disk option is partly right for data at rest. Only encrypting the file for the final recipient covers both states against the intermediate administrators.
+
+## Q2456 [3.1 3.1-C10 ICS/SCADA] hard/scenario file=domain_3_hard_d3.json
+A water utility wants a cloud analytics service to receive pump and flow readings from its SCADA network in near real time. Operations insists that nothing outside can initiate connections into the control network, and that the control network itself keep no direct internet path. Management rejects any design that stops the analytics project. Which architecture BEST meets these requirements?
+   1. Install the analytics vendor's cloud connector on the PLC network with outbound internet access
+   2. Build a site-to-site VPN from the cloud provider into the control network for data collection
+  *3. Replicate readings to an industrial DMZ historian that sends data outbound to the cloud
+   4. Keep the control network air-gapped and carry exported readings to the cloud weekly by USB
+  EXPL: An intermediate zone between the control network and outside networks lets data leave without giving the control network an internet path. The control network sends readings to a historian in the DMZ, and the historian, not the control network, connects outbound to the cloud. Nothing outside initiates connections inward, and near-real-time data still flows.
+  SEL: Each distractor meets part of the brief: the connector avoids inbound connections and the air gap maximises isolation. Only the DMZ historian satisfies all three constraints together: no inbound initiation, no direct internet path from the control network, and near-real-time delivery.
+
+## Q2476 [3.4 3.4-C22 Journaling] hard/scenario file=domain_3_hard_d3.json
+An order database's recovery assets are a nightly full backup at 01:00, a continuous transaction journal, hourly storage snapshots and a synchronized replica at the DR site. At 14:50 a faulty application update began writing corrupt values into order records, which was found at 15:30; every record written after 14:50 is treated as invalid and will be re-entered. The business accepts losing no more than five minutes of valid transactions from before the fault. Which recovery approach BEST meets the requirement?
+   1. Fail over to the DR replica, which holds the most recent copy of the order records
+   2. Restore the 14:00 storage snapshot and ask staff to re-enter later orders by hand
+  *3. Restore the 01:00 full backup, then replay the transaction journal forward up to 14:49
+   4. Restore the 01:00 full backup and accept the loss of the orders placed since then
+  EXPL: Journaling records each change, so the database can be rebuilt from the last full backup and the changes replayed up to a chosen moment. Stopping just before 14:50 recovers valid transactions while excluding the corrupt writes. This meets the five-minute loss limit.
+  SEL: The snapshot is the partly right option because it is fast and predates the corruption. The deciding constraint is the five-minute loss limit combined with corruption that the replica has already copied, which only point-in-time journal replay meets.
+
+## Q2387 [3.2 3.2-C21 Layer 4/Layer 7] hard/scenario file=domain_3_hard_d13r2.json
+A company serves www.example.com and wants requests whose paths begin with /api sent to a separate server pool. Its regulator requires TLS to stay end to end between clients and application servers, with private keys held on application servers. The current load balancer works at layer 4 and passes TLS through untouched. The API's sole client is the company's own mobile app, which ships an update next month. Which approach BEST meets the requirements?
+   1. Replace it with a layer 7 load balancer that decrypts, routes by path, and re-encrypts traffic
+  *2. Move the API to its own hostname and address, keeping layer 4 TLS passthrough
+   3. Keep passthrough and route by the hostname clients send unencrypted in each TLS handshake
+   4. Let the web servers decrypt requests and forward API calls to the API pool over HTTP
+  EXPL: Path-based routing requires decrypting traffic, which would place keys on the load balancer. Because the company controls the API's only client, it can give the API its own hostname and address and keep layer 4 passthrough, so routing needs no decryption.
+  SEL: A layer 7 load balancer is the usual tool for path routing but would hold private keys, and routing on the handshake hostname fails while both paths share one name. Because the company controls the only client, giving the API its own hostname and address lets layer 4 passthrough route it with keys staying on the application servers.
+
+## Q2454 [3.1 3.1-C03 Serverless] medium/scenario file=domain_3_hard_d3.json
+An attacker exploited a deserialization flaw in a third-party library used by a serverless function that resizes uploaded images. The function's execution role held full administrative rights to the account's object storage, and the attacker used it to delete backups in unrelated buckets. The provider manages the runtime and the underlying servers. Which change would MOST reduce the impact of a similar flaw in the future?
+   1. Install a host-based intrusion prevention agent on the servers that run the function code
+   2. Move the function to a customer-managed virtual machine so its operating system can be hardened
+   3. Scan the function's third-party dependencies for known flaws in the build pipeline before deployment
+  *4. Scope the function's execution role to read and write its own upload and output buckets
+  EXPL: In serverless, the customer cannot reach the servers but still owns its code, dependencies and the permissions granted to each function. The damage came from an over-privileged execution role, not from the flaw alone. Restricting the role to the buckets the function needs limits what any future flaw in that function can reach.
+  SEL: Dependency scanning is valuable and partly right, but it reduces likelihood of known flaws, while the question asks about impact. The deciding fact is the role's account-wide storage rights, which least privilege directly removes.
+
+## Q2231 [3.1 3.1-C01 Cloud] medium/scenario file=domain_3_acronym_batch_archgov.json
+A review finds that a company's database instances sit in the same VPC subnet as its public web servers, and that subnet's route table sends 0.0.0.0/0 to an internet gateway. Which change BEST reduces the databases' exposure while keeping the web tier reachable?
+   1. Add a site-to-site VPN from headquarters into the VPC and keep the existing subnet and route table unchanged.
+  *2. Move the databases to a private subnet with no internet route; allow only the web tier's security group.
+   3. Give each database a static public IP address so the network ACL can allowlist them by exact address.
+   4. Send database traffic through a secure web gateway so it is filtered by URL category and reputation.
+  EXPL: Segmenting the databases into a private VPC subnet without an internet route, reachable only from the web tier, removes their direct exposure.
+  SEL: Several options add controls, but only the private-subnet change addresses the root cause, the shared internet-routed subnet, while leaving the web tier reachable.
+
+## Q2307 [3.2 3.2-C04 Connectivity] medium/scenario file=domain_3_acronym_batch_netproto.json
+A third-floor wiring closet holds that floor's access switches and a fibre uplink to the ground-floor equipment room. Cleaning staff have keys, entry is not logged, and a camera review found an unknown small device patched into a switch. Which assessment and response are BEST?
+  *1. It is an IDF giving direct access to the floor's switches; restrict and log entry
+   2. It is an IDF, so the main risk is availability; add a UPS to the closet
+   3. It is a carrier demarcation point, so the carrier is responsible for its security
+   4. It is the MDF, so the exposure is to carrier circuits; have the provider inspect them
+  EXPL: A floor closet that feeds access switches back to the main room is an IDF, and physical access to it lets an intruder tap or join the floor's network.
+  SEL: BEST: the closet's role (floor access switches with an uplink to the main room) identifies it as an IDF, and the finding requires access control, not only resilience measures.
+
+## Q2028 [3.2 3.2-C29 Selection of effective controls] medium/scenario file=domain_3_objective_3_2.json
+What makes a control selection effective?
+   1. It is simply the most popular tool
+  *2. It matches the real risk
+   3. It adds the most devices possible
+   4. It ignores the actual threat
+  EXPL: Effective controls match the real risk cost-effectively.
+
+## Q2089 [3.3 3.3-C15 Data in use] medium/scenario file=domain_3_objective_3_3.json
+Data that is decrypted in memory and actively being processed by an application is in which state?
+  *1. Data in use
+   2. Data at rest
+   3. Data in transit
+   4. Data in backup
+  EXPL: Data in use: actively processed in memory.
+
+## Q2146 [3.4 3.4-C25 High availability] medium/scenario file=domain_3_objective_3_4.json
+Redundant components and automatic failover are used so that a single failure does not cause downtime. This design goal is which?
+   1. A cold site
+   2. A tabletop exercise
+  *3. High availability
+   4. Journaling
+  EXPL: High availability: redundancy and failover minimize downtime.
+
+## Q2186 [3.4 3.4-C26 Capacity planning] medium/scenario file=domain_3_objective_3_4.json
+Ensuring the organization has enough people, technology and infrastructure for demand and recovery is which overall discipline?
+   1. A tabletop exercise
+  *2. Capacity planning
+   3. Journaling
+   4. A hot site
+  EXPL: Capacity planning: enough people, technology and infrastructure.
+
+## Q2317 [3.2 3.2-C04 Connectivity] easy/scenario file=domain_3_acronym_batch_netproto.json
+A firewall administrator allows SIP signaling for a new softphone service. Calls connect and ring, but both parties hear silence. Captures show many UDP packets between the phones on high ports being dropped. What is being blocked?
+   1. SIP REGISTER messages, which carry each caller's audio
+   2. ICMP echo replies, which carry the voice keepalive frames
+  *3. The RTP media stream, carrying audio separately from SIP
+   4. TCP retransmissions, which SIP uses to deliver audio
+  EXPL: SIP only sets up the call; the voice travels in RTP over UDP on separately negotiated ports, which the firewall is dropping.
+
+## Q2314 [3.2 3.2-C25 TLS] easy/scenario file=domain_3_acronym_batch_netproto.json
+A vulnerability scan of the company's "SSL VPN" portal reports that it accepts SSL 3.0 and TLS 1.0 as well as TLS 1.2. All users connect with current browsers and clients. What should the administrator do?
+   1. Disable TLS 1.2 so that clients negotiate SSL 3.0 instead
+   2. Move the portal from TCP 443 to UDP 500 to avoid downgrades
+   3. Keep SSL 3.0 enabled, since an SSL VPN depends on that protocol
+  *4. Disable SSL 3.0 and TLS 1.0, allowing only TLS 1.2 and TLS 1.3
+  EXPL: 'SSL VPN' is a product label; the portal should negotiate only current TLS versions, with deprecated SSL and early TLS disabled.
+
+## Q2222 [3.2 3.2-C26 IPsec] hard/scenario file=domain_3_acronym_supplement.json
+Two servers on an internal segment with no NAT must prove that each packet, including its source and destination address fields, came from the other server and was not altered. Payloads must stay readable to an inline monitoring tool. Which IPsec choice meets these requirements?
+   1. ESP in tunnel mode with AES encryption
+  *2. AH in transport mode
+   3. IKE alone, without AH or ESP
+   4. L2TP without IPsec
+  EXPL: AH authenticates the packet including the immutable IP header fields and leaves the payload unencrypted.
+
+## Q2520 [4.8 4.8-C04 Containment] hard/scenario file=domain_4_hard_d4b.json
+A cloud billing alert reveals 60 new GPU instances mining cryptocurrency. Logs show they were launched with an access key belonging to a developer's automation user, from an unfamiliar IP address, and the key is still making API calls. The company may need evidence for law enforcement. Which response order is BEST?
+   1. Terminate the 60 instances, then deactivate the access key, then review the logs
+   2. Reset the developer's console password, then terminate the instances, then rotate the key
+  *3. Deactivate the access key, then snapshot and isolate the instances, then terminate them
+   4. Snapshot each instance, then deactivate the access key, then contact the cloud provider
+  EXPL: The active key is the attacker's means of control, so deactivating it first stops new launches. Snapshotting and isolating the instances preserves evidence, and terminating them afterward ends the cost and misuse.
+  SEL: Snapshot-first preserves evidence but leaves the attacker in control; the deciding detail is that the key is still being used, so revoking it must come before slower evidence steps.
+
+## Q2529 [4.5 4.5-C25 DLP] hard/scenario file=domain_4_hard_d4r2.json
+An email gateway's DLP policy blocks outbound messages containing customer account numbers, and its alerts have dropped sharply this quarter. A departing analyst's sent mail shows several .zip attachments to a personal address; the gateway logged each as 'content not inspectable' and delivered it. The same week, project teams legitimately sent password-protected archives to two external audit firms. Which change BEST closes the gap without disrupting the audit work?
+   1. Add more account-number patterns and keyword dictionaries to the existing outbound DLP content rules
+  *2. Quarantine encrypted attachments that cannot be inspected, with a reviewed release path for the two audit firms
+   3. Block outbound attachments above 10 MB to external recipients, exempting the two audit firms' domains
+   4. Enable TLS inspection on the mail gateway so its DLP engine can read the archive contents in transit
+  EXPL: The archives were password-protected, so the DLP engine could not read their contents and the gateway delivered uninspectable content instead of holding it. Quarantining encrypted attachments that cannot be inspected closes that fail-open bypass, and a reviewed release path lets the legitimate exchanges with the two audit firms continue under control.
+  SEL: Adding patterns and TLS inspection both sound like stronger inspection, but neither defeats archive encryption. The deciding facts are the 'not inspectable' log entries combined with the legitimate encrypted audit traffic, which requires a control on uninspectable content plus an approved alternative.
+
+## Q2493 [4.3 4.3-C31 Verification] hard/scenario file=domain_4_hard_d4a.json
+A vendor patch for a web application flaw is months away, so the team adds a web application firewall rule that blocks the exploit. The internal scanner, which reaches the server directly without passing through the WAF, still reports the flaw. A tester sending the exploit through the public URL is blocked. How should the finding be handled?
+   1. Close the finding as a false positive because the exploit is blocked at the public URL
+   2. Route the internal scanner through the WAF so the finding stops appearing
+   3. Treat it as fixed and remove it from the remediation report this month
+  *4. Keep it open as mitigated by a compensating control and track the vendor patch
+  EXPL: The flaw still exists on the server, so the scanner is correct; the WAF only blocks one path to it. Recording the finding as mitigated by a compensating control, with the patch still tracked, keeps the risk visible, including for anyone who can reach the server directly.
+  SEL: The successful block shows the control works, but the deciding fact is that the flaw is still reachable internally, so the finding must remain open as mitigated, not closed.
+
+## Q2515 [4.6 4.6-C09 OAuth] hard/scenario file=domain_4_hard_d4b.json
+A user clicked a link and approved a consent screen that granted an unfamiliar app permission to read and send mail on the user's behalf. The security team reset the user's password and required MFA re-registration, but mailbox logs show the app still reading messages hours later through the mail API. What should the team do NEXT?
+  *1. Revoke the app's authorization and its tokens, then require admin approval for new apps
+   2. Reset the user's password again and require a longer, stronger passphrase together with MFA
+   3. Disable the user's account during the investigation, then re-enable it unchanged
+   4. Block the sign-in IP addresses the app used through identity provider conditional access
+  EXPL: OAuth consent gives the app its own delegated authorization and tokens, which can keep working after the user's password changes. Revoking the consent grant and its tokens cuts off the app, and requiring admin approval for new apps closes the path the attacker used.
+  SEL: Account-level actions feel decisive and disabling the account may pause the app, but the evidence that access survived a password reset shows the app holds its own authorization, which persists until the grant itself is revoked.
+
+## Q2492 [4.3 4.3-C27 Compensating controls] medium/scenario file=domain_4_hard_d4a.json
+A hospital's imaging device runs an operating system with a critical SMB vulnerability. The manufacturer says patching or installing agents voids its certification, and a replacement is two years away. The device must still send images over SMB to one archive server. Which compensating control is MOST appropriate?
+   1. Block SMB traffic to and from the device at the network firewall
+  *2. Limit the device's SMB traffic to its one required destination and monitor it
+   3. Install a host intrusion prevention agent on the device to block exploit attempts
+   4. Approve a risk acceptance exception without additional controls until replacement
+  EXPL: Allowing SMB only between the device and the archive server shrinks who can reach the vulnerable service while keeping the clinical function. Monitoring that path adds detection. This reduces risk without modifying the certified device.
+  SEL: Blocking SMB is the strongest network control but breaks a stated business requirement; restricting it to the one required peer balances risk and function.
+
+## Q2248 [4.6 4.6-C19 Hard/soft tokens] medium/scenario file=domain_4_acronym_batch_identity.json
+A field engineer's key-fob token shows a new six-digit HOTP code each time its button is pressed. After the fob spent a week loose in a toolbag, every code it shows is rejected, although the engineer's password works and nobody has changed the account. What is the MOST likely cause?
+  *1. The token's counter has run ahead of the server's look-ahead window
+   2. The token's clock has drifted outside the server's accepted time window
+   3. The token's seed was rotated on the server during the week
+   4. The server's lockout policy disabled the account's second factor
+  EXPL: HOTP advances a counter on every button press, and repeated presses can move the token beyond the range of counter values the server will search.
+  SEL: MOST likely: the button-press history explains the rejection without assuming any administrative change or clock problem.
+
+## Q2256 [4.1 4.1-C27 Authentication protocols] medium/scenario file=domain_4_acronym_batch_identity.json
+On a Linux server, /etc/pam.d/sshd lists 'auth sufficient pam_unix.so' followed by 'auth required pam_oath.so' (a one-time password module). SSH is set to use keyboard-interactive authentication through PAM. Users who type the correct password are logged in without being asked for a code. What explains this behaviour?
+  *1. A successful sufficient module ends the auth stack before the OTP module runs
+   2. Keyboard-interactive login bypasses Pluggable Authentication Modules on most systems
+   3. The server is using privileged access management, which overrides local PAM rules
+   4. Required modules run after the password check fails, not after it succeeds
+  EXPL: In a PAM stack, a 'sufficient' module that succeeds (with no earlier required failure) returns success immediately, so modules listed after it are skipped.
+
+## Q0940 [4.6 4.6-C06 Interoperability] medium/scenario file=domain_4_objective_4_6.json
+A new HR SaaS supports only SAML, while the company's other apps use OpenID Connect through its identity provider. What is the MAIN consideration?
+  *1. Whether the IdP also supports SAML
+   2. Whether the SaaS uses RBAC internally
+   3. Whether users hold hardware tokens
+   4. Whether the directory uses LDAPS
+  EXPL: Interoperability: shared standards between IdP and apps.
+  SEL: MAIN: without protocol support, the app cannot join SSO.
+
+## Q0663 [4.3 4.3-C13 Confirmation] medium/scenario file=domain_4_objective_4_3.json
+Which activity is an example of confirming a scanner finding?
+   1. Deleting the scan report to reduce clutter in the tool
+   2. Raising the finding's CVSS score by one
+  *3. Checking the installed version against the advisory
+   4. Scheduling the next scan for next year
+  EXPL: Confirmation uses evidence to validate findings.
+
+## Q0685 [4.3 4.3-C24 Patching] medium/scenario file=domain_4_objective_4_3.json
+A critical patch has been released, but applying it requires a reboot of a production system that cannot go down until the weekend. What is the BEST approach in the meantime?
+   1. Do nothing until the weekend without telling anyone
+   2. Uninstall the vulnerable system permanently
+   3. Reboot now under an emergency change request
+  *4. Apply compensating controls until the patch window opens
+  EXPL: Mitigate while waiting for a patch window.
+  SEL: BEST: reduce the risk now and patch through proper change control.
+
+## Q0609 [4.7 4.7-C19 Single point of failure] medium/scenario file=domain_4_objective_4_7.json
+User provisioning, alert routing and firewall changes all run through one orchestration server. The workflows are simple and well maintained, but when that server fails, all three processes stop at once. Which consideration does this illustrate?
+   1. Complexity
+  *2. Single point of failure
+   3. Technical debt
+   4. Ongoing supportability
+  EXPL: Automation platforms can become single points of failure.
+
+## Q0614 [4.7 4.7-C21 Ongoing supportability] easy/scenario file=domain_4_objective_4_7.json
+Which step BEST ensures that a new automation workflow remains supportable for years?
+   1. Let whoever has time fix it when something goes wrong
+  *2. Assign an owner team, document it, and monitor its health
+   3. Keep it on the author's laptop
+   4. Avoid logging so the workflow runs faster
+  EXPL: Supportability is planned in, not added later.
+  SEL: BEST: ownership, documentation and monitoring together.
+
+## Q0934 [4.6 4.6-C03 Identity proofing] easy/scenario file=domain_4_objective_4_6.json
+Before issuing a remote employee their first credentials, the company checks a government ID against the person on a live video call. What is this step called?
+   1. Access attestation
+   2. Federation
+  *3. Identity proofing
+   4. Provisioning
+  EXPL: Identity proofing verifies identity before issuing credentials.
+
+## Q0782 [4.5 4.5-C20 DMARC] hard/scenario file=domain_4_objective_4_5.json
+A company publishes DMARC with p=reject immediately, and soon its own newsletter, sent by a third-party marketing service, stops arriving. What was the MOST likely mistake?
+   1. Not rotating its DKIM keys before the change
+   2. Leaving out the aggregate reporting address
+   3. Enabling TLS on its own mail gateway
+  *4. Rejecting with legitimate senders still unaligned
+  EXPL: Roll out DMARC gradually using reports.
+  SEL: MOST likely: legitimate third-party senders were not aligned first.
+
+## Q2582 [5.1 5.1-C14 Change management procedure] hard/scenario file=domain_5_hard_d5r2.json
+The change management policy requires approval for production changes. The procedure routes normal changes to a change advisory board that meets monthly and offers an emergency path reviewed afterwards. Product teams now release weekly. A quarterly audit sample shows 45% of changes were filed as emergencies; most were low-risk, repeatable configuration releases scheduled days in advance, and none caused incidents. Which change BEST restores control without stalling delivery?
+  *1. Add a pre-approved standard-change category to the procedure for routine, well-understood change types
+   2. Discipline teams that misuse the emergency path and require them to wait for the monthly board
+   3. Remove the emergency path so production changes must wait for the monthly advisory board
+   4. Require CISO sign-off on emergency changes so that misuse is caught before release
+  EXPL: The evidence shows a mismatch between a monthly approval cycle and weekly releases, which pushes routine, low-risk work into the emergency path. A pre-approved standard-change category in the procedure gives these repeatable changes a legitimate, controlled route, so the emergency path returns to real emergencies and the board can focus on higher-risk changes.
+  SEL: Discipline and extra sign-off both address misuse, which a practitioner might pick first; the deciding facts are the weekly release cadence against a monthly board and the low-risk, repeatable nature of the misfiled changes, which point to a procedure-level route rather than more enforcement.
+
+## Q2605 [5.5 5.5-C04 Self-assessments] hard/scenario file=domain_5_hard_d5r2.json
+A fintech faces its first regulatory examination against a new cybersecurity rule in six months. It has budget for one external engagement, and leadership wants independent assurance shortly before the examination. Nobody has yet compared current controls with the rule's 60 requirements. What should the company do FIRST?
+   1. Hire an independent auditor now to assess the controls against the rule's requirements
+   2. Ask the CISO to sign an attestation that the controls meet the rule, for the examiners
+  *3. Run a self-assessment against the rule's requirements and start remediating the gaps found
+   4. Wait for the examination findings so remediation targets what the regulator cares about
+  EXPL: A self-assessment is a low-cost way to find gaps early and start remediation. It preserves the single external engagement for the period shortly before the examination, when it can provide the independent assurance leadership wants on remediated controls.
+  SEL: Hiring the auditor now is a strong, partly right choice; the deciding interaction is the single external budget plus the wish for independent assurance shortly before the exam, which makes self-assessment the right first step and the external engagement the later one.
+
+## Q2574 [5.5 5.5-C03 Audit committee] hard/scenario file=domain_5_hard_d5.json
+Internal audit reported eight high-severity IT control findings to the CIO, whose department owns most of the affected systems. Before the quarterly board report, the CIO reclassified five findings as low severity, and the board later learned of them only after an incident. Internal audit currently reports solely to the CIO. Which change BEST prevents a recurrence?
+   1. Use an automated tool to calculate finding severity so ratings cannot be changed
+   2. Hire an external firm to audit IT controls each year in addition to internal audit
+   3. Require the CISO rather than the CIO to review audit findings before each board report
+  *4. Have internal audit report directly to the board's audit committee instead of the CIO
+  EXPL: An audit committee oversees audit and controls independently of management. When internal audit reports to the manager whose area it audits, findings can be suppressed; reporting to the audit committee removes that conflict.
+  SEL: External audit and severity automation are partly helpful, but the deciding fact is the reporting line through the audited manager, which only a direct line to the audit committee fixes.
+
+## Q2586 [5.2 5.2-C18 Key risk indicators] hard/scenario file=domain_5_hard_d5r2.json
+A risk register entry reads: 'Customer data accessed through the accounts of people who have left the company.' Leadership wants one key risk indicator that would warn them the risk is growing before any loss occurs. HR records separations in its system the same day; identity staff disable accounts from a ticket queue. Last year there were no confirmed incidents. Which metric BEST serves as the KRI?
+   1. Number of confirmed data-loss incidents traced to former employees' accounts, reported to leadership each quarter
+   2. Percentage of staff who completed the annual offboarding policy acknowledgement
+   3. Number of accounts disabled each month after HR separations, compared with the prior year's total
+  *4. Median hours between an HR separation record and the matching account being disabled
+  EXPL: A KRI should give early warning that a risk is rising toward its threshold. The window between separation and account disablement is a leading measure of exactly the exposure in the register entry: if the queue slows, the window grows before any data is taken. Incident counts are lagging and, at zero last year, give no early signal.
+  SEL: Option 1 measures the right risk and is a common KRI choice, but the stem asks for warning before a loss and states there were no incidents, so only a leading measure of the exposure window meets the need.
+
+## Q2583 [5.1 5.1-C10 Password standard] medium/scenario file=domain_5_hard_d5r2.json
+A company's password standard requires changing passwords every 90 days. Help-desk data shows password resets are 30% of tickets, and an audit finds many users simply increment a digit at each change. The security team wants to drop periodic expiry and rely on MFA plus breached-password screening. A contract with the largest customer requires 90-day rotation for accounts that access that customer's data, about 40 support accounts. What is the BEST approach?
+   1. Drop the 90-day rule company-wide and ask the customer to accept the new approach later
+  *2. Revise the standard to remove routine expiry, keeping 90-day rotation for accounts covered by the contract
+   3. Keep the standard unchanged and publish a guideline advising users to choose stronger passwords
+   4. Publish a guideline telling staff that periodic changes are optional while the standard stays as written
+  EXPL: The evidence shows forced rotation produces weak, predictable passwords and help-desk cost, so revising the standard is justified. The contract creates a binding external obligation for a defined set of about 40 accounts, so the revised standard should keep 90-day rotation for that scope. This captures the benefit for most users without breaching the contract.
+  SEL: Dropping expiry everywhere is technically sound but loses on the contractual constraint, and keeping it everywhere honours the contract but ignores the evidence; the interaction of the audit evidence with a contract scoped to about 40 accounts makes a scoped revision of the standard the best fit. The guideline options test the misconception that advisory documents can change mandatory ones.
+
+## Q2292 [5.1 5.1-C08 SDLC policy] medium/scenario file=domain_5_acronym_batch_threatops.json
+A mobile team embedded a third-party analytics SDK. A privacy review later finds that the SDK sends precise device location to its vendor, and a CVE is published for the SDK version the app ships. What should the organization's SDLC policy require from now on?
+   1. Ban third-party code in mobile apps and rewrite analytics features in-house
+  *2. Vet SDKs before adoption, record versions in the SBOM and patch them
+   3. Rely on app store review to catch data collection by embedded SDKs
+   4. Exempt SDKs from code review because the vendor owns their security
+  EXPL: Embedded SDKs are dependencies that need vetting, version tracking and patching under the SDLC.
+
+## Q2246 [5.4 5.4-C21 Privacy] medium/scenario file=domain_5_acronym_batch_archgov.json
+An EU telehealth company processes patient health data at large scale. It plans to appoint its CISO as DPO (Data Privacy Officer in the CompTIA list; Data Protection Officer under GDPR), although the CISO also decides which patient data the company collects and why. What is the MAIN concern with this plan?
+  *1. The DPO must monitor compliance independently, and setting processing purposes is a conflict.
+   2. A DPO is optional for health data, so the appointment adds cost without benefit.
+   3. The DPO must be an outside law firm, so an employee cannot hold the role.
+   4. The DPO becomes personally liable for GDPR fines, which the CISO's employment contract cannot cover.
+  EXPL: A data protection officer must be free of conflicts of interest, and someone who determines the purposes of processing would be overseeing their own decisions.
+  SEL: Other options rest on false claims about GDPR; the conflict of interest is the real and main problem.
+
+## Q1594 [5.2 5.2-C06 Recurring] medium/scenario file=domain_5_objective_5_2.json
+How is the interval for recurring risk assessments best chosen?
+  *1. To match how fast the environment changes
+   2. To be as long as possible to minimize the effort
+   3. At random with no fixed pattern
+   4. Whenever a major incident occurs
+  EXPL: Set the recurring interval to the pace of change.
+
+## Q1705 [5.4 5.4-C03 Fines] medium/scenario file=domain_5_objective_5_4.json
+A regulator orders a company to pay a monetary penalty for a privacy violation. This consequence is a what?
+  *1. Fine
+   2. Sanction
+   3. Loss of license
+   4. Reputational damage
+  EXPL: Fine: a monetary penalty for non-compliance.
+
+## Q1448 [5.1 5.1-C08 SDLC policy] medium/scenario file=domain_5_objective_5_1.json
+Which policy governs building security into each phase of creating software, from design through deployment?
+  *1. Software development lifecycle (SDLC) policy
+   2. Acceptable use policy
+   3. A physical security standard
+   4. Disaster recovery policy
+  EXPL: SDLC policy: secure the development lifecycle.
+
+## Q1658 [5.3 5.3-C06 Due diligence] medium/scenario file=domain_5_objective_5_3.json
+A vendor's polished sales demo is not a substitute for which process?
+  *1. Independent due diligence
+   2. Signing the final work order
+   3. Paying the first invoice
+   4. Issuing a press release
+  EXPL: A demo is not due diligence.
+
+## Q1576 [5.2 5.2-C29 Mitigate] easy/scenario file=domain_5_objective_5_2.json
+Mitigation reduces a risk but rarely removes it entirely. What is the leftover risk called?
+  *1. Residual risk
+   2. Inherent risk
+   3. Transferred risk
+   4. Avoided risk
+  EXPL: Residual risk: what remains after mitigation.
+  SEL: BEST: leftover risk after controls is residual.
+
+## Q1596 [5.2 5.2-C10 Quantitative] easy/scenario file=domain_5_objective_5_2.json
+An asset is valued at $80,000, the exposure factor is 0.5, and the event is expected once per year. What is the ALE?
+  *1. $40,000
+   2. $80,000
+   3. $20,000
+   4. $160,000
+  EXPL: ALE = (AV x EF) x ARO.
+  SEL: BEST: 80000 x 0.5 x 1 = 40000.

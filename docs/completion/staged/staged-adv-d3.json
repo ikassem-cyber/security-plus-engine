@@ -1,0 +1,667 @@
+{
+ "batch": "adv-d3-c1",
+ "target": "domain_3_advanced_c1.json",
+ "allow_demand": [
+  "application",
+  "advanced"
+ ],
+ "classifier_disputes": {
+  "Q3276": "Three constraints each eliminate a different distractor: the zone policy (no internet connections ending on internal hosts) rules out hosting the API internally, the need for current figures rules out the nightly export, and the pricing/customer records in the same database rule out replicating it to the screened subnet. Phrased as 'prohibits' and 'need current figures, not last night's', which the heuristic's keyword list does not count.",
+  "Q3277": "Three constraints each eliminate a different distractor: patient-care availability (carts lost EHR for two hours) rules out failing closed, the policy against unauthenticated access to the general network rules out full fail-open, and daily cart movement rules out static per-port MAC lists. Phrased with 'forbids' and 'move daily', so the heuristic counts 0.",
+  "Q3279": "Three constraints each eliminate a different distractor: the region limit plus the no-change rule rule out the clerks' role, ad hoc SQL rules out dashboard-only filters, and the live-data requirement rules out nightly extracts. Phrased with 'may ... alone', 'nobody ... may' and 'have to', which the heuristic does not count.",
+  "Q3287": "Two independent failure causes (conduit cut; carrier core failure) each eliminate a different partially diverse option, and the single-path upgrade fails both. Constraints are stated as outage history, which the heuristic's keyword list does not count."
+ },
+ "items": [
+  {
+   "question_id": "Q3263",
+   "domain": "3.0",
+   "objective_id": "3.1",
+   "concept_id": "3.1-C10",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "A chemical plant learns of a flaw that lets anyone who can reach its PLCs' programming port rewrite their logic. The vendor's fixed firmware has to be validated on identical hardware in the plant's test rig, which takes about six weeks, and loading it stops the process each PLC controls. Production cannot stop outside a planned shutdown in five months. Today the programming port is reachable from all 60 workstations on the engineering VLAN. Which plan BEST addresses the risk?",
+   "options": [
+    "Load the vendor's firmware on each PLC this week, working through one controller at a time",
+    "Restrict the port to two engineering hosts and monitor it, then update at the shutdown",
+    "Leave the network as it is and install the validated firmware during the planned shutdown",
+    "Stop the line for one day once the six-week validation ends and install the firmware then"
+   ],
+   "correct_answer": 2,
+   "explanation": "In ICS environments, patches are tested before use and installed in planned outages. Until then, compensating controls such as restricting which hosts can reach control interfaces and monitoring them reduce the exposure.",
+   "option_explanations": [
+    "The firmware has not been validated, and loading it stops each controlled process outside the planned shutdown.",
+    "Correct. Restricting and monitoring the port shrinks exposure now, and installing the validated firmware at the planned shutdown respects both the testing requirement and the production schedule.",
+    "This leaves the logic open to rewriting from 60 workstations for five months.",
+    "Production cannot stop outside the planned shutdown, so an extra one-day stop is not allowed."
+   ],
+   "selection_explanation": "The validation requirement and the production schedule eliminate loading firmware now and the extra one-day stop; the five months of exposure from 60 workstations eliminates waiting with no change. Only the key reduces exposure immediately and patches within both constraints.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q3264",
+   "domain": "3.0",
+   "objective_id": "3.1",
+   "concept_id": "3.1-C19",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "A hospital wants to separate 80 infusion-pump docking stations from staff PCs. Both share the same access switches and the same user subnet. The stations' IP addresses are fixed in firmware that only the manufacturer can change, and the manufacturer forbids installing software on them. The stations need to talk to one pump server. The switches support port ACLs, and there is no budget this year for new switches. Which approach BEST isolates the stations?",
+   "options": [
+    "Move the stations into a new VLAN and subnet, and filter between the subnets at the core",
+    "Install host firewall software on each station that limits it to the pump server",
+    "Use ACLs on the stations' existing switch ports to permit pump-server traffic alone",
+    "Buy dedicated switches for the stations and cable them on a separate physical network"
+   ],
+   "correct_answer": 3,
+   "explanation": "Logical segmentation can be applied at several layers. When devices cannot be readdressed or modified, ACLs on the switch ports they connect to can still confine their traffic.",
+   "option_explanations": [
+    "A new subnet requires readdressing the stations, and their addresses can be changed only by the manufacturer.",
+    "The manufacturer forbids installing software on the stations.",
+    "Correct. Port ACLs on the existing switches restrict the stations' traffic to the pump server without changing their addresses, installing software or buying hardware.",
+    "There is no budget for new switches this year."
+   ],
+   "selection_explanation": "The fixed addresses eliminate the new VLAN and subnet, the software ban eliminates host firewalls, and the budget eliminates separate switches. Port ACLs on the existing switches meet all three constraints.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q3265",
+   "domain": "3.0",
+   "objective_id": "3.1",
+   "concept_id": "3.1-C30",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "A logistics company's shipment-tracking application comes from a vendor that went out of business; it supports only TLS 1.0, and nobody can modify its code. Twenty partners connect to it over the internet, and their auditors now reject connections below TLS 1.2. A replacement is funded for next year, and partners cannot lose access before then. Which approach BEST meets the partners' requirement until the replacement?",
+   "options": [
+    "Keep TLS 1.0 and record a documented exception for the application until it is replaced",
+    "Have the internal team patch the application's TLS library to add support for TLS 1.2",
+    "Take the application offline to partners until the replacement system goes live next year",
+    "Place a TLS 1.2 reverse proxy in front, reaching the app over an isolated link"
+   ],
+   "correct_answer": 4,
+   "explanation": "When a system cannot be patched, compensating controls are placed around it. A TLS-terminating reverse proxy can present current protocols externally while the legacy hop is confined to a protected segment.",
+   "option_explanations": [
+    "A company exception does not satisfy the partners' auditors, who reject connections below TLS 1.2.",
+    "The application cannot be modified, and its vendor no longer exists to support such a change.",
+    "Partners cannot lose access before the replacement goes live.",
+    "Correct. The proxy terminates modern TLS for partners, and the remaining TLS 1.0 hop runs only on an isolated segment between the proxy and the application."
+   ],
+   "selection_explanation": "The partners' auditors eliminate an internal exception, the inability to modify the code eliminates patching the library, and the access requirement eliminates taking the app offline. The proxy is the only option meeting all three.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q3266",
+   "domain": "3.0",
+   "objective_id": "3.1",
+   "concept_id": "3.1-C03",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "A retailer's thumbnail job runs a few hundred times a day in unpredictable bursts, each run lasting under a minute after a product photo lands in a storage bucket. The two-person team has no time to patch servers, and an audit finding requires that the job expose no inbound network endpoint. Which design BEST fits?",
+   "options": [
+    "A serverless function triggered by the bucket's upload events, with a role scoped to its buckets",
+    "A small virtual machine that polls the bucket each minute and runs the job when photos arrive",
+    "A container on the company's self-managed cluster, whose worker nodes the team keeps patched",
+    "A serverless function behind a public HTTPS URL that the upload page calls for each photo"
+   ],
+   "correct_answer": 1,
+   "explanation": "Serverless shifts server and runtime patching to the provider and can be invoked by platform events rather than by an exposed endpoint; the customer still secures its code and permissions.",
+   "option_explanations": [
+    "Correct. The provider manages and patches the runtime, the storage event invokes the function without an inbound endpoint, and it scales with the bursts.",
+    "The team would have to patch the VM's operating system, which it has no time to do.",
+    "Self-managed worker nodes still need patching by the team.",
+    "A public HTTPS URL is an inbound endpoint, which the audit finding rules out."
+   ],
+   "selection_explanation": "The no-patching constraint eliminates the VM and the self-managed cluster; the no-inbound-endpoint finding eliminates the function behind a public URL. Only the event-triggered function meets both.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q3267",
+   "domain": "3.0",
+   "objective_id": "3.1",
+   "concept_id": "3.1-C29",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "A credit union is choosing a firewall platform for 45 branches that have no IT staff on site. Policy requires critical flaws on internet-facing devices to be fixed within 14 days, and the platform must stay in service for at least six years from 2026. Four shortlisted options meet throughput and budget. Which option should the security architect recommend?",
+   "options": [
+    "Vendor X's model: remote updates, support to 2034, fixes in a quarterly bundle",
+    "Vendor Y's discounted model: fixes within days, end of support announced for 2027",
+    "Vendor W's model: fixes within days, remote updates and support through 2033",
+    "Vendor Z's model: fixes within days, updates loaded locally through a console cable"
+   ],
+   "correct_answer": 3,
+   "explanation": "Patch availability includes how fast fixes are released, how they can be deployed, and how long the vendor will keep releasing them over the expected service life.",
+   "option_explanations": [
+    "A quarterly bundle can leave a critical flaw unfixed for up to three months, well past the 14-day requirement.",
+    "Support ends in 2027, so the platform would run unpatchable for most of its six-year service life.",
+    "Correct. It can be patched within the 14-day policy, remotely across unstaffed branches, for the whole six-year service life.",
+    "Branches have no IT staff on site, so updates that need a local console cable cannot be applied in 14 days."
+   ],
+   "selection_explanation": "The 14-day policy eliminates the quarterly bundle, the six-year service life eliminates the model reaching end of support in 2027, and the unstaffed branches eliminate console-only updates. Only Vendor W meets all three.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q3268",
+   "domain": "3.0",
+   "objective_id": "3.1",
+   "concept_id": "3.1-C14",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "A startup with two developers and no operations staff is building a custom claims-processing application, because no product on the market implements its claims rules. Investors require that the team not spend time patching operating systems or runtimes, and a client contract requires the startup to control the encryption keys for stored claims data. Which hosting choice BEST fits these requirements?",
+   "options": [
+    "A PaaS that runs the custom code, with storage encrypted under keys the startup manages",
+    "IaaS virtual machines on which the team installs the runtime and encrypts the disks itself",
+    "A SaaS claims product configured with the startup's own branding and approval workflows",
+    "A PaaS that runs the custom code, with storage encrypted under the provider's default keys"
+   ],
+   "correct_answer": 1,
+   "explanation": "The responsibility matrix shifts duties by service model: IaaS leaves OS and runtime patching to the customer, PaaS moves them to the provider, and SaaS leaves the customer mainly data and access. Key management options sit on top of the model choice.",
+   "option_explanations": [
+    "Correct. In PaaS the provider patches the OS and runtime, the startup's code runs there, and customer-managed keys keep control of the encryption keys with the startup.",
+    "In IaaS the customer patches the operating system and runtime, which the investors want to avoid.",
+    "No product implements the claims rules, so a configured SaaS product cannot do the work.",
+    "Provider-default keys are controlled by the provider, which breaks the client contract."
+   ],
+   "selection_explanation": "The no-patching requirement eliminates IaaS, the custom rules eliminate SaaS, and the key-control clause eliminates PaaS with provider-default keys. Only PaaS with customer-managed keys meets all three.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q3269",
+   "domain": "3.0",
+   "objective_id": "3.1",
+   "concept_id": "3.1-C23",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "An online ticket seller hosts its site in its own data center behind a 1 Gbps internet link. Extortion attacks on competitors have reached about 30 Gbps from thousands of sources. The budget for this risk is $40,000 a year. Quotes are $25,000 a year for a cloud-based DDoS protection service, $35,000 for an on-premises mitigation appliance, and $300,000 a year to raise the link to 40 Gbps. Which option should the CISO choose?",
+   "options": [
+    "Buy the on-premises mitigation appliance and install it at the data center's internet edge",
+    "Upgrade the internet link to 40 Gbps so that it can absorb attacks of the size seen so far",
+    "Configure per-source rate limits on the edge firewall and on each of the web servers",
+    "Subscribe to the cloud-based protection service, which filters attack traffic upstream"
+   ],
+   "correct_answer": 4,
+   "explanation": "Cost is a design trade-off: the cheapest effective control is the one that addresses the threat where it occurs. Volumetric attacks larger than the site's link must be filtered upstream.",
+   "option_explanations": [
+    "It fits the budget, but a 30 Gbps flood fills the 1 Gbps link before reaching the appliance.",
+    "It could absorb the traffic, but $300,000 a year is far beyond the $40,000 budget.",
+    "The link saturates before the firewall sees the traffic, and thousands of sources each send little.",
+    "Correct. Filtering happens in the provider's network before traffic reaches the 1 Gbps link, and the price fits the budget."
+   ],
+   "selection_explanation": "The 1 Gbps link eliminates the on-premises appliance and rate limiting, which act after the link is full; the budget eliminates the link upgrade. Only the upstream service is both effective and affordable.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q3270",
+   "domain": "3.0",
+   "objective_id": "3.1",
+   "concept_id": "3.1-C07",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "A scan reports a critical flaw in the OpenSSL library inside the base image used by 40 containerized services; the worker nodes' own operating system packages are not affected. Policy treats running containers as immutable, so changes reach production only through the build pipeline, and the fix must be live within 72 hours. Several services normally release only once a month. Which response BEST meets these requirements?",
+   "options": [
+    "Patch OpenSSL on each worker node and restart the nodes one at a time to apply the fix",
+    "Rebuild each service on a patched base image, rescan, and redeploy via the pipeline",
+    "Run the package manager inside each running container to update OpenSSL in place",
+    "Update the base image now and let services adopt it in their next scheduled release"
+   ],
+   "correct_answer": 2,
+   "explanation": "Containers carry their own user-space libraries, so a flaw in an image is fixed by rebuilding and redeploying the image, while a host kernel flaw is fixed on the nodes.",
+   "option_explanations": [
+    "The vulnerable library is inside the container images, not in the nodes' packages, so node patches do not fix it.",
+    "Correct. The flaw lives in the image, so rebuilding from a patched base and redeploying through the pipeline fixes it within 72 hours while respecting immutability.",
+    "Changing running containers breaks the immutability policy, and the change is lost when a container restarts.",
+    "Monthly release cycles would leave some services vulnerable well past the 72-hour deadline."
+   ],
+   "selection_explanation": "The flaw's location eliminates patching the nodes, the immutability policy eliminates in-place updates, and the 72-hour deadline eliminates waiting for monthly releases.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q3271",
+   "domain": "3.0",
+   "objective_id": "3.1",
+   "concept_id": "3.1-C18",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "An auditor finds that a company's root certificate authority runs as a domain-joined virtual machine reachable from the server network. The root signs only two subordinate CAs, whose certificates are renewed every five years, and it must publish a new CRL every six months. The auditor requires that the root's private key not be exposed to any network. Which approach should the PKI team adopt?",
+   "options": [
+    "Move the root to a standalone offline host, powered on solely to sign renewals and CRLs",
+    "Keep the root VM online but restrict access to it with host firewall rules and MFA",
+    "Destroy the root's private key once the two subordinate CAs are confirmed to work",
+    "Shut the VM down and keep its disk image on the domain file server until it is needed"
+   ],
+   "correct_answer": 1,
+   "explanation": "Root CAs are often kept offline in an air-gapped system because they are needed rarely; only the subordinate CAs stay online to issue certificates.",
+   "option_explanations": [
+    "Correct. An offline, air-gapped root keeps the key off every network while still being available for the occasional renewals and CRLs.",
+    "Firewall rules and MFA reduce access, but the key remains on a networked, domain-joined host.",
+    "Without the key, the root cannot publish its six-monthly CRL or renew the subordinates.",
+    "The disk image holds the key and sits on a networked file server, so the key is still exposed."
+   ],
+   "selection_explanation": "The no-network requirement eliminates the firewalled VM and the image on the file server; the CRL and renewal duties eliminate destroying the key.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q3272",
+   "domain": "3.0",
+   "objective_id": "3.1",
+   "concept_id": "3.1-C20",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "A company runs 600 VMs that move between hypervisor hosts several times a day for load balancing. A red team showed that a compromised web VM could reach unrelated database VMs on the same host, because that traffic never leaves the host's virtual switch. Application owners have disabled host firewalls on their VMs in the past, and the edge firewall is already near its throughput limit. Which approach BEST limits this east-west traffic?",
+   "options": [
+    "Add ACLs on the physical top-of-rack switch ports that connect to each hypervisor host",
+    "Require each application owner to enable and maintain the host firewall on their VMs",
+    "Give each application its own VLAN and route the traffic between VLANs via the edge firewall",
+    "Set workload-tag policy in the SDN controller so rules follow each VM as it moves"
+   ],
+   "correct_answer": 4,
+   "explanation": "Software-defined networking lets a central controller push segmentation policy to virtual switches, tied to workload attributes rather than to physical ports or addresses.",
+   "option_explanations": [
+    "Traffic between VMs on one host never reaches the physical switch, so its ACLs cannot filter it.",
+    "Owners have disabled host firewalls before, so relying on them to maintain the rules is unreliable.",
+    "Sending east-west traffic through the edge firewall would overload a device already near its limit.",
+    "Correct. The controller enforces rules at each virtual switch based on workload identity, so policy applies between VMs on one host and moves with them."
+   ],
+   "selection_explanation": "The same-host traffic path eliminates physical switch ACLs, the owners' history eliminates host firewalls, and the edge firewall's capacity eliminates hairpinning through it.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q3273",
+   "domain": "3.0",
+   "objective_id": "3.2",
+   "concept_id": "3.2-C24",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "Field auditors work from client sites whose guest networks permit only outbound TCP 80 and 443, which the company cannot change, so its IKEv2 VPN fails there. The auditors use a thick-client application that talks to three internal servers over its own unencrypted TCP protocol, and their traffic must be encrypted all the way to the company. The laptops are company-managed. Which remote access option BEST fits?",
+   "options": [
+    "The current IKEv2 VPN, after asking each client to allow UDP 500 and 4500",
+    "A TLS-based VPN client that tunnels the laptop's network traffic over TCP 443",
+    "A clientless web portal that publishes the three internal servers in a browser",
+    "Firewall port forwards on TCP 443 that expose the three servers to the auditors"
+   ],
+   "correct_answer": 2,
+   "explanation": "Tunneling choices depend on which transport the path allows and what the application needs. TLS-based VPNs traverse restrictive networks on TCP 443 while still providing full network access.",
+   "option_explanations": [
+    "The company cannot change the client networks, so the required UDP ports stay blocked.",
+    "Correct. A TLS VPN uses TCP 443, which guest networks allow, and carries the application's traffic in an encrypted network-level tunnel.",
+    "A browser portal suits web applications; the thick client needs network-level access over its own protocol.",
+    "The application's protocol is unencrypted, so forwarding it exposes the servers and sends traffic in clear."
+   ],
+   "selection_explanation": "The fixed guest-network rules eliminate IKEv2, the thick-client protocol eliminates the clientless portal, and the encryption requirement eliminates port forwarding.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q3274",
+   "domain": "3.0",
+   "objective_id": "3.2",
+   "concept_id": "3.2-C29",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "Departing engineers at a defense supplier copied design files to personal USB drives. Their test benches connect to the workstations through USB serial adapters, and each week engineers carry signed firmware images to air-gapped benches on removable media. Email and web uploads are already covered by DLP. Which control BEST closes the gap?",
+   "options": [
+    "Disable the workstations' USB ports in the firmware settings and seal the unused ports",
+    "Block the USB mass-storage device class on each engineering workstation",
+    "Device control allowing the serial adapters and company-issued encrypted drives by ID",
+    "Extend the DLP policy to scan outbound email attachments and cloud uploads more closely"
+   ],
+   "correct_answer": 3,
+   "explanation": "Effective controls address the actual threat path while preserving legitimate business functions; device control can allow specific approved USB devices and block the rest.",
+   "option_explanations": [
+    "Disabling USB would also cut off the serial adapters the test benches need.",
+    "Blocking all mass storage would stop the weekly firmware transfers to the air-gapped benches.",
+    "Correct. An allow-list by device ID keeps the bench adapters and approved drives working while blocking personal drives.",
+    "Those channels are already covered; the files left on USB drives."
+   ],
+   "selection_explanation": "The serial adapters eliminate disabling USB, the weekly firmware transfers eliminate blocking mass storage, and the actual exfiltration path eliminates extending email and web DLP.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q3275",
+   "domain": "3.0",
+   "objective_id": "3.2",
+   "concept_id": "3.2-C20",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "Malware has twice reached staff laptops in HTTPS downloads from a file-sharing site that clients use to send the firm documents. The NGFW filters by URL category but does not decrypt. A works council agreement forbids inspecting staff visits to banking and healthcare sites, and the payroll app pins its server certificate. Which NGFW change BEST addresses the downloads?",
+   "options": [
+    "Decrypt and scan each HTTPS session, whatever destination category it belongs to",
+    "Block the file-sharing site's category for staff at the edge firewall and proxy",
+    "Keep the current filtering and add the known malware file hashes to the NGFW",
+    "Decrypt and scan HTTPS, exempting banking, healthcare and payroll-app domains"
+   ],
+   "correct_answer": 4,
+   "explanation": "NGFWs can inspect encrypted traffic only by decrypting it. Decryption policies use exemptions for privacy-sensitive categories and applications that pin certificates.",
+   "option_explanations": [
+    "Decrypting every category breaks the works council agreement and the payroll app's certificate pinning.",
+    "Clients use the site to send documents, so blocking it disrupts the business.",
+    "Without decryption the NGFW cannot see the files to hash them, and new variants would not match anyway.",
+    "Correct. Decryption lets the NGFW scan the downloads, and the exemptions respect the agreement and avoid breaking the pinned payroll app."
+   ],
+   "selection_explanation": "The business need eliminates blocking the site, the encrypted downloads eliminate hash blocking without decryption, and the works council agreement and pinning eliminate decrypting everything.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q3276",
+   "domain": "3.0",
+   "objective_id": "3.2",
+   "concept_id": "3.2-C02",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "A manufacturer will let 30 distributors check live stock levels through a new internet-facing API. The stock data lives in the internal ERP database, which also holds pricing and customer records, and distributors need current figures, not last night's. Policy prohibits connections from the internet ending on hosts in the internal zone. Which design BEST fits?",
+   "options": [
+    "Host the API on an internal ERP server and forward TCP 443 to it from the firewall",
+    "Run the API in the screened subnet and let it query a read-only stock view on the ERP",
+    "Export stock levels nightly to a database in the screened subnet for the API to read",
+    "Replicate the full ERP database to the screened subnet and keep it in sync for the API"
+   ],
+   "correct_answer": 2,
+   "explanation": "Security zones place internet-facing services in a screened subnet and allow them narrow, controlled paths to internal data.",
+   "option_explanations": [
+    "Forwarding internet traffic to an internal host breaks the zone policy.",
+    "Correct. Internet connections end in the screened subnet, the API reaches only a read-only stock view, and the figures stay current.",
+    "A nightly export gives distributors last night's figures, not current ones.",
+    "Replicating the whole database places pricing and customer records in the less trusted zone."
+   ],
+   "selection_explanation": "The zone policy eliminates hosting internally, the need for current data eliminates the nightly export, and the pricing and customer records eliminate replicating the full database.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q3277",
+   "domain": "3.0",
+   "objective_id": "3.2",
+   "concept_id": "3.2-C07",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "A hospital's wired ports use 802.1X against two RADIUS servers in the main data center. During a WAN cut, a clinic building's switches could reach neither, so medication carts lost EHR access for two hours. Policy forbids giving unauthenticated devices access to the general internal network, and the carts move between floors and ports daily. Which switch behavior BEST balances these needs when RADIUS is unreachable?",
+   "options": [
+    "Fail into a restricted VLAN that reaches the EHR and clinical services alone",
+    "Keep ports blocked until a RADIUS server answers again, as the switches do today",
+    "Open ports to the normal internal VLAN until a RADIUS server answers again",
+    "Add each cart's MAC address to a static allow-list on the port that it uses"
+   ],
+   "correct_answer": 1,
+   "explanation": "Fail-open and fail-closed are not all-or-nothing: a device can fail into a restricted state that keeps critical services available while limiting exposure.",
+   "option_explanations": [
+    "Correct. A limited fail-open keeps carts reaching the EHR during the outage without giving unauthenticated devices the general network.",
+    "Failing closed repeats the two-hour loss of EHR access for medication carts.",
+    "Full fail-open gives unauthenticated devices the general internal network, which policy forbids.",
+    "Carts change ports daily, so per-port static entries would not keep up."
+   ],
+   "selection_explanation": "Patient-care availability eliminates failing closed, the policy eliminates full fail-open, and the carts' daily movement eliminates static per-port lists.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q3278",
+   "domain": "3.0",
+   "objective_id": "3.3",
+   "concept_id": "3.3-C13",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "An HR database stores employee Social Security numbers. Payroll must retrieve the full numbers to file tax forms, but database administrators and backup operators are not to see them, even though they manage the database. The database already uses transparent data encryption. Which protection BEST meets these needs?",
+   "options": [
+    "Rely on the existing transparent data encryption and audit each DBA's queries",
+    "Replace each stored number with a salted hash and keep the last four digits",
+    "Encrypt the field in the payroll app with keys kept outside the DBAs' reach",
+    "Apply static masking to the column, leaving the last four digits in place of the number"
+   ],
+   "correct_answer": 3,
+   "explanation": "Protecting data at rest from privileged administrators requires encryption above the database layer, with keys held by the application that legitimately uses the data.",
+   "option_explanations": [
+    "Transparent encryption decrypts data for anyone who can query the database, and auditing does not stop DBAs seeing it.",
+    "A hash cannot be reversed, so payroll could not retrieve the full numbers.",
+    "Correct. Application-level field encryption keeps the numbers unreadable inside the database and its backups, while payroll can still decrypt them.",
+    "Masking permanently removes the digits payroll needs to file tax forms."
+   ],
+   "selection_explanation": "The DBA and backup restriction eliminates relying on transparent encryption; the payroll retrieval requirement eliminates hashing and static masking.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q3279",
+   "domain": "3.0",
+   "objective_id": "3.3",
+   "concept_id": "3.3-C25",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "A retailer's 12 regional managers need to run their own reports, including ad hoc SQL in the BI tool, against the live orders database. Each manager may see orders from their own region alone, and nobody outside the order team may change orders. Reports have to reflect current data. Which control BEST meets these needs?",
+   "options": [
+    "The order clerks' existing role, which already has access to each region's orders",
+    "A read-only database role with row-level security that filters orders by region",
+    "A region filter in the BI dashboards, while managers keep read access to the table",
+    "A nightly extract for each manager containing their own region's orders"
+   ],
+   "correct_answer": 2,
+   "explanation": "Permission restrictions are strongest when enforced where the data lives; database row-level security applies to every query path, including ad hoc SQL.",
+   "option_explanations": [
+    "The clerks' role lets managers change orders and see each region's orders.",
+    "Correct. Row-level security limits each manager to their region even in ad hoc SQL, the role is read-only, and queries run against live data.",
+    "Ad hoc SQL against the table bypasses filters built into the dashboards.",
+    "A nightly extract does not reflect current data."
+   ],
+   "selection_explanation": "The no-change rule and the region limit eliminate the clerks' role, ad hoc SQL eliminates dashboard-only filters, and the current-data requirement eliminates nightly extracts.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q3280",
+   "domain": "3.0",
+   "objective_id": "3.3",
+   "concept_id": "3.3-C09",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "A city's open-data law requires it to publish 311 service requests so residents can study response times by neighborhood. Each record holds the caller's name, phone number, exact street address, request type and timestamps. Many requests, such as noise complaints about neighbors, would reveal who called if the address were known. Which version should the city publish?",
+   "options": [
+    "An annual summary report of request totals instead of the individual records",
+    "Request type and timestamps, with location and each personal field removed",
+    "Each record with names and phone numbers removed but the exact street addresses kept",
+    "Request type, timestamps and neighborhood, with names, phones and addresses removed"
+   ],
+   "correct_answer": 4,
+   "explanation": "Before data is classified and released as public, fields that identify people are removed or generalized to the level the intended use needs.",
+   "option_explanations": [
+    "The law requires publishing the service requests, not a summary in their place.",
+    "Without location, residents cannot study response times by neighborhood.",
+    "Exact addresses can reveal who called, for example about a neighbor.",
+    "Correct. The neighborhood supports the intended analysis, and removing names, phones and exact addresses keeps callers from being identified."
+   ],
+   "selection_explanation": "The open-data law eliminates the summary, the neighborhood analysis eliminates removing location, and the re-identification risk eliminates keeping exact addresses.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q3281",
+   "domain": "3.0",
+   "objective_id": "3.3",
+   "concept_id": "3.3-C14",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "A wealth-management firm must email account statements to 3,000 clients who use many consumer email providers and hold no email certificates. Regulators require statements to stay encrypted until the client opens them. A previous attempt with password-protected PDFs failed because the passwords went to the same mailboxes as the files. Which delivery method BEST meets the requirement?",
+   "options": [
+    "Encrypt each statement with S/MIME using the public key on the client's certificate",
+    "Enforce TLS between the firm's mail server and each client's email provider",
+    "Email a notice linking to a secure portal where the client signs in to view it",
+    "Attach password-protected PDFs and send each password in a separate email"
+   ],
+   "correct_answer": 3,
+   "explanation": "Protecting data in transit end to end requires that it stay encrypted until the intended recipient opens it, not only between mail servers.",
+   "option_explanations": [
+    "Clients have no email certificates, so there is no public key to encrypt to.",
+    "TLS protects only the hop between servers; the message sits readable at the client's provider.",
+    "Correct. The statement never travels in the email; the client retrieves it over an encrypted, authenticated session.",
+    "The password still reaches the same mailbox as the file, repeating the earlier failure."
+   ],
+   "selection_explanation": "The lack of certificates eliminates S/MIME, the until-opened requirement eliminates server-to-server TLS, and the earlier failure eliminates sending passwords to the same mailbox.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q3282",
+   "domain": "3.0",
+   "objective_id": "3.4",
+   "concept_id": "3.4-C16",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "An engineering firm keeps 40 TB of project files in its only office, which has a 100 Mbps internet link. Accidental deletions of single folders happen weekly, and those restores need to finish within an hour. If the office burned down, the firm would need the whole data set recovered at a temporary site within three days. Which backup design BEST meets both needs?",
+   "options": [
+    "A local backup appliance plus a replicated colocation copy that can be couriered",
+    "Backups sent directly to a cloud service over the current link, without a local copy",
+    "A second NAS in the office's server room, with hourly snapshots for the deletions",
+    "Weekly tapes sent to an offsite vault, with restores requested from the vault as needed"
+   ],
+   "correct_answer": 1,
+   "explanation": "Onsite backups provide fast routine restores; offsite copies survive a site disaster. Restore time over the network has to be checked against the data volume.",
+   "option_explanations": [
+    "Correct. The local appliance handles quick folder restores, and the offsite copy can be physically brought to the temporary site within days.",
+    "Restoring 40 TB over a 100 Mbps link would take more than a month, far beyond three days.",
+    "A fire in the office would destroy the second NAS along with the original data.",
+    "Folder restores from offsite tapes cannot finish within an hour, and a week of changes could be lost."
+   ],
+   "selection_explanation": "The one-hour folder restores eliminate the tape vault, the fire scenario eliminates the in-room NAS, and the link speed (about 37 days for 40 TB) eliminates cloud-only backup.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q3283",
+   "domain": "3.0",
+   "objective_id": "3.4",
+   "concept_id": "3.4-C27",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "A 12 TB file server's full backup takes nine hours, but the weeknight backup window is three hours; weekends are open. The RPO is 24 hours and the RTO is eight hours. A test showed that restoring a full backup takes five hours, and each additional backup set applied adds about 1.5 hours. Backing up a week of changes takes under two hours. Which schedule BEST meets these requirements?",
+   "options": [
+    "A full backup at the weekend with a differential backup each weeknight",
+    "A full backup on each night of the week, weekends included",
+    "A full backup at the weekend with an incremental backup each weeknight",
+    "A single full backup each weekend, with the tapes stored at an offsite vault"
+   ],
+   "correct_answer": 1,
+   "explanation": "Differential backups copy changes since the last full backup, so a restore needs only two sets; incrementals are smaller but a restore needs every set since the full.",
+   "option_explanations": [
+    "Correct. Each weeknight differential fits the window, meets the 24-hour RPO, and a restore needs the full plus one differential, about 6.5 hours.",
+    "A nine-hour full backup does not fit the three-hour weeknight window.",
+    "Late in the week a restore needs the full plus up to five incrementals, about 12.5 hours, missing the RTO.",
+    "A weekly backup can lose up to a week of changes, missing the 24-hour RPO."
+   ],
+   "selection_explanation": "The backup window eliminates nightly fulls, the restore-time arithmetic eliminates incrementals, and the RPO eliminates weekly-only backups.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q3284",
+   "domain": "3.0",
+   "objective_id": "3.4",
+   "concept_id": "3.4-C23",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "A regional clinic's server room has power flickers of a second or two several times a week, each rebooting the servers, and one or two outages a year lasting up to ten hours. The building has two utility feeds, but both come from the same substation, which caused both long outages. The landlord permits a natural-gas generator on the roof. Which design BEST addresses both problems?",
+   "options": [
+    "A natural-gas generator with an automatic transfer switch feeding the server room",
+    "A UPS with extended battery packs that provide about two hours of runtime",
+    "A UPS that carries the load until a generator with automatic transfer starts",
+    "Servers' dual power supplies split across the building's two utility feeds"
+   ],
+   "correct_answer": 3,
+   "explanation": "A UPS bridges short interruptions and generator start-up; a generator carries long outages. Redundant feeds help only when they do not share a single source.",
+   "option_explanations": [
+    "A generator takes seconds to start, so flickers would still reboot the servers.",
+    "Two hours of battery cannot cover ten-hour outages.",
+    "Correct. The UPS rides through flickers and the generator's start-up delay, and the generator covers outages of ten hours.",
+    "Both feeds come from the same substation, which failed in both long outages."
+   ],
+   "selection_explanation": "The flickers eliminate a generator alone, the ten-hour outages eliminate a battery-only UPS, and the shared substation eliminates relying on the two feeds.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q3285",
+   "domain": "3.0",
+   "objective_id": "3.4",
+   "concept_id": "3.4-C20",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "Ransomware encrypted an insurer's claims servers. Investigators cannot yet tell how long the attackers had access, and the last 14 nightly backups are available. Losing more than seven days of claims data would break a commitment to the regulator, the claims system has to be back within 48 hours, and re-keying claims by hand would take weeks. Which recovery approach BEST fits?",
+   "options": [
+    "Restore last night's backup straight onto the production servers to meet the 48-hour target",
+    "Restore a recent backup to an isolated network, scan and validate it, then go live",
+    "Restore the backup from 14 days ago, because it is the one most likely to predate the attack",
+    "Rebuild the claims system from installation media and re-enter the claims by hand"
+   ],
+   "correct_answer": 2,
+   "explanation": "When the compromise window is unknown, backups are restored and checked in an isolated environment before they return to production.",
+   "option_explanations": [
+    "With the access period unknown, last night's backup may contain the attackers' tools and reinfect production.",
+    "Correct. Validating in isolation guards against restoring the attackers' foothold, while a recent backup keeps data loss within seven days and the timeline within 48 hours.",
+    "A 14-day-old backup loses more than the seven days of claims data the regulator allows.",
+    "Re-keying would take weeks, far beyond the 48-hour target."
+   ],
+   "selection_explanation": "The unknown access period eliminates restoring straight to production, the seven-day limit eliminates the oldest backup, and the 48-hour target eliminates a manual rebuild.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q3286",
+   "domain": "3.0",
+   "objective_id": "3.4",
+   "concept_id": "3.4-C19",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "A team is changing an order database's schema tonight. If the change fails, the database must be rolled back within 15 minutes, while a restore from the backup system takes about four hours. The database volume sits on a storage array that had a controller fault last month, and the database replicates synchronously to a standby at the DR site. Which preparation BEST meets these needs?",
+   "options": [
+    "Take a snapshot on the array right before the change and use it for the recovery if needed",
+    "Run a full backup before the change and restore it from the backup system if needed",
+    "Plan to fail over to the synchronous DR standby if the schema change goes wrong",
+    "Snapshot right before the change and confirm a recent backup on separate storage"
+   ],
+   "correct_answer": 4,
+   "explanation": "Snapshots give fast point-in-time rollback but share the storage they protect; they complement backups on independent storage rather than replace them.",
+   "option_explanations": [
+    "A snapshot lives on the same array, so a repeat controller fault could take out both the data and the snapshot.",
+    "A four-hour restore misses the 15-minute rollback requirement.",
+    "Synchronous replication copies the failed schema change to the standby as well.",
+    "Correct. The snapshot gives a rollback within minutes, and the separate backup protects against the array itself failing."
+   ],
+   "selection_explanation": "The 15-minute rollback eliminates relying on the backup restore, the array's fault history eliminates the snapshot alone, and synchronous replication eliminates failing over to the standby.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q3287",
+   "domain": "3.0",
+   "objective_id": "3.1",
+   "concept_id": "3.1-C22",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "A hospital's cloud-hosted EHR is reached over a single fiber circuit. Last year one outage came from a backhoe cutting the conduit that carries all cables into the building, and another from a routing failure in that carrier's regional core network. Clinicians need EHR access through both kinds of event. Which change BEST improves the connection's resilience?",
+   "options": [
+    "A second circuit from the same carrier, entering through a separate building entrance",
+    "A second circuit from another carrier, entering the building through a separate path",
+    "A second circuit from another carrier, run through the existing building conduit",
+    "An upgrade of the existing circuit to more bandwidth with a faster repair agreement"
+   ],
+   "correct_answer": 2,
+   "explanation": "Resilient connectivity needs diversity in each failure domain that has caused outages: provider, physical path and entry point.",
+   "option_explanations": [
+    "A separate entrance survives a conduit cut, but a failure in that carrier's core takes down both circuits.",
+    "Correct. A different carrier survives a core failure, and a separate entry path survives a conduit cut.",
+    "Another carrier survives a core failure, but one backhoe in the shared conduit cuts both circuits.",
+    "Faster repair shortens outages but leaves a single path and a single carrier."
+   ],
+   "selection_explanation": "The carrier-core outage eliminates the same-carrier circuit, the conduit cut eliminates the shared conduit, and both events eliminate a faster repair agreement on one circuit.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  }
+ ],
+ "note": "Drafted as advanced; installed with application-or-advanced demand because the reviewer relabelled 2 items hard->medium."
+}

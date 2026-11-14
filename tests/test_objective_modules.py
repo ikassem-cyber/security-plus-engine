@@ -4,6 +4,7 @@ Each SPEC row pins the module's concept set, question ID ranges and primary-sour
 remapping fails loudly. Structural and statistical guards only; they cannot prove accuracy. Review status means
 independent AI-agent review, never human/SME verification.
 """
+import os as _os; _os.environ.pop("SPE_DATA_DIR", None)  # CS-03/FV-03: never write into a pre-set learner data dir
 from collections import Counter
 from io import StringIO
 import json
@@ -24,6 +25,19 @@ BANK = {q.question_id: q for q in QUESTIONS}
 def ids(first, last):
     return [f"Q{n:04d}" for n in range(first, last + 1)]
 
+
+_C1_DIR = Path(__file__).resolve().parents[1] / "docs" / "phase3" / "c1"
+C1_UPGRADED = {c for p in sorted(_C1_DIR.glob("applied*.json"))
+               for c in json.loads(p.read_text(encoding="utf-8"))["applied"]["upgraded"]}
+
+_C1_WITHHELD = {c for p in sorted(_C1_DIR.glob("applied*.json"))
+                for c in json.loads(p.read_text(encoding="utf-8"))["applied"].get("withheld", {})} - C1_UPGRADED
+# (a withheld upgrade may be applied by a later, documented re-check batch: R6 re-verified 3 RFC-based definitions in
+#  applied-b7.json; the set equality below still requires every upgrade to come from a 'verified' check)
+assert C1_UPGRADED == {d["concept_id"] for p in sorted(_C1_DIR.glob("verification*.json"))
+                       for d in json.loads(p.read_text(encoding="utf-8"))["definitions"]
+                       if d["verdict"] == "verified"} - _C1_WITHHELD, \
+    "only definitions an independent source check marked 'verified' may be upgraded to primary_source"
 
 SPEC = {
     "3.4": {"concepts": 27, "items": 30, "assessment": ids(2136, 2189), "checks": ids(2190, 2216),
@@ -114,7 +128,8 @@ class CompleteModuleTests(unittest.TestCase):
             with self.subTest(objective=oid):
                 module = curriculum.load_module(oid)
                 basis = {c["concept_id"]: c["definition_basis"] for c in module["concepts"]}
-                self.assertEqual({c for c, b in basis.items() if b == "primary_source"}, spec["primary"])
+                upgraded = {c for c in C1_UPGRADED if c.startswith(oid + "-")}  # documented C1 source upgrades
+                self.assertEqual({c for c, b in basis.items() if b == "primary_source"}, spec["primary"] | upgraded)
                 caveats = " ".join(module["caveats"]).lower()
                 for concept in module["concepts"]:
                     if concept["definition_basis"] == "official_term_only":
@@ -122,7 +137,13 @@ class CompleteModuleTests(unittest.TestCase):
                 self.assertEqual(Counter(s["authority"] for s in module["sources"])["official_objective"], 1)
                 for source in module["sources"]:
                     self.assertTrue(source["url"].startswith(("https://csrc.nist.gov/", "https://pages.nist.gov/800-63", "https://assets.ctfassets.net/",
-                                                              "https://www.rfc-editor.org/", "https://www.cisecurity.org/", "https://www.first.org/")), source["id"])
+                                                              "https://www.rfc-editor.org/", "https://www.cisecurity.org/", "https://www.first.org/",
+                                                              # Phase 3 C1 primary publishers (fetched sources, docs/phase3/c1)
+                                                              "https://nvlpubs.nist.gov/", "https://www.wi-fi.org/", "https://attack.mitre.org/",
+                                                              "https://standards.ieee.org/", "https://eur-lex.europa.eu/", "https://www.cisa.gov/",
+                                                              "https://www.iana.org/", "https://learn.microsoft.com/",
+                                                              "https://www.archives.gov/", "https://www.law.cornell.edu/",
+                                                              "https://cheatsheetseries.owasp.org/", "https://owasp.org/", "https://cwe.mitre.org/", "https://docs.aws.amazon.com/", "https://docs.oasis-open.org/", "https://www.wipo.int/", "https://www.cisco.com/", "https://support.apple.com/",)), source["id"])
                     if source["url"].startswith("https://www.cisecurity.org/"):
                         self.assertEqual(source["authority"], "supplemental_reference")
 
@@ -183,7 +204,7 @@ class IntegrationTests(unittest.TestCase):
                 for concept in module["concepts"]:
                     self.assertIn(concept["name"], out.getvalue())
                 replies = [str(e["axes"][0]["options"].index(i["accepted"][0][0]) + 1) for e in module["exercises"] for i in e["items"]]
-                with patch("builtins.input", side_effect=replies), patch("security_plus_engine.main.save_history") as save, \
+                with patch("builtins.input", side_effect=replies), patch("security_plus_engine.main.save_quiz_attempt") as save, \
                         patch("security_plus_engine.history.save_history") as save2, patch("sys.stdout", new_callable=StringIO) as out:
                     self.assertEqual(cli_main(args(exercise=oid)), 0)
                 save.assert_not_called()

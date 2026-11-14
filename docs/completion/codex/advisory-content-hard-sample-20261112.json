@@ -1,0 +1,2106 @@
+{
+ "seed": 202611122,
+ "method": "hard items stratified by domain, excluding the first 60-item sample",
+ "items": [
+  {
+   "question_id": "Q0294",
+   "objective_id": "1.4",
+   "concept_id": "1.4-C17",
+   "difficulty": "hard",
+   "prompt": "A payment processor's application servers must encrypt card data, but administrators who have full control of those servers must never be able to obtain the encryption keys. Which design BEST meets this requirement?",
+   "options": [
+    "Store the keys in a KMS and let each server download and cache the keys in memory",
+    "Seal the keys to each server's TPM and unseal them into the application at startup",
+    "Keep the keys inside an HSM and have the servers send it requests to encrypt data",
+    "Place the keys in a file protected by full-disk encryption on each server"
+   ],
+   "correct_answer": 3,
+   "explanation": "An HSM performs cryptographic operations inside its tamper-resistant boundary, so applications can use keys without ever holding them.",
+   "option_explanations": [
+    "Once the key is cached in a server's memory, an administrator with full control of that server could extract it. Central storage alone does not keep it from the server.",
+    "Unsealing places the key in the application's memory on a server the administrators control, so they could extract it.",
+    "Correct. When the HSM performs the encryption internally, the key never exists outside the HSM, so even a server administrator who can read the server's memory cannot obtain it.",
+    "Full-disk encryption only protects data while the server is off. On a running server, administrators can read the file."
+   ]
+  },
+  {
+   "question_id": "Q2222",
+   "objective_id": "3.2",
+   "concept_id": "3.2-C26",
+   "difficulty": "hard",
+   "prompt": "Two servers on an internal segment with no NAT must prove that each packet, including its source and destination address fields, came from the other server and was not altered. Payloads must stay readable to an inline monitoring tool. Which IPsec choice meets these requirements?",
+   "options": [
+    "ESP in tunnel mode with AES encryption",
+    "AH in transport mode",
+    "IKE alone, without AH or ESP",
+    "L2TP without IPsec"
+   ],
+   "correct_answer": 2,
+   "explanation": "AH authenticates the packet including the immutable IP header fields and leaves the payload unencrypted.",
+   "option_explanations": [
+    "ESP tunnel mode encrypts the payload, which the monitoring requirement forbids.",
+    "Correct. AH gives integrity and origin authentication that covers the address fields, without confidentiality, and the lack of NAT removes its main drawback.",
+    "IKE negotiates keys and security associations; it does not protect traffic by itself.",
+    "L2TP is a tunnelling protocol with no integrity protection of its own."
+   ]
+  },
+  {
+   "question_id": "Q2319",
+   "objective_id": "3.2",
+   "concept_id": "3.2-C13",
+   "difficulty": "hard",
+   "prompt": "Exploit attempts are reaching a public web server through the firewall's permitted TCP 443 rule. TLS terminates on a reverse proxy in the screened subnet, which forwards plain HTTP to the web server. Management wants known exploit patterns stopped before they reach the server and accepts some added latency. Where should the control go?",
+   "options": [
+    "A NIPS inline between the reverse proxy and the web server",
+    "A NIDS on a SPAN port outside the perimeter firewall",
+    "A WIDS sensor deployed within the screened subnet",
+    "A NIPS inline outside the firewall, ahead of the TLS proxy"
+   ],
+   "correct_answer": 1,
+   "explanation": "A Network-based Intrusion Prevention System can only block what it can read, so it belongs inline on the decrypted segment between the proxy and the server.",
+   "option_explanations": [
+    "Correct. Inline on the plain-HTTP segment, the NIPS can match exploit patterns and drop them before they reach the server.",
+    "A NIDS only alerts, and outside the firewall it sees encrypted traffic.",
+    "A WIDS monitors radio traffic, not wired HTTP sessions.",
+    "Before the proxy the traffic is still TLS-encrypted, so payload signatures cannot match."
+   ]
+  },
+  {
+   "question_id": "Q2359",
+   "objective_id": "1.3",
+   "concept_id": "1.3-C09",
+   "difficulty": "hard",
+   "prompt": "Finance workstations use application allow listing. A tax application that the vendor updates weekly is allowed by file hash, and each update is blocked until the help desk adds the new hash, causing repeated outages. The vendor signs its releases with its code-signing certificate. The application installs to a user-writable profile folder. Which allow-list rule change BEST balances security and availability?",
+   "options": [
+    "Allow executables that run from the application's install folder inside the user profile directory",
+    "Allow executables signed by the vendor's code-signing certificate for that specific product name",
+    "Keep the hash rules and require the help desk to add new hashes within one business day",
+    "Switch these workstations to a deny list of known malicious tax-software files and installers"
+   ],
+   "correct_answer": 2,
+   "explanation": "A publisher (signature) rule trusts any release signed by the vendor's certificate, so weekly updates run without manual hash changes. Unsigned or differently signed code is still blocked. This keeps allow listing in force while removing the cause of the outages.",
+   "option_explanations": [
+    "A path rule on a user-writable folder lets a user or malware drop any program there and run it, which defeats the allow list.",
+    "Correct. A publisher rule follows the vendor's signed updates automatically while still blocking code the vendor did not sign.",
+    "Hash rules are the strictest option, but a one-day target still leaves an outage after each weekly update.",
+    "A deny list blocks only known bad files, so new or unknown malware would run, giving up the main benefit of allow listing."
+   ]
+  },
+  {
+   "question_id": "Q2376",
+   "objective_id": "1.2",
+   "concept_id": "1.2-C06",
+   "difficulty": "hard",
+   "prompt": "Employees sign in to an internal expense application through the corporate SSO identity provider with MFA. An audit finds several staff approved large expense claims they had no authority to approve. Each of their application profiles lists the job title 'Finance Manager', which each of them edited personally days before the approvals, while employee records show them in other roles. SSO logs show valid MFA sign-ins from their usual devices. Which fix BEST addresses the finding?",
+   "options": [
+    "Assign the approver role from an identity-provider group that HR-driven provisioning maintains",
+    "Require step-up MFA each time a user approves an expense claim in the application",
+    "Send profile change events to the SIEM and alert on edits to job titles",
+    "Add a rule that blocks users from approving the claims they submitted themselves"
+   ],
+   "correct_answer": 1,
+   "explanation": "The sign-ins were valid, so authentication worked; the flaw is in authorization, because approval rights followed a profile field the users could edit themselves. Taking role assignment from an authoritative, centrally managed group removes their ability to grant themselves approval rights.",
+   "option_explanations": [
+    "Correct. Authorization comes from an attribute users cannot change, closing the self-assignment path.",
+    "Step-up MFA proves the user is who they claim to be, which was never in doubt here.",
+    "Alerting is a detective improvement but still lets users grant themselves approval rights.",
+    "Blocking self-approval is partly right, but a user who sets their own title can still approve colleagues' claims."
+   ]
+  },
+  {
+   "question_id": "Q2380",
+   "objective_id": "1.4",
+   "concept_id": "1.4-C34",
+   "difficulty": "hard",
+   "prompt": "Kiosk PCs in unattended branch lobbies were found running a bootkit that loaded before the operating system and concealed itself from the endpoint agent, which kept reporting the kiosks as healthy. The company wants each kiosk's boot integrity verified before it may join the internal network, and it can replace the hardware in an upcoming refresh. Which approach BEST meets this requirement?",
+   "options": [
+    "TPM-based measured boot with remote attestation checked before each kiosk is admitted",
+    "Full-disk encryption with the key sealed in the kiosk's TPM so a removed drive stays unreadable",
+    "UEFI Secure Boot enabled on each kiosk so firmware refuses unsigned boot loaders",
+    "Network access control that admits kiosks whose endpoint agent reports a healthy status"
+   ],
+   "correct_answer": 1,
+   "explanation": "Software running after a bootkit can be lied to, so the evidence must come from a hardware root of trust. Measured boot records each boot component in the TPM, and remote attestation lets the network verify those measurements before admitting the kiosk.",
+   "option_explanations": [
+    "Correct. The TPM provides a hardware root of trust whose signed measurements the network can check before granting access.",
+    "This uses the TPM for confidentiality of a removed drive, not for proving boot integrity to the network.",
+    "Secure Boot can stop unsigned boot loaders, but it gives the network no evidence of a kiosk's boot state, and a signed but vulnerable component could still be abused, so admission cannot be verified.",
+    "The agent's report is exactly what the bootkit has been falsifying."
+   ]
+  },
+  {
+   "question_id": "Q2388",
+   "objective_id": "3.3",
+   "concept_id": "3.3-C19",
+   "difficulty": "hard",
+   "prompt": "A company sends nightly payroll extracts to a benefits partner over SFTP. Each file then waits for up to three days on the partner's shared transfer server, which several partner operations staff administer, until the partner's benefits system imports it. The contract requires that only the benefits system can read the extracts at each stage. Which control BEST meets this requirement?",
+   "options": [
+    "Require stronger SFTP ciphers and key-based authentication for the nightly transfer to the partner",
+    "Send the extracts through a site-to-site IPsec tunnel that ends at the transfer server",
+    "Encrypt each extract with the end application's public key before it leaves the company",
+    "Require full-disk encryption on the partner's transfer server and audit its administrators"
+   ],
+   "correct_answer": 3,
+   "explanation": "The data passes through two states: in transit and at rest on an intermediate server whose administrators must not read it. Encrypting the file itself with the benefits system's public key keeps it protected in both states until that system decrypts it.",
+   "option_explanations": [
+    "Stronger SFTP protects the data in transit, but the file is readable once it lands on the transfer server.",
+    "An IPsec tunnel also protects only transit and ends where the administrators can read the file.",
+    "Correct. File-level encryption to the final recipient application protects the data in transit and while it waits on the shared server.",
+    "Full-disk encryption protects a powered-off disk, but administrators of the running server can still read the files."
+   ]
+  },
+  {
+   "question_id": "Q2425",
+   "objective_id": "2.5",
+   "concept_id": "2.5-C01",
+   "difficulty": "hard",
+   "prompt": "A building's HVAC controller sits on the flat corporate network. Its embedded firmware cannot be patched and accepts no security agents, and replacement is not budgeted for two years. It must keep sending telemetry to one building-management server and be reachable by facilities staff from a single jump host. Which mitigation BEST reduces risk under these constraints?",
+   "options": [
+    "Air-gap the controller by removing its connections to other building and corporate systems",
+    "Decommission the controller now and run the building systems manually until replacement",
+    "Place the controller in its own segment with firewall rules permitting the two required flows",
+    "Install a host-based intrusion prevention system on the controller to block exploit attempts against it"
+   ],
+   "correct_answer": 3,
+   "explanation": "Segmentation with tightly scoped rules lets the controller keep its two required connections while blocking everything else, so a compromise elsewhere cannot reach it and a compromise of it cannot spread. It compensates for the inability to patch or install agents.",
+   "option_explanations": [
+    "Full isolation would break the telemetry and remote administration the scenario requires.",
+    "Decommissioning removes needed functionality without a replacement, which the budget constraint rules out.",
+    "Correct. A dedicated segment allowing only the telemetry and jump-host flows contains the unpatchable device.",
+    "The firmware accepts no security agents, so a host-based IPS cannot be installed."
+   ]
+  },
+  {
+   "question_id": "Q2439",
+   "objective_id": "2.3",
+   "concept_id": "2.3-C10",
+   "difficulty": "hard",
+   "prompt": "A help-center page shows a 'You searched for' banner. A tester sends a colleague a link ending in '#<img src=x onerror=alert(1)>', and script runs in the colleague's browser. The web server and WAF logs record the request but contain no trace of the payload, and server-side validation of the search parameter is confirmed to work correctly. Which fix addresses the root cause?",
+   "options": [
+    "Change the browser-side code so the displayed value is inserted as text, not markup",
+    "Add a WAF rule that blocks requests containing script tags or event-handler attributes",
+    "Tighten server-side validation of the search parameter to reject angle brackets",
+    "Set the HttpOnly flag on session cookies so injected scripts cannot read them"
+   ],
+   "correct_answer": 1,
+   "explanation": "Text after '#' is never sent to the server, which is why the WAF and server logs show no payload. Because the banner is built in the browser, the flaw is client-side cross-site scripting: the page script places untrusted text into the page as markup. Treating the value as text in that script removes the injection point.",
+   "option_explanations": [
+    "Correct. The vulnerable code is the browser-side script, so rendering the value as text rather than markup fixes the flaw where it occurs.",
+    "The fragment never reaches the WAF, so a WAF rule cannot see or block this payload.",
+    "Server-side validation already works and never sees the fragment, so tightening it changes nothing.",
+    "HttpOnly reduces one impact of XSS (cookie theft) but the script still runs and can act within the page."
+   ]
+  },
+  {
+   "question_id": "Q2446",
+   "objective_id": "2.4",
+   "concept_id": "2.4-C26",
+   "difficulty": "hard",
+   "prompt": "A file-download endpoint on a Linux web server returns a 2,315-byte 'file not found' page with HTTP status 200 whenever a requested file is missing. After an external scanner run, analysts review these entries for /download?name= and must decide which request MOST likely succeeded in reading a file outside the download folder. Which entry should they escalate?",
+   "options": [
+    "name=report.pdf returned status 200 with 48,912 bytes and a referrer from the reports page",
+    "name=../../../../etc/passwd returned status 200 with 2,315 bytes and no referrer",
+    "name=..%2f..%2f..%2fetc%2fshadow returned status 403 with 312 bytes, blocked by the WAF",
+    "name=..%252f..%252f..%252fetc%252fpasswd returned status 200 with 1,846 bytes and no referrer"
+   ],
+   "correct_answer": 4,
+   "explanation": "Because the endpoint answers 200 even for missing files, status codes do not show success; response size does. The double-encoded traversal returned a size different from the 2,315-byte error page and plausible for a system account file, suggesting it bypassed filtering and read the file.",
+   "option_explanations": [
+    "This is a normal request for a legitimate file inside the download folder.",
+    "The 2,315-byte size matches the 'file not found' page exactly, so the 200 status is misleading and this attempt most likely failed.",
+    "The WAF blocked this request with a 403, so no file was returned.",
+    "Correct. Double encoding can slip past filters that decode once, and the response size differs from the error page, indicating real content."
+   ]
+  },
+  {
+   "question_id": "Q2461",
+   "objective_id": "3.2",
+   "concept_id": "3.2-C18",
+   "difficulty": "hard",
+   "prompt": "A penetration test finds SQL injection in a search parameter of a customer-facing web application. The developers need six weeks to fix the code, and the application must stay online. HTTPS currently terminates on the web servers themselves, so the network IPS monitoring that segment sees only encrypted sessions. Which control BEST reduces the risk until the fix ships?",
+   "options": [
+    "A web application firewall in front of the servers that terminates TLS and filters the parameter",
+    "An NGFW policy that permits the web application's identified traffic on TCP 443 and nothing else",
+    "Additional SQL injection signatures added to the network IPS that monitors the web server segment",
+    "Moving the web servers into a screened subnet with inbound access limited to TCP 443"
+   ],
+   "correct_answer": 1,
+   "explanation": "A WAF that decrypts traffic in front of the servers can inspect HTTP requests and block injection attempts in the vulnerable parameter. This acts as a virtual patch while developers fix the code, and the application stays online. Network-layer controls either cannot see inside the encrypted sessions or do not inspect request content.",
+   "option_explanations": [
+    "Correct. A TLS-terminating WAF sees the decrypted requests and can filter the injectable parameter as a virtual patch.",
+    "Application identification lets the web traffic through as allowed; it does not inspect parameter values for injection.",
+    "New signatures cannot match payloads the IPS cannot read, because TLS terminates on the servers behind it.",
+    "Limiting inbound traffic to TCP 443 still admits the attacks, which arrive over HTTPS on that port."
+   ]
+  },
+  {
+   "question_id": "Q2465",
+   "objective_id": "3.2",
+   "concept_id": "3.2-C28",
+   "difficulty": "hard",
+   "prompt": "A retailer's 200 stores backhaul all internet traffic over MPLS to headquarters, where a firewall stack inspects it. Cloud applications are slow in stores and MPLS costs keep rising. Leadership wants stores to use local broadband, with one security policy enforced consistently across stores, but without buying, patching and managing security appliances in each store. Which approach BEST meets these goals?",
+   "options": [
+    "Deploy SD-WAN edges with direct internet breakout at each store and rely on the stores' routers",
+    "Install a next-generation firewall at each store and manage the fleet from a central console",
+    "Upgrade the MPLS circuits so backhauled traffic reaches headquarters inspection with less delay",
+    "Combine SD-WAN connectivity with cloud-delivered security services under one central policy"
+   ],
+   "correct_answer": 4,
+   "explanation": "SASE combines network connectivity such as SD-WAN with security services delivered from the cloud close to users. Stores can use local broadband, and traffic is inspected by the cloud service under one central policy. No security appliances need to be bought or maintained in each store.",
+   "option_explanations": [
+    "SD-WAN alone uses broadband well, but direct breakout without cloud security leaves store traffic largely uninspected.",
+    "Store firewalls can enforce a central policy, but leadership explicitly ruled out buying and maintaining appliances in each store.",
+    "Upgrading MPLS increases the cost leadership wants reduced and keeps the backhaul design that slows cloud applications.",
+    "Correct. SD-WAN with cloud-delivered security gives broadband connectivity and consistent inspection without store appliances."
+   ]
+  },
+  {
+   "question_id": "Q2488",
+   "objective_id": "4.2",
+   "concept_id": "4.2-C02",
+   "difficulty": "hard",
+   "prompt": "During an incident, responders find an exposed cloud virtual machine running an outdated service. It has no tags, the account it belongs to is shared by four teams, and nobody claims it, so no one can approve shutting it down. The CISO wants this situation prevented for future resources. Which control BEST achieves that?",
+   "options": [
+    "Run a monthly enumeration of cloud resources and email the results to the four teams",
+    "Enforce a provisioning policy that rejects resources created without an owner tag",
+    "Ask each team to record its resources in the shared asset spreadsheet after creating them",
+    "Shut down untagged resources automatically as soon as they are discovered in the account"
+   ],
+   "correct_answer": 2,
+   "explanation": "Requiring an owner tag at creation means every resource has an accountable owner from the start, so decisions such as patching or shutdown have someone to approve them. It prevents the gap rather than discovering it later.",
+   "option_explanations": [
+    "Enumeration finds untagged resources but does not assign ownership, and monthly review leaves the same gap during incidents.",
+    "Correct. Ownership is assigned at the moment a resource exists, which is what the CISO wants.",
+    "Manual spreadsheet updates depend on people remembering and quickly become stale.",
+    "Automatic shutdown could take down production systems that simply lack tags, causing outages without assigning ownership."
+   ]
+  },
+  {
+   "question_id": "Q2500",
+   "objective_id": "4.4",
+   "concept_id": "4.4-C12",
+   "difficulty": "hard",
+   "prompt": "A SCAP-based compliance scan run this morning reports all domain controllers as fully compliant. An hour later, an auditor manually finds that their password and account lockout settings do not match the required benchmark. No changes were logged in between. The domain controllers were upgraded to a new operating system version last month. What is the MOST likely cause?",
+   "options": [
+    "An administrator changed the settings after the scan without logging the change",
+    "The scan used benchmark content written for the previous operating system version",
+    "The auditor's manual check is mistaken and the domain controllers do meet the benchmark",
+    "SCAP cannot assess password policy settings on domain controllers"
+   ],
+   "correct_answer": 2,
+   "explanation": "When benchmark content does not match the operating system version, many checks may not apply or may test the wrong settings, producing a misleading pass. The recent upgrade and the lack of logged changes point to outdated content rather than drift.",
+   "option_explanations": [
+    "Drift is possible in general, but no changes were logged and only an hour passed.",
+    "Correct. Content that does not match the upgraded OS can report compliance it never actually measured.",
+    "The auditor's finding is specific and verifiable, and the upgrade gives a concrete reason the scan could be wrong; dismissing the manual result ignores that evidence.",
+    "SCAP content can check password and lockout settings; the problem is which content was used."
+   ]
+  },
+  {
+   "question_id": "Q2501",
+   "objective_id": "4.4",
+   "concept_id": "4.4-C19",
+   "difficulty": "hard",
+   "prompt": "NetFlow shows a workstation sending thousands of small UDP flows each hour to port 53 on one external address, bypassing the company's internal DNS resolvers. The total volume is about 40 MB a day. The analyst suspects data is being hidden inside DNS queries. Which data source should the analyst examine NEXT to confirm this?",
+   "options": [
+    "NetFlow records from the same workstation covering the previous three months",
+    "SNMP traps from the boundary firewall during the same time period",
+    "Packet captures of the workstation's DNS traffic showing the query contents",
+    "Antivirus logs from the workstation listing recently quarantined files"
+   ],
+   "correct_answer": 3,
+   "explanation": "NetFlow records who talked to whom, when and how much, but not what was in the packets. Confirming data hidden in DNS needs the query contents, such as long, random-looking subdomains, which packet captures provide.",
+   "option_explanations": [
+    "More NetFlow gives a longer pattern but still lacks the payload needed to confirm the suspicion.",
+    "SNMP traps report device events such as interface changes, not the content of DNS traffic.",
+    "Correct. Payload-level data shows whether the queries carry encoded data.",
+    "Antivirus logs may help later but do not show what the DNS traffic contains."
+   ]
+  },
+  {
+   "question_id": "Q2506",
+   "objective_id": "4.5",
+   "concept_id": "4.5-C19",
+   "difficulty": "hard",
+   "prompt": "DNS filtering logs show a workstation's lookups for a known command-and-control domain being blocked every hour. However, EDR telemetry shows the same workstation still exchanging data over HTTPS with 198.51.100.23. That address appears in no DNS answer the filter returned, and firewall logs show no traffic from the workstation to any public DNS or DNS over HTTPS resolver. Outbound HTTPS is allowed to any destination. What BEST explains the continued communication, and what should be added?",
+   "options": [
+    "The filter's cache has not expired; shorten its update interval so the block applies sooner",
+    "The workstation uses DNS over HTTPS; block known public DoH resolvers at the firewall",
+    "The domain was misclassified; add it to the web filter's category block rules as well",
+    "The malware connects by IP address; add egress firewall blocks for the attacker's addresses"
+   ],
+   "correct_answer": 4,
+   "explanation": "DNS filtering stops name resolution, but malware that falls back to a hard-coded IP address never needs a lookup. The connection target appears in no DNS answer and no alternative resolver was contacted, so the malware is skipping DNS, and open outbound HTTPS lets it succeed. Egress firewall rules (and IP reputation blocking) for the attacker's addresses close the path while the host is handled through incident response.",
+   "option_explanations": [
+    "The logs already show the block working on every lookup, so the filter's timing is not the issue.",
+    "DoH is a real DNS-filter bypass, but firewall logs show no traffic to any DNS over HTTPS resolver.",
+    "The domain is already blocked; the traffic is not using the domain at all, so more domain rules add nothing.",
+    "Correct. A connection to an address that no lookup returned means DNS is bypassed, so blocking must happen at the network layer."
+   ]
+  },
+  {
+   "question_id": "Q2510",
+   "objective_id": "4.6",
+   "concept_id": "4.6-C10",
+   "difficulty": "hard",
+   "prompt": "Employees sign in to a payroll SaaS through SAML single sign-on. The identity provider's token-signing certificate was renewed on schedule because the old one expires next week, and the next morning every sign-in fails. The service provider's error log reports that the assertion signature could not be validated. Clocks on both sides are synchronized, and users still authenticate to the identity provider successfully. What is the BEST fix?",
+   "options": [
+    "Resynchronize the service provider's clock with an internal NTP server and retry",
+    "Update the service provider's trust settings with the identity provider's new signing certificate",
+    "Switch the identity provider back to its previous certificate until that one expires",
+    "Replace SAML with LDAP binds from the payroll service to the corporate directory"
+   ],
+   "correct_answer": 2,
+   "explanation": "A SAML service provider trusts assertions by validating their signature with the identity provider's signing certificate it has on file. After renewal the IdP signs with a new key, so the SP still holds the old certificate and rejects every assertion. Uploading the new certificate or refreshed metadata restores trust.",
+   "option_explanations": [
+    "The stem says clocks are synchronized, and time errors produce validity-window failures rather than signature failures.",
+    "Correct. The SP must trust the renewed signing certificate to validate assertions.",
+    "Reverting restores sign-ins briefly, but the old certificate expires next week, so the same outage returns.",
+    "Exposing the directory to a SaaS provider adds risk and does not fix a trust configuration step."
+   ]
+  },
+  {
+   "question_id": "Q2550",
+   "objective_id": "5.2",
+   "concept_id": "5.2-C12",
+   "difficulty": "hard",
+   "prompt": "A file server is valued at $200,000. A ransomware event would destroy 25% of its value and is expected 0.4 times per year. Control A costs $12,000 per year and reduces the expected rate to 0.1. Control B costs $6,000 per year and reduces the exposure factor to 10% without changing the rate. Using annualized figures, which choice gives the GREATEST net benefit?",
+   "options": [
+    "Accept the risk, because the current ALE of $20,000 is below the asset value",
+    "Control A, because it produces the lowest residual ALE of the single controls",
+    "Both controls together, because combining them lowers residual ALE to $2,000",
+    "Control B, because it reduces ALE by $12,000 per year at an annual cost of $6,000"
+   ],
+   "correct_answer": 4,
+   "explanation": "Current SLE is $200,000 x 0.25 = $50,000 and ALE is $50,000 x 0.4 = $20,000. Control B gives SLE $20,000 and ALE $8,000 (saving $12,000 for $6,000). Control A gives ALE $5,000 (saving $15,000 for $12,000), so B has the greater net benefit.",
+   "option_explanations": [
+    "ALE being below asset value is not a decision rule; both controls cost less than the loss they remove.",
+    "Control A does give the lowest residual ALE ($5,000), but its $15,000 reduction minus $12,000 cost is a net benefit of only $3,000.",
+    "Combined cost is $18,000 and ALE falls by $18,000 (from $20,000 to $2,000), so the net benefit is zero.",
+    "Correct. New SLE is $20,000, new ALE $8,000; ALE falls from $20,000 by $12,000, a net benefit of $6,000."
+   ]
+  },
+  {
+   "question_id": "Q2567",
+   "objective_id": "5.4",
+   "concept_id": "5.4-C16",
+   "difficulty": "hard",
+   "prompt": "A cloud payroll provider discovers that a misconfigured storage bucket exposed employee records belonging to one of its corporate clients. The contract designates the client as controller and the provider as processor. The provider's engineers have already closed the bucket. Under typical data-protection law, what should the provider do NEXT?",
+   "options": [
+    "Notify the client promptly with breach details so it can meet its own notification duties",
+    "Complete a full forensic investigation before informing the client, to avoid reporting inaccurate details",
+    "Treat the incident as closed because the bucket is secured and no misuse has been confirmed",
+    "Notify the supervisory authority and affected employees directly within 72 hours"
+   ],
+   "correct_answer": 1,
+   "explanation": "Controllers determine purposes and means of processing and hold the notification duties toward regulators and individuals. Processors must inform the controller without undue delay so the controller can meet those duties.",
+   "option_explanations": [
+    "Correct. A processor must inform the controller promptly; the controller assesses the breach and notifies regulators and data subjects as required.",
+    "Delaying notification until investigation ends breaches the requirement to inform the controller without undue delay.",
+    "Closing the exposure does not remove the obligation to report a personal data breach to the controller.",
+    "Regulator and data-subject notification are the controller's duties; the processor's obligation is to inform the controller."
+   ]
+  },
+  {
+   "question_id": "Q2585",
+   "objective_id": "5.2",
+   "concept_id": "5.2-C25",
+   "difficulty": "hard",
+   "prompt": "A risk to a revenue-generating customer portal has an SLE of $15,000 and an ARO of 2. The portal's risk owner may tolerate up to $50,000 of expected annual loss for this risk category. Option A, a monitoring service, costs $25,000 per year and would cut the ARO to 0.5. Option B, a cyber-insurance rider, costs $6,000 per year and carries a $20,000 per-incident deductible. Which response is MOST appropriate?",
+   "options": [
+    "Buy the insurance rider, because transferring the financial loss costs less than the monitoring service",
+    "Buy the monitoring service, because it lowers the expected annual loss by $22,500",
+    "Accept and document the risk, because the $30,000 expected annual loss is within tolerance",
+    "Discontinue the affected portal feature, because neither option reduces the risk cost-effectively"
+   ],
+   "correct_answer": 3,
+   "explanation": "ALE = $15,000 x 2 = $30,000, which is within the $50,000 tolerance. Option A would lower ALE to $15,000 x 0.5 = $7,500, a $22,500 reduction that costs $25,000, so it loses $2,500 a year. Option B's $20,000 deductible exceeds the $15,000 loss per incident, so it would never pay out. Formal, documented acceptance is the appropriate response.",
+   "option_explanations": [
+    "The rider is cheaper, but a $20,000 per-incident deductible is larger than the $15,000 SLE, so it would never pay a claim.",
+    "The $22,500 reduction is correct, but the service costs $25,000 a year, more than the loss it prevents, and the current ALE is already within tolerance.",
+    "Correct. The $30,000 ALE is inside the $50,000 tolerance, and both treatments cost more than they return, so documented acceptance fits.",
+    "Avoidance gives up a revenue-generating feature to remove a risk that is already within tolerance."
+   ]
+  },
+  {
+   "question_id": "Q2589",
+   "objective_id": "5.2",
+   "concept_id": "5.2-C24",
+   "difficulty": "hard",
+   "prompt": "A ransomware event would cost a company about $2 million. Its board-approved tolerance is $600,000 of retained loss per event. Insurer X offers a policy paying up to $1.5 million per loss but excluding losses where remote access lacked MFA. Insurer Y offers a policy paying up to $1 million per loss with no control conditions. MFA would cost $40,000 and sharply reduce the likelihood of the event. Which approach BEST fits these constraints?",
+   "options": [
+    "Bind Insurer Y's policy, because it has no conditions that could void a ransomware claim",
+    "Deploy MFA and self-insure, because MFA sharply lowers the likelihood of the event",
+    "Bind Insurer X's policy without MFA, relying on its higher limit to cap the retained loss",
+    "Deploy MFA and bind Insurer X's policy, combining risk mitigation with risk transfer"
+   ],
+   "correct_answer": 4,
+   "explanation": "With MFA in place, Insurer X pays up to $1.5 million of a $2 million loss, leaving $500,000 retained, within the $600,000 tolerance. Insurer Y alone leaves $1 million retained, and MFA alone leaves the full $2 million per event even though events become rarer. Insurer X without MFA would exclude the loss entirely.",
+   "option_explanations": [
+    "No conditions is attractive, but a $1 million limit leaves $1 million retained per event, above the $600,000 tolerance.",
+    "MFA lowers likelihood, but the tolerance is per event, and a single event would still cost the full $2 million.",
+    "Without MFA the policy excludes the loss, so the retained amount would be the full $2 million.",
+    "Correct. MFA satisfies the policy condition and reduces likelihood, and the $1.5 million limit leaves $500,000 retained, within tolerance."
+   ]
+  },
+  {
+   "question_id": "Q2611",
+   "objective_id": "5.6",
+   "concept_id": "5.6-C03",
+   "difficulty": "hard",
+   "prompt": "Employees report about 300 suspicious emails a week with the report button; about 90% turn out to be legitimate marketing or spam, analysts spend hours triaging them, and headcount is frozen this year. A manager proposes telling staff to report a message only when they are confident it is phishing. Last quarter both confirmed credential-phishing campaigns were first spotted from reports whose senders wrote they were 'not sure if this is spam.' What is the BEST response to the proposal?",
+   "options": [
+    "Adopt the proposal, because fewer low-quality reports will let analysts focus on real threats",
+    "Keep encouraging uncertain reports and automate triage and feedback for the benign ones",
+    "Tell staff to delete suspected spam themselves and report messages that contain links or attachments",
+    "Hire additional analysts so the team can triage the current volume of reports manually"
+   ],
+   "correct_answer": 2,
+   "explanation": "The evidence shows that uncertain reports are where real campaigns were first detected, so raising the reporting bar would suppress the most valuable signal. The real problem is analyst workload, which automated triage and quick feedback to reporters address while keeping reporting easy and encouraged.",
+   "option_explanations": [
+    "It reduces workload but would have suppressed the reports that detected both real campaigns last quarter.",
+    "Correct. It preserves the early-warning value of uncertain reports while cutting the triage burden.",
+    "Self-deletion loses the signal from unreported messages, and many phishing messages use attachments or no links at all.",
+    "More analysts would address workload, but headcount is frozen this year, and manual triage still gives reporters no quick feedback."
+   ]
+  },
+  {
+   "question_id": "Q2642",
+   "objective_id": "5.2",
+   "concept_id": "5.2-C14",
+   "difficulty": "hard",
+   "prompt": "Hydrology data give a company's data center a 10% chance each year of a major flood, and one flood would cause a $2,000,000 loss. A flood barrier would cost $150,000 per year and lower the annual probability to 2%. The facilities director must decide whether the barrier is cost-justified on expected loss. Which conclusion is correct?",
+   "options": [
+    "No: the saving is only $16,000 a year, far below the barrier's annual cost",
+    "No: a 10% chance means a flood is not expected, so expected loss is zero",
+    "Yes: expected loss drops from $200,000 to $40,000, saving $160,000 a year",
+    "Yes: the barrier removes the flood risk, so the full $200,000 is saved"
+   ],
+   "correct_answer": 3,
+   "explanation": "Expected annual loss = probability x loss. Before: 0.10 x $2,000,000 = $200,000. After: 0.02 x $2,000,000 = $40,000. Saving = $160,000, which is $10,000 more than the $150,000 annual cost.",
+   "option_explanations": [
+    "This misplaces a decimal; an 8-point drop in probability on a $2,000,000 loss is $160,000, not $16,000.",
+    "Expected loss weights the impact by probability; a 10% chance still gives $200,000 a year.",
+    "Correct. 0.10 x $2,000,000 = $200,000 and 0.02 x $2,000,000 = $40,000; the $160,000 saving exceeds the $150,000 cost by $10,000.",
+    "A 2% residual probability remains, so expected loss is $40,000, not zero."
+   ]
+  },
+  {
+   "question_id": "Q2668",
+   "objective_id": "5.2",
+   "concept_id": "5.2-C37",
+   "difficulty": "hard",
+   "prompt": "A company reviews three risks. Risk 1: an optional anonymous file-upload feature that no customer has asked for. Risk 2: hurricane damage to a coastal data center that cannot be moved this year, where the main concern is financial loss. Risk 3: a typo-squatted domain with an ALE of $300, far below tolerance. Which set of strategies is MOST appropriate?",
+   "options": [
+    "Avoid the upload feature, transfer hurricane loss, accept the domain risk",
+    "Accept the upload feature, avoid the hurricane, transfer the domain risk",
+    "Transfer the upload feature, accept the hurricane, avoid the domain risk",
+    "Mitigate the upload feature, accept the hurricane, mitigate the domain risk"
+   ],
+   "correct_answer": 1,
+   "explanation": "Risk strategies are matched to each risk: avoid an unnecessary activity, transfer a large financial loss that cannot be avoided, and accept a risk within tolerance.",
+   "option_explanations": [
+    "Correct. Dropping the unneeded feature avoids its risk, insurance transfers the financial loss from hurricanes, and the $300 ALE is within tolerance.",
+    "The data center cannot move, so the hurricane cannot be avoided, and insuring a $300 risk wastes money.",
+    "Accepting a large financial hurricane loss ignores the main concern, and the domain cannot be avoided.",
+    "Spending on controls for an unneeded feature and a $300 risk wastes effort, while the hurricane loss is left untreated."
+   ]
+  },
+  {
+   "question_id": "Q2720",
+   "objective_id": "3.1",
+   "concept_id": "3.1-C06",
+   "difficulty": "hard",
+   "prompt": "All 12 branch offices of an insurer authenticate users against one directory server at headquarters. When the WAN link failed for six hours, no branch employee could sign in, although management still wants a single place to manage accounts. Which design change should the architect recommend?",
+   "options": [
+    "Place synchronized read-only directory replicas at every branch",
+    "Switch every branch to independent local accounts on each workstation",
+    "Encrypt the WAN link between the branches and headquarters with IPsec",
+    "Upgrade the processor and memory of the headquarters directory server"
+   ],
+   "correct_answer": 1,
+   "explanation": "A centralized design creates a single point of failure; a hybrid with distributed replicas keeps central control while removing the dependency on one link.",
+   "option_explanations": [
+    "Correct. Local replicas keep authentication working during WAN outages while account management stays centralized at headquarters.",
+    "This removes the outage dependency but abandons the central account management that leadership requires.",
+    "Encryption protects confidentiality on the link but does not keep sign-in working when the link is down.",
+    "The failure was the network path, not server capacity, so a bigger server still leaves branches stranded."
+   ]
+  },
+  {
+   "question_id": "Q2728",
+   "objective_id": "3.1",
+   "concept_id": "3.1-C13",
+   "difficulty": "hard",
+   "prompt": "A company runs two load-balanced web instances for its booking site, but both sit in the same cloud availability zone. A power failure in that zone took the whole site offline for three hours even though both instances were healthy beforehand. What should the architect recommend?",
+   "options": [
+    "Add a third web instance in the same availability zone as the other two",
+    "Spread the instances across availability zones behind the load balancer",
+    "Increase the size of both existing instances to handle peak traffic",
+    "Take daily snapshots of both instances so they can be rebuilt later"
+   ],
+   "correct_answer": 2,
+   "explanation": "High availability requires that redundant components not share a single point of failure such as one availability zone.",
+   "option_explanations": [
+    "Another instance in the same zone would fail in the same zone outage.",
+    "Correct. The redundancy shared one zone, a common single point of failure; distributing instances across zones keeps the site up when one zone fails.",
+    "Larger instances do not help when the entire zone loses power.",
+    "Snapshots aid recovery but do not keep the site available during a zone outage."
+   ]
+  },
+  {
+   "question_id": "Q2744",
+   "objective_id": "3.1",
+   "concept_id": "3.1-C24",
+   "difficulty": "hard",
+   "prompt": "A trading firm placed an inline intrusion prevention system in front of its order-routing servers. It adds 40 ms of latency, but trading traffic must complete within 5 ms, and the firm still needs to detect attacks on that segment. Which approach should the architect take?",
+   "options": [
+    "Monitor the trading segment passively via a tap and an IDS",
+    "Keep the inline IPS and ask traders to accept the slower orders",
+    "Remove security monitoring from the trading network segment",
+    "Add a second inline IPS in series for deeper packet inspection"
+   ],
+   "correct_answer": 1,
+   "explanation": "Responsiveness is a tradeoff against inline security controls; passive monitoring preserves both detection and latency.",
+   "option_explanations": [
+    "Correct. Out-of-band monitoring keeps detection without adding latency to time-critical traffic, balancing responsiveness and security.",
+    "This ignores the hard 5 ms requirement for trading traffic.",
+    "This meets the latency target but fails the detection requirement.",
+    "A second inline device would add even more latency."
+   ]
+  },
+  {
+   "question_id": "Q2751",
+   "objective_id": "3.1",
+   "concept_id": "3.1-C28",
+   "difficulty": "hard",
+   "prompt": "During a scheduled restore test, a file server's backup jobs show as successful, but the restore fails because the backup encryption key was stored only on the file server being restored. Management still requires all backups to be encrypted. Which change should the administrator make?",
+   "options": [
+    "Disable backup encryption so that restores do not need a key",
+    "Store the backup encryption keys in a separate key vault",
+    "Run backup jobs more often so that more restore points are available",
+    "Keep the key on the file server and copy it to a second folder there"
+   ],
+   "correct_answer": 2,
+   "explanation": "Ease of recovery depends on everything needed for restore, including keys, being available independently of the failed system.",
+   "option_explanations": [
+    "This makes restores simpler but violates the requirement that backups be encrypted.",
+    "Correct. Keys kept apart from the protected system remain available when that system is lost, so encrypted backups can be restored.",
+    "More restore points are useless if none can be decrypted.",
+    "Both copies would be lost with the server, so the problem remains."
+   ]
+  },
+  {
+   "question_id": "Q2780",
+   "objective_id": "3.4",
+   "concept_id": "3.4-C15",
+   "difficulty": "hard",
+   "prompt": "During a test, a bank's rebuilt recovery system processed the same day's transactions as production alongside the live system. Daily totals matched, but 40 of 9,000 loan accounts showed different interest amounts. Management wants to declare the recovery system ready this week. What should the test lead recommend?",
+   "options": [
+    "Declare it ready, since more than 99% of the accounts matched",
+    "Switch production to the recovery system to see if errors persist",
+    "Investigate the mismatched accounts before declaring it ready",
+    "End the comparison and hold a discussion exercise in its place"
+   ],
+   "correct_answer": 3,
+   "explanation": "Parallel processing runs the recovery system alongside production and compares results. Any unexplained discrepancy means the recovery system cannot yet be trusted.",
+   "option_explanations": [
+    "A 0.4% error rate in interest calculations is a real defect; a recovery system producing wrong balances is not ready.",
+    "Moving live processing to a system with known errors risks customer harm, which the parallel test was meant to avoid.",
+    "Correct. Parallel processing exists to expose differences without affecting production; discrepancies must be explained and fixed before relying on the system.",
+    "A discussion would not explain the calculation differences the parallel run uncovered."
+   ]
+  },
+  {
+   "question_id": "Q2826",
+   "objective_id": "3.3",
+   "concept_id": "3.3-C18",
+   "difficulty": "hard",
+   "prompt": "A SaaS provider signs a contract with a government agency requiring that the agency's data be stored and processed in-country. The platform runs in four regions behind a global load balancer that routes each request to the nearest healthy region, and one region is in the agency's country. Which change BEST meets the contract?",
+   "options": [
+    "Encrypt the agency's stored data with keys that the agency itself manages",
+    "Tokenize the agency's records before they reach the load balancer",
+    "Pin the agency's tenant, storage and processing to the in-country region",
+    "Place the agency's servers on a separate VLAN in each of the regions"
+   ],
+   "correct_answer": 3,
+   "explanation": "Geographic restrictions limit where data may be stored, processed or accessed to meet sovereignty or contract requirements.",
+   "option_explanations": [
+    "Customer-managed keys protect confidentiality, but the data would still be processed in other countries.",
+    "Tokenization reduces exposure but does not control where processing occurs.",
+    "Correct. Region pinning is a geographic restriction that keeps storage and processing inside the required country, which the global routing would otherwise violate.",
+    "VLANs separate traffic within each region; they do not stop processing abroad."
+   ]
+  },
+  {
+   "question_id": "Q2830",
+   "objective_id": "3.3",
+   "concept_id": "3.3-C21",
+   "difficulty": "hard",
+   "prompt": "Developers need a copy of the production customer database to test a new user interface. They need realistic-looking names, phone numbers and addresses in valid formats, but no real customer values, and nobody needs to recover the originals from the test copy. Which method BEST fits?",
+   "options": [
+    "Static data masking with realistic substitute values",
+    "Tokenization with a vault holding the original values",
+    "Encryption of the copy with a key given to developers",
+    "Hashing each field with SHA-256 before loading it"
+   ],
+   "correct_answer": 1,
+   "explanation": "Masking hides or replaces sensitive values so they are not exposed. For test data with no need for reversal, static masking with realistic values is the usual choice.",
+   "option_explanations": [
+    "Correct. Static masking permanently replaces real values with realistic fakes in the test copy, preserving formats without exposing customers.",
+    "Tokenization keeps a reversible mapping to real values, which is unnecessary here and adds a vault to protect.",
+    "Developers holding the key could decrypt and see real customer data.",
+    "Hashes break the valid formats the UI tests need and can be guessed for low-entropy values like phone numbers."
+   ]
+  },
+  {
+   "question_id": "Q2850",
+   "objective_id": "2.4",
+   "concept_id": "2.4-C13",
+   "difficulty": "hard",
+   "prompt": "During a concert ticket sale, a ticketing site slows to a crawl. Logs show 1.2 million requests per minute from about 60,000 residential addresses in 90 countries. Each address sends about 20 requests per minute to the search endpoint with random query strings that bypass the CDN cache, every request uses an identical user-agent string, and none adds tickets to a cart. Which conclusion is BEST supported?",
+   "options": [
+    "A flash crowd of genuine buyers searching for tickets when the sale opened",
+    "A single-source DoS that a block rule on the top address would stop",
+    "A DNS amplification attack that reflects large UDP replies at the site",
+    "An application-layer DDoS from a botnet aimed at uncached search requests"
+   ],
+   "correct_answer": 4,
+   "explanation": "A DDoS uses numerous hosts to deny service; the uniform automation across many sources separates it from a legitimate surge.",
+   "option_explanations": [
+    "Genuine buyers would vary their user agents and add tickets to carts; identical agents, random queries and zero purchases point to automation.",
+    "The traffic comes from about 60,000 addresses each sending little, so blocking one source changes almost nothing.",
+    "The traffic is HTTP search requests to the site, not unsolicited UDP responses from reflectors.",
+    "Correct. Tens of thousands of sources sending scripted, cache-busting requests that never buy anything is a distributed attack designed to exhaust the origin."
+   ]
+  },
+  {
+   "question_id": "Q2884",
+   "objective_id": "2.2",
+   "concept_id": "2.2-C09",
+   "difficulty": "hard",
+   "prompt": "An agentless vulnerability scanner signs in to 600 Windows servers over SMB and WMI using a domain administrator account. A penetration test recovered that account's credentials from memory on a compromised server just after a scan. A change freeze prohibits installing new software on the servers this year. Which change BEST reduces the attack surface while keeping credentialed scans?",
+   "options": [
+    "Install a vulnerability agent on each server to replace the scanner",
+    "Switch the scanner to unauthenticated network scans only",
+    "Use a least-privilege scan account usable only from the scanner",
+    "Share the domain administrator account with the backup system"
+   ],
+   "correct_answer": 3,
+   "explanation": "Agentless tools trade installed software for a privileged remote credential. A dedicated account with only the rights scanning needs (often local administrator on the scanned servers rather than domain administrator), restricted to logons from the scanner, is the core mitigation when agents are not an option.",
+   "option_explanations": [
+    "Agents would remove the shared credential, but the change freeze forbids installing software this year.",
+    "Dropping credentials removes the risk but loses the credentialed visibility the requirement keeps.",
+    "Correct. Agentless scanning depends on a credential reaching each host; limiting that account's rights and where it can be used shrinks what an attacker gains if it is captured.",
+    "Reusing a highly privileged account in more places widens, not narrows, the exposure."
+   ]
+  },
+  {
+   "question_id": "Q2910",
+   "objective_id": "3.2",
+   "concept_id": "3.2-C02",
+   "difficulty": "hard",
+   "prompt": "A firewall separates the internet, a screened subnet and the internal network. A review finds four rules: (1) internet to the screened-subnet web server on TCP 443; (2) web server to the internal database on TCP 1433; (3) internal admin subnet to the screened subnet on SSH; (4) screened subnet to the internal network on every port, added during an outage last year. Which rule should be removed FIRST to restore the intended zone model?",
+   "options": [
+    "Rule 1, internet to the screened-subnet web server on TCP 443",
+    "Rule 2, web server to the internal database on TCP 1433",
+    "Rule 3, admin subnet to the screened subnet on SSH",
+    "Rule 4, screened subnet to internal network, each port"
+   ],
+   "correct_answer": 4,
+   "explanation": "The zone model allows narrowly scoped flows, and especially restricts traffic from lower-trust zones into the internal network. A broad screened-subnet-to-internal rule erases that boundary.",
+   "option_explanations": [
+    "Rule 1 is the screened subnet's purpose: it lets the public reach the web server on one port.",
+    "Rule 2 lets a lower-trust host reach an internal system, but it is narrow, tied to one server and port, and needed by the application.",
+    "Rule 3 flows from higher to lower trust for administration, which the zone model allows when limited to an admin subnet.",
+    "Correct. Rule 4 lets any compromised screened-subnet host reach the whole internal network, which defeats the purpose of separating the zones."
+   ]
+  },
+  {
+   "question_id": "Q2975",
+   "objective_id": "5.4",
+   "concept_id": "5.4-C04",
+   "difficulty": "hard",
+   "prompt": "A regulator's order prohibits a retailer from processing customers' location data for marketing until its consent controls are fixed. The marketing team stops collecting new location data but plans to keep running campaigns from two years of location history already in the analytics warehouse, arguing the order covers collection only. What should the privacy officer require?",
+   "options": [
+    "Continue using the stored history, since it was collected before the order",
+    "Delete the stored history now so the order no longer applies to it",
+    "Suspend marketing use of the stored history until the order is lifted",
+    "Move the history to a separate warehouse operated by a marketing partner"
+   ],
+   "correct_answer": 3,
+   "explanation": "The sanction restricts processing, and using stored data for campaigns is processing. Complying means stopping marketing use of existing location data, not only new collection, until the restriction is lifted.",
+   "option_explanations": [
+    "Analysing stored data for campaigns is processing, so the date it was collected does not take it outside the order.",
+    "Deleting data is itself a decision that may conflict with other obligations; the order requires stopping the restricted use, not destroying records.",
+    "Correct. The order restricts processing for marketing, which includes use of stored history, so that use must stop until the sanction is lifted.",
+    "Having a partner run the same marketing processing on the data is still processing for the retailer's marketing and evades the order."
+   ]
+  },
+  {
+   "question_id": "Q3010",
+   "objective_id": "4.6",
+   "concept_id": "4.6-C22",
+   "difficulty": "hard",
+   "prompt": "A network team protects a shared administrator account for its core switches with a password and a single hardware token kept in a desk drawer. Five engineers use the token. After an unapproved configuration change, the team cannot tell which engineer made it. Which change should the team make?",
+   "options": [
+    "Move the hardware token from the desk drawer into a locked metal key cabinet",
+    "Give each engineer a named account with a personal token for the switches",
+    "Change the shared account's password after each configuration change",
+    "Replace the hardware token with an authenticator app on a shared phone"
+   ],
+   "correct_answer": 2,
+   "explanation": "Something you have must be held by one person to tie an action to an individual; shared tokens defeat accountability.",
+   "option_explanations": [
+    "A locked cabinet limits theft, but the five engineers still share one token and one account.",
+    "Correct. A possession factor only proves who is signing in when one person holds it; personal tokens tied to named accounts restore attribution.",
+    "Frequent password changes do not show which of the five people used the account.",
+    "A shared phone is still one possession factor used by several people, so attribution stays impossible."
+   ]
+  },
+  {
+   "question_id": "Q3016",
+   "objective_id": "4.6",
+   "concept_id": "4.6-C28",
+   "difficulty": "hard",
+   "prompt": "A company follows NIST SP 800-63B-4 and does not require periodic password changes. A network engineer who knew the shared emergency password for the firewall cluster was dismissed this morning after a dispute. His personal accounts have been disabled. What should be done about the emergency password?",
+   "options": [
+    "Keep it until the yearly review, since periodic changes are not required",
+    "Keep it and log its use, since his personal accounts are now disabled",
+    "Change it after a set waiting period, once the dismissal is no longer recent",
+    "Change it now, since a person no longer authorized knows the password"
+   ],
+   "correct_answer": 4,
+   "explanation": "Current guidance replaces calendar-based expiration with event-driven changes: a password is changed when it may be known to an unauthorized person.",
+   "option_explanations": [
+    "Not requiring periodic changes is not a reason to keep a password known to someone who should no longer have access.",
+    "Disabling his own accounts does not stop him from using a shared password he still knows.",
+    "Waiting leaves a window in which the dismissed engineer can still use the password.",
+    "Correct. The guidance drops scheduled expiry but still requires a change when there is evidence of compromise, and a shared password known to a person no longer authorized should be treated as compromised."
+   ]
+  },
+  {
+   "question_id": "Q3025",
+   "objective_id": "5.5",
+   "concept_id": "5.5-C04",
+   "difficulty": "hard",
+   "prompt": "Each year a hospital's IT teams complete a self-assessment against a security framework, with each team scoring its own controls. Last year 94% of controls were rated fully implemented, but the external auditor then found 31 controls that were missing or not operating. The CISO wants next year's self-assessment to predict audit results more reliably, without adding an external engagement. Which change BEST achieves this?",
+   "options": [
+    "Require evidence for each rating and have compliance check a sample",
+    "Run the self-assessment quarterly instead of annually, with the same scoring",
+    "Replace the framework with a shorter checklist so teams can finish faster",
+    "Ask each team lead to sign the scores to confirm that they are accurate"
+   ],
+   "correct_answer": 1,
+   "explanation": "A self-assessment is an internal review in which an organization evaluates its own controls. Its limitation is objectivity, so the fix is evidence for each rating and an internal check by someone other than the control owner.",
+   "option_explanations": [
+    "Correct. Requiring evidence and a check by people outside each team reduces self-scoring bias, the main weakness of a self-assessment, while keeping the review internal.",
+    "More frequent self-scoring repeats the same unsupported ratings more often; it does not make them more accurate.",
+    "A shorter checklist reduces effort but leaves ratings unsupported, and it no longer matches what the auditor tests.",
+    "A signature adds accountability but no evidence; the lead is still rating the team's own controls."
+   ]
+  },
+  {
+   "question_id": "Q3057",
+   "objective_id": "1.2",
+   "concept_id": "1.2-C17",
+   "difficulty": "hard",
+   "prompt": "In a zero trust deployment, an employee on her managed, compliant laptop opens the document repository in the approved browser and is allowed in. Minutes later, an unapproved file-sync tool on the same laptop, signed in with her account, is denied when it tries to reach the same repository. Which explanation BEST accounts for the different outcomes?",
+   "options": [
+    "The repository counts as a different resource for each client tool",
+    "The sync tool's requests travel on the control plane, not the data plane",
+    "The requesting application is part of the subject being evaluated",
+    "Her identity is verified once, at the first browser session"
+   ],
+   "correct_answer": 3,
+   "explanation": "Access decisions in zero trust are made about the subject as a whole. Changing the application changes the subject, so policy can treat it differently.",
+   "option_explanations": [
+    "The resource is the same repository in both cases; what changed is the requesting side.",
+    "Both clients send application requests on the data plane; the plane does not explain the denial.",
+    "Correct. NIST SP 800-207 treats an approved subject as a combination of user, application and device; the unapproved sync tool makes a different subject even with the same user and laptop.",
+    "Zero trust evaluates each request; the user was verified, and the denial reflects the application, not a skipped identity check."
+   ]
+  },
+  {
+   "question_id": "Q3065",
+   "objective_id": "1.2",
+   "concept_id": "1.2-C29",
+   "difficulty": "hard",
+   "prompt": "A warehouse without air conditioning reaches about 36 degrees Celsius on summer afternoons. Walk tests show that its passive infrared detectors catch people reliably in the morning but miss people walking through in the afternoon. What is the MOST likely reason?",
+   "options": [
+    "Sunlight interferes with the radio signals the detectors emit",
+    "Heat expands the detectors' beams so their receivers misalign",
+    "Warm surroundings shrink the heat contrast of a person moving",
+    "Moving air from fans changes the pattern of reflected sound"
+   ],
+   "correct_answer": 3,
+   "explanation": "Passive infrared sensors depend on a temperature difference between a person and the background, so detection falls off when the room is near body temperature.",
+   "option_explanations": [
+    "Passive infrared detectors emit nothing; they only receive infrared energy.",
+    "Transmitter and receiver beams belong to active infrared systems; these are passive detectors.",
+    "Correct. PIR detectors sense changes in heat as a warm body moves; when the background is close to body temperature, the change is too small to detect.",
+    "Reflected sound is how ultrasonic sensors work; PIR detectors do not use sound."
+   ]
+  },
+  {
+   "question_id": "Q3083",
+   "objective_id": "2.3",
+   "concept_id": "2.3-C14",
+   "difficulty": "hard",
+   "prompt": "A hypervisor vendor discloses a flaw in its virtual USB controller emulation that lets code running inside a guest execute on the host. Exploitation requires control of a guest that has the virtual USB controller attached, which the default VM template includes. The virtualization team can patch one cluster tonight. Which cluster should it patch FIRST?",
+   "options": [
+    "The cluster hosting the domain controllers, with no USB controllers attached",
+    "The cluster running the finance database VMs that only DBAs log in to",
+    "The cluster running build VMs that execute code from outside contributors",
+    "The test cluster that is powered off until the start of next quarter"
+   ],
+   "correct_answer": 3,
+   "explanation": "A guest-to-host escape is most likely where attackers already control code inside a guest; patch priority follows that precondition.",
+   "option_explanations": [
+    "The precondition is a guest with the virtual USB controller attached; without it, these guests cannot reach the flaw, despite their high value.",
+    "Only a small set of trusted administrators controls those guests, so the chance of a hostile guest is much lower.",
+    "Correct. Outside contributors effectively control code inside those guests, so this cluster has untrusted guests able to reach the vulnerable device and break out to the host.",
+    "Powered-off hosts are not exploitable now and can be patched before they are started."
+   ]
+  },
+  {
+   "question_id": "Q3100",
+   "objective_id": "2.5",
+   "concept_id": "2.5-C05",
+   "difficulty": "hard",
+   "prompt": "Monthly reports show the operating systems on twelve virtualization hosts are fully patched. A new vulnerability scan flags the hosts' baseboard management controllers as vulnerable to unauthenticated remote code execution, and the hardware vendor has published a fixed firmware release. Which action should the infrastructure team take?",
+   "options": [
+    "Mark the finding as a false positive because the OS patch reports show compliance",
+    "Schedule the vendor's BMC firmware update for the hosts through change control",
+    "Reinstall the hypervisor operating system on each host from the latest vendor media",
+    "Add an IPS signature for the flaw and close the finding as permanently mitigated"
+   ],
+   "correct_answer": 2,
+   "explanation": "Patching covers software and firmware; when a vendor fix exists, applying it through change control removes the known vulnerability.",
+   "option_explanations": [
+    "OS compliance says nothing about controller firmware, so dismissing the finding leaves a remote code execution flaw open.",
+    "Correct. The flaw is in firmware the OS patch tool does not manage; applying the vendor's fixed firmware removes the vulnerability.",
+    "Reinstalling the operating system does not change the BMC firmware, which runs separately on the controller.",
+    "An IPS signature can be a temporary compensating control, but closing the finding while a fix exists leaves the flaw in place."
+   ]
+  },
+  {
+   "question_id": "Q3106",
+   "objective_id": "2.5",
+   "concept_id": "2.5-C10",
+   "difficulty": "hard",
+   "prompt": "A company switched off its old ticketing system after moving to a new platform and archiving the tickets under the retention schedule. A month later, an access review finds the old system's single sign-on application registration still enabled, its OAuth client secret still valid, and its integration account still holding write access to the HR database. Which action BEST completes the decommissioning?",
+   "options": [
+    "Leave the accounts and registration until the next annual review, since the system is off",
+    "Rotate the OAuth client secret and keep the integration account for possible later reuse",
+    "Keep the registration and account but remove the old system's DNS name from the resolver",
+    "Disable the integration account, delete the SSO registration and secret, update inventory"
+   ],
+   "correct_answer": 4,
+   "explanation": "Secure decommissioning removes accounts, credentials and integrations tied to a retired system, not just the system itself, and updates documentation.",
+   "option_explanations": [
+    "A powered-off system's credentials still work elsewhere; the HR database write access remains usable by anyone who obtains them for up to a year.",
+    "A rotated secret is still a live credential for a retired system, and the integration account keeps write access nobody needs.",
+    "Removing a DNS name does not revoke the account, registration or secret, which work regardless of name resolution.",
+    "Correct. Decommissioning removes every access path the retired system left behind, its account, its identity registration and its credential, and records the asset as retired."
+   ]
+  },
+  {
+   "question_id": "Q3110",
+   "objective_id": "2.5",
+   "concept_id": "2.5-C13",
+   "difficulty": "hard",
+   "prompt": "A packet capture on an internal network shows service-account passwords in clear text, sent by line-of-business applications making LDAP simple binds to domain controllers on port 389. Each application supports LDAP over TLS. The domain controllers still accept unprotected binds. Which approach BEST fixes the exposure?",
+   "options": [
+    "Rotate each exposed service-account password and keep the binds on port 389",
+    "Place the domain controllers on a separate VLAN with ACLs from the app servers",
+    "Move the applications to LDAPS, then set the DCs to reject unprotected simple binds",
+    "Block port 636 at the internal firewall so that LDAP traffic uses a single known port"
+   ],
+   "correct_answer": 3,
+   "explanation": "Encryption hardening enables strong protected protocols and disables the weak alternatives so they cannot be negotiated or used.",
+   "option_explanations": [
+    "New passwords would be captured the same way on the next clear-text bind.",
+    "Segmentation limits who can reach the DCs, but permitted application traffic would still carry clear-text passwords.",
+    "Correct. Moving clients to TLS protects credentials in transit, and having the DCs refuse unprotected binds removes the weak option so it cannot be used again.",
+    "Blocking 636 blocks LDAPS, forcing traffic onto the unprotected port, which is the opposite of the fix."
+   ]
+  },
+  {
+   "question_id": "Q3118",
+   "objective_id": "4.3",
+   "concept_id": "4.3-C02",
+   "difficulty": "hard",
+   "prompt": "A retailer's quarterly DAST scans of its order portal come back clean. In a code review, a developer notices that a legacy CSV export function builds a database query by concatenating a request parameter; the function runs only when a feature flag is set and the user holds the finance-admin role, so the scanner's crawler never reaches it. The security lead wants to find other places in the 600,000-line repository where request data flows into query construction, including paths the crawler cannot reach. Which approach BEST meets this goal?",
+   "options": [
+    "Repeat the DAST scan with a longer crawl time and a larger set of injection payloads",
+    "Run a code analysis tool over the repository that traces request input into queries",
+    "Run a credentialed network vulnerability scan against each of the order portal servers",
+    "Commission a one-week penetration test focused on the portal's public login pages"
+   ],
+   "correct_answer": 2,
+   "explanation": "Static application security testing (SAST) analyzes source code without executing it, so its coverage does not depend on whether a test can reach a code path at runtime.",
+   "option_explanations": [
+    "A longer crawl still depends on reaching the code at runtime; the export function is gated by a flag and a role the crawler does not have.",
+    "Correct. Static analysis examines the code without running it, so it can trace data flow through functions, including feature-flagged and role-gated paths that runtime testing does not reach.",
+    "A credentialed network scan finds missing patches and insecure services, not injection flaws in the company's own source code.",
+    "A short test of the login pages covers a narrow slice of the application and would not systematically find the gated query-building code."
+   ]
+  },
+  {
+   "question_id": "Q3123",
+   "objective_id": "4.3",
+   "concept_id": "4.3-C11",
+   "difficulty": "hard",
+   "prompt": "A software company with two security engineers has a backlog of 300 unresolved findings and takes about 45 days to triage a new report. Marketing wants to launch a public bug bounty covering every company domain next month to show customers it takes security seriously. What is the MOST appropriate recommendation?",
+   "options": [
+    "Begin with an invite-only program on a narrow scope and widen it as triage capacity grows",
+    "Launch the public program as planned and offer the highest rewards in the industry",
+    "Replace the planned program with a quarterly external vulnerability scan of the company domains",
+    "Launch publicly as planned and require researchers to sign an NDA before reporting"
+   ],
+   "correct_answer": 1,
+   "explanation": "Bug bounty programs pay outside researchers for valid reports under published scope and rules. They work only if the organization can triage and remediate what it receives.",
+   "option_explanations": [
+    "Correct. A program the team cannot triage quickly frustrates researchers and leaves reported flaws unfixed; a private, narrow program matches current capacity and can expand later.",
+    "Higher rewards increase report volume, which worsens the triage backlog the team already cannot handle.",
+    "A scan finds known, automated issues; it does not replace the human research a bug bounty provides.",
+    "An NDA does not address the team's capacity to triage and fix the reports it would receive."
+   ]
+  },
+  {
+   "question_id": "Q3245",
+   "objective_id": "4.5",
+   "concept_id": "4.5-C09",
+   "difficulty": "hard",
+   "prompt": "Policy says data-center servers may reach the internet for vendor software updates and nothing else, and critical updates must be installed within seven days. The update sites are served from content delivery networks whose IP addresses change daily, so the firewall team cannot maintain an address list. A recent intrusion used an outbound HTTPS connection from a server to an attacker's site. Which control BEST meets the policy?",
+   "options": [
+    "Allow outbound TCP 443 from the servers to internet destinations and log the connections",
+    "Create firewall rules allowing the update sites' current IP addresses from the servers",
+    "Disable server internet access and install updates from media carried in each quarter",
+    "Route server web traffic via a proxy allowing the vendors' update domains alone"
+   ],
+   "correct_answer": 4,
+   "explanation": "A centralized proxy can enforce destination-based policy for outbound web traffic, which suits allow lists of named sites whose addresses change.",
+   "option_explanations": [
+    "Logging alone would still have let the intrusion's outbound connection through, against the policy.",
+    "The CDN addresses change daily, so address-based rules would break updates or go stale.",
+    "Quarterly media cannot meet the seven-day requirement for critical updates.",
+    "Correct. A proxy can allow by domain name, which stays stable when CDN addresses change, and blocks other destinations such as the attacker's site."
+   ]
+  },
+  {
+   "question_id": "Q3253",
+   "objective_id": "4.7",
+   "concept_id": "4.7-C04",
+   "difficulty": "hard",
+   "prompt": "In a cloud deployment, the web tier runs in an auto-scaling group whose instances get new private IP addresses each time they launch. The application tier must accept TCP 8443 from web-tier instances and nothing else, and the subnet holding the web tier also holds a batch-processing fleet. Engineers update the app tier's rules by hand after scaling events, and stale entries remain. Which automation change should the cloud team make?",
+   "options": [
+    "Allow TCP 8443 in the app tier's security group from the web subnet's CIDR range",
+    "Run a script after each scaling event that adds new web instances' IPs to the rule",
+    "Allow TCP 8443 from the load balancer that sits in front of the web tier instances",
+    "Allow TCP 8443 in the app tier's group from the web tier's security group"
+   ],
+   "correct_answer": 4,
+   "explanation": "Security groups can reference other security groups, which keeps access rules accurate as automated scaling changes the addresses of instances.",
+   "option_explanations": [
+    "The subnet range also covers the batch-processing fleet, which should not reach the app tier.",
+    "Scripting IP updates still leaves windows where rules lag scaling, and released addresses can be reused by other resources.",
+    "The app tier receives connections from the web instances, not the load balancer, so this rule blocks the real traffic.",
+    "Correct. Referencing the web tier's security group admits whichever instances belong to it at the moment, so rules follow scaling automatically and exclude other workloads."
+   ]
+  },
+  {
+   "question_id": "Q3264",
+   "objective_id": "3.1",
+   "concept_id": "3.1-C19",
+   "difficulty": "hard",
+   "prompt": "A hospital wants to separate 80 infusion-pump docking stations from staff PCs. Both share the same access switches and the same user subnet. The stations' IP addresses are fixed in firmware that only the manufacturer can change, and the manufacturer forbids installing software on them. The stations need to talk to one pump server. There is no budget this year for new switches. Which approach BEST isolates the stations?",
+   "options": [
+    "Move the stations into a new VLAN and subnet, and filter between the subnets at the core",
+    "Install host firewall software on each station that limits it to the pump server",
+    "Use ACLs on the stations' existing switch ports to permit pump-server traffic alone",
+    "Buy dedicated switches for the stations and cable them on a separate physical network"
+   ],
+   "correct_answer": 3,
+   "explanation": "Logical segmentation can be applied at several layers. When devices cannot be readdressed or modified, ACLs on the switch ports they connect to can still confine their traffic.",
+   "option_explanations": [
+    "A new subnet requires readdressing the stations, and their addresses can be changed only by the manufacturer.",
+    "The manufacturer forbids installing software on the stations.",
+    "Correct. Port ACLs on the existing switches restrict the stations' traffic to the pump server without changing their addresses, installing software or buying hardware.",
+    "There is no budget for new switches this year."
+   ]
+  },
+  {
+   "question_id": "Q3282",
+   "objective_id": "3.4",
+   "concept_id": "3.4-C16",
+   "difficulty": "hard",
+   "prompt": "An engineering firm keeps 40 TB of project files in its only office, which has a 100 Mbps internet link. Accidental deletions of single folders happen weekly, and those restores need to finish within an hour. If the office burned down, the firm would need the whole data set recovered at a temporary site within three days. Which backup design BEST meets both needs?",
+   "options": [
+    "A local backup appliance plus a replicated colocation copy that can be couriered",
+    "Backups sent directly to a cloud service over the current link, without a local copy",
+    "A second NAS in the office's server room, with hourly snapshots for the deletions",
+    "Weekly tapes sent to an offsite vault, with restores requested from the vault as needed"
+   ],
+   "correct_answer": 1,
+   "explanation": "Onsite backups provide fast routine restores; offsite copies survive a site disaster. Restore time over the network has to be checked against the data volume.",
+   "option_explanations": [
+    "Correct. The local appliance handles quick folder restores, and the offsite copy can be physically brought to the temporary site within days.",
+    "Restoring 40 TB over a 100 Mbps link would take more than a month, far beyond three days.",
+    "A fire in the office would destroy the second NAS along with the original data.",
+    "Folder restores from offsite tapes cannot finish within an hour, and a week of changes could be lost."
+   ]
+  },
+  {
+   "question_id": "Q3283",
+   "objective_id": "3.4",
+   "concept_id": "3.4-C27",
+   "difficulty": "hard",
+   "prompt": "A 12 TB file server's full backup takes nine hours, but the weeknight backup window is three hours; weekends are open. The RPO is 24 hours and the RTO is eight hours. A test showed that restoring a full backup takes five hours, and each additional backup set applied adds about 1.5 hours. Backing up a week of changes takes under two hours. Which schedule BEST meets these requirements?",
+   "options": [
+    "A full backup each Saturday with a differential backup on each of the other six nights",
+    "A full backup on each night of the week, weekends included",
+    "A full backup each Saturday with an incremental backup on each of the other six nights",
+    "A single full backup each weekend, with the tapes stored at an offsite vault"
+   ],
+   "correct_answer": 1,
+   "explanation": "Differential backups copy changes since the last full backup, so a restore needs only two sets; incrementals are smaller but a restore needs every set since the full.",
+   "option_explanations": [
+    "Correct. Each nightly differential fits the window (a week of changes backs up in under two hours), no night is skipped so the 24-hour RPO holds, and a restore needs the full plus one differential, about 6.5 hours.",
+    "A nine-hour full backup does not fit the three-hour weeknight window.",
+    "After Friday night's backup, a restore needs the full plus six incrementals, about 14 hours, missing the 8-hour RTO.",
+    "A weekly backup can lose up to a week of changes, missing the 24-hour RPO."
+   ]
+  },
+  {
+   "question_id": "Q3291",
+   "objective_id": "1.4",
+   "concept_id": "1.4-C25",
+   "difficulty": "hard",
+   "prompt": "A lender's e-signing platform has customers sign loan agreements with personal certificates that are valid for two years, and its CA will not issue longer-lived certificates. Agreements run for up to 10 years. In a dispute, the lender must show that a signature was valid when it was made, even after the signer's certificate has expired or been revoked. Customers cannot be asked to sign again. Which addition BEST meets this need?",
+   "options": [
+    "Have each customer sign every open agreement again whenever their certificate is renewed",
+    "Countersign every agreement yearly with the lender's own signing key",
+    "Store each signed agreement on write-once storage so that it cannot be altered later",
+    "Timestamp each signature via a trusted authority and keep the certificate status data"
+   ],
+   "correct_answer": 4,
+   "explanation": "Long-term signature validation relies on trusted timestamps plus preserved validation data (certificate chain and CRL or OCSP responses from the signing time). Together they let a verifier check a signature as of the moment it was made.",
+   "option_explanations": [
+    "The stem rules out asking customers to sign again, and repeated re-signing over 10 years is impractical.",
+    "The lender's own signature shows only that the lender held the document; it does not prove the customer's certificate was valid when the customer signed.",
+    "Write-once storage protects the file from later changes but does not show that the signer's certificate was valid at signing time.",
+    "Correct. A timestamp from a trusted timestamping authority (RFC 3161) proves the signature existed at a given time, and the archived revocation data shows the certificate was valid then, so the signature can still be verified after expiry."
+   ]
+  },
+  {
+   "question_id": "Q3296",
+   "objective_id": "1.4",
+   "concept_id": "1.4-C28",
+   "difficulty": "hard",
+   "prompt": "A design studio wants to be able to prove, in any future copyright dispute, that a confidential drawing existed in its current form on a given date. The drawing itself must stay private, the studio does not want to depend on any single company to keep its records, and its own staff are able to change records in its internal databases. Which approach BEST meets these needs?",
+   "options": [
+    "Publish the drawing's SHA-256 hash in a transaction recorded on an open public ledger",
+    "Publish the drawing, encrypted with AES-256, in a transaction on an open public ledger",
+    "Record the drawing's hash and the current date in the studio's own audit database",
+    "Have a commercial notary service keep a copy of the drawing and certify its date"
+   ],
+   "correct_answer": 1,
+   "explanation": "An open public ledger is a record that anyone can read and that no single party controls; adding a hash to it timestamps the data without revealing it. Hash functions are one-way, so the published value does not disclose the drawing.",
+   "option_explanations": [
+    "Correct. The hash reveals nothing about the drawing, the ledger's widely copied, hash-linked history records when it was added, and anyone can later hash the drawing and compare.",
+    "The encrypted drawing would stay public permanently and could be exposed if the key ever leaked; the hash alone proves existence without that risk.",
+    "Staff can change the studio's own database, so its records are weak evidence of the date.",
+    "This depends on one company keeping the record and gives that company a copy of the confidential drawing."
+   ]
+  },
+  {
+   "question_id": "Q3322",
+   "objective_id": "2.4",
+   "concept_id": "2.4-C31",
+   "difficulty": "hard",
+   "prompt": "An internet-facing SSH bastion host logs about 40,000 failed password logins a day from thousands of addresses, trying common usernames and passwords. Its 12 administrators connect from home connections whose addresses change often, and the bastion must stay reachable from the internet. The administrators already use SSH keys for scripted jobs, though their interactive logins still use passwords. Last year, lockouts triggered by this kind of noise kept administrators out during an incident. Which change BEST stops the guessing from succeeding?",
+   "options": [
+    "Disable password logins on the bastion and require SSH keys",
+    "Allow SSH to the bastion from the administrators' current home addresses alone",
+    "Lock each account for 30 minutes after five failed logins",
+    "Move the SSH service from port 22 to a high, unlisted port"
+   ],
+   "correct_answer": 1,
+   "explanation": "Online brute force against SSH relies on password authentication. Requiring key-based authentication removes the thing being guessed, which is the strongest fix when users can already work with keys.",
+   "option_explanations": [
+    "Correct. With password logins disabled, guessed passwords are useless, the host stays reachable from anywhere, and no lockouts are involved.",
+    "The administrators' home addresses change often, so a fixed source list would keep locking them out.",
+    "Lockouts driven by attack noise have already kept administrators out during an incident.",
+    "Internet scanners find SSH on other ports quickly; this reduces log noise but does not stop guessing."
+   ]
+  },
+  {
+   "question_id": "Q3331",
+   "objective_id": "2.3",
+   "concept_id": "2.3-C20",
+   "difficulty": "hard",
+   "prompt": "A company's public website loads images and scripts from a cloud storage bucket that allows anonymous reads. A researcher reports that the same bucket also holds a folder of nightly customer CSV exports, which anyone can download by guessing their date-based file names. The website must keep serving its assets at their current URLs this quarter, and the finance team needs each morning's export. Which change BEST fixes the misconfiguration?",
+   "options": [
+    "Turn on the provider's block-public-access setting for the whole bucket",
+    "Give the export files long random names that nobody outside finance could guess",
+    "Move the exports to a separate private bucket that the finance role can read",
+    "Disable object listing on the bucket while keeping anonymous reads"
+   ],
+   "correct_answer": 3,
+   "explanation": "A cloud misconfiguration here mixes public and confidential data under one anonymous-read policy. Separating confidential data into a private location with role-based access fixes the exposure without breaking the public content.",
+   "option_explanations": [
+    "This would stop the website's images and scripts loading, which must keep working at their current URLs.",
+    "The files would still be publicly readable by anyone who learns or leaks a name; hiding them is not access control.",
+    "Correct. Customer exports no longer sit under an anonymous-read policy, while the website's assets keep their current public URLs.",
+    "The exports are found by guessing date-based names, not by listing, so they stay downloadable."
+   ]
+  },
+  {
+   "question_id": "Q3350",
+   "objective_id": "5.2",
+   "concept_id": "5.2-C29",
+   "difficulty": "hard",
+   "prompt": "A risk to a customer file-transfer service is rated likelihood 4 and impact 5 on 1-5 scales, and risk score = likelihood x impact. The risk owner can accept a residual score of 8 or less, and $40,000 is available for treatment. Each proposal below is a complete treatment, shown with its cost and the expected residual ratings. Which proposal should the owner approve?",
+   "options": [
+    "MFA on every transfer account: likelihood 2, impact 5; $20,000",
+    "Replace the service with a managed transfer platform: likelihood 1, impact 3; $90,000",
+    "Monitoring and admin-only MFA: likelihood 3, impact 3; $30,000",
+    "Encrypt stored files, purge after 7 days: likelihood 4, impact 2; $35,000"
+   ],
+   "correct_answer": 4,
+   "explanation": "Mitigation is judged by the residual risk it leaves. Encrypting stored files and purging them after 7 days leaves likelihood 4 but cuts impact to 2, a residual score of 8, which the owner can accept, at $35,000, within the $40,000 available.",
+   "option_explanations": [
+    "Residual score 2 x 5 = 10, still above the acceptable 8 even though it is the cheapest proposal.",
+    "Residual score 1 x 3 = 3 is well within tolerance, but $90,000 is far over the $40,000 available.",
+    "Residual score 3 x 3 = 9, just above the acceptable 8, so the risk would still be out of tolerance.",
+    "Correct. Residual score 4 x 2 = 8 meets the owner's limit, and $35,000 is within the treatment budget."
+   ]
+  },
+  {
+   "question_id": "Q3352",
+   "objective_id": "5.1",
+   "concept_id": "5.1-C08",
+   "difficulty": "hard",
+   "prompt": "A new SDLC policy requires every release to pass a static analysis gate with no open high-severity findings. The first scan of a 10-year-old billing application reports 300 such findings, which the team estimates will take nine months to fix. A regulatory change must ship in that application in three weeks, and the CISO will not let the gate be switched off for any application. Which approach BEST applies the policy?",
+   "options": [
+    "Turn off the static analysis gate for the billing application until the backlog of findings is cleared",
+    "Hold the regulatory release until the 300 existing findings have been fixed and the gate passes",
+    "Fix only the findings in the files the regulatory change touches, then release the application",
+    "Record the 300 as a baseline under an approved, dated remediation plan and block any new findings"
+   ],
+   "correct_answer": 4,
+   "explanation": "Security in the SDLC is enforced through gates, but a legacy backlog cannot be cleared at once. Baselining existing findings under a formally approved, dated plan keeps the gate running, stops the code from getting worse (new high findings still block the release) and tracks the old findings to closure.",
+   "option_explanations": [
+    "The CISO will not allow the gate to be switched off for any application.",
+    "Fixing 300 findings takes about nine months, but the regulatory change must ship in three weeks.",
+    "The gate checks the whole application, so with most of the 300 still open it would fail; the remaining findings would also have no tracked plan.",
+    "Correct. The gate stays on, new high findings are still blocked, and the legacy findings get an approved, time-bound remediation plan."
+   ]
+  },
+  {
+   "question_id": "Q3368",
+   "objective_id": "5.6",
+   "concept_id": "5.6-C09",
+   "difficulty": "hard",
+   "prompt": "A company wants an insider-threat program after an engineer took design files when he resigned. Local employment and privacy law requires employee monitoring to be proportionate and disclosed to staff in advance. Only two analysts are available to review alerts, and the main concern is bulk data theft by people about to leave. Which design BEST fits these constraints?",
+   "options": [
+    "Record keystrokes and screens on every workstation, and review recordings of the riskiest staff",
+    "Covertly monitor employees whom managers report as unhappy, so they are not tipped off",
+    "Disclose monitoring, then route each DLP event from the whole workforce to the two analysts",
+    "Disclose monitoring, then alert on defined triggers such as bulk downloads by departing staff"
+   ],
+   "correct_answer": 4,
+   "explanation": "An effective insider-threat program focuses on defined risk indicators, is transparent where the law requires, and is sized to the team. Disclosed monitoring with alerts on triggers such as bulk downloads after a resignation addresses the stated concern proportionately and keeps the alert volume manageable.",
+   "option_explanations": [
+    "Recording every keystroke and screen for all staff is hard to justify as proportionate, and two analysts cannot review that volume.",
+    "Covert monitoring breaks the legal requirement to disclose monitoring in advance, and selection by manager opinion invites bias.",
+    "This is disclosed, but every DLP event for all staff would swamp two analysts, so real warning signs would be missed.",
+    "Correct. It is disclosed, proportionate and focused on the stated risk, and trigger-based alerts are a volume two analysts can handle."
+   ]
+  },
+  {
+   "question_id": "Q6009",
+   "objective_id": "1.4",
+   "concept_id": "1.4-C37",
+   "difficulty": "hard",
+   "prompt": "Users suddenly receive certificate errors on an internal site whose server certificate is valid for another 300 days. Running a chain check on the server returns: depth=1 CN=Corp Issuing CA 2, verify error: certificate has expired. The company's PKI portal lists a renewed Corp Issuing CA 2 certificate with the same key pair, issued last year by the same root. Which action BEST fixes the problem?",
+   "options": [
+    "Reissue the server certificate with a new key and a longer validity period",
+    "Import the expired issuing CA certificate into each client's trusted root store",
+    "Configure the server to send the renewed issuing CA certificate in its chain",
+    "Disable certificate revocation checking on the clients until the issue is resolved"
+   ],
+   "correct_answer": 3,
+   "explanation": "Depth 0 is the server (leaf) certificate and depth 1 is the CA certificate that issued it. The error is on the intermediate: the server is still presenting the old, expired copy. Serving the renewed intermediate lets clients build a valid path to the root.",
+   "option_explanations": [
+    "The leaf is valid; reissuing it does not change the expired intermediate the server sends.",
+    "Adding an expired intermediate as a trusted root is poor practice and does not make an expired certificate valid.",
+    "Correct. The renewed intermediate, issued by the same root, completes a valid chain without changing the leaf.",
+    "The error is an expiry failure, not a revocation failure, and disabling checks weakens security."
+   ]
+  },
+  {
+   "question_id": "Q6019",
+   "objective_id": "2.4",
+   "concept_id": "2.4-C20",
+   "difficulty": "hard",
+   "prompt": "EDR shows a user downloading an ISO file from a link in an email, mounting it, and opening a shortcut file inside that runs rundll32 to load a DLL from the mounted drive. Antivirus did not recognise the DLL. Staff routinely download PDFs from the internet for their work, and all their software is installed by IT. Which control BEST prevents this delivery method?",
+   "options": [
+    "Block PDF downloads at the web proxy",
+    "Update antivirus signatures on the endpoints several times a day instead of once",
+    "Application control blocking execution from mounted images and user folders",
+    "Disable PowerShell on the department's workstations"
+   ],
+   "correct_answer": 3,
+   "explanation": "Malicious code is often delivered in containers such as disk images so that it runs from locations normal software does not use. Application control that blocks running code from mounted images and user-writable paths stops it regardless of whether antivirus recognises the file.",
+   "option_explanations": [
+    "PDFs are needed for work and were not the delivery method here.",
+    "The DLL was unknown to antivirus; faster signature updates do not help against new samples.",
+    "Correct. Blocking execution from those locations stops the chain at the point the code runs, and the software IT installs is unaffected.",
+    "PowerShell played no part in this chain; rundll32 loaded the DLL."
+   ]
+  },
+  {
+   "question_id": "Q6022",
+   "objective_id": "2.4",
+   "concept_id": "2.4-C22",
+   "difficulty": "hard",
+   "prompt": "A code review of a C service finds: count = read_uint32(request); buf = malloc(count * 16); then a loop copies count records of 16 bytes each into buf. The service must accept up to 10,000 records per request. A tester notes that a very large count could make count * 16 wrap around to a small number on the 32-bit build. Which change BEST fixes the flaw?",
+   "options": [
+    "Increase the copy loop's record size to 32 bytes to leave room in the buffer",
+    "Reject a count above 10,000 before allocating, and check the multiplication for overflow",
+    "Rely on ASLR and non-executable memory to make the overflow unexploitable",
+    "Allocate a fixed 160,000-byte buffer and copy count records into it"
+   ],
+   "correct_answer": 2,
+   "explanation": "If count * 16 wraps around, malloc returns a small buffer, and copying count records then overflows it. Validating count against the real limit and checking the size calculation before allocating stops the undersized buffer being created.",
+   "option_explanations": [
+    "Changing the record size does not stop the size calculation wrapping and makes the copy larger.",
+    "Correct. A count above the 10,000 limit is rejected, so the size cannot wrap and the buffer always fits the records copied.",
+    "These mitigations make exploitation harder but leave the overflow and the resulting crashes in place.",
+    "A fixed buffer still overflows when count exceeds 10,000, because the loop copies count records."
+   ]
+  },
+  {
+   "question_id": "Q6025",
+   "objective_id": "2.4",
+   "concept_id": "2.4-C24",
+   "difficulty": "hard",
+   "prompt": "A cloud audit log shows the CI/CD pipeline's role attaching a full-administrator policy to itself, followed by the role creating access keys for a new user. The pipeline was compromised through a stolen build token. The role legitimately deploys containers and updates two storage buckets, and the deployment pipeline must keep working this week. Which change BEST prevents a repeat of this escalation?",
+   "options": [
+    "Rotate the stolen build token and leave the role's current permissions as they are",
+    "Remove its IAM policy-editing rights; keep the deployment permissions it uses",
+    "Delete the pipeline role and deploy manually from administrators' laptops",
+    "Enable MFA for human console users in the cloud account"
+   ],
+   "correct_answer": 2,
+   "explanation": "Privilege escalation happened because the role could edit its own permissions. Removing IAM-management rights and granting only what deployment needs (least privilege) means a compromised pipeline cannot raise its own rights.",
+   "option_explanations": [
+    "Rotating the token removes the stolen credential, but the next compromise of the pipeline could escalate in the same way.",
+    "Correct. Without permission to change IAM policies, the role cannot grant itself administrator rights, and it keeps the permissions deployment needs.",
+    "Manual deployment stops the pipeline, which must keep working, and moves risk to laptops.",
+    "MFA protects human sign-ins; the pipeline role does not use them."
+   ]
+  },
+  {
+   "question_id": "Q6100",
+   "objective_id": "2.5",
+   "concept_id": "2.5-C12",
+   "difficulty": "hard",
+   "prompt": "On a Windows file server, the HR folder grants Domain Users read access, and that permission is inherited by every subfolder. HR staff, who are also members of Domain Users, need modify access to a new Salaries subfolder, and nobody outside HR may read it. Other HR subfolders must keep inheriting future changes from the HR folder, and other employees must keep read access to them. Which change BEST meets these requirements?",
+   "options": [
+    "Stop inheritance on Salaries alone, remove Domain Users there and give HR Modify",
+    "Remove the Domain Users read entry from the HR folder itself",
+    "Add an explicit Deny Read entry for Domain Users on the Salaries subfolder",
+    "Restrict the share that publishes the HR folder so that the HR group alone holds Change access"
+   ],
+   "correct_answer": 1,
+   "explanation": "Breaking inheritance on the one subfolder lets its permissions differ from the parent while the parent and its other subfolders keep inheriting normally. Removing the broad group there and granting the HR group Modify applies least privilege at the object level.",
+   "option_explanations": [
+    "Correct. Only the Salaries folder stops inheriting, so the broad read entry can be removed there while the rest of the tree is unchanged.",
+    "This changes access for every subfolder under HR, removing read access that other staff still need.",
+    "Deny entries override allow entries, and HR staff are also in Domain Users, so this would lock HR out of the folder they need.",
+    "Share permissions apply to the whole share, so this would block other staff from every HR subfolder, and it would not protect files reached locally on the server."
+   ]
+  },
+  {
+   "question_id": "Q6104",
+   "objective_id": "3.1",
+   "concept_id": "3.1-C05",
+   "difficulty": "hard",
+   "prompt": "A company runs its virtual machines on three on-premises hypervisor hosts. A critical flaw is announced in the hosts' out-of-band management controllers, whose web interfaces are reachable from the user LAN. The vendor's firmware fix requires a host reboot, and the next maintenance window is Saturday. The cluster can run every VM with one host offline but not two. Which plan BEST addresses the risk?",
+   "options": [
+    "Ask the hosting provider to apply the firmware fix to the hosts during its next cycle",
+    "Reboot the three hosts together tonight to load the fix and accept the brief outage",
+    "Disable the management controllers permanently, since the hosts can be managed over the hypervisor",
+    "Restrict the controllers to the management VLAN now, then patch one host at a time on Saturday"
+   ],
+   "correct_answer": 4,
+   "explanation": "On premises, the organization owns every layer, including out-of-band management hardware, so it must both reduce exposure and schedule the fix itself. Restricting access shrinks the risk immediately, and rolling patches keep the cluster within its capacity.",
+   "option_explanations": [
+    "There is no hosting provider on premises; the company itself is responsible for its hardware and firmware.",
+    "Rebooting all hosts at once takes every VM down outside the maintenance window.",
+    "Out-of-band controllers are needed for recovery when a host's OS fails, and disabling them does not apply the fix.",
+    "Correct. Moving the interfaces off the user LAN reduces exposure today, and patching one host at a time on Saturday stays within the one-host-offline capacity."
+   ]
+  },
+  {
+   "question_id": "Q6112",
+   "objective_id": "3.2",
+   "concept_id": "3.2-C01",
+   "difficulty": "hard",
+   "prompt": "A company's VPN concentrator connects directly to the internal LAN, so decrypted remote-user traffic reaches internal servers without passing the firewall. A compromised remote laptop recently reached database servers. Remote staff need three internal applications, there is no budget for new hardware, and the edge firewall has a spare interface. Which placement change BEST reduces the risk?",
+   "options": [
+    "Put the edge firewall in front of the concentrator so that inbound tunnels are filtered first",
+    "Add an IDS sensor on the concentrator's internal link",
+    "Attach the concentrator to the spare firewall interface as a zone allowing the three apps",
+    "Require MFA for remote users when they connect to the VPN"
+   ],
+   "correct_answer": 3,
+   "explanation": "A VPN gateway should terminate where the decrypted traffic still passes security controls. Putting it in its own firewall zone lets policy limit remote users to the applications they need.",
+   "option_explanations": [
+    "The firewall would filter only the encrypted tunnels, and the decrypted traffic would still go from the concentrator straight into the LAN.",
+    "An IDS can alert but does not stop the laptop reaching the databases.",
+    "Correct. Decrypted traffic now crosses the firewall, which allows the three applications and blocks access to the database servers, using existing hardware.",
+    "MFA protects the logon but does nothing about a compromised device that is already connected."
+   ]
+  },
+  {
+   "question_id": "Q6121",
+   "objective_id": "3.2",
+   "concept_id": "3.2-C09",
+   "difficulty": "hard",
+   "prompt": "A passive network detection sensor fed from a SPAN port detects ransomware command-and-control beacons, but the SOC takes about 40 minutes to contain each infected host. A change freeze forbids placing any new device in the network path this year, and the beacons run over HTTPS. Management wants infected hosts contained within one minute. Which approach BEST meets this?",
+   "options": [
+    "Move the sensor inline so that it can drop the beacon traffic",
+    "Hire more SOC analysts to shorten manual response time",
+    "Have the sensor trigger automatic host quarantine through the existing firewall or EDR",
+    "Configure the sensor to send TCP resets to each beaconing session as soon as it is seen"
+   ],
+   "correct_answer": 3,
+   "explanation": "A passive sensor cannot block traffic itself, but it can drive an active response by calling other controls already in the path. Automated quarantine through the firewall or EDR contains hosts quickly without new inline hardware.",
+   "option_explanations": [
+    "The change freeze forbids new devices in the network path.",
+    "Additional analysts would shorten response somewhat but not to one minute reliably.",
+    "Correct. Integration lets the passive detector trigger an active control that is already deployed, achieving fast containment within the freeze.",
+    "Resetting one HTTPS session does not contain the host; the malware reconnects."
+   ]
+  },
+  {
+   "question_id": "Q6137",
+   "objective_id": "3.4",
+   "concept_id": "3.4-C06",
+   "difficulty": "hard",
+   "prompt": "An insurer's hot site is 8 km from its primary data center, in the same coastal flood zone and fed from the same electrical substation. The claims system needs a 15-minute RTO and zero data loss, which the current synchronous replication provides, but synchronous writes become too slow beyond about 100 km. Which change BEST reduces the risk?",
+   "options": [
+    "Keep the current site and add generators to both locations",
+    "Relocate the hot site to a city 2,000 km away and keep synchronous replication",
+    "Relocate the hot site outside the flood zone on a separate grid, within 100 km",
+    "Replace the hot site with a distant warm site that is restored from the nightly backups"
+   ],
+   "correct_answer": 3,
+   "explanation": "A hot site must not share the primary site's major risks. Moving it beyond the shared flood zone and substation, while staying within synchronous replication distance, keeps both the RTO and the zero-loss requirement.",
+   "option_explanations": [
+    "Generators help with power but not with a shared flood.",
+    "Synchronous writes over 2,000 km would be too slow, breaking the system's performance.",
+    "Correct. Separate hazards and synchronous distance together meet the RTO and zero data loss.",
+    "Nightly restores to a warm site would miss both the 15-minute RTO and zero data loss."
+   ]
+  },
+  {
+   "question_id": "Q6207",
+   "objective_id": "4.1",
+   "concept_id": "4.1-C16",
+   "difficulty": "hard",
+   "prompt": "A heat map of a leased office shows AP-7, mounted on the wall shared with a neighbouring tenant, delivering -60 dBm inside the neighbour's suite. Policy requires corporate signal to be weaker than -80 dBm outside the company's space. Desks next to that wall need at least -67 dBm for voice calls, and a test at lower power on AP-7 dropped those desks to -74 dBm. Which change BEST satisfies both requirements?",
+   "options": [
+    "Keep AP-7 at the tested lower power and accept the weaker signal at the desks by the wall",
+    "Stop broadcasting the SSID on AP-7 so that the neighbour's devices do not list the network",
+    "Change AP-7 to WPA3-Enterprise so that the signal reaching the neighbour is useless to them",
+    "Move AP-7 off the shared wall or fit a directional antenna, then resurvey both spaces"
+   ],
+   "correct_answer": 4,
+   "explanation": "Heat maps show both coverage and leakage. Fixing leakage sometimes requires changing where or how an AP radiates rather than just turning it down.",
+   "option_explanations": [
+    "At -74 dBm the desks fall below the -67 dBm needed for voice, so this fails the coverage requirement.",
+    "Hiding the SSID does not change signal strength, so the -80 dBm limit is still exceeded.",
+    "Stronger authentication protects the traffic, but the policy limits signal strength outside the space, which encryption does not change.",
+    "Correct. Moving the AP inward or aiming its signal away from the wall can keep the desks covered while cutting what reaches the neighbour; a new survey confirms both numbers."
+   ]
+  },
+  {
+   "question_id": "Q6209",
+   "objective_id": "4.1",
+   "concept_id": "4.1-C19",
+   "difficulty": "hard",
+   "prompt": "A delivery company issues COPE phones to drivers, who may use them personally after work. Management wants to locate stolen phones for recovery. The approved privacy notice says the company will not monitor employees' whereabouts outside working hours. The MDM supports continuous location reporting and a lost mode that reports a phone's location on demand. Which configuration BEST meets both goals?",
+   "options": [
+    "Collect location continuously and let drivers switch tracking off themselves when each shift ends",
+    "Collect location continuously and restrict the location history to the security team for review",
+    "Use lost mode to locate a phone after it is reported missing, without routine location tracking",
+    "Turn off the MDM's location features and rely on remote wipe if a phone is reported stolen"
+   ],
+   "correct_answer": 3,
+   "explanation": "On COPE devices the company owns and manages the phone, but the employee's personal use creates privacy commitments that limit what is collected.",
+   "option_explanations": [
+    "Tracking that depends on drivers switching it off is easily forgotten, and a phone stolen after a shift could not be located if they did.",
+    "Continuous collection still records off-duty whereabouts, which the privacy notice rules out, whoever reads it.",
+    "Correct. Lost mode finds a missing phone when needed, at any hour, without building a record of drivers' movements.",
+    "Wiping protects the data but gives up the recovery goal entirely."
+   ]
+  },
+  {
+   "question_id": "Q6213",
+   "objective_id": "4.1",
+   "concept_id": "4.1-C25",
+   "difficulty": "hard",
+   "prompt": "An IDS alert shows that IP address 10.40.8.77 on the staff Wi-Fi uploaded a confidential design file to a personal file-sharing site at 14:32. Staff join with their own directory accounts through 802.1X, the RADIUS server keeps accounting records, and DHCP leases on that VLAN last 30 minutes. Investigators need to identify who was using that address at 14:32. Which evidence BEST establishes this?",
+   "options": [
+    "RADIUS accounting records for the session covering 14:32, matched to the device's DHCP lease",
+    "The DHCP server's current lease table, showing which device holds 10.40.8.77 at this moment",
+    "The access point's association log, listing the MAC addresses that connected that afternoon",
+    "The directory's sign-in log of users who authenticated to email between 14:00 and 15:00"
+   ],
+   "correct_answer": 1,
+   "explanation": "The accounting part of AAA records who connected, from which device and when, which supports investigations.",
+   "option_explanations": [
+    "Correct. Accounting records tie a username to a device and session start and stop times; matching the device to the lease that held 10.40.8.77 at 14:32 links the address to a person.",
+    "With 30-minute leases, the address may belong to a different device now.",
+    "Association logs show devices but not which user authenticated on them.",
+    "Email sign-ins show who used email, not who held that Wi-Fi address."
+   ]
+  },
+  {
+   "question_id": "Q6217",
+   "objective_id": "4.1",
+   "concept_id": "4.1-C34",
+   "difficulty": "hard",
+   "prompt": "A three-person infrastructure team supports Windows and Linux servers in about a dozen roles, such as web, database and file servers. One proposal is a fully independent baseline for each OS-and-role combination; another is a single baseline for the whole server estate. Auditors require each server to be checked against an approved baseline, and the team must update common settings quickly when guidance changes. Which approach BEST meets these needs?",
+   "options": [
+    "A fully independent baseline for each OS-and-role combination, each maintained separately",
+    "A common baseline per operating system plus approved, versioned additions for each role",
+    "One baseline applied to the whole server estate regardless of operating system or role",
+    "The vendors' default settings as the baseline, with deviations documented as they are found"
+   ],
+   "correct_answer": 2,
+   "explanation": "A secure baseline is an approved configuration for a type of system. How baselines are structured affects whether they can be maintained.",
+   "option_explanations": [
+    "Two dozen independent baselines mean every common change is repeated many times, which a three-person team cannot keep current.",
+    "Correct. Layering lets the team change a common setting once, while role additions keep each server's approved configuration specific enough to audit.",
+    "Windows and Linux settings differ, and roles need different services, so one baseline cannot describe them.",
+    "Vendor defaults are not a hardened, approved baseline."
+   ]
+  },
+  {
+   "question_id": "Q6232",
+   "objective_id": "4.3",
+   "concept_id": "4.3-C23",
+   "difficulty": "hard",
+   "prompt": "A company's risk tolerance sets fix deadlines by asset tier: for high findings, tier 1 systems (customer data or payments) get 7 days, tier 3 systems get 60 days. A server registered as tier 3 has had a high finding open for 20 days. A project review reveals the server began processing customer payments two months ago, but its tier was never updated. Which handling BEST applies the risk tolerance?",
+   "options": [
+    "Leave the server at tier 3 until the annual asset review and keep the 60-day deadline for now",
+    "Keep tier 3 for this finding, since it was opened under that tier, and use tier 1 for later ones",
+    "Accept the finding's risk outright, since the server's tier record was wrong when it was opened",
+    "Have the asset owner reclassify the server as tier 1, treat the finding as overdue and escalate it"
+   ],
+   "correct_answer": 4,
+   "explanation": "Risk tolerance is applied to the actual asset and its real role; when the role changes, the tolerance that applies changes too.",
+   "option_explanations": [
+    "Waiting for the annual review lets a payments server carry risk far beyond what the tolerance allows for it.",
+    "The risk depends on what the server does now, not on the label it had when the finding was opened.",
+    "A records error is not a basis for accepting risk; acceptance needs an owner's decision within the tolerance.",
+    "Correct. The deadlines express how much risk leadership accepts for each kind of system; a payments server is tier 1, so the 7-day limit has been exceeded and the finding needs escalation now."
+   ]
+  },
+  {
+   "question_id": "Q6240",
+   "objective_id": "4.4",
+   "concept_id": "4.4-C14",
+   "difficulty": "hard",
+   "prompt": "The security team must monitor administrator actions and mailbox-forwarding rule changes in the company's SaaS email platform and send them to the SIEM within minutes. The provider runs the servers, and the company has no access to install software on them. Most staff work remotely, and their traffic to the platform is TLS-encrypted and does not pass through the office network. Which collection method BEST fits?",
+   "options": [
+    "Pull the platform's audit events through the provider's API with a connector that feeds the SIEM",
+    "Install a monitoring agent on the provider's mail servers through a support request to the provider",
+    "Install endpoint agents on staff laptops to record the email settings that each user changes",
+    "Place a network tap at the office internet link to capture email platform traffic for analysis"
+   ],
+   "correct_answer": 1,
+   "explanation": "Agentless monitoring collects data remotely, for example through vendor APIs, which is often the only option for services the organization does not host.",
+   "option_explanations": [
+    "Correct. With no host access, agentless collection through the provider's audit API is how events such as admin actions and forwarding-rule changes reach the SIEM, wherever users work.",
+    "The scenario states the company cannot install software on the provider's servers, and a support request does not change that.",
+    "Laptop agents miss changes made from other devices or by administrators in the platform, and do not see server-side settings reliably.",
+    "Remote users' traffic does not cross the office link, and TLS hides the content anyway."
+   ]
+  },
+  {
+   "question_id": "Q6300",
+   "objective_id": "4.5",
+   "concept_id": "4.5-C05",
+   "difficulty": "hard",
+   "prompt": "A company runs one DNS server on its internal network. It answers internet queries for the public zone example.com and also resolves internal names such as hr-db.corp.example.com for staff. The company must keep hosting its own DNS. Requirements: queries from the internet must not reach the internal network, and internal hostnames must not be visible from outside. Which design BEST meets these requirements?",
+   "options": [
+    "Keep the internal server and allow inbound UDP and TCP 53 from the internet to it",
+    "Move the combined DNS server into the screened subnet so internet queries stay out of the internal zone",
+    "Put an authoritative server with the public records in the screened subnet and keep internal DNS inside",
+    "Keep the internal server and block zone transfers to internet addresses at the perimeter firewall"
+   ],
+   "correct_answer": 3,
+   "explanation": "Internet-facing services belong in the screened subnet, and they should hold only what the internet needs. Splitting public and internal DNS lets the public zone be served from the screened subnet without exposing internal names or the internal network.",
+   "option_explanations": [
+    "Allowing internet queries to an internal server directly breaks the first requirement.",
+    "Moving the combined server keeps internet queries out of the internal network but leaves internal records on a host internet users can query, and staff would depend on a less-trusted zone.",
+    "Correct. A public-only authoritative server in the screened subnet answers internet queries, while internal names stay on an internal server that the internet cannot reach (split DNS).",
+    "Blocking zone transfers hides the full zone list, but internet queries still reach the internal network and can still look up internal names one by one."
+   ]
+  },
+  {
+   "question_id": "Q6301",
+   "objective_id": "4.5",
+   "concept_id": "4.5-C12",
+   "difficulty": "hard",
+   "prompt": "A web filter has the block entry 'files.darkhost.example' (exact host match). Threat intelligence states that the whole registered domain darkhost.example is attacker-controlled. Proxy logs show users still downloading from dl2.darkhost.example and cdn.darkhost.example. The domain's servers sit on a shared CDN address range that also serves many legitimate sites. Which change BEST stops the downloads?",
+   "options": [
+    "Add block entries for the shared CDN address range that the attacker's servers currently use",
+    "Block the file-sharing category so that downloads of this kind are stopped for users",
+    "Replace the entry with one that blocks darkhost.example together with its subdomains",
+    "Move the existing exact-host entry to the top of the policy so that it takes precedence"
+   ],
+   "correct_answer": 3,
+   "explanation": "The block rule failed because its scope was one hostname while the threat is the whole domain. A domain-plus-subdomain entry blocks every attacker hostname without touching the shared CDN addresses.",
+   "option_explanations": [
+    "Blocking the shared CDN range would also block the many legitimate sites hosted there, and the attacker can move to other addresses.",
+    "A category block stops legitimate file-sharing services that users may need, and the attacker's domain may not be categorized as file sharing.",
+    "Correct. The entry matched one host only. Blocking the registered domain and its subdomains covers dl2, cdn and any new hostnames the attacker creates.",
+    "Precedence is not the problem; the entry never matched dl2 or cdn because it names a different exact host."
+   ]
+  },
+  {
+   "question_id": "Q6302",
+   "objective_id": "4.5",
+   "concept_id": "4.5-C12",
+   "difficulty": "hard",
+   "prompt": "A company's web proxy does not decrypt TLS. An administrator adds a block rule for one malicious file path, https://collab.example.net/u/88213/payload.zip, on a collaboration site that staff use every day for approved projects. Downloads of that file still succeed, and the proxy's logs show only the hostname collab.example.net for these sessions. Legal has approved TLS inspection for this site. Which action BEST enforces the block?",
+   "options": [
+    "Block the hostname collab.example.net so that staff are stopped from reaching the malicious file",
+    "Re-enter the rule as an IP address block for the server that answered these sessions",
+    "Raise the rule's priority above the allow rule that covers the collaboration category",
+    "Enable TLS inspection for collab.example.net so the proxy can match the full URL path"
+   ],
+   "correct_answer": 4,
+   "explanation": "Without TLS inspection, a proxy handling HTTPS sees the destination hostname (from the CONNECT request or SNI) but not the URL path. A path-specific block rule can only be enforced once the traffic is decrypted for inspection.",
+   "option_explanations": [
+    "Blocking the whole hostname stops the file but also stops the approved daily use of the site, which the scenario requires to continue.",
+    "A large collaboration service serves many customers from shared addresses, so an IP block would break legitimate use and would not target one file.",
+    "The rule is not being outranked; the proxy simply cannot see the path inside the encrypted session, so no rule order lets it match.",
+    "Correct. Without decryption the proxy sees only the hostname. Inspecting TLS for this approved site exposes the path so the path-level block can match."
+   ]
+  },
+  {
+   "question_id": "Q6304",
+   "objective_id": "4.5",
+   "concept_id": "4.5-C17",
+   "difficulty": "hard",
+   "prompt": "After a secure-protocol project, the perimeter-to-server firewall still allows clients to reach TCP 389, 636, 143 and 993 on the directory and mail servers. Every mail client now uses IMAPS. One legacy HR application, on server 10.4.0.15, cannot use LDAPS but supports LDAP with StartTLS, and the directory can be set to require StartTLS on 389. Which rule change BEST reduces exposure without breaking the HR application?",
+   "options": [
+    "Remove TCP 143; limit TCP 389 to 10.4.0.15, with the directory requiring StartTLS on it",
+    "Remove TCP 143 and TCP 389 so clients can reach the servers on TCP 636 and 993 instead",
+    "Keep the four ports, because the applications now encrypt their traffic before sending it",
+    "Move LDAPS and IMAPS to non-standard high ports and close the four existing standard ports"
+   ],
+   "correct_answer": 1,
+   "explanation": "Port selection means permitting the ports the chosen secure protocols need and closing the rest. StartTLS upgrades a session on the standard LDAP port, so 389 can stay open for one host if the server requires the upgrade.",
+   "option_explanations": [
+    "Correct. Plain IMAP on 143 is no longer needed, and 389 stays open for the one host that needs it, with StartTLS enforced so the session is encrypted.",
+    "Closing 389 breaks the HR application, which can only use LDAP with StartTLS on that port.",
+    "Leaving 143 and unrestricted 389 open lets clients or attackers keep using unencrypted protocols, so the exposure remains.",
+    "Non-standard ports give obscurity, not protection, and closing 389 would still break the HR application."
+   ]
+  },
+  {
+   "question_id": "Q6305",
+   "objective_id": "4.5",
+   "concept_id": "4.5-C17",
+   "difficulty": "hard",
+   "prompt": "A partner's file-transfer software supports only FTPS, so a company is moving the partner from FTP to explicit FTPS on TCP 21. The firewall previously relied on its FTP inspection helper to open data ports. Now the partner logs in successfully, but directory listings and transfers time out. Security will not allow broad inbound port ranges. Which change BEST fixes the problem?",
+   "options": [
+    "Allow inbound TCP 1024 to 65535 to the server so the passive data connections can complete",
+    "Revert the partner to plain FTP so the firewall helper can read the commands and open ports",
+    "Switch the partner to SFTP on TCP 22, which carries commands and data over a single port",
+    "Set a small fixed passive port range on the server and permit that range from the partner"
+   ],
+   "correct_answer": 4,
+   "explanation": "FTPS encrypts the control channel, so a firewall can no longer read the passive-mode replies that tell it which data port to open. Configuring the server to use a small, known passive range and allowing just that range from the partner restores transfers.",
+   "option_explanations": [
+    "Opening the whole high port range would work but breaks the stated rule against broad inbound ranges.",
+    "Reverting to FTP sends credentials and data in cleartext, which defeats the purpose of the migration.",
+    "SFTP would avoid the problem, but the partner's software supports only FTPS.",
+    "Correct. The encrypted control channel hides the PASV replies from the firewall helper, so the data ports must be fixed on the server and permitted explicitly from the partner."
+   ]
+  },
+  {
+   "question_id": "Q6313",
+   "objective_id": "4.5",
+   "concept_id": "4.5-C29",
+   "difficulty": "hard",
+   "prompt": "A company added a second internet link on a second firewall. Since then, some outbound sessions fail. Firewall B's logs show 'deny: TCP packet does not match an existing session' for SYN-ACK replies to connections that firewall A had allowed outbound. Both links must stay in service. Which change BEST fixes the problem?",
+   "options": [
+    "Add a rule on firewall B that allows inbound TCP packets with the ACK flag set from internet sources",
+    "Increase the TCP session timeout on firewall A so its sessions remain open for longer periods",
+    "Convert both firewalls to stateless packet filtering so replies are judged rule by rule",
+    "Make return routing symmetric, or synchronize session state between the two firewalls"
+   ],
+   "correct_answer": 4,
+   "explanation": "Stateful firewalls track sessions and permit replies only for sessions they saw start. Asymmetric routing sends replies to a firewall with no record of the session, so the fix is symmetric paths or shared state.",
+   "option_explanations": [
+    "Allowing any ACK-flagged packet inbound opens a gap that stateful inspection was meant to close.",
+    "Timeouts are not the issue; firewall B never saw these sessions begin, however long firewall A keeps them.",
+    "Going stateless removes the protection that replies must belong to known sessions, weakening security for both links.",
+    "Correct. A stateful firewall drops replies for sessions it did not see begin. Symmetric routing, or a cluster that synchronizes session state, lets the replies match."
+   ]
+  },
+  {
+   "question_id": "Q6314",
+   "objective_id": "4.5",
+   "concept_id": "4.5-C30",
+   "difficulty": "hard",
+   "prompt": "Two internal services exchange data over mutual TLS end to end; there is no load balancer or proxy where traffic is decrypted, and policy forbids adding TLS interception between them. Security wants known exploit attempts against the receiving service detected and blocked. Which control BEST meets this goal?",
+   "options": [
+    "A host-based IPS on the receiving server, which inspects the traffic after the server decrypts it",
+    "A network IPS inline between the services, using its signature set for the application",
+    "A TLS-intercepting proxy between the services, so the network IPS can inspect the payloads",
+    "A network IDS on a tap with anomaly detection on connection volumes between the services"
+   ],
+   "correct_answer": 1,
+   "explanation": "Network IDS/IPS content inspection needs access to plaintext. Where traffic stays encrypted end to end and interception is not allowed, host-based IPS on the endpoint is the place where decrypted traffic can be inspected.",
+   "option_explanations": [
+    "Correct. On the host, the traffic has already been decrypted by the service, so a host-based IPS can inspect and block it without interception.",
+    "A network IPS sees only encrypted payloads here, so its content signatures cannot match exploit traffic.",
+    "Interception would let a network IPS inspect the traffic, but policy forbids it.",
+    "Anomaly detection on volumes might notice unusual load but cannot reliably detect or block specific exploit attempts, and an IDS on a tap cannot block."
+   ]
+  },
+  {
+   "question_id": "Q6327",
+   "objective_id": "4.8",
+   "concept_id": "4.8-C12",
+   "difficulty": "hard",
+   "prompt": "A two-week hunt for a credential-dumping technique found no evidence of it. During the hunt, analysts learned that 30% of servers do not forward process-creation events to the SIEM. What is the BEST way to close out the hunt?",
+   "options": [
+    "Report that the environment is free of the technique, since two weeks of searching found nothing",
+    "Escalate to a declared incident, since missing logs mean the servers are probably compromised",
+    "Record the result and its coverage gap, fix the telemetry, and turn the query into a detection",
+    "Close the hunt without writing a report, because a hunt that finds nothing leaves nothing worth keeping"
+   ],
+   "correct_answer": 3,
+   "explanation": "Hunt outcomes include findings, detections to build, and visibility gaps. Reporting coverage honestly prevents a false sense of safety.",
+   "option_explanations": [
+    "A third of servers were not visible, so 'no evidence found' cannot be stated as 'not present'.",
+    "Missing telemetry is a visibility gap, not evidence of compromise; declaring an incident would be unsupported.",
+    "Correct. A negative result is meaningful only with its coverage stated. Fixing the gap and automating the query improves detection for the future.",
+    "Hunts with no findings still produce value: they reveal gaps and can become detections."
+   ]
+  },
+  {
+   "question_id": "Q6328",
+   "objective_id": "4.8",
+   "concept_id": "4.8-C15",
+   "difficulty": "hard",
+   "prompt": "Responders find a suspect's laptop powered on and unlocked. Its disk uses full-disk encryption, and the recovery key was never escrowed with IT. Legal wants the data preserved for possible court use. Which acquisition approach is BEST?",
+   "options": [
+    "Pull the power, remove the drive, and make a write-blocked bit-for-bit image with hashes of both copies",
+    "Shut the laptop down normally so the file system is consistent, then image the drive",
+    "Put the laptop into hibernation, then image the drive later at the forensics lab",
+    "Capture memory and image the unlocked volume while it runs, hashing and documenting each step"
+   ],
+   "correct_answer": 4,
+   "explanation": "Acquisition order and method depend on what will be lost. With full-disk encryption and no escrowed key, powering down loses access, so live acquisition of memory and the unlocked volume comes first.",
+   "option_explanations": [
+    "Once powered off, the disk is encrypted and there is no recovery key, so the image would be unreadable.",
+    "A normal shutdown also locks the encrypted volume, losing access to the data and the memory contents.",
+    "Hibernation writes memory to the encrypted disk and locks the volume, so the data stays unreadable without the key.",
+    "Correct. While running, the volume is unlocked and the key is in memory. Live capture, with hashes and documentation of tool impact, preserves accessible evidence."
+   ]
+  },
+  {
+   "question_id": "Q6335",
+   "objective_id": "4.9",
+   "concept_id": "4.9-C05",
+   "difficulty": "hard",
+   "prompt": "An IDS logged four alerts for the same SQL injection signature against the customer portal. Each entry includes the server's HTTP response. Which entry is the strongest evidence that an attack succeeded?",
+   "options": [
+    "Source 198.51.100.7: request matched; response HTTP 403, 512 bytes, from the web application firewall",
+    "Source 198.51.100.7: request matched; response HTTP 200, 2.4 MB, where normal responses are near 6 KB",
+    "Source 203.0.113.9: request matched; response HTTP 500, 1.1 KB, showing a generic error page",
+    "Source 203.0.113.9: request matched; action 'drop' recorded by the inline sensor, and the request did not reach the server"
+   ],
+   "correct_answer": 2,
+   "explanation": "A signature match shows an attempt, not its outcome. Response details recorded with the alert, such as status codes and sizes compared with a baseline, help analysts judge whether the attempt worked.",
+   "option_explanations": [
+    "A 403 from the WAF shows the request was blocked before reaching the application.",
+    "Correct. A successful status with a response hundreds of times larger than normal suggests the injection returned data from the database.",
+    "A generic server error suggests the payload broke the query but did not return data; it deserves review but is weaker evidence of success.",
+    "A dropped request never reached the server, so it did not succeed."
+   ]
+  },
+  {
+   "question_id": "Q6403",
+   "objective_id": "1.2",
+   "concept_id": "1.2-C37",
+   "difficulty": "hard",
+   "prompt": "An unstaffed equipment building holds network gear. Its outer door has an alarm that alerts the monitoring center the moment the door is forced. A red-team test forced the door in 3 minutes and then removed a router from its open rack in 10 more minutes. The contracted guard service reaches the site 25 minutes after an alarm. Funding covers one improvement. Which improvement would BEST stop equipment being removed before guards arrive?",
+   "options": [
+    "A second guard contract that commits to arrival within 15 minutes of an alarm being raised",
+    "Motion sensors inside the equipment room, linked to the same monitoring center as the door alarm",
+    "Cameras covering the door and racks, with recordings kept for 90 days for investigation",
+    "Locked steel cages around the racks, rated to resist forced entry for at least 20 minutes"
+   ],
+   "correct_answer": 4,
+   "explanation": "Detection already happens when the door is forced, so the gap is delay versus response. Intruders currently need about 10 minutes after entry; guards need 25. Adding at least 20 minutes of delay at the racks brings the intruders' time to about 30 minutes, which exceeds the response time.",
+   "option_explanations": [
+    "A 15-minute response still arrives after the roughly 10 minutes intruders need after entry.",
+    "Motion sensors add detection inside, but the door alarm already detects the intrusion at the start; they add no delay.",
+    "Cameras help identify intruders afterwards but neither delay them nor speed the response.",
+    "Correct. The cage delay pushes the intruders' total time past the 25-minute response."
+   ]
+  },
+  {
+   "question_id": "Q6405",
+   "objective_id": "1.4",
+   "concept_id": "1.4-C21",
+   "difficulty": "hard",
+   "prompt": "A retailer stores vault tokens in place of card numbers. Analysts now need to count repeat purchases by the same card across the order and loyalty databases, without anyone converting tokens back to card numbers. Security requires that a stolen copy of the analytics data set reveal no card numbers and that its values be useless for charging at the payment processor, which accepts the retailer's payment tokens. Which approach BEST meets these needs?",
+   "options": [
+    "Issue a separate stable token per card for analytics from the vault, distinct from the payment token",
+    "Reuse the payment tokens in the analytics data, since each card already maps to one stable value",
+    "Replace each card number with its unsalted SHA-256 hash, so that one card yields one repeatable value",
+    "Issue a new random token for each transaction, so that no two records ever share the same value"
+   ],
+   "correct_answer": 1,
+   "explanation": "Counting repeat use needs a value that is the same for the same card (deterministic, multi-use). Keeping it in its own token domain, separate from the payment token, means a stolen analytics set cannot be used for charges, and because it comes from the vault it has no mathematical path back to the card number.",
+   "option_explanations": [
+    "Correct. It is stable for matching, has no relationship to the card number, and is not accepted for payment.",
+    "Payment tokens are stable but are accepted by the processor, so a stolen analytics set could be used for charges.",
+    "Card numbers have a small, structured value space, so unsalted hashes can be reversed by computing hashes of candidate numbers.",
+    "Per-transaction random tokens cannot be matched across records, so repeat purchases cannot be counted."
+   ]
+  },
+  {
+   "question_id": "Q6408",
+   "objective_id": "2.4",
+   "concept_id": "2.4-C15",
+   "difficulty": "hard",
+   "prompt": "An ISP sends an abuse report: the company's web server is flooding a customer address range on its network with TCP SYN-ACK packets. The web server shows no unusual processes, and EDR finds no compromise. Its firewall logs show about 40,000 inbound SYN packets per second whose source addresses fall in that same ISP customer range; the server initiated no outbound connections. Many of the company's own customers browse from that ISP range. Which response is BEST?",
+   "options": [
+    "Reimage the web server and rotate its credentials, because it is generating attack traffic",
+    "Block the ISP customer range at the edge firewall until the abuse report is closed",
+    "Rate-limit inbound SYNs per source at the edge and send the evidence to the ISP",
+    "Enable egress anti-spoofing filters at the edge so the server's replies are dropped"
+   ],
+   "correct_answer": 3,
+   "explanation": "The SYNs carry the victim's addresses as their source, so the web server is acting as an unwitting reflector: its SYN-ACKs are normal replies sent to spoofed addresses. Limiting inbound SYN rates per source reduces what is reflected while real customers can still connect, and the evidence helps the ISP trace the spoofed traffic.",
+   "option_explanations": [
+    "The logs show inbound SYNs and no compromise, so the server is reflecting spoofed requests rather than running attack code.",
+    "Blocking the range would also cut off the company's genuine customers browsing from it.",
+    "Correct. It cuts the reflected volume without blocking customers and gives the ISP the data to act.",
+    "The server's replies carry its own valid source address, so egress anti-spoofing filters would not drop them."
+   ]
+  },
+  {
+   "question_id": "Q6410",
+   "objective_id": "2.4",
+   "concept_id": "2.4-C18",
+   "difficulty": "hard",
+   "prompt": "Several workstations on a 300-device user VLAN report this network configuration: IP 10.20.4.88, default gateway 10.20.0.1, DNS server 10.20.0.77, DHCP server 10.20.0.77. The company's DHCP service is 10.1.1.10, reached through a relay on the router, and its DNS servers are 10.1.1.20 and 10.1.1.21. Address 10.20.0.77 belongs to a conference-room PC that authenticated normally through 802.1X. Which control would BEST stop this from recurring?",
+   "options": [
+    "Dynamic ARP inspection on the VLAN, so ARP replies are checked against the switch's bindings",
+    "DHCP snooping on the access switches, trusting the uplink toward the relay alone",
+    "Static addressing for the VLAN's devices, with the corporate DNS servers entered on each device",
+    "Stricter 802.1X policy, so that conference-room devices need certificate-based authentication"
+   ],
+   "correct_answer": 2,
+   "explanation": "The affected workstations got their lease from 10.20.0.77, a rogue DHCP server that handed out itself as the DNS server, which lets it redirect name lookups on-path. DHCP snooping drops DHCP server messages arriving on untrusted access ports, so only the relay path can answer.",
+   "option_explanations": [
+    "Dynamic ARP inspection validates ARP; the gateway here is correct, and the abuse is in DHCP offers, which DAI does not filter.",
+    "Correct. It blocks DHCP offers from user ports such as the conference-room PC's.",
+    "Static settings for 300 devices are hard to manage and do not stop the rogue server answering other devices that use DHCP.",
+    "The rogue PC already authenticated legitimately, so stronger authentication would not stop it sending DHCP offers."
+   ]
+  },
+  {
+   "question_id": "Q6416",
+   "objective_id": "2.4",
+   "concept_id": "2.4-C31",
+   "difficulty": "hard",
+   "prompt": "A web application's password reset sends a 6-digit numeric code that stays valid for 15 minutes. The code-verification endpoint has no attempt limit, and a tester submitted about 1,000 guesses per second from rotating addresses. A user can request a new code at any time. Which change BEST stops brute forcing of the codes?",
+   "options": [
+    "Rate-limit the verification endpoint per source IP address to ten attempts per minute",
+    "Lengthen the code to eight digits, keeping the 15-minute validity and allowing unlimited guesses per code",
+    "Invalidate a code after five wrong guesses and limit how many codes an account can request",
+    "Add a CAPTCHA to the page where users request a password reset code by email"
+   ],
+   "correct_answer": 3,
+   "explanation": "At 1,000 guesses per second an attacker tries 900,000 of the 1,000,000 possible codes in 15 minutes. Capping wrong guesses per code, and the number of codes per account, limits the attacker to a tiny number of guesses whatever the address or speed.",
+   "option_explanations": [
+    "The tester rotated addresses, so per-IP limits barely slow the guessing.",
+    "Eight digits cut the chance per code to about one percent, but unlimited guesses and repeat code requests still let an attacker succeed over time.",
+    "Correct. It caps total guesses per account regardless of source address or code length.",
+    "A CAPTCHA on the request page does not limit guesses submitted to the verification endpoint."
+   ]
+  },
+  {
+   "question_id": "Q6424",
+   "objective_id": "2.4",
+   "concept_id": "2.4-C37",
+   "difficulty": "hard",
+   "prompt": "At 09:00 customers cannot reach the company's website, while staff on the internal network can open it. Public DNS returns the correct address. The edge link is at 15 percent utilisation, but the edge firewall's session table is full, mostly with half-open TCP connections from thousands of addresses, and its CPU is at 100 percent. The web servers are lightly loaded. What is the MOST likely cause and BEST response?",
+   "options": [
+    "A DNS hijack; review the registrar account and the records for unauthorized changes",
+    "A web server fault; fail over to the standby web servers that are kept in the second data center",
+    "A state-exhausting SYN flood; enable SYN protection on the firewall and engage DDoS mitigation",
+    "An ISP outage; open a ticket with the provider and switch to the backup link"
+   ],
+   "correct_answer": 3,
+   "explanation": "The resource is inaccessible from outside only, while the link has spare capacity and the servers are idle. A full session table of half-open connections and a saturated firewall CPU show a state-exhaustion attack against the firewall, which SYN protection (such as SYN cookies or proxying) and upstream mitigation address.",
+   "option_explanations": [
+    "DNS returns the correct address, so name resolution is not the cause.",
+    "Internal users reach the site and the servers are lightly loaded, so the servers are working.",
+    "Correct. It matches the half-open sessions, the full table and the firewall CPU, with the link and servers healthy.",
+    "The link carries traffic at 15 percent, and the problem is the firewall's session table, not loss of the ISP link."
+   ]
+  },
+  {
+   "question_id": "Q6432",
+   "objective_id": "3.1",
+   "concept_id": "3.1-C01",
+   "difficulty": "hard",
+   "prompt": "A company runs an order application in one cloud region, spread across three availability zones. Requirements: keep working through the loss of the whole region; recover within one hour (RTO) with no more than five minutes of data loss (RPO); and keep costs well below running two full production copies. Which design BEST meets these requirements?",
+   "options": [
+    "Add a fourth availability zone within the same region and spread the instances evenly across the four zones",
+    "Run the application active-active on two providers' clouds, with traffic split between them",
+    "Copy nightly backups to a second region and restore them there when the first region fails",
+    "Run a scaled-down standby in a second region with continuous database replication, scaled up on failover"
+   ],
+   "correct_answer": 4,
+   "explanation": "A warm standby in a second region survives a regional outage, continuous replication keeps data loss to minutes, and a small standby that scales up on failover can recover within an hour at a fraction of the cost of a second full copy.",
+   "option_explanations": [
+    "Availability zones are within one region, so a regional outage would take all four zones down.",
+    "Two full production copies across providers exceed the cost limit and add significant complexity.",
+    "Nightly backups lose up to a day of data and restoring a full environment can take many hours, failing both the RPO and the RTO.",
+    "Correct. It meets the region, RTO, RPO and cost requirements together."
+   ]
+  },
+  {
+   "question_id": "Q6509",
+   "objective_id": "4.1",
+   "concept_id": "4.1-C24",
+   "difficulty": "hard",
+   "prompt": "A 25-person design studio secures its office Wi-Fi with WPA3-Personal and one shared passphrase. A designer who was dismissed last week knows the passphrase. Staff turnover is high, so changing the passphrase on every device after each departure has been disruptive. Staff already have accounts in the studio's cloud identity provider. What should the studio do?",
+   "options": [
+    "Keep WPA3-Personal, because SAE prevents a person who already knows the passphrase from joining the network",
+    "Move to WPA3-Enterprise with 802.1X using staff accounts in the identity provider, disabled at departure",
+    "Change the passphrase after each departure and distribute it to the remaining staff",
+    "Add a MAC address filter listing the current staff devices to the WPA3-Personal network"
+   ],
+   "correct_answer": 2,
+   "explanation": "WPA3-Personal improves how the shared passphrase is used, but everyone who knows it can still join. WPA3-Enterprise authenticates each user, so access ends when that user's account is disabled.",
+   "option_explanations": [
+    "SAE protects against offline guessing of captured handshakes; it does not stop someone who already knows the passphrase from connecting.",
+    "Correct. Per-user 802.1X authentication through the existing identity provider ends a leaver's Wi-Fi access when the account is disabled, with no shared passphrase to change.",
+    "This removes the former designer's access but repeats the disruption the studio wants to avoid, because turnover is high.",
+    "MAC addresses are sent in clear text and can be copied, so a filter does not reliably keep out someone who knows the passphrase."
+   ]
+  },
+  {
+   "question_id": "Q6511",
+   "objective_id": "4.3",
+   "concept_id": "4.3-C01",
+   "difficulty": "hard",
+   "prompt": "A company must report missing operating system and third-party application patches on its 1,500 laptops each week. About 60% of the laptops are used remotely and rarely connect to the VPN. The current vulnerability scanner runs unauthenticated network scans from the data centre. Which change BEST meets the reporting requirement?",
+   "options": [
+    "Deploy the scanner's agent on each laptop, reporting to the console over the internet",
+    "Keep unauthenticated scans but run them nightly instead of weekly",
+    "Switch to credentialed network scans run from the data centre with a dedicated scan account",
+    "Add an external scan of the company's public IP address range"
+   ],
+   "correct_answer": 1,
+   "explanation": "How a vulnerability scan collects data determines what it can see. Application patch levels need host-level access, and devices off the corporate network need a collection method that does not depend on network reachability.",
+   "option_explanations": [
+    "Correct. An agent reads patch levels on the laptop itself and reports wherever the laptop is, covering both remote users and application patches.",
+    "Unauthenticated scans see only what a host exposes over the network, so they cannot list installed application patches, and they still miss laptops that are not on the network.",
+    "Credentialed scans can read installed patch levels, but a scan from the data centre still cannot reach the 60% of laptops that rarely connect.",
+    "An external scan sees only internet-facing services on public addresses, not the patch state of individual laptops."
+   ]
+  },
+  {
+   "question_id": "Q6532",
+   "objective_id": "4.6",
+   "concept_id": "4.6-C36",
+   "difficulty": "hard",
+   "prompt": "Fifteen database administrators each have a permanently privileged account. Auditors require that no account hold standing database administrator rights, and that every privileged action be traceable to one person. At night, an on-call administrator must be able to gain rights within 15 minutes, and no approver is awake then. Which PAM configuration BEST fits?",
+   "options": [
+    "Vault one shared administrator password and let administrators check it out when needed",
+    "Just-in-time elevation of each administrator's own account, approved by the security manager for each request",
+    "Just-in-time, time-limited elevation of each administrator's own account, auto-approved for the on-call roster and reviewed next day",
+    "Keep the personal privileged accounts and add session recording to each of them"
+   ],
+   "correct_answer": 3,
+   "explanation": "PAM tools can remove standing privilege by granting rights only when needed, for a limited time, while recording who used them.",
+   "option_explanations": [
+    "The shared account would keep standing rights, and actions under one shared identity are harder to trace to a person.",
+    "This removes standing rights, but no approver is awake at night, so the on-call administrator could not get rights within 15 minutes.",
+    "Correct. Rights exist only for a limited time, each use is tied to the administrator's own account, the on-call roster gets rights quickly at night, and next-day review keeps oversight.",
+    "Recording adds traceability, but the accounts would still hold standing rights, which auditors forbid."
+   ]
+  },
+  {
+   "question_id": "Q6536",
+   "objective_id": "4.9",
+   "concept_id": "4.9-C03",
+   "difficulty": "hard",
+   "prompt": "EDR events from one laptop show: 09:02 outlook.exe starts winword.exe opening invoice.docm; 09:03 winword.exe starts powershell.exe with an encoded command; 09:04 powershell.exe starts rundll32.exe loading a DLL from the user's AppData folder; 09:30 rundll32.exe creates a scheduled task; 11:00 the user inserts a USB drive. Which conclusion do the endpoint logs BEST support?",
+   "options": [
+    "The USB drive introduced the malware, which then kept itself running on the laptop through the scheduled task",
+    "Outlook was exploited directly, since it is the first process in the chain",
+    "PowerShell was the entry point, because the attacker ran an encoded command",
+    "A macro in invoice.docm started PowerShell, which loaded a DLL that set up scheduled-task persistence"
+   ],
+   "correct_answer": 4,
+   "explanation": "Endpoint process logs with parent-child relationships and timestamps let analysts reconstruct how code ran: which process started which, in what order.",
+   "option_explanations": [
+    "The USB drive was inserted at 11:00, after the malicious chain had already started at 09:02.",
+    "Outlook starting Word to open an attachment is normal behaviour; the suspicious step is Word starting PowerShell.",
+    "PowerShell's parent was Word, so PowerShell was a step launched by the document, not the entry point.",
+    "Correct. The chain runs from the macro-enabled document to PowerShell to a DLL in AppData, and the scheduled task created by that DLL's host process is the persistence."
+   ]
+  },
+  {
+   "question_id": "Q6539",
+   "objective_id": "5.2",
+   "concept_id": "5.2-C37",
+   "difficulty": "hard",
+   "prompt": "Last year the risk owner accepted the risk of an unpatched legacy order server on two recorded conditions: it stayed on an internal segment with no external connections, and no public exploit existed. This month the server was connected to a partner VPN for direct order entry, and a public exploit was released. Partners now depend on the connection for daily orders. What should happen?",
+   "options": [
+    "Keep the acceptance, because it was approved by the risk owner and remains on file",
+    "Decommission the server immediately, as avoidance is the safest response",
+    "Re-assess the risk for the owner to decide again, with interim controls meanwhile",
+    "Record that the cyber insurance policy now covers the risk, so no further decision is needed"
+   ],
+   "correct_answer": 3,
+   "explanation": "Risk acceptance is a decision made under stated conditions. When those conditions change, the risk must be re-assessed and a strategy chosen again by the owner.",
+   "option_explanations": [
+    "Both recorded conditions no longer hold, so the original acceptance no longer covers the current risk.",
+    "Partners depend on the server for daily orders, so immediate removal would stop the business it supports.",
+    "Correct. The changed exposure and new exploit invalidate the acceptance; the owner must decide again, and interim controls reduce the risk meanwhile.",
+    "Insurance may cover some financial loss, but it does not remove the need to re-decide a risk whose basis has changed."
+   ]
+  },
+  {
+   "question_id": "Q6542",
+   "objective_id": "5.6",
+   "concept_id": "5.6-C02",
+   "difficulty": "hard",
+   "prompt": "Staff receive an email about a 'tax form deadline' asking them to sign in to the company's payroll provider. Hovering over the link shows https://www.payroll-provider.com/redirect?to=https://payroll-provider-login.net/form, and the provider really does use payroll-provider.com. The page uses HTTPS. Which assessment BEST fits?",
+   "options": [
+    "Safe, because the link's registered domain is the payroll provider's real domain",
+    "Safe, because the page uses HTTPS and shows a padlock",
+    "Suspicious, because the redirect sends users to another domain; use a saved bookmark",
+    "Suspicious, because the URL is long and contains several path segments"
+   ],
+   "correct_answer": 3,
+   "explanation": "Checking a link's domain is a good habit, but a redirect on a legitimate site can forward users to an attacker's domain. The final destination is what matters.",
+   "option_explanations": [
+    "The first domain is genuine, but its redirect parameter forwards the user to payroll-provider-login.net, which is a different domain.",
+    "HTTPS shows the connection is encrypted, not who runs the site at the end of the redirect.",
+    "Correct. The 'to' parameter sends the user to a lookalike domain, and opening the provider from a saved bookmark avoids the link entirely.",
+    "Many legitimate URLs are long, so length is a weak cue; the deciding sign is where the redirect goes."
+   ]
+  },
+  {
+   "question_id": "Q6608",
+   "objective_id": "2.5",
+   "concept_id": "2.5-C01",
+   "difficulty": "hard",
+   "prompt": "A penetration tester on the guest Wi-Fi reached SSH on a host in the server VLAN, although the core router's ACLs deny guest-to-server traffic. A traceroute shows the path running through 10.50.0.20, a print server with one interface in the guest VLAN and one in the server VLAN, with IP forwarding enabled. The print server runs an outdated OS with known remote flaws. Guests must still be able to print. Which change BEST fits?",
+   "options": [
+    "Add a deny rule for guest-to-server SSH on the core router's guest interface",
+    "Turn off IP forwarding on the print server, and leave both of its network interfaces in place for printing",
+    "Remove the print server and suspend guest printing until a new print service is bought",
+    "Remove the print server's guest interface and publish printing to guests through the firewall"
+   ],
+   "correct_answer": 4,
+   "explanation": "Segmentation works only if every path between segments goes through an enforcement point; a host attached to both segments defeats it.",
+   "option_explanations": [
+    "The traceroute shows the traffic never passes through the router's boundary; it crosses through the print server, so more router rules change nothing.",
+    "This stops simple routing, but a compromised host with a leg in each segment is still a pivot point, and this one has known remote flaws.",
+    "This closes the gap but breaks the requirement that guests can still print.",
+    "Correct. The dual-homed print server bridges the two segments around the router's ACLs. Taking it out of the guest VLAN and publishing printing through the firewall restores an enforced boundary while keeping guest printing."
+   ]
+  },
+  {
+   "question_id": "Q6621",
+   "objective_id": "3.2",
+   "concept_id": "3.2-C03",
+   "difficulty": "hard",
+   "prompt": "After the ISP enabled IPv6 on the company's internet link, an external scan over IPv6 reaches RDP and SMB on 30 internal servers, which picked up global IPv6 addresses from the router's prefix. The edge firewall's rules were written only for IPv4. The public website must also be reachable over IPv6 for mobile customers. Which change BEST reduces the attack surface?",
+   "options": [
+    "Disable IPv6 on the internet link, so the website is reachable over IPv4 alone",
+    "Apply an inbound IPv6 policy at the edge that denies by default and allows only the website",
+    "Add IPv4 deny rules for RDP and SMB from the internet to the 30 servers",
+    "Rely on the very large size of the IPv6 address space to keep the 30 servers from being found by scanning"
+   ],
+   "correct_answer": 2,
+   "explanation": "Every enabled protocol path is part of the attack surface; adding IPv6 without matching policy opens a parallel path around IPv4 controls.",
+   "option_explanations": [
+    "The website must be reachable over IPv6 for mobile customers, so this breaks a requirement.",
+    "Correct. The servers are exposed because IPv6 traffic is not covered by the IPv4 rules. A default-deny IPv6 policy that permits only the website removes the new exposure while keeping the site reachable over IPv6.",
+    "The exposure is over IPv6; more IPv4 rules do not touch it.",
+    "The scan has already found them, so the address space offers no real protection."
+   ]
+  },
+  {
+   "question_id": "Q6629",
+   "objective_id": "4.1",
+   "concept_id": "4.1-C18",
+   "difficulty": "hard",
+   "prompt": "A financial firm allows BYOD phones with app-level management, without device enrollment, for email and calendar, and wants to keep BYOD for email rather than buy a phone for each employee. It now wants staff to use a new client-records app on mobile. Its regulator requires any device holding client records to have verified full-device encryption and be fully wipeable by the firm. Staff refuse to enroll their personal phones. Which approach BEST fits?",
+   "options": [
+    "Allow the client-records app on BYOD phones under the existing app-level management",
+    "Keep BYOD email under app management, and allow the client-records app only on firm-owned managed phones",
+    "Require full device enrollment of each BYOD phone before it can use email or the new app",
+    "End BYOD, and move both email and the new app onto firm-owned managed phones issued to each of its employees"
+   ],
+   "correct_answer": 2,
+   "explanation": "BYOD access can be tiered by data sensitivity: personal devices for lower-risk apps, corporate devices where full control is required.",
+   "option_explanations": [
+    "App-level management can remove company app data but cannot fully wipe the device, so it does not meet the regulator's requirement.",
+    "Correct. Email stays on BYOD as before, while the regulated app runs only on phones the firm owns and fully manages, where it can verify encryption and wipe the whole device.",
+    "Staff have refused to enroll personal phones, so this would end BYOD in practice.",
+    "This meets the regulator but buys a phone for every employee, which the firm wants to avoid when only the client-records app needs it."
+   ]
+  },
+  {
+   "question_id": "Q6638",
+   "objective_id": "5.6",
+   "concept_id": "5.6-C02",
+   "difficulty": "hard",
+   "prompt": "A partner's real mailbox sends a staff member a 'secure contract' link; the message passed SPF, DKIM and DMARC. The link opens the company's genuine Microsoft 365 sign-in page at login.microsoftonline.com. After she signs in with MFA, a consent screen asks her to let 'DocuSafe Share', an app from an unverified publisher, read and send her mail and keep access while she is offline. The partner has never used such a tool before. Which assessment BEST fits?",
+   "options": [
+    "Safe, because the sign-in page is on Microsoft's real domain and it required her to complete MFA first",
+    "Safe, because the message came from the partner's real mailbox and passed checks",
+    "Suspicious, because an unverified app wants lasting mail access a contract viewer does not need",
+    "Suspicious, because a contract link should open a file instead of a sign-in page"
+   ],
+   "correct_answer": 3,
+   "explanation": "Recognising phishing includes requests that use genuine sites: the requested action or permission matters more than how authentic the page looks.",
+   "option_explanations": [
+    "Consent phishing uses the genuine sign-in page; the risk is the permission granted to the app, not the page.",
+    "Passing SPF, DKIM and DMARC shows the mail came from the partner's domain, not that the partner's mailbox is uncompromised.",
+    "Correct. The domain and sender checks pass because the attacker uses the real sign-in service and possibly the partner's compromised mailbox. The red flag is the request: an unverified app asking to read and send mail with offline access, which a contract viewer has no reason to need.",
+    "Many legitimate document links ask for sign-in first, so this is not a reliable sign."
+   ]
+  }
+ ]
+}

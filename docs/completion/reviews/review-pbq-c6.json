@@ -1,0 +1,169 @@
+{
+ "reviewer": "independent AI agent (not human/SME)",
+ "batch": "pbq-c6",
+ "items": [
+  {
+   "pbq_id": "PBQ-0040",
+   "verdict": "approve_with_minor_edits",
+   "issues": [
+    "Technical content verified: 4624 Type 5 service logon (services.exe); 4625 failures logged as Type 3 under NLA and the successful RDP session as 4624 Type 10; 4672 sharing logon_id with the logon; 4688 cmd/net/wevtutil chain; 4720 local account creation; 4732 security-enabled local group add; 1102 Security log cleared (4719 correctly named as the audit-policy distractor).",
+    "Exhibit arithmetic checked: 12+9+8+11+6 = 46 failures; 02:13:05-02:19:41 = 6 min 36 s ('under seven minutes'); success 11 s after last failure; no account reached the threshold of 50 (max 11), so c_lock is correctly wrong. Times, logon_ids and sources are consistent across L05-L15.",
+    "One defensible answer per item in T1/T2/T3; the 01:30 svc_backup logon (L02/L03) is a fair decoy. Play-tests: ref 12/12; lock/UAC/audit-policy misconceptions T1 3.125/5; console/RDP logon-type swap 3.75/5; including the backup job T2 2.4/4; missing the return session T2 3.33/4; select-all T2 0; reversed T3 0; public view leaks nothing and the shown order differs from the solution.",
+    "Wording: constraint says the SIEM groups 'repeated identical failures', but L04 aggregates failures against five different account names; drop 'identical'.",
+    "Advisory: the scenario states the log was cleared, so L13->c_clear is a free point; T3 follows the narrative order and is easy. Acceptable for medium.",
+    "Mapping: ACR-178 (OS) is never referenced in the text (Windows only); consider removing it. ACR-225 RDP and ACR-256 SIEM are fine.",
+    "Overlap: shares the scheduled svc_backup decoy and overnight password-guessing pattern with PBQ-0002 (VPN log), but the skill tested here (Windows event IDs, logon types, logon_id correlation, anti-forensics) is distinct. No substantive overlap with 0011/0023/0024/0031."
+   ],
+   "edits": [
+    {
+     "path": "constraints[3]",
+     "from": "The SIEM groups repeated identical failures from one source",
+     "to": "The SIEM groups repeated failures from one source"
+    }
+   ]
+  },
+  {
+   "pbq_id": "PBQ-0041",
+   "verdict": "revise",
+   "issues": [
+    "T1 verified against the playbook: WS-114 (a,b,c), FS-01 (a: its files are being encrypted; c: j.park SMB sign-in 09:20), WS-121 (b), SQL-02 (c: 09:48 RDP); WS-087's last j.park sign-in 2026-11-05 14:03 predates 2026-11-06 16:52; WS-090 and WS-133 meet no criterion. Dates/weekdays correct (2026-11-06 Friday, 2026-11-07 Saturday). One defensible answer set. Play-tests: over-isolating kiosk+payroll 1.33/4; missing the quiet beacon 3/4; only patient zero 1/4; select-all 0.",
+    "T2 (solution-affecting): r2 'Identify backup copies taken before the earliest evidence of compromise' does not depend on r1. Choosing clean backups is recovery planning that is routinely done in parallel with, or before, the rebuild; a learner who puts r2 first loses credit (play-test T2 2.6/3). Two orders are defensible, and order tasks cannot accept both. Fix by making the second step strictly depend on eradication (confirm eradication) and folding backup selection into the restore step; the solution array stays r1..r6 but the item semantics change, hence revise.",
+    "T3: 'personal devices' as an out-of-band channel is questionable advice (unmanaged devices, records retention); reword to a channel outside the corporate domain. Otherwise ic/legal/oob/exec correct and distractors clearly wrong; select-all 0.",
+    "Mapping: ACR-267 (SOC) appears nowhere in the PBQ text; either remove it or name the SOC in the scenario (edit below does the latter). 4.8-C13 legal hold is only touched by T3's 'legal' explanation; acceptable.",
+    "Overlap: containment-scope selection is new relative to PBQ-0002/0011/0023/0024/0031; the eradication/recovery order is similar in spirit to PBQ-0002 T3 but on different steps. Host name WS-114 echoes PBQ-0011's ACC-WS-114 (cosmetic only)."
+   ],
+   "edits": [
+    {
+     "path": "tasks[1].items[1].label",
+     "from": "Identify backup copies taken before the earliest evidence of compromise",
+     "to": "Confirm eradication: scan the rebuilt hosts and confirm that j.park's old password and sessions no longer work"
+    },
+    {
+     "path": "tasks[1].items[2].label",
+     "from": "Restore data to the rebuilt systems while they are still isolated",
+     "to": "Restore data from backup copies taken before the earliest evidence of compromise to the rebuilt systems while they are still isolated"
+    },
+    {
+     "path": "tasks[1].explanation",
+     "from": "A backup must be chosen before it can be restored, and it must predate the compromise so it does not bring the malware back.",
+     "to": "Eradication is confirmed before any data goes back, and the restored backup must predate the compromise so it does not bring the malware back."
+    },
+    {
+     "path": "tasks[2].choices[2].label",
+     "from": "such as phone bridges and personal devices, rather than corporate email",
+     "to": "such as a phone bridge or a messaging service outside the corporate domain, rather than corporate email"
+    },
+    {
+     "path": "scenario",
+     "from": "It is now 10:40 and you lead the containment decision.",
+     "to": "It is now 10:40 and, as the security operations center (SOC) shift lead, you own the containment decision."
+    }
+   ]
+  },
+  {
+   "pbq_id": "PBQ-0042",
+   "verdict": "approve",
+   "issues": [
+    "Every setting checked against the stated baseline: privileged:true, runAsUser:0, hostPath '/', :latest, plaintext DB_PASSWORD in a Git-held manifest, no NetworkPolicy in shop, and the dashboard (LoadBalancer on a public IP, no loadBalancerSourceRanges, skip-login enabled) all break it; secretKeyRef, readOnlyRootFilesystem, CPU/memory limits, emptyDir /tmp and the private scanned registry comply. Port 8443 is unprivileged, so non-root is consistent with the app's needs. Technical statements (privileged = all capabilities + host devices; Secrets base64 is encoding; rotate a secret that reached Git; imagePullPolicy:Always does not pin a version; non-standard port is obscurity) are correct.",
+    "One defensible answer per item; f_user and f_np are unused distractors with no plausible T2 item. Play-tests: ref 11/11; treating :latest as fine and secretRef as a breach T1 3.29/5; base64/pull-always/port-move T2 3.43/6; select-all T1 0.",
+    "Advisory: the presence of f_user and f_np among T2 choices mildly confirms that root and the missing NetworkPolicy are violations in T1, but the baseline text already states both rules, so this is not a real giveaway. ACR-010 (API) is incidental ('payments API'). No meaningful overlap with PBQ-0026 (cloud IAM policy least privilege)."
+   ],
+   "edits": []
+  },
+  {
+   "pbq_id": "PBQ-0043",
+   "verdict": "approve_with_minor_edits",
+   "issues": [
+    "Times recomputed: F1 inside window (10:14:58-10:19:58, received 10:15:00), audience travel -> aud; F2 expired 10:17:10, received 10:22:30 = 5 min 20 s late > 2 min skew, idp-a -> expired; F3 NotBefore 09:06:40 vs received 09:00:00 = 6 min 40 s in the future from idp-b (no NTP since 11-01) -> skew; F4 alg none, empty signature -> unsigned; F5 iss login.partner.example with unknown kid -> issuer; F6 valid k-2026b, aud web-portal -> aud. All OIDC tokens are within iat/exp. One defensible cause each; 'tamper' is correctly excluded for F4/F5. T2 keys (SAML, OIDC, OAuth 2.0, LDAPS) correct.",
+    "Internal inconsistency: constraint 4 says all times are the application's clock unless the column says otherwise, but only IssueInstant is labelled '(IdP clock)'. NotBefore/NotOnOrAfter/iat/exp are values written by the issuer from its own clock; read literally, F3's NotBefore would be in the app's clock and the skew diagnosis would not follow from the exhibit. Restate the rule.",
+    "F2's choice text 'with both clocks correct' relies on inferring that idp-a is synchronised; state it explicitly (the explanation already asserts it).",
+    "Play-tests: ref 10/10; expired/skew swapped T1 4/6; tamper for F4/F5 T1 4/6; OAuth/OIDC swapped T2 2/4.",
+    "Overlap (advisory, not blocking): T2 closely mirrors PBQ-0008 T2 (cloud HR SSO -> SAML, delegated access to a user's data -> OAuth, directory lookup -> LDAP); only R2 (OIDC) is new. Consider replacing T2 in a later pass with a remediation task for F1-F6 (e.g. fix NTP on idp-b vs widen skew; register correct audience; reject alg none) to add distinct value.",
+    "'hard' rating is generous; T1 is the hard part and is fair."
+   ],
+   "edits": [
+    {
+     "path": "constraints[3]",
+     "from": "All times are UTC on 2026-11-04 and are the application's clock unless the column says otherwise.",
+     "to": "All times are UTC on 2026-11-04. Received is the application's clock; the other times are the values the issuer wrote into the assertion or token, set from the issuing server's own clock."
+    },
+    {
+     "path": "constraints[2]",
+     "from": "Monitoring shows idp-b has been unable",
+     "to": "Monitoring shows idp-a is synchronised, but idp-b has been unable"
+    }
+   ]
+  },
+  {
+   "pbq_id": "PBQ-0044",
+   "verdict": "approve_with_minor_edits",
+   "issues": [
+    "T1 checked against NIST SP 800-88 categories and the firm's 'minimum method' rule: A1 Internal, reused inside -> Clear (overwrite; not encrypted so crypto erase is unavailable); A2 SEDs, Confidential, leaving, must stay working -> crypto erase (Purge); A3 unencrypted magnetic tape, Confidential, leaving -> degauss (Purge, minimum; destroy exceeds minimum); A4 failed SSD controller, flash cannot be degaussed -> Destroy; A5 legal hold -> hold; A6 Restricted -> Destroy. One defensible answer each. T3: R1 2019+7 -> 2026-12-31 keep; R2 2018+7 -> 2025-12-31 dispose; R3 2017+3 ended 2020-12-31 but active LH-07 covers 2015-2020 sales email -> keep_hold; R4 2016+5 ended 2021-12-31, hold released 2026-10-15 -> dispose. Today 2026-11-08 is a Sunday (correct). T2 gaps verified: report covers SN-4471..4477 (7) but 8 left; C5 blank names; TB-2219 location unrecorded 10-30 16:10 to 11-02 08:55 (2 d 16 h 45 m, 'almost three days'); ShredCo cert 40 vs 42 handed over, no tags.",
+    "Internal inconsistency and cross-exhibit giveaway: the 'Assets awaiting sanitization' table lists A2 (8 SEDs from DB-03) and A6 (42 USB drives), yet the custody log shows those same assets already crypto-erased and delivered to the refurbisher (C1-C7, 'removed from DB-03', 8 drives) and already shredded (C8-C9, 42 drives) before today. This contradicts 'awaiting' and hands T1 the answers for A2 (crypto) and A6 (destroy). Make the log describe earlier batches from different assets.",
+    "T2 g_unsigned explanation calls C5 'a handoff', while n_self argues a one-person step is not a handoff; resealing by the same technician is arguably not a handoff either. The gap is still genuine (no one recorded as holding the drives after resealing; C1 shows the firm names the person even for one-person steps), but reword the explanation for consistency.",
+    "Play-tests: ref 14/14; format/destroy-tapes/degauss-SSD/wipe-held-drive T1 2/6; hold-override errors T3 2/4; adding n_bag+n_courier T2 2/4; select-all T2 0.",
+    "Overlap: T2's custody-defect format resembles PBQ-0024 T2 (forensic CoC), but the disposal context, serial-number verification and destruction-certificate checks are distinct. Acceptable."
+   ],
+   "edits": [
+    {
+     "path": "scenario",
+     "from": "audit the custody records for two disposal batches",
+     "to": "audit the custody records for two batches already disposed of earlier in the consolidation"
+    },
+    {
+     "path": "exhibits[1].title",
+     "from": "Custody and disposal log",
+     "to": "Custody and disposal log (earlier batches)"
+    },
+    {
+     "path": "exhibits[1].lines[0].text",
+     "from": "removed from DB-03",
+     "to": "removed from DB-01"
+    },
+    {
+     "path": "exhibits[0].rows[1][1]",
+     "from": "(x8)",
+     "to": "(x6)"
+    },
+    {
+     "path": "tasks[0].items[1].label",
+     "from": "(x8)",
+     "to": "(x6)"
+    },
+    {
+     "path": "exhibits[0].rows[5][1]",
+     "from": "(x42)",
+     "to": "(x36)"
+    },
+    {
+     "path": "tasks[0].items[5].label",
+     "from": "(x42)",
+     "to": "(x36)"
+    },
+    {
+     "path": "tasks[1].explanations.g_unsigned",
+     "from": "C5 is a handoff with blank names, so nobody is accountable for the drives at that point.",
+     "to": "C5 leaves both names blank, so nobody is recorded as holding the drives after they were resealed (compare C1, where r.osei is named even though no one else was involved)."
+    }
+   ]
+  },
+  {
+   "pbq_id": "PBQ-0045",
+   "verdict": "approve_with_minor_edits",
+   "issues": [
+    "Recomputed from the exhibit: period 2026-07-01 00:00 to 2026-09-29 00:00 = 31+31+28 = 90 days = 2,160 h. ORD outages O1 3 h, O4 5 h, O6 22:00-00:30 = 2.5 h, O9 1.5 h: 12 h total, MTTR 3; MTBF (running time only) 2,148/4 = 537; availability 2,148/2,160 = 537/540 = 99.444% -> 99.44. WMS O2 8 h + O8 10 h -> MTTR 9. All match the key.",
+    "T2 verified: ORD 3 h <= 4 h and 5 min lag <= 15 min -> both; WMS 9 h > 6 h, hourly snapshots = 1 h <= 1 h -> rto; PAY 1 h <= 24 h, nightly 24 h > 4 h -> rpo; HRP 12 h > 8 h and 24 h > 4 h -> neither; IDP 0.75 h <= 2 h, seconds <= 1 h -> both. T3 'lowest MTBF' claim checked: ORD 537 vs WMS 1,071, HRP 2,148, PAY 2,159, IDP 2,159.25. One defensible answer per item.",
+    "Tolerance behaviour (minor): with answer 99.44 and tolerance 0.01, 99.43 is accepted but 99.45 is rejected (floating-point boundary: |99.45-99.44| = 0.0100000000000051). Both are mis-roundings of 99.444, so grading the correct value is unaffected, but the explanation's '(tolerance 0.01)' promises symmetric acceptance. Either drop that parenthetical (edit below) or, in a separate change, use answer 99.444 with tolerance 0.005.",
+    "Play-tests: ref 14/14; MTBF including downtime (540) and 99.45 T1 2.5/5; ignoring RPO/averaging errors T2 1/5; wrong fixes wms_snap+pay_fast T3 2/4; select-all T3 0.",
+    "Overlap: no installed PBQ computes MTBF/MTTR/availability; PBQ-0019 (backup sets, restore order) and PBQ-0029 (site selection, exercises) are distinct. PBQ-0006 T2 site-vs-RTO is different. OK."
+   ],
+   "edits": [
+    {
+     "path": "tasks[0].fields[2].explanation",
+     "from": "which rounds to 99.44% (tolerance 0.01)",
+     "to": "which rounds to 99.44%"
+    }
+   ]
+  }
+ ]
+}

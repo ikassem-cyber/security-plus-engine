@@ -1,0 +1,66 @@
+{
+ "batch": "mr-acr4-d2",
+ "target": "domain_2_mastery_acr4.json",
+ "allow_demand": [
+  "recall",
+  "understanding",
+  "application",
+  "advanced"
+ ],
+ "evidence_levels": {
+  "Q6710": "application",
+  "Q6711": "application"
+ },
+ "items": [
+  {
+   "question_id": "Q6710",
+   "domain": "2.0",
+   "objective_id": "2.3",
+   "concept_id": "2.3-C05",
+   "difficulty": "medium",
+   "question_type": "scenario",
+   "prompt": "A concert ticketing site checks that a seat is free when a buyer selects it, then writes the booking about a minute later when payment succeeds. During a busy sale, several seats were sold to two different buyers. The flaw sits at the time-of-use (TOU) step that writes the booking. How should the developers change that step?",
+   "options": [
+    "Query the seat's status once more immediately before the booking record is written",
+    "Write the booking with one database update that succeeds only if the seat is free",
+    "Refresh the seat map in each buyer's browser every few seconds during the sale",
+    "Let the double bookings complete and refund the second buyer automatically afterward"
+   ],
+   "correct_answer": 2,
+   "explanation": "The booking step trusts an availability check made earlier. A conditional update that marks the seat sold only if it is still free performs the check and the use as one atomic step, so a second buyer's booking fails instead of overwriting the first.",
+   "option_explanations": [
+    "A second query is still a separate check followed by a separate write. Two buyers can both pass it in the same instant, so the gap shrinks but remains.",
+    "Correct. The database tests and changes the seat in one operation at the moment of use, so only one of two simultaneous bookings can succeed.",
+    "A fresher seat map improves the display, but the display is not where the seat is taken; two buyers can still pay for the same seat.",
+    "Refunds are a compensating business process. They handle the damage after the fact and leave the time-of-use flaw in place."
+   ],
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q6711",
+   "domain": "2.0",
+   "objective_id": "2.3",
+   "concept_id": "2.3-C05",
+   "difficulty": "medium",
+   "question_type": "scenario",
+   "prompt": "In an accounts-payable application, a manager approves each invoice after the app shows the vendor's bank account. The month-end payment run later reads the bank account from the vendor record as it is at that moment. An attacker changed one vendor's bank details after approval, and the payment went to the attacker. Which change fixes this time-of-use (TOU) weakness?",
+   "options": [
+    "Require a second manager to approve each invoice before it enters the payment run",
+    "Move the payment run from month-end to the day after each invoice is approved",
+    "Pay to the approved account and re-approve any change made after approval",
+    "Phone each vendor once a year to confirm the bank details held on file"
+   ],
+   "correct_answer": 3,
+   "explanation": "The approval checked one bank account, but the payment used whatever the record held weeks later. Paying from the approved details, and treating a later change as needing a fresh approval, makes the use match what was checked.",
+   "option_explanations": [
+    "A second approver strengthens the check, but both approvals still happen before the change, so the payment can still use details nobody approved.",
+    "Paying sooner narrows the window between approval and payment but does not close it; a change made within that day would still be paid.",
+    "Correct. The payment uses exactly the details that were approved, and a change after approval cannot reach a payment without being checked again.",
+    "A yearly call-back is a useful fraud control, but it runs far from the moment of payment and would not catch a change made the week before."
+   ],
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  }
+ ]
+}

@@ -1,0 +1,157 @@
+[
+ {
+  "question_id": "Q6618",
+  "domain": "3.0",
+  "objective_id": "3.1",
+  "concept_id": "3.1-C30",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "A hospital has four devices that cannot be patched and budget to move one into a tightly filtered segment this quarter. Device A: a lab PC with a wormable SMB flaw, on the flat user VLAN of 3,000 hosts. Device B: a building controller whose flaw needs physical access to its serial console, in a locked plant room. Device C: a badge printer with a web flaw, already on a VLAN reachable from one admin PC. Device D: an imaging workstation whose flaw can be exploited only by a user signed in at its console. Which device should be segmented first?",
+  "options": [
+   "Device D, because patient-facing imaging has the highest impact if it fails",
+   "Device B, because building systems can affect the whole site if they fail",
+   "Device C, because web flaws are among the easiest to exploit remotely",
+   "Device A, because a wormable network flaw is exposed to thousands of hosts"
+  ],
+  "correct_answer": 4,
+  "explanation": "Compensating controls for unpatchable systems should be matched to how each flaw can actually be reached.",
+  "option_explanations": [
+   "Its flaw needs a user signed in at the console, so network segmentation does little to reduce it; physical and account controls matter more.",
+   "Its flaw needs physical access to the serial console in a locked room, so a network segment does not address it.",
+   "Device C is already on a VLAN reachable from a single admin PC, so it is already compensated.",
+   "Correct. Segmentation reduces network reachability. Device A's flaw is exploitable over the network, needs no user action and is exposed to 3,000 hosts, so filtering its segment removes the most risk."
+  ],
+  "selection_explanation": "The exploit path of each device decides it: physical access (B) and console sign-in (D) are not reduced by a network segment, and C is already filtered. Only A's network-reachable, wormable flaw on a large flat VLAN is reduced by the control on offer.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "mr-r4-d3",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q6620",
+  "domain": "3.0",
+  "objective_id": "3.2",
+  "concept_id": "3.2-C03",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "A retailer's checkout page loads 14 third-party scripts: analytics, chat, A/B testing, ad tags and the payment provider's fraud-detection script. A sector alert describes card skimmers injected through compromised third-party scripts. Marketing needs analytics and ad tags on product pages, and the payment provider requires its fraud script on the checkout page. Which change BEST reduces the checkout page's attack surface?",
+  "options": [
+   "Remove each third-party script from the whole site, including the fraud script",
+   "Keep the scripts but place a WAF in front of the web servers to inspect requests",
+   "On checkout alone, load just the fraud script, under a content security policy and integrity checks",
+   "Keep the scripts on checkout, and add a content security policy that lists each of their current domains"
+  ],
+  "correct_answer": 3,
+  "explanation": "Attack surface includes client-side code a page loads from other parties; PCI DSS v4.0 requires payment-page scripts to be authorized and integrity-checked.",
+  "option_explanations": [
+   "This breaks marketing's product-page needs and the payment provider's requirement for its fraud script.",
+   "Skimmers in third-party scripts load from other hosts and run in the customer's browser, so a WAF on the retailer's servers never sees them.",
+   "Correct. Each third-party script on the checkout page is a way to inject a skimmer. Keeping only the required fraud script there, with a content security policy and integrity checks, removes 13 entry points while leaving the product pages' marketing scripts in place.",
+   "A policy that allows each current script domain keeps all 14 entry points; it reduces nothing."
+  ],
+  "selection_explanation": "Marketing's needs rule out removing the scripts site-wide (option 1); the browser-side nature of skimming rules out a server-side WAF (option 2); a CSP that allows each script keeps the full exposure (option 4). Only trimming checkout to the required script reduces the surface within the constraints.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "mr-r4-d3",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q6621",
+  "domain": "3.0",
+  "objective_id": "3.2",
+  "concept_id": "3.2-C03",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "After the ISP enabled IPv6 on the company's internet link, an external scan over IPv6 reaches RDP and SMB on 30 internal servers, which picked up global IPv6 addresses from the router's prefix. The edge firewall's rules were written only for IPv4. The public website must also be reachable over IPv6 for mobile customers. Which change BEST reduces the attack surface?",
+  "options": [
+   "Disable IPv6 on the internet link, so the website is reachable over IPv4 alone",
+   "Apply an inbound IPv6 policy at the edge that denies by default and allows only the website",
+   "Add IPv4 deny rules for RDP and SMB from the internet to the 30 servers",
+   "Rely on the very large size of the IPv6 address space to keep the 30 servers from being found by scanning"
+  ],
+  "correct_answer": 2,
+  "explanation": "Every enabled protocol path is part of the attack surface; adding IPv6 without matching policy opens a parallel path around IPv4 controls.",
+  "option_explanations": [
+   "The website must be reachable over IPv6 for mobile customers, so this breaks a requirement.",
+   "Correct. The servers are exposed because IPv6 traffic is not covered by the IPv4 rules. A default-deny IPv6 policy that permits only the website removes the new exposure while keeping the site reachable over IPv6.",
+   "The exposure is over IPv6; more IPv4 rules do not touch it.",
+   "The scan has already found them, so the address space offers no real protection."
+  ],
+  "selection_explanation": "The scan evidence shows the exposure is IPv6-only, which rules out IPv4 rules (option 2) and reliance on address-space size (option 3); the mobile customers' need rules out disabling IPv6 (option 1).",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "mr-r4-d3",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q6624",
+  "domain": "3.0",
+  "objective_id": "3.2",
+  "concept_id": "3.2-C23",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "The vendor of the company's SSL VPN appliance patched a flaw that let attackers read memory holding valid session tokens; the patch was applied last night. This morning, logs show sessions for 14 users coming from hosting-provider addresses at the same time as those users' own sessions, with no new sign-ins recorded. The vendor's advisory says tokens stolen before patching stay valid until their sessions end. Which action BEST fits?",
+  "options": [
+   "Terminate all active and persistent VPN sessions, then review the 14 users' activity for misuse",
+   "Take no further action, since the patch closes the flaw that exposed the session tokens",
+   "Reset the 14 affected users' passwords, and require each of them to complete MFA at their next sign-in",
+   "Block the hosting-provider addresses seen in the logs and keep monitoring the sessions"
+  ],
+  "correct_answer": 1,
+  "explanation": "Securing remote access includes the sessions it issues: after a token-exposing flaw, patching must be followed by invalidating existing sessions.",
+  "option_explanations": [
+   "Correct. Stolen tokens let attackers ride existing sessions without signing in. Ending every active and persistent session invalidates the stolen tokens, and the 14 users' activity shows what the attackers reached.",
+   "The patch stops new theft, but the advisory says tokens stolen earlier remain valid, and the logs show them in use.",
+   "The attackers did not sign in; they reused existing session tokens, which a password reset does not end.",
+   "Attackers can switch addresses, and other users' stolen tokens may not have been used yet."
+  ],
+  "selection_explanation": "The advisory and the logs (no new sign-ins) rule out treating the patch as enough (option 1) and password resets (option 2); possible unused stolen tokens and address changes rule out blocking the seen addresses (option 4).",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "mr-r4-d3",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q6626",
+  "domain": "3.0",
+  "objective_id": "3.2",
+  "concept_id": "3.2-C30",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "Port security on developer desk ports allows one MAC address and shuts the port down on a violation. Several ports shut down this week; each log shows a second source MAC beginning 00:50:56, an OUI registered to VMware, appearing seconds after a developer started a virtual machine in bridged mode. The VMs only make outbound connections to internal code repositories. Security wants each port to admit one physical device. Which change BEST fits?",
+  "options": [
+   "Raise the port-security maximum on developer ports to four MAC addresses",
+   "Disable port security on the developer ports and rely on the EDR agents installed on the developers' laptops",
+   "Configure the developers' VMs to use NAT mode, so their traffic leaves with the laptop's MAC",
+   "Change the violation action from shutdown to restrict on developer ports"
+  ],
+  "correct_answer": 3,
+  "explanation": "Port security counts MAC addresses, so virtual machines in bridged mode look like extra devices.",
+  "option_explanations": [
+   "This would also admit extra physical devices, for example through a small switch, which security does not want.",
+   "EDR on the laptops does nothing to stop an unknown device being plugged into the port.",
+   "Correct. In NAT mode the VM's traffic is sent from the host's own network adapter and MAC, so the port still sees one device. Outbound connections to the repositories keep working.",
+   "Restrict drops the VMs' frames, so the VMs would lose their repository access while the ports stay up."
+  ],
+  "selection_explanation": "The log evidence (a VMware OUI after starting a bridged VM) shows the cause; the one-physical-device rule rules out raising the maximum (option 1) and disabling the control (option 2); the VMs' need for repository access rules out restrict (option 4). NAT mode works because the VMs make only outbound connections.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "mr-r4-d3",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ }
+]

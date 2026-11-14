@@ -49,7 +49,7 @@ def feedback_text(feedback):
 def _choice(input_func, print_func, prompt, count):
     while True:
         raw = input_func(prompt).strip()
-        if raw.isdigit() and 1 <= int(raw) <= count:
+        if raw.isascii() and raw.isdigit() and 1 <= int(raw) <= count:  # final-run CS-04: "²" is invalid
             return int(raw)
         print_func(f"Please enter a number from 1 to {count}.")
 

@@ -1,0 +1,1315 @@
+{
+ "judge": "S7 (screener, AI)",
+ "chunk": 7,
+ "full_text_read": true,
+ "concepts": {
+  "4.6-C05": {
+   "fingerprints": {
+    "Q0938": "Users juggle many app passwords, write them down; best change -> SSO with MFA.",
+    "Q0939": "Which risk SSO most directly creates -> one compromise opens many apps.",
+    "Q2219": "File servers Kerberos errors, clocks 9 minutes behind KDC; first step -> NTP resync.",
+    "Q2220": "Forged TGTs persist after password resets; invalidate -> reset krbtgt twice.",
+    "Q2514": "Leaver exported CRM data via local password login bypassing IdP; fix -> enforce IdP-only.",
+    "Q4616": "SSO vs same password everywhere -> apps accept IdP token, never see password."
+   },
+   "linked": [],
+   "independent_note": "Distinct scenarios/points (sprawl fix, SSO risk, clock skew, golden ticket, local bypass, token definition); Q2219's krbtgt distractor explanation only teaches a fact Q2220 applies."
+  },
+  "4.6-C06": {
+   "fingerprints": {
+    "Q0940": "New HR SaaS supports only SAML, others use OIDC; main consideration -> IdP supports SAML.",
+    "Q0941": "Why prefer open-standard identity products -> work with many apps and providers.",
+    "Q2999": "SSO exists but app accounts created/removed by hand; vendor requirement -> SCIM provisioning.",
+    "Q3682": "Legacy web app cannot speak SAML; join SSO -> access gateway translating SAML.",
+    "Q4617": "IdP and SaaS both support SAML, identifier mismatch fails -> attributes must align."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q0940",
+      "Q4617"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q4617's stem restates Q0940's setup (new SaaS, IdP SAML support = Q0940's key) and tests a different point (attribute mapping); Pattern P inverse."
+    }
+   ],
+   "independent_note": "Remaining pairs test different interoperability points (open-standard benefit, SCIM provisioning, legacy gateway) in unrelated scenarios."
+  },
+  "4.6-C07": {
+   "fingerprints": {
+    "Q0942": "Managers quarterly confirm each person's access still needed -> access attestation.",
+    "Q0943": "Managers rubber-stamp access reviews; best improvement -> usage data, item-level decisions.",
+    "Q3683": "Laptop sends TPM-signed boot measurement report to server -> device attestation.",
+    "Q4618": "Why periodic access attestations done by managers not IT -> owners know job need.",
+    "Q5546": "Refuse laptops with Secure Boot off/tampered boot despite MFA -> TPM device health attestation."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q0942",
+      "Q4618"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q4618's stem names 'periodic access attestations completed by managers', restating Q0942's setup and key while testing why owners attest; Pattern P."
+    },
+    {
+     "pair": [
+      "Q0942",
+      "Q0943"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q0943 reuses the managers-periodically-review-access setup and its explanation names attestation, Q0942's key, while testing rubber-stamping; Pattern P doubt."
+    },
+    {
+     "pair": [
+      "Q3683",
+      "Q5546"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Both hinge on TPM-signed boot-integrity reports = device attestation; Q5546's key largely recalls Q3683's answer and clue in an applied wrapper."
+    }
+   ],
+   "independent_note": "Other pairs cross the two attestation meanings or test distinct points (rubber-stamp fix vs owner rationale vs device integrity) with different reasoning."
+  },
+  "4.6-C08": {
+   "fingerprints": {
+    "Q0944": "Application looks up users and groups in corporate directory -> LDAP.",
+    "Q0945": "App binds with LDAP simple binds on TCP 389; concern/fix -> cleartext, LDAPS/StartTLS.",
+    "Q3684": "What uniquely identifies an LDAP entry -> distinguished name.",
+    "Q4619": "Difference LDAPS vs StartTLS -> LDAPS TLS from start on 636; StartTLS upgrades on 389.",
+    "Q4620": "LDAP search base ou=Sales misses ou=Finance users -> search only below base DN.",
+    "Q5547": "HR app binds to AD as domain admin -> read-only service account over LDAPS."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q0945",
+      "Q4619"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q4619's stem restates Q0945's key (LDAPS or StartTLS protect LDAP) and Q0945's option explanation gives Q4619's 636/StartTLS answer."
+    },
+    {
+     "pair": [
+      "Q0944",
+      "Q5547"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q5547's stem restates Q0944's setup (application looking up directory users via LDAP) and key (LDAP) while testing least privilege; Pattern P."
+    },
+    {
+     "pair": [
+      "Q0944",
+      "Q4620"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q4620's stem restates Q0944's setup (application searching LDAP for users) naming the key, while testing base-DN scope; Pattern P."
+    },
+    {
+     "pair": [
+      "Q0944",
+      "Q0945"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q0945's stem has an application using LDAP against the directory, restating Q0944's setup and key while testing cleartext binds; Pattern P."
+    }
+   ],
+   "independent_note": "Remaining pairs test unrelated LDAP facts (DN naming, search scope, TLS modes, service-account privilege) with distinct reasoning; shared terminology only."
+  },
+  "4.6-C09": {
+   "fingerprints": {
+    "Q0946": "Photo-printing site reads cloud photos without user's password -> OAuth.",
+    "Q0947": "What an OAuth access token represents -> scoped delegated authorization to API.",
+    "Q2515": "Consent-phished mail app still reads after password reset; next -> revoke grant/tokens, admin approval.",
+    "Q3685": "OAuth 2.0 role that issues access tokens -> authorization server.",
+    "Q4621": "Why short access token plus refresh token -> leaked token expires, silent renewal.",
+    "Q5548": "Scheduling tool requests full mail/contacts/calendar scopes, needs free/busy -> request minimal scope.",
+    "Q5549": "App treats OAuth access token as identity proof -> OIDC ID token, check audience."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q0946",
+      "Q5548"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q5548 restates Q0946's setup (third-party app granted OAuth access to a user's data without password) naming OAuth, while testing scope minimisation; Pattern P."
+    },
+    {
+     "pair": [
+      "Q0946",
+      "Q2515"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q2515's third-party app granted delegated access via consent; explanation names OAuth delegated authorization (Q0946's key/clue) while testing revocation; Pattern P doubt."
+    },
+    {
+     "pair": [
+      "Q0947",
+      "Q5549"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Both rest on 'access token = authorization, not identity'; Q0947's option explanation names OIDC ID tokens, Q5549's key; answerable by recall."
+    },
+    {
+     "pair": [
+      "Q2515",
+      "Q5548"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Both third-party mailbox consent scenarios; Q5548's option explanation states password changes do not affect issued OAuth tokens, Q2515's key clue."
+    }
+   ],
+   "independent_note": "Other pairs test distinct OAuth facts (token issuer role, refresh-token rationale, scopes vs identity) in different setups; explanation overlap only teaches."
+  },
+  "4.6-C10": {
+   "fingerprints": {
+    "Q0948": "Employees sign in to third-party payroll site via IdP-signed assertion -> SAML.",
+    "Q0949": "What SP verifies before trusting SAML assertion -> signature, audience, validity time.",
+    "Q2510": "Payroll SaaS SAML fails after IdP signing-cert renewal -> update SP trust with new cert.",
+    "Q3686": "Data format of SAML assertions -> XML.",
+    "Q5550": "Rebuilt SP clock four minutes behind, assertion not yet valid -> NTP sync on SP.",
+    "Q5551": "IdP default template releases salary etc. to travel SaaS needing email/name -> minimal attributes."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q0948",
+      "Q2510"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q2510 reuses Q0948's setup (employees signing in to payroll SaaS through IdP SAML) naming the key SAML while testing certificate trust; Pattern P."
+    },
+    {
+     "pair": [
+      "Q0948",
+      "Q5551"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q5551 restates IdP sending SAML assertions to a third-party SaaS (Q0948's setup and key) while testing attribute minimisation; Pattern P."
+    },
+    {
+     "pair": [
+      "Q2510",
+      "Q5550"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Mirror SAML sign-in failure items: Q2510's option explanation contrasts clock vs certificate ('time errors produce validity-window failures'), giving Q5550's answer."
+    }
+   ],
+   "independent_note": "Q0949 is a checklist definition; Q3686 a format fact; remaining pairs use different scenarios requiring distinct reasoning (cert vs clock vs minimisation)."
+  },
+  "4.6-C11": {
+   "fingerprints": {
+    "Q0950": "Defense documents labelled Secret/Top Secret, system decides by clearance -> MAC.",
+    "Q0951": "Under MAC what decides read access -> clearance compared with label.",
+    "Q3000": "Root web-server exploit denied reading hash file -> kernel MAC labels root cannot override.",
+    "Q3001": "Analyst asks help desk to relabel Secret report to Confidential -> route to security office.",
+    "Q5552": "SELinux enforcing denies web app reading /srv/app wrong type label -> relabel files."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q0950",
+      "Q0951"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Inverse definitions: Q0950's stem describes clearance-vs-label decisions to elicit MAC; Q0951 names MAC to elicit clearance vs label; answerable by recalling the other."
+    },
+    {
+     "pair": [
+      "Q0950",
+      "Q3001"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q3001 reuses Q0950's classified-labels setup where users cannot change access (Q0950's clue) and its explanation names MAC; Pattern P."
+    },
+    {
+     "pair": [
+      "Q3000",
+      "Q5552"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Both SELinux label denials; Q5552's option explanation states root is still subject to the mandatory policy, which is Q3000's key."
+    }
+   ],
+   "independent_note": "Other pairs pair a definition with a different concrete scenario (kernel confinement, relabel process, label authority) needing distinct reasoning."
+  },
+  "4.6-C12": {
+   "fingerprints": {
+    "Q0952": "Shared drive where each file's creator decides access -> DAC.",
+    "Q0953": "Key weakness of DAC -> owners may grant access too freely.",
+    "Q3002": "Developer made build directory world-writable for one teammate -> remove world write, add ACL.",
+    "Q3003": "Macro shared only user-created files on creator-controlled drive -> malware inherits owner rights.",
+    "Q5553": "Owner of team's shared folders left, nobody can change permissions -> transfer ownership."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q0952",
+      "Q3003"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q3003 reuses Q0952's setup (shared drive where each file's creator sets sharing) and its explanation names DAC, while testing malware-as-owner; Pattern P."
+    },
+    {
+     "pair": [
+      "Q0952",
+      "Q5553"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q5553's team shared folders controlled by their creator/owner restate Q0952's setup, explanation names DAC, testing ownership transfer; Pattern P doubt."
+    },
+    {
+     "pair": [
+      "Q0952",
+      "Q3002"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q3002 stem states permissions are set by each file's owner (Q0952's defining clue) and explanation names DAC while testing a fix; Pattern P doubt."
+    },
+    {
+     "pair": [
+      "Q0953",
+      "Q3003"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q0953's option explanation says DAC can be exploited by malware acting as the owner, which is exactly Q3003's key."
+    }
+   ],
+   "independent_note": "Remaining pairs (weakness vs world-write fix vs ownership transfer, and applied scenarios) are distinct situations needing different reasoning."
+  },
+  "4.6-C13": {
+   "fingerprints": {
+    "Q0954": "Hospital gives all nurses/clerks same access by job -> RBAC.",
+    "Q0955": "RBAC grown to 1,500 near-identical roles -> role engineering merge.",
+    "Q3004": "Contact center onboards by copying existing agent accounts, inherits extra rights -> standard role.",
+    "Q3687": "Employee moves Sales to Finance under RBAC -> remove Sales role, assign Finance.",
+    "Q4622": "Key difference RBAC vs DAC -> admin-defined job roles vs owner discretion.",
+    "Q4623": "How RBAC enforces separation of duties -> mutually exclusive roles."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q3004",
+      "Q3687"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q3687's option explanation says copying an account carries over that person's extra rights, Q3004's core clue; both resolve to role assignment instead of copying."
+    }
+   ],
+   "independent_note": "Other pairs test different RBAC facets (recognition, role explosion, model contrast, SoD constraints) in unrelated scenarios."
+  },
+  "4.6-C14": {
+   "fingerprints": {
+    "Q0956": "Router permits management from two subnets, same rule for everyone -> rule-based AC.",
+    "Q0957": "What distinguishes rule-based from role-based -> rules apply uniformly to users.",
+    "Q3005": "Same cloud role, denied from home by bucket source-IP deny -> rule overrides role grants.",
+    "Q3006": "Guest Wi-Fi, no accounts, block internal subnets -> VLAN filtering rules for every device.",
+    "Q3688": "Who defines rules in rule-based model -> administrators, centrally, uniformly."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q0956",
+      "Q0957"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Inverse: Q0956's clue 'same rule applies to every user' is Q0957's key; each answerable by recalling the other."
+    },
+    {
+     "pair": [
+      "Q0957",
+      "Q3688"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Near-paraphrase definitional items: both keys rest on rule-based rules applying uniformly to all subjects."
+    },
+    {
+     "pair": [
+      "Q0956",
+      "Q3688"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q3688's key and explanation (admin-defined ACL rules applied uniformly) restate Q0956's router-ACL setup and clue; Pattern P inverse."
+    },
+    {
+     "pair": [
+      "Q0957",
+      "Q3005"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q3005's key (network deny applies to every requester, overriding role grants) is Q0957's rule-vs-role distinction applied; answerable mainly by recalling it."
+    }
+   ],
+   "independent_note": "Q3006 needs reasoning about identity-less guests; other remaining pairs are distinct scenarios sharing only the model name."
+  },
+  "4.6-C15": {
+   "fingerprints": {
+    "Q0958": "Access if project member, managed device, home country -> ABAC.",
+    "Q0959": "Why move from RBAC to ABAC -> use context such as device and location.",
+    "Q2531": "Float nurses accumulate ward roles; scheduling system queryable -> attribute match ward assignment.",
+    "Q3689": "Which is an environmental ABAC attribute -> time of day.",
+    "Q5555": "ABAC uses department attribute users can self-edit -> source from HR, read-only.",
+    "Q5841": "ABAC denial because laptop 'managed' attribute empty -> fix device-management feed."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q0958",
+      "Q0959"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Inverse: Q0958's setup (device and location conditions) is Q0959's key; each answerable by recalling the other."
+    },
+    {
+     "pair": [
+      "Q5555",
+      "Q5841"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Same reasoning and near-identical explanations: ABAC is only as good as its attributes, so fix the attribute source; different surface faults."
+    }
+   ],
+   "independent_note": "Other pairs use distinct scenarios (float nurses, attribute taxonomy) requiring different reasoning; shared ABAC terminology only."
+  },
+  "4.6-C16": {
+   "fingerprints": {
+    "Q0960": "Payroll accounts should work only weekday business hours -> time-of-day restrictions.",
+    "Q0961": "Contractor account limited 08-18 breaks nightly batch job -> separate service account.",
+    "Q4624": "Signed in 17:30, restricted from 18:00, still working 18:30 -> checked only at sign-in.",
+    "Q4625": "Risk reduced by time-of-day restriction for business-hours account -> stolen creds unusable off-hours.",
+    "Q5600": "Manila team 08-17 restriction set in New York time zone -> use agents' time zone."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q0960",
+      "Q4625"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Standard's Pattern P example: Q4625 restates the business-hours-only account and names time-of-day restriction (Q0960's key) while testing risk reduced."
+    },
+    {
+     "pair": [
+      "Q0960",
+      "Q5600"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q5600 restates weekday business-hours account restriction (Q0960's setup) and its explanation names time-of-day restriction while testing time zones; Pattern P."
+    },
+    {
+     "pair": [
+      "Q0960",
+      "Q4624"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q4624's stem names a time-of-day restriction on an account's hours, restating Q0960's setup and key while testing session handling; Pattern P."
+    },
+    {
+     "pair": [
+      "Q0960",
+      "Q0961"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q0961 restates an account limited to working hours (Q0960's setup); option names the time restriction, testing batch-job identity; Pattern P doubt."
+    }
+   ],
+   "independent_note": "Pairs among Q0961/Q4624/Q4625/Q5600 test unrelated consequences (service accounts, open sessions, risk, time zone) in distinct scenarios."
+  },
+  "4.6-C17": {
+   "fingerprints": {
+    "Q0962": "Developer needs only to read production logs but has admin -> limit to log read.",
+    "Q0963": "Malware inherits user rights; least damage -> rights limited to job needs.",
+    "Q3250": "Help-desk techs handle Sales lockouts/resets -> delegated reset+unlock on Sales OU.",
+    "Q3690": "Web server runs as non-root account reading only content -> least privilege.",
+    "Q5601": "Monitoring agent asks local admin, only reads counters/logs -> built-in read groups.",
+    "Q6528": "Web app uses db_owner, injection could drop tables -> app read/insert, separate migration account."
+   },
+   "linked": [],
+   "independent_note": "Each item is a different concrete least-privilege scenario (logs, malware, OU delegation, process account, agent, DB) requiring its own scoping reasoning."
+  },
+  "4.6-C18": {
+   "fingerprints": {
+    "Q0964": "Secure lab fingerprint readers, minimise impostor acceptance -> lower FAR.",
+    "Q0965": "Why protect biometric templates carefully -> cannot be changed once stolen.",
+    "Q3007": "Two iris scanners with FAR/FRR/CER figures; better overall -> lower CER (B).",
+    "Q3691": "Which is a behavioral biometric -> typing rhythm.",
+    "Q5602": "Cafeteria fingerprint readers reject many, low-cost false match -> lower threshold, accept FAR.",
+    "Q6319": "Hospital narcotics cabinet vs time clock readers -> cabinet low FAR, clock low FRR.",
+    "Q6529": "Face sign-in, no central templates, photo spoof, alternate users -> local secure hardware, IR, PIN."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q5602",
+      "Q6319"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q6319's time-clock half reuses Q5602's reasoning (frequent rejections, queues, low impostor cost -> favour low FRR)."
+    },
+    {
+     "pair": [
+      "Q0964",
+      "Q6319"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q6319's narcotics-cabinet half reuses Q0964's reasoning (high-security impostor risk -> low FAR)."
+    },
+    {
+     "pair": [
+      "Q0964",
+      "Q5602"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Opposite applications of one FAR/FRR trade-off; Q0964's option explanation states lowering false rejections raises false acceptance, Q5602's key; doubt."
+    }
+   ],
+   "independent_note": "Template permanence, behavioral classification, CER comparison and face-design items use different reasoning from each other and the tuning items."
+  },
+  "4.6-C19": {
+   "fingerprints": {
+    "Q0966": "Field staff without smartphones need second factor -> hardware OTP token.",
+    "Q0967": "Disadvantage of soft vs hard tokens -> host device may be compromised.",
+    "Q2248": "HOTP fob pressed loose in toolbag, codes rejected -> counter beyond look-ahead window.",
+    "Q2249": "VPN TOTP rejected after MFA server move, clock 4 min behind -> NTP resync.",
+    "Q2250": "HOTP vs TOTP fobs, codes written down -> unused HOTP code stays valid long."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q2248",
+      "Q2249"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Mirror token-desync items; Q2248's option explanation says clock drift is a TOTP failure, which is Q2249's answer; Q2249 offers HOTP switch."
+    }
+   ],
+   "independent_note": "Other pairs test different token facts (form factor choice, soft-token host risk, HOTP code lifetime) in distinct scenarios."
+  },
+  "4.6-C20": {
+   "fingerprints": {
+    "Q0968": "Fake login pages relay OTPs in real time; best MFA -> FIDO2 security keys.",
+    "Q0969": "Employee loses only security key, locked out -> backup key or vetted recovery.",
+    "Q3692": "Factor type of FIDO2 hardware key -> something you have.",
+    "Q4626": "Why look-alike page cannot get usable FIDO2 response -> origin binding checked by browser.",
+    "Q4627": "What site stores at FIDO2 registration -> public key; private stays on key."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q0968",
+      "Q4626"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q4626 restates Q0968's fake-login-page phishing setup with FIDO2 (Q0968's key) and asks why; Q0968's explanations give origin binding, Q4626's key."
+    }
+   ],
+   "independent_note": "Remaining pairs test distinct facts (recovery planning, factor type, stored public key) with different reasoning."
+  },
+  "4.6-C21": {
+   "fingerprints": {
+    "Q0970": "Password then four-digit PIN; factor types -> one (both knowledge).",
+    "Q0971": "Why security questions weak -> answers public or guessable.",
+    "Q3008": "Smart-card laptops need second factor type, no new hardware -> memorized PIN.",
+    "Q3693": "Typical weakness of something-you-know -> secret can be observed, guessed, told.",
+    "Q5603": "Six-digit PIN instead of network password acceptable when -> unlocks TPM key with guess limits."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q0971",
+      "Q3693"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Both ask the weakness of knowledge factors; keys (guessable/public vs observed/guessed/told) are near-paraphrases of the same reasoning."
+    }
+   ],
+   "independent_note": "Other pairs differ: factor counting, adding a factor under constraints, TPM-bound PIN design; distinct scenarios and reasoning."
+  },
+  "4.6-C22": {
+   "fingerprints": {
+    "Q0972": "Which combination gives two factor types -> password and smart card.",
+    "Q0973": "Why SMS weaker possession factor -> phone number can be hijacked.",
+    "Q3009": "Engineer lost hardware OTP token on train; first -> disable token registration.",
+    "Q3010": "Five engineers share one token for switch admin, no attribution -> named accounts, personal tokens."
+   },
+   "linked": [],
+   "independent_note": "Factor-type combination, SMS weakness, lost-token revocation and shared-token accountability are unrelated scenarios with distinct reasoning."
+  },
+  "4.6-C23": {
+   "fingerprints": {
+    "Q0974": "Bank app face scan approves sign-ins; factor type -> something you are.",
+    "Q0975": "Gym fingerprint plus palm-vein called 2FA -> no, same factor type.",
+    "Q3011": "Nurses lend badge and PIN; factor that cannot be lent -> fingerprint.",
+    "Q5604": "Factory, thick gloves and loud noise; inherence reader -> facial recognition.",
+    "Q5922": "Why leaked fingerprint template harder to recover than password -> traits do not change."
+   },
+   "linked": [],
+   "independent_note": "Classification, factor counting, non-lendability, environment fit and template permanence are distinct questions in different settings."
+  },
+  "4.6-C24": {
+   "fingerprints": {
+    "Q0976": "Admin portal sign-ins only from office IP ranges -> somewhere you are.",
+    "Q0977": "Office IP ranges as only admin-portal check; main weakness -> checks network not person.",
+    "Q3694": "Warehouse app allows sign-in while phone GPS inside site -> geofencing.",
+    "Q5605": "Country block locks out travelling sales staff -> allow foreign with step-up MFA.",
+    "Q5606": "HR app office-range rule, VPN exits in same range -> separate VPN pool location."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q0976",
+      "Q0977"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Same concrete setup (admin portal restricted to office IP ranges) reused; Q0977's location framing restates Q0976's key while testing weakness."
+    },
+    {
+     "pair": [
+      "Q0976",
+      "Q5606"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q5606 restates an app allowing access only from the office network range (Q0976's setup); explanation names network location, testing VPN separation; Pattern P doubt."
+    }
+   ],
+   "independent_note": "Geofencing, step-up for travel and the remaining pairs use different scenarios and reasoning."
+  },
+  "4.6-C25": {
+   "fingerprints": {
+    "Q0978": "NIST SP 800-63B-4 minimum single-factor password length -> 15.",
+    "Q0979": "Stronger yet memorable passwords -> raise minimum length, allow passphrases.",
+    "Q3012": "Portal truncates passwords to 10 characters; NIST fix -> check full, allow 64+.",
+    "Q4629": "Why length sharply raises brute-force cost -> multiplies combinations per character.",
+    "Q4630": "Threat not reduced by longer passwords -> reuse of breached password."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q0978",
+      "Q3012"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q0978's option explanation gives 64 as the length verifiers must permit (Q3012's key) and Q3012's explanation restates the 15-character minimum."
+    }
+   ],
+   "independent_note": "Memorability, exponential search space and credential-stuffing limits are distinct reasoning from each other and from the NIST-number items."
+  },
+  "4.6-C26": {
+   "fingerprints": {
+    "Q0980": "Rule met with 'Summer2026!'; shows -> composition rules lead to predictable choices.",
+    "Q0981": "SP 800-63B-4 on composition rules -> shall not be imposed.",
+    "Q3013": "29-char passphrase rejected for missing types; NIST fix -> drop rules, blocklist.",
+    "Q4631": "Theory of composition rules -> larger character set per position.",
+    "Q5607": "Composition rule dropped, users pick 'password1234' -> blocklist screening with feedback."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q0981",
+      "Q3013"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q3013's key (drop character-type rules per SP 800-63B-4) is Q0981's key applied; option explanation quotes 'shall not impose'; answerable by recall."
+    },
+    {
+     "pair": [
+      "Q0981",
+      "Q5607"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q5607's stem restates Q0981's key (composition rule dropped per NIST) as its setup while testing the replacement control; Pattern P."
+    },
+    {
+     "pair": [
+      "Q3013",
+      "Q5607"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Both NIST portal-fix items whose keys rest on blocklist screening instead of composition rules; overlapping reasoning and key."
+    }
+   ],
+   "independent_note": "Q0980 (observed predictability) and Q4631 (theory) teach facts others mention but test different reasoning in different setups."
+  },
+  "4.6-C27": {
+   "fingerprints": {
+    "Q0982": "Gaming-site leaked passwords succeed on work accounts -> credential stuffing; MFA, breach checks.",
+    "Q0983": "Why policies remember previous passwords -> prevent reuse of recent passwords.",
+    "Q3014": "Service account same password dev/test/prod, dev breached -> change in all three.",
+    "Q3015": "Correct password from overseas, MFA pushes denied, email in hotel breach -> reuse; reset.",
+    "Q3695": "Leaked pairs tried on company sign-in; why lockout ineffective -> one or two tries suffice.",
+    "Q5608": "Admins reuse same password for user and admin accounts -> distinct creds with MFA."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q0982",
+      "Q3695"
+     ],
+     "verdict": "SAME_FAMILY",
+     "reason": "Same setup (passwords leaked elsewhere tried on company accounts); Q0982's option explanation says stuffing uses few attempts so lockout rarely triggers, Q3695's key."
+    },
+    {
+     "pair": [
+      "Q0982",
+      "Q3015"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Both infer reuse of a password leaked from another site's breach and respond to it; overlapping reasoning despite different details; doubt."
+    }
+   ],
+   "independent_note": "Password history, cross-environment service-account reuse and admin/user credential split are distinct scenarios from each other."
+  },
+  "4.6-C28": {
+   "fingerprints": {
+    "Q0984": "30-day expiry yields Spring2026/Summer2026; NIST -> end periodic expiry, change on compromise.",
+    "Q0985": "SP 800-63B-4: when must password be changed -> evidence of compromise.",
+    "Q3016": "Dismissed engineer knew shared emergency firewall password -> change it now.",
+    "Q4632": "Why 90-day expiry does little vs password stolen today -> used immediately.",
+    "Q5923": "Help-desk temp password expires at first sign-in; why -> agent also knows it."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q0984",
+      "Q0985"
+     ],
+     "verdict": "SAME_FAMILY",
+     "reason": "Q0984's key 'force changes on compromise' is Q0985's key 'evidence of compromise'; same NIST rule, answerable by recall."
+    },
+    {
+     "pair": [
+      "Q0985",
+      "Q3016"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q3016 applies Q0985's rule (change on evidence of compromise despite no periodic expiry); its explanation restates Q0985's key."
+    },
+    {
+     "pair": [
+      "Q0985",
+      "Q5923"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q5923's option explanation cites the same 'change on evidence of compromise' rule (Q0985's key) to justify expiry."
+    },
+    {
+     "pair": [
+      "Q0984",
+      "Q3016"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q3016's setup (NIST, no periodic changes) restates Q0984's key, and its answer is Q0984's 'force change on compromise' half."
+    },
+    {
+     "pair": [
+      "Q0984",
+      "Q5923"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q5923 frames expiry under guidance discouraging periodic change (Q0984's key) and answers via the compromise exception Q0984 names."
+    },
+    {
+     "pair": [
+      "Q3016",
+      "Q5923"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Same reasoning: a password known to someone not its sole authorised owner must be changed; different setups, equivalent logic."
+    }
+   ],
+   "independent_note": "Q4632 asks why calendar expiry fails against immediate use, a distinct reasoning step from the change-on-compromise items."
+  },
+  "4.6-C29": {
+   "fingerprints": {
+    "Q0986": "Users cycle passwords to return to favourite -> minimum password age.",
+    "Q0987": "What maximum password age controls -> how long until change required.",
+    "Q3017": "Phished hour after change, minimum age blocks change -> administrator reset.",
+    "Q4635": "Why minimum age shorter than maximum -> forced change could fall in blocked period.",
+    "Q5924": "Risk maximum password age reduces -> caps lifetime of unnoticed stolen password."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q0986",
+      "Q3017"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q3017's explanation states minimum age stops users cycling back to old passwords (Q0986's setup and key) while testing admin reset; Pattern P."
+    },
+    {
+     "pair": [
+      "Q0987",
+      "Q5924"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q5924's key (caps how long a password stays usable) follows directly from Q0987's definition of maximum age; mostly recall of the definition."
+    }
+   ],
+   "independent_note": "Q4635's interaction of both settings and remaining pairs need distinct reasoning; option-explanation definitions only teach."
+  },
+  "4.6-C30": {
+   "fingerprints": {
+    "Q0988": "Employees reuse passwords because cannot remember many -> approved password manager.",
+    "Q0989": "Important consideration rolling out password manager -> strong master secret and MFA.",
+    "Q3018": "Manager did not autofill look-alike payroll page, user pasted -> check domain.",
+    "Q4636": "Why client-side encrypted manager cannot read passwords -> key from master password.",
+    "Q4637": "How manager limits damage from one site breach -> unique random password per site."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q0988",
+      "Q4637"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Inverse: Q4637 names the password manager (Q0988's key) and asks the unique-passwords benefit that is Q0988's setup and explanation."
+    },
+    {
+     "pair": [
+      "Q0989",
+      "Q3018"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q0989's option explanation says autofill fills only on the matching site to resist phishing, which is Q3018's key clue."
+    },
+    {
+     "pair": [
+      "Q0989",
+      "Q4636"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q4636's explanation says the master password and MFA protect the whole vault, which is Q0989's key; specific clue overlap; doubt."
+    }
+   ],
+   "independent_note": "Remaining pairs (zero-knowledge design vs reuse, autofill phishing vs breach containment) test different mechanisms."
+  },
+  "4.6-C31": {
+   "fingerprints": {
+    "Q0990": "Sign in without passwords using device-bound credential unlocked by fingerprint -> passkeys.",
+    "Q0991": "Main security advantage of passkeys -> no shared secret typed or kept by site.",
+    "Q3019": "Passkeys deployed but recovery via old password+SMS abused -> backup passkey, retire fallback.",
+    "Q4638": "Phone passkey unlocked by fingerprint; why multifactor -> possession plus inherence.",
+    "Q5609": "Passwordless method resisting relay phishing -> FIDO2 passkeys bound to origin."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q0990",
+      "Q4638"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q4638's stem restates Q0990's setup (device-bound passkey unlocked by fingerprint) naming the key, while testing factor count; Pattern P."
+    }
+   ],
+   "independent_note": "Other pairs test distinct points (no shared secret, recovery path weakness, origin binding vs relay) in different scenarios."
+  },
+  "4.6-C32": {
+   "fingerprints": {
+    "Q0992": "DBAs need admin rarely; shrink time rights held -> JIT access with approval.",
+    "Q0993": "Risk JIT most directly reduces -> standing privileges attackers abuse.",
+    "Q2532": "Permanent cloud admin role used 2h/month, session cookie stolen -> time-limited elevation.",
+    "Q4639": "Auditing benefit of JIT besides standing privilege -> each elevation logged with approval.",
+    "Q5610": "Engineers request 24-hour JIT for 20-minute tasks -> shorter default, early release."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q0992",
+      "Q0993"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Inverse: Q0992's explanation 'JIT removes standing privilege' is Q0993's key; each answerable by recalling the other."
+    },
+    {
+     "pair": [
+      "Q0993",
+      "Q4639"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q4639's stem restates Q0993's key ('besides reducing standing privilege') while testing auditing; Pattern P."
+    },
+    {
+     "pair": [
+      "Q0992",
+      "Q2532"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q2532 reuses Q0992's clue (admin rights needed rarely) and its explanation names JIT, Q0992's key; answer driven by that clue."
+    },
+    {
+     "pair": [
+      "Q0993",
+      "Q2532"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q2532's reasoning is that a stolen session carried standing admin rights, i.e. Q0993's key risk; answerable mainly by recalling it."
+    }
+   ],
+   "independent_note": "Q5610 tests grant-duration tuning, distinct reasoning from all others."
+  },
+  "4.6-C33": {
+   "fingerprints": {
+    "Q0994": "Shared device admin passwords in spreadsheet -> PAM vault with checkout and rotation.",
+    "Q0995": "Why vault rotates password after checkout -> seen password soon stops working.",
+    "Q3020": "Three DBAs share superuser password, table dropped, no attribution -> vault checkout to named users.",
+    "Q3252": "Vault authenticated via encrypted DCs during ransomware -> sealed break-glass outside domain.",
+    "Q3696": "Script fetches DB password from secrets vault at runtime -> code readers don't learn it."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q0994",
+      "Q3020"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Both shared privileged passwords; Q3020's key (vault checkout with rotation) nearly repeats Q0994's key; answerable largely by recalling it."
+    }
+   ],
+   "independent_note": "Rotation rationale, break-glass dependency and hard-coded secret items use different scenarios and reasoning."
+  },
+  "4.6-C34": {
+   "fingerprints": {
+    "Q0996": "Cloud workload calls storage API; credential approach -> short-lived tokens per run.",
+    "Q0997": "What makes ephemeral credentials safer -> stolen copies quickly lose value.",
+    "Q2512": "Pipeline long-lived key leaked in debug log, token trust available -> temporary creds per run.",
+    "Q3021": "Former staff SSH keys linger on 500 servers -> short-lived SSH certificates from CA.",
+    "Q3835": "15-minute admin token posted publicly, noticed after 2 hours -> review logs for validity window.",
+    "Q4640": "Short-lived credentials from token service per job; new dependency -> issuer availability."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q0996",
+      "Q2512"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Same reasoning: workload uses per-run short-lived credentials instead of stored long-lived key (incl. vault distractor); Q2512 key paraphrases Q0996's key."
+    },
+    {
+     "pair": [
+      "Q0996",
+      "Q0997"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Inverse: Q0996's explanation 'leaked copies soon become useless' is Q0997's key."
+    },
+    {
+     "pair": [
+      "Q2512",
+      "Q4640"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q4640's stem restates Q2512's key (replace stored keys with per-job short-lived credentials) while testing the availability dependency; Pattern P."
+    },
+    {
+     "pair": [
+      "Q0996",
+      "Q4640"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q4640's stem restates Q0996's key (short-lived credentials issued at each job) as setup, testing a different point; Pattern P."
+    },
+    {
+     "pair": [
+      "Q0997",
+      "Q2512"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q2512's deciding reasoning (a leaked short-lived credential has little value) is Q0997's key; doubt whether distinct reasoning beyond recall."
+    }
+   ],
+   "independent_note": "Q3021 (SSH certificates) and Q3835 (post-leak review) require distinct reasoning in unrelated scenarios."
+  },
+  "4.6-C35": {
+   "fingerprints": {
+    "Q0998": "Attackers flood MFA push prompts until approved -> number matching.",
+    "Q0999": "MFA phased rollout; start where -> remote access, email, privileged accounts.",
+    "Q3697": "Password phished but account needs security key -> second different factor required.",
+    "Q4641": "Session cookie stolen after password+key sign-in -> MFA only at sign-in.",
+    "Q6633": "Number matching on, caller talks user into entering number -> FIDO2 for finance.",
+    "Q6635": "Switch RADIUS MFA fallback local shared account abused over SSH -> console-only, unique vaulted."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q0998",
+      "Q6633"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q6633's stem restates Q0998's key (number matching enabled) and its explanation restates Q0998's setup (blind repeated approvals) while testing social engineering; Pattern P."
+    }
+   ],
+   "independent_note": "Prioritisation, factor separation, session theft and fallback-path items are distinct scenarios with different reasoning."
+  },
+  "4.6-C36": {
+   "fingerprints": {
+    "Q1000": "Auditors want exactly what admin did in privileged session -> session recording.",
+    "Q1001": "Why route admin access through PAM -> control, monitor, audit admin use.",
+    "Q2513": "Vendor needs approved, recorded, expiring access without learning password -> PAM credential injection.",
+    "Q3698": "Find unknown privileged accounts before PAM migration -> account discovery.",
+    "Q5611": "Block destructive commands in Linux privileged sessions, alert SOC -> proxy command policy.",
+    "Q5612": "PAM vault unreachable during outage -> HA plus sealed break-glass credentials.",
+    "Q6532": "15 DBAs standing rights, night on-call no approver -> JIT auto-approved for roster."
+   },
+   "linked": [],
+   "independent_note": "Each item targets a different PAM capability (recording, purpose, injection, discovery, command control, availability, JIT) in a distinct scenario."
+  },
+  "4.7-C01": {
+   "fingerprints": {
+    "Q0573": "New hires wait days, access copied from colleague -> role-based provisioning from HR.",
+    "Q0574": "Leavers keep VPN/SaaS access for weeks -> auto-disable on HR exit event.",
+    "Q2534": "HR-driven provisioning re-enables rehire with old groups -> reset groups to current role.",
+    "Q4642": "Why HR is authoritative source for provisioning -> records hires, moves, exits as they happen.",
+    "Q4643": "How automated provisioning eases audits -> rule-based changes logged with trigger event."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q0574",
+      "Q4642"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q4642's key and explanation (accounts follow HR exit events rather than someone remembering a request) restate Q0574's setup and key; inverse Pattern P."
+    },
+    {
+     "pair": [
+      "Q0573",
+      "Q4642"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q4642's key (HR-driven provisioning following hires) restates Q0573's key 'provisioning driven by the HR system'; inverse Pattern P doubt."
+    },
+    {
+     "pair": [
+      "Q0573",
+      "Q2534"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q2534's stem restates Q0573's key (automatic provisioning from HR) and the role-not-copied logic, while testing rehire group reset; Pattern P."
+    }
+   ],
+   "independent_note": "Audit-trail benefit and remaining pairs (deprovisioning vs rehire) test different points in different scenarios."
+  },
+  "4.7-C02": {
+   "fingerprints": {
+    "Q0575": "Hand-built servers from wiki differ -> provision from version-controlled templates.",
+    "Q0576": "Security practice in VM provisioning template -> hardened image, logging agent, tags.",
+    "Q3870": "Forgotten self-service sandboxes, no approval allowed -> templates with owner and expiry.",
+    "Q4644": "Why template mistake has wider impact -> every resource inherits it.",
+    "Q4645": "How declarative IaC reveals manual changes -> drift comparison."
+   },
+   "linked": [],
+   "independent_note": "Consistency, secure defaults, lifecycle expiry, error propagation and drift detection are distinct points with different reasoning."
+  },
+  "4.7-C03": {
+   "fingerprints": {
+    "Q0577": "Make public bucket creation impossible while allowing self-service -> guard rail policy.",
+    "Q0578": "Why guard rails alongside self-service -> block unsafe, let rest proceed fast.",
+    "Q2516": "SOAR auto-blocks feed IPs, blocked payment processor -> allow list plus volume approval.",
+    "Q3699": "Guard rail blocks public buckets but exposed database found -> monitoring still needed.",
+    "Q6636": "Admission guard rail blocks privileged pods; vendor agent needs privileged -> scoped exception."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q0577",
+      "Q3699"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q3699's stem restates Q0577's exact setup and key (guard rail blocking public bucket creation) while testing coverage limits; Pattern P."
+    },
+    {
+     "pair": [
+      "Q0578",
+      "Q3699"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q0578's option explanation says guard rails prevent known-bad actions and monitoring is still needed, which is Q3699's key."
+    }
+   ],
+   "independent_note": "SOAR guard rails and Kubernetes exceptions are distinct scenarios needing different reasoning from the bucket items."
+  },
+  "4.7-C04": {
+   "fingerprints": {
+    "Q0579": "Engineers hand-open firewall ports, DB ports exposed -> attach standard security group.",
+    "Q0580": "Script assigns security groups by tags attackers could edit -> restrict tag changes.",
+    "Q3253": "Auto-scaling web tier changing IPs, shared subnet -> reference web tier's security group.",
+    "Q3700": "Stateful SG allows outbound HTTPS; response traffic -> allowed automatically.",
+    "Q4646": "Cannot write deny rule in AWS SG -> allow-only, default deny."
+   },
+   "linked": [],
+   "independent_note": "Standardisation, input trust, SG referencing, statefulness and allow-only semantics are unrelated facts in different scenarios."
+  },
+  "4.7-C05": {
+   "fingerprints": {
+    "Q0581": "SIEM medium alerts need owner, status, deadline without typing -> automatic ticket creation.",
+    "Q0582": "Same missing patch on 300 servers; ticket automation -> grouped tickets to owners with context.",
+    "Q3701": "Ticket from SIEM alert most useful content -> details, asset, severity, owner.",
+    "Q4647": "How auto ticketing supports IR performance measurement -> timestamps give response times."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q0581",
+      "Q3701"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q3701 restates Q0581's setup and key (automation creating tickets from SIEM alerts) and Q0581's explanation lists owner/status, overlapping Q3701's key; Pattern P."
+    },
+    {
+     "pair": [
+      "Q0582",
+      "Q3701"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q0582's explanation (context: asset owner, severity, fix) nearly states Q3701's key; answerable by recalling it."
+    },
+    {
+     "pair": [
+      "Q0581",
+      "Q4647"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q4647's stem names automatic ticket creation from security events (Q0581's key/setup) while testing metrics; Pattern P doubt."
+    }
+   ],
+   "independent_note": "Q0582 vs Q0581/Q4647: different scenario (scan findings grouping) and reasoning."
+  },
+  "4.7-C06": {
+   "fingerprints": {
+    "Q0583": "Critical alert unacknowledged 30 minutes at night -> escalation paging on-call lead.",
+    "Q0584": "Every low alert escalated to CISO by phone -> fatigue, critical ones missed.",
+    "Q2533": "SOAR auto-closed 31 low alerts on one host before ransomware -> escalate host clusters.",
+    "Q5614": "DLP personal-data alerts stall in SOC without authority -> route to privacy officer.",
+    "Q5615": "02:00 critical paged departed engineer, no response -> on-call rota with backup level."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q0583",
+      "Q5615"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Both critical night alerts with no response; Q0583's key/explanation (page on-call, move up the chain) largely gives Q5615's key (on-call rota, backup level)."
+    }
+   ],
+   "independent_note": "Over-escalation, correlation-based escalation and type-based routing are distinct reasoning; Q5614's CISO distractor only reuses Q0584's lesson."
+  },
+  "4.7-C07": {
+   "fingerprints": {
+    "Q0585": "EDR mass encryption, playbook disables account and sessions -> event-driven access revocation.",
+    "Q0586": "Playbook disables accounts after 5 MFA failures, attackers abuse -> lockout DoS risk.",
+    "Q2290": "Root cron BASH script evals user-editable server list -> command injection; fix input.",
+    "Q3702": "Build script turns off Telnet and file sharing -> enabling/disabling services.",
+    "Q5616": "Vendor RDP needed first Saturday monthly, enabled all month -> schedule enable/disable."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q0585",
+      "Q0586"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q0586's setup (playbook auto-disabling accounts on an event) restates Q0585's keyed use case while testing abuse risk; Pattern P doubt."
+    }
+   ],
+   "independent_note": "Script injection, build-time service hardening and scheduled access are different examples needing distinct reasoning; category naming alone is not dependence."
+  },
+  "4.7-C08": {
+   "fingerprints": {
+    "Q0587": "Merged code with hard-coded passwords, vulnerable libs -> security tests in CI.",
+    "Q0588": "CI dependency-scan gate blocks near deadline -> keep, tracked time-limited exceptions.",
+    "Q3867": "20 deploys/day, 3h DAST, no prod scanning -> per-commit static, nightly staging DAST.",
+    "Q4648": "Why CI-found flaw cheaper to fix -> author fixes while fresh.",
+    "Q4649": "Why CI system is sensitive -> holds secrets, builds releases."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q0587",
+      "Q0588"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q0588's stem restates Q0587's key (CI security scans failing builds on vulnerable dependencies) while testing exception handling; Pattern P."
+    },
+    {
+     "pair": [
+      "Q0587",
+      "Q4648"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q4648's stem restates Q0587's key and setup (automated security test in CI catching flaws before release) while asking why cheaper; Pattern P."
+    }
+   ],
+   "independent_note": "Test scheduling design and CI-as-asset items use different scenarios and reasoning."
+  },
+  "4.7-C09": {
+   "fingerprints": {
+    "Q0589": "SIEM automatically asks EDR to isolate host -> EDR platform's API.",
+    "Q0590": "Automation stores full-admin API keys for all tools -> scope and vault keys.",
+    "Q2291": "Partner service with WSDL, XML envelopes, WS-Security -> SOAP integration.",
+    "Q3212": "TI API 429 errors treated as clean, 250 alerts closed -> retry queue, flag failures.",
+    "Q3869": "HR webhook to SOAR, URL leaked, shifting IPs -> HMAC signature and timestamp.",
+    "Q4650": "Why integrate via documented APIs not console scraping -> stable structured authenticated access.",
+    "Q5617": "SOAR polls EDR API every 30 minutes, delays -> subscribe to EDR webhook."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q0589",
+      "Q5617"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q5617 reuses Q0589's setup (security automation platform integrating with EDR) and names the EDR API (Q0589's key) while testing push vs poll; Pattern P."
+    },
+    {
+     "pair": [
+      "Q0589",
+      "Q4650"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q4650's stem names integrating security tools through APIs (Q0589's key and setup) while testing why over scraping; Pattern P doubt."
+    }
+   ],
+   "independent_note": "Key scoping, SOAP recognition, rate-limit handling and webhook authentication are distinct problems with distinct reasoning."
+  },
+  "4.7-C10": {
+   "fingerprints": {
+    "Q0591": "Ticket-copying task drops from 2 hours to seconds, same coverage -> efficiency/time saving.",
+    "Q0592": "Automate twice-yearly 10-minute error-free task? -> build effort may exceed savings.",
+    "Q2517": "Three-analyst SOC picks one process to automate -> frequent rule-based phishing enrichment.",
+    "Q3703": "Best automation candidate to save time -> repetitive daily new-hire account fields.",
+    "Q5618": "2,000 scanner findings weekly; automate which part -> dedupe and routing, not exceptions."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q2517",
+      "Q3703"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Same reasoning and near-identical selection explanations: frequent, repetitive, rule-based tasks beat rare judgment-heavy ones."
+    },
+    {
+     "pair": [
+      "Q3703",
+      "Q5618"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Same reasoning: automate repetitive rule-based work, keep judgment (regulatory/risk decisions) with people; Q3703's option explanations anticipate Q5618."
+    },
+    {
+     "pair": [
+      "Q2517",
+      "Q5618"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Same reasoning: automate high-volume rule-based steps, avoid automating judgment-heavy decisions."
+    }
+   ],
+   "independent_note": "Q0591 (benefit classification) and Q0592 (cost vs build effort) need distinct reasoning from the candidate-selection items."
+  },
+  "4.7-C11": {
+   "fingerprints": {
+    "Q0593": "Tool hourly compares servers to approved settings, restores changes -> enforcing baselines.",
+    "Q0594": "Baseline tool keeps reverting emergency fix -> update baseline via change control.",
+    "Q3704": "Baseline enforcement finds firewall turned off by hand; tool does -> re-enable and report.",
+    "Q5619": "Rolling baseline enforcement to production DB cluster -> report-only first, then low-risk auto.",
+    "Q5620": "Legacy app needs protocol baseline disables -> approved time-limited exception."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q0593",
+      "Q3704"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Inverse: Q0593's stem describes the tool restoring changed settings (Q3704's key) to elicit 'enforcing baselines', which Q3704 names."
+    },
+    {
+     "pair": [
+      "Q0593",
+      "Q0594"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q0594's stem restates Q0593's setup (tool auto-reverting settings differing from baseline) and key while testing change control; Pattern P."
+    },
+    {
+     "pair": [
+      "Q0594",
+      "Q3704"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q3704's option explanation says baselines change through change management (Q0594's key); Q0594's stem states Q3704's key behaviour."
+    }
+   ],
+   "independent_note": "Rollout mode and scoped exceptions are distinct decisions from the definition/behaviour items."
+  },
+  "4.7-C12": {
+   "fingerprints": {
+    "Q0595": "Every network segment built from one approved template, audited once -> standard configurations.",
+    "Q0596": "Standard builds help on new vulnerability -> show quickly which systems affected.",
+    "Q3213": "DB vendor needs different settings, team plans hand changes -> reviewed template variant.",
+    "Q3705": "Example of standard infrastructure configuration -> routers from one approved versioned template.",
+    "Q5621": "One of 30 template servers changed manually, misbehaves -> rebuild, investigate separately."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q0595",
+      "Q3705"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Inverse: Q0595's stem (built from one approved template) is Q3705's key; each answerable by recalling the other."
+    }
+   ],
+   "independent_note": "Impact assessment, template variants and rebuild-from-template use different scenarios and reasoning."
+  },
+  "4.7-C13": {
+   "fingerprints": {
+    "Q0597": "Holiday autoscaling tripled capacity, all servers had controls -> secure scaling.",
+    "Q0598": "Scaling from two-year-old unpatched golden image -> new servers inherit vulnerabilities.",
+    "Q3254": "Auto-scaled fleet relaunches unpatched after manual fixes -> patch base image, launch template.",
+    "Q3706": "Design so autoscaled servers start with controls -> current hardened image and launch template.",
+    "Q5622": "Autoscaling instances need DB password at start -> identity role fetching from secrets manager."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q3254",
+      "Q3706"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Near paraphrase: both keys are fixing/using the (current) image and launch template so new instances have controls; same manual-config distractor."
+    },
+    {
+     "pair": [
+      "Q0597",
+      "Q3706"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q3706's stem restates Q0597's defining clue (autoscaled servers starting with required controls) while asking the design; inverse Pattern P."
+    },
+    {
+     "pair": [
+      "Q0598",
+      "Q3254"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q0598's explanation (scaled images must be maintained and patched) gives Q3254's key reasoning; both stale-image scaling scenarios."
+    },
+    {
+     "pair": [
+      "Q0598",
+      "Q3706"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q3706's key specifies a 'current' hardened image, directly the lesson of Q0598's stale-image item; doubt."
+    }
+   ],
+   "independent_note": "Q5622 (secret retrieval at launch) and Q0597/Q0598, Q0597/Q3254, Q0597/Q5622 involve distinct reasoning."
+  }
+ }
+}

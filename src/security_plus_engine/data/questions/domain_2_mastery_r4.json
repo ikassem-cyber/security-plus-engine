@@ -1,0 +1,249 @@
+[
+ {
+  "question_id": "Q6602",
+  "domain": "2.0",
+  "objective_id": "2.1",
+  "concept_id": "2.1-C11",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "A semiconductor firm's threat intelligence describes espionage intrusions in its sector: the actors use valid stolen accounts, browse engineering shares slowly over months, send out a few megabytes a day to cloud hosts in the firm's own country, and avoid malware that EDR would flag. The SOC can add one new detection this quarter. Which detection should it add?",
+  "options": [
+   "DLP alerts on uploads over 1 GB from the engineering workstations",
+   "Alerts for connections to hosting providers located outside the country",
+   "Decoy design documents in unused engineering folders that alert when opened",
+   "EDR alerts for unsigned executables launched on engineering workstations"
+  ],
+  "correct_answer": 3,
+  "explanation": "Detections for espionage must match its tradecraft: quiet, credentialed browsing and low-volume theft over a long period.",
+  "option_explanations": [
+   "The actors send only a few megabytes a day, so a large-upload threshold would not fire.",
+   "The actors use cloud hosts inside the firm's own country, so this rule would miss them.",
+   "Correct. Actors on an espionage mission browse for valuable documents. Decoy files that no one has a business reason to open give a high-confidence alert when someone reads them, even with valid credentials and no malware.",
+   "The actors avoid malware that EDR would flag, so this detection is unlikely to see them."
+  ],
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "mr-r4-d2",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q6604",
+  "domain": "2.0",
+  "objective_id": "2.4",
+  "concept_id": "2.4-C01",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "Ransomware has encrypted a manufacturer's domain controllers, ERP servers and file servers. Investigators confirm the attackers held domain administrator rights for weeks before encrypting. Constraints: ERP order processing must resume within 24 hours; ERP sign-ins depend on Active Directory; the insurer requires the encrypted servers' disks to be preserved for forensics; and clean, tested offline backups of all systems exist. Which recovery plan BEST fits?",
+  "options": [
+   "Restore the ERP servers first over the encrypted disks and rejoin them to the existing domain",
+   "In an isolated network, recover AD from a clean backup, reset privileged and KRBTGT passwords, then restore ERP to new servers",
+   "Restore ERP to new servers on the production network now, and reset the domain's privileged passwords once the forensic report arrives",
+   "Keep the systems offline until the forensic investigation is complete, then rebuild in order of priority"
+  ],
+  "correct_answer": 2,
+  "explanation": "Recovery must follow dependencies and assume the attacker still holds the identity system.",
+  "option_explanations": [
+   "Restoring over the disks destroys the evidence the insurer requires, and rejoining a domain the attackers controlled invites them straight back in.",
+   "Correct. ERP depends on AD, and AD was controlled by the attackers, so identity is recovered first, in isolation, with privileged credentials and the KRBTGT account reset. Restoring ERP to new servers keeps the encrypted disks intact for the insurer and can be done within the 24 hours.",
+   "The attackers still hold domain administrator access, so new servers joined to that domain could be compromised again before the reset.",
+   "Forensic work usually takes far longer than 24 hours, so this misses the business deadline."
+  ],
+  "selection_explanation": "Four constraints decide it: domain compromise rules out rejoining the existing domain (option 1) and deferring the password resets (option 3); evidence preservation rules out restoring over the encrypted disks (option 1); the 24-hour deadline rules out waiting for forensics (option 4); and ERP's dependence on AD means identity must be recovered first, which only the isolated rebuild does.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "mr-r4-d2",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q6606",
+  "domain": "2.0",
+  "objective_id": "2.4",
+  "concept_id": "2.4-C33",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "A SOC's concurrent-session rule fires about 300 times a day, almost all for staff signed in on both a laptop and a phone, so analysts now ignore it. Last month an attacker replayed a stolen session cookie from a hosting provider in the victim's own country while the victim kept working, and the alert was lost in the noise. The SOC can handle about 20 alerts a day. Sign-in logs record each session's token ID, device ID and source network. Which rule change BEST fits?",
+  "options": [
+   "Alert when one session token is used from two devices or networks at once",
+   "Suppress the alert whenever both sessions completed MFA at sign-in",
+   "Alert only when one account has three or more simultaneous sessions",
+   "Alert only when the two sessions come from different countries at the same time"
+  ],
+  "correct_answer": 1,
+  "explanation": "Concurrent session usage is a useful indicator only when it is tuned to what distinguishes a stolen credential or token from normal multi-device use.",
+  "option_explanations": [
+   "Correct. A replayed cookie means the same session token appears from the victim's device and the attacker's device at the same time. A laptop plus a phone produce two different sessions, so this rule keeps the real attack and drops the everyday noise.",
+   "A replayed cookie belongs to a session that already passed MFA, so this would suppress exactly last month's attack.",
+   "The attack added just one extra session to the victim's own, so a three-session threshold would miss it.",
+   "The attacker used a hosting provider in the victim's own country, so a country rule would miss it."
+  ],
+  "selection_explanation": "Each constraint removes one tuning: cookie replay inherits passed MFA (option 1); the attack produced only two sessions (option 2); the attacker's address was in the same country (option 4); and the 20-alert capacity rules out leaving the noisy rule as it is. Token reuse across devices is the only signal that separates the attack from laptop-plus-phone use.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "mr-r4-d2",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q6608",
+  "domain": "2.0",
+  "objective_id": "2.5",
+  "concept_id": "2.5-C01",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "A penetration tester on the guest Wi-Fi reached SSH on a host in the server VLAN, although the core router's ACLs deny guest-to-server traffic. A traceroute shows the path running through 10.50.0.20, a print server with one interface in the guest VLAN and one in the server VLAN, with IP forwarding enabled. The print server runs an outdated OS with known remote flaws. Guests must still be able to print. Which change BEST fits?",
+  "options": [
+   "Add a deny rule for guest-to-server SSH on the core router's guest interface",
+   "Turn off IP forwarding on the print server, and leave both of its network interfaces in place for printing",
+   "Remove the print server and suspend guest printing until a new print service is bought",
+   "Remove the print server's guest interface and publish printing to guests through the firewall"
+  ],
+  "correct_answer": 4,
+  "explanation": "Segmentation works only if every path between segments goes through an enforcement point; a host attached to both segments defeats it.",
+  "option_explanations": [
+   "The traceroute shows the traffic never passes through the router's boundary; it crosses through the print server, so more router rules change nothing.",
+   "This stops simple routing, but a compromised host with a leg in each segment is still a pivot point, and this one has known remote flaws.",
+   "This closes the gap but breaks the requirement that guests can still print.",
+   "Correct. The dual-homed print server bridges the two segments around the router's ACLs. Taking it out of the guest VLAN and publishing printing through the firewall restores an enforced boundary while keeping guest printing."
+  ],
+  "selection_explanation": "The traceroute evidence rules out router rules (option 1); the print server's known remote flaws make it an exploitable pivot even with forwarding off (option 2); and the printing requirement rules out removing it (option 4).",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "mr-r4-d2",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q6611",
+  "domain": "2.0",
+  "objective_id": "2.5",
+  "concept_id": "2.5-C04",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "Analysts must learn what a malware sample from a targeted phishing email does on the network, including which domains it calls and what replies it expects. The sample must not reach the real internet, because contacting the attacker's servers could tell a targeted actor that the sample has been found. Corporate systems must not be exposed. Which analysis setup BEST fits?",
+  "options": [
+   "A sandbox VM with internet access through a separate ISP line, so its real behaviour can be seen",
+   "A sandbox VM on an isolated network with simulated DNS and web services that answer it",
+   "A sandbox VM with networking disabled, so it can run without contacting anything",
+   "A spare laptop on the corporate guest network, with packet capture running on it"
+  ],
+  "correct_answer": 2,
+  "explanation": "Isolation for malware analysis can include a controlled, simulated environment so that behaviour can be studied without real connections.",
+  "option_explanations": [
+   "Even on a separate line, the sample would contact the attacker's infrastructure, which could alert the actor.",
+   "Correct. An isolated sandbox keeps the sample away from production and the real internet, while simulated services let it resolve names and make requests, so analysts can observe its network behaviour.",
+   "With no network at all, the sample's DNS lookups and requests fail, so analysts cannot see the network behaviour they need.",
+   "The guest network reaches the real internet and shares company infrastructure, so it fails both restrictions."
+  ],
+  "selection_explanation": "The risk of alerting the actor rules out real internet access (options 1 and 4); the need to observe network behaviour rules out a sandbox with no network (option 2); the corporate exposure restriction also rules out option 4.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "mr-r4-d2",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q6612",
+  "domain": "2.0",
+  "objective_id": "2.5",
+  "concept_id": "2.5-C05",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "A vendor update fixes a workstation flaw that is being actively exploited in the company's sector. In the pilot ring, 30 of 200 machines crashed after installing it; all 30 use one docking-station network driver, which the vendor will fix in about two weeks. The company has 4,000 workstations, 600 with that driver, none of them in finance. The vendor's registry workaround blocks the exploited feature but also disables a feature that finance's 300 workstations rely on. Which plan BEST fits?",
+  "options": [
+   "Deploy the update to the 3,400 workstations without the driver, and apply the workaround to the 600",
+   "Halt the rollout everywhere until the vendor fixes the driver conflict in about two weeks",
+   "Deploy the update to the 4,000 workstations now and roll it back where machines crash",
+   "Apply the registry workaround to the 4,000 workstations and skip the update until the next monthly cycle"
+  ],
+  "correct_answer": 1,
+  "explanation": "Patch deployment uses pilot results to target the rollout: fix what can be fixed safely, and mitigate the rest until a compatible fix arrives.",
+  "option_explanations": [
+   "Correct. The machines without the driver can take the fix now; the 600 with it get the workaround, which is safe for them because none are in finance. Every workstation is protected without the predicted crashes.",
+   "The flaw is being actively exploited, so leaving 4,000 workstations exposed for two weeks is the larger risk.",
+   "The pilot shows the 600 machines with the driver will probably crash, so this plans a predictable outage.",
+   "The workaround disables a feature finance's 300 workstations rely on, and it leaves machines that could take the real fix on a workaround."
+  ],
+  "selection_explanation": "Active exploitation rules out halting (option 1); the pilot's driver evidence rules out a blanket deployment (option 2); the workaround's impact on finance rules out applying it everywhere (option 4). Splitting the fleet by the driver meets all three.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "mr-r4-d2",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q6615",
+  "domain": "2.0",
+  "objective_id": "2.5",
+  "concept_id": "2.5-C08",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "A cloud role used by the deployment service grants 450 permissions. The provider's access analysis shows the service used 22 of them in the last 90 days. The runbook for the twice-yearly disaster-recovery test, last run five months ago, lists 6 further permissions the service needs for failover. Auditors want the role reduced to least privilege before next month's DR test. Which change BEST fits?",
+  "options": [
+   "Reduce the role to the 22 permissions the service used in the last 90 days",
+   "Keep the 450 permissions, but alert whenever a permission unused for 90 days is exercised",
+   "Wait until after the DR test so that a full 180 days of usage can be measured first",
+   "Reduce the role to the 22 used permissions plus the 6 that the DR runbook documents"
+  ],
+  "correct_answer": 4,
+  "explanation": "Least privilege can be set from observed usage, but usage windows miss rare legitimate tasks, which documented procedures reveal.",
+  "option_explanations": [
+   "The DR failover needs six permissions that were not used in the window, so the next DR test would fail.",
+   "Alerting leaves more than 400 unneeded permissions in place for an attacker who takes over the service.",
+   "The auditors want the change before next month's test, and usage data alone would still miss rare tasks.",
+   "Correct. Usage data shows what the service needs day to day, and the runbook shows what it needs for a rarer task outside the 90-day window. Granting exactly those 28 permissions applies least privilege without breaking failover."
+  ],
+  "selection_explanation": "The DR runbook rules out trimming to observed usage alone (option 1); least privilege rules out keeping the excess with alerts (option 3); the auditors' deadline rules out waiting (option 4). Only usage plus documented rare needs meets all three.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "mr-r4-d2",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q6616",
+  "domain": "2.0",
+  "objective_id": "2.5",
+  "concept_id": "2.5-C11",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "Router R1 connects the guest subnet 10.40.0.0/24. Router R2, two hops away, connects one server subnet that holds the HR server 10.9.5.20 and the printing and menu servers that guests use. Guests must keep internet access and reach the printing and menu servers, but must not reach the HR server. Which ACL design meets these requirements?",
+  "options": [
+   "An extended ACL inbound on R1's guest interface: deny ip 10.40.0.0 0.0.0.255 host 10.9.5.20, then permit ip any any",
+   "A standard ACL inbound on R1's guest interface: deny 10.40.0.0 0.0.0.255",
+   "A standard ACL outbound on R2's server-subnet interface: deny 10.40.0.0 0.0.0.255, then permit any",
+   "An extended ACL inbound on R1's guest interface: deny ip 10.40.0.0 0.0.0.255 host 10.9.5.20, and no further entries after it"
+  ],
+  "correct_answer": 1,
+  "explanation": "ACL type, placement and the implicit deny together decide what an ACL actually blocks.",
+  "option_explanations": [
+   "Correct. An extended ACL can match source and destination, so it blocks guests from the HR server alone; placing it near the source drops that traffic early, and the final permit stops the implicit deny from blocking everything else.",
+   "A standard ACL matches only the source, so this blocks guest traffic to every destination, including the internet.",
+   "Matching only the source, it blocks guests from the whole server subnet, including the printing and menu servers they need.",
+   "The implicit deny at the end would drop guests' other traffic, including internet access."
+  ],
+  "selection_explanation": "Internet access rules out the source-only deny at R1 (option 1); the shared server subnet rules out a source-only deny at R2 (option 2); the implicit deny rules out an extended ACL with no permit (option 4). Only a destination-specific deny followed by a permit meets all three.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "mr-r4-d2",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ }
+]

@@ -1,0 +1,369 @@
+[
+ {
+  "question_id": "Q2230",
+  "domain": "3.0",
+  "objective_id": "3.1",
+  "concept_id": "3.1-C01",
+  "difficulty": "medium",
+  "prompt": "A company moves its web API from self-managed IaaS virtual machines to a PaaS offering from its CSP. A month later a critical flaw is announced in the language runtime the platform supplies, and a scan separately finds that the API's own code accepts unauthenticated administrative calls. How is responsibility for the two issues typically divided?",
+  "options": [
+   "The CSP patches the managed runtime; the customer fixes the API's authentication flaw.",
+   "The customer patches the runtime and fixes the API flaw, as it did on the IaaS VMs.",
+   "The CSP patches the runtime and also fixes the API flaw, since the code runs on its platform.",
+   "The CSP blocks the API flaw with its WAF; the customer schedules the runtime update."
+  ],
+  "correct_answer": 1,
+  "explanation": "In PaaS the cloud service provider manages the OS and runtime, while application code, authentication and data stay with the customer.",
+  "option_explanations": [
+   "Correct. PaaS moves runtime patching to the CSP, but the customer's own code is still the customer's responsibility.",
+   "This describes IaaS, where the customer manages the guest OS and runtime; PaaS shifts the runtime to the provider.",
+   "The CSP does not own or fix customer application logic; shared responsibility leaves the code with the customer.",
+   "This reverses the split: the runtime belongs to the CSP, and a provider WAF does not transfer ownership of an application flaw."
+  ],
+  "question_type": "scenario",
+  "source": "Original Security+ SY0-701 practice question",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "acronym-batch-archgov",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2231",
+  "domain": "3.0",
+  "objective_id": "3.1",
+  "concept_id": "3.1-C01",
+  "difficulty": "medium",
+  "prompt": "A review finds that a company's database instances sit in the same VPC subnet as its public web servers, and that subnet's route table sends 0.0.0.0/0 to an internet gateway. Which change BEST reduces the databases' exposure while keeping the web tier reachable?",
+  "options": [
+   "Add a site-to-site VPN from headquarters into the VPC and keep the existing subnet and route table unchanged.",
+   "Move the databases to a private subnet with no internet route; allow only the web tier's security group.",
+   "Give each database a static public IP address so the network ACL can allowlist them by exact address.",
+   "Send database traffic through a secure web gateway so it is filtered by URL category and reputation."
+  ],
+  "correct_answer": 2,
+  "explanation": "Segmenting the databases into a private VPC subnet without an internet route, reachable only from the web tier, removes their direct exposure.",
+  "option_explanations": [
+   "A VPN adds a private path for administrators but leaves the databases in a subnet routed to the internet.",
+   "Correct. A private subnet removes the internet route, and a security-group rule limits database access to the web tier.",
+   "Public IPs increase exposure; allowlisting by address does not fix the subnet's internet routing.",
+   "A SWG inspects users' outbound web browsing; it is not a segmentation control for inbound database access."
+  ],
+  "selection_explanation": "Several options add controls, but only the private-subnet change addresses the root cause, the shared internet-routed subnet, while leaving the web tier reachable.",
+  "question_type": "scenario",
+  "source": "Original Security+ SY0-701 practice question",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "acronym-batch-archgov",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2232",
+  "domain": "3.0",
+  "objective_id": "3.2",
+  "concept_id": "3.2-C28",
+  "difficulty": "medium",
+  "prompt": "Most of a company's staff now work from home. Laptops on home Wi-Fi are reaching phishing and malware-hosting sites that the head-office proxy would have blocked, because users rarely connect to the corporate VPN. Which control BEST addresses this?",
+  "options": [
+   "A WAF placed in front of the company's public customer portal",
+   "A network IDS sensor on the head-office internet connection",
+   "A cloud-delivered SWG enforced by an agent on each laptop",
+   "Tighter VPC security groups around the cloud application servers"
+  ],
+  "correct_answer": 3,
+  "explanation": "A cloud-delivered secure web gateway inspects and filters users' web traffic wherever the laptop connects, without relying on the VPN.",
+  "option_explanations": [
+   "A WAF protects an application from inbound requests; it does not filter employees' outbound browsing.",
+   "A sensor at head office sees no traffic from laptops that browse directly from home, and an IDS alerts rather than blocks.",
+   "Correct. A cloud SWG with an endpoint agent applies URL, reputation and malware filtering on any network.",
+   "Security groups control traffic to cloud workloads, not users' web access from home."
+  ],
+  "selection_explanation": "The problem is outbound web browsing by off-network users; the SWG is the only option that both filters web traffic and follows the user off the corporate network.",
+  "question_type": "scenario",
+  "source": "Original Security+ SY0-701 practice question",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "acronym-batch-archgov",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2233",
+  "domain": "3.0",
+  "objective_id": "3.1",
+  "concept_id": "3.1-C08",
+  "difficulty": "medium",
+  "prompt": "A contractor team will use their own unmanaged laptops to work on source code that must not be stored on non-company devices. Security wants the contractors' desktops to pick up patches within a day of release and to be cleared of any malware at the end of each session. Which approach BEST meets these requirements?",
+  "options": [
+   "A full-tunnel VPN with the code repository cloned to each contractor's laptop for offline development work",
+   "MDM enrollment of the contractors' own laptops with remote wipe and a required screen lock",
+   "Persistent virtual desktops that each contractor patches and maintains under a written policy",
+   "Non-persistent VDI desktops (a VDE) from a patched gold image, with drive and clipboard redirection off"
+  ],
+  "correct_answer": 4,
+  "explanation": "Non-persistent VDI keeps the code in the data center, reverts each session to a freshly patched image and, with redirection disabled, keeps files off the laptops.",
+  "option_explanations": [
+   "The clone puts the source code on non-company devices, which the requirement forbids.",
+   "MDM can wipe a device later, but the code would still be stored on non-company laptops in the meantime.",
+   "Persistent desktops keep any malware between sessions and depend on each contractor to patch them.",
+   "Correct. A non-persistent virtual desktop environment resets each session and is patched centrally through the gold image."
+  ],
+  "selection_explanation": "Only the non-persistent VDI option satisfies all three conditions at once: no local storage of code, central patching, and a clean state each session.",
+  "question_type": "scenario",
+  "source": "Original Security+ SY0-701 practice question",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "acronym-batch-archgov",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2234",
+  "domain": "3.0",
+  "objective_id": "3.1",
+  "concept_id": "3.1-C12",
+  "difficulty": "medium",
+  "prompt": "A hospital learns that a flaw in the boot ROM of the System on Chip (SoC) used in its infusion pumps allows code to run before secure boot checks occur. The manufacturer confirms the boot ROM is fixed in silicon and cannot be updated. Which response is MOST appropriate?",
+  "options": [
+   "Isolate the pumps on a restricted segment, limit physical access, and plan hardware replacement",
+   "Ask the security operations center to remotely reimage each chip's boot ROM over the hospital network",
+   "Reflash the pumps' operating system so the vulnerable boot code is overwritten on each device",
+   "Keep the pumps on the clinical network and wait for the vendor's next firmware release"
+  ],
+  "correct_answer": 1,
+  "explanation": "A boot ROM flaw in the SoC cannot be patched, so the realistic response is compensating controls plus planned replacement.",
+  "option_explanations": [
+   "Correct. Segmentation and physical restrictions reduce exposure now, and replacement removes the unpatchable hardware later.",
+   "A SOC (Security Operations Center) monitors and responds; it cannot rewrite a ROM that the manufacturer says is fixed in silicon.",
+   "Reflashing the OS changes later boot stages, but the boot ROM itself is not rewritable and runs first.",
+   "A firmware release cannot change a read-only boot ROM, and leaving the pumps exposed ignores the risk."
+  ],
+  "selection_explanation": "Because the flaw is in unchangeable silicon, every patch-based option fails; compensating controls with a replacement plan is the most appropriate response.",
+  "question_type": "scenario",
+  "source": "Original Security+ SY0-701 practice question",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "acronym-batch-archgov",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2235",
+  "domain": "3.0",
+  "objective_id": "3.1",
+  "concept_id": "3.1-C10",
+  "difficulty": "medium",
+  "prompt": "IT plans to run its weekly authenticated vulnerability scan, with the same aggressive settings used on office servers, against the PLCs on a running production line. What is the MAIN concern an OT security engineer should raise?",
+  "options": [
+   "The scan would reveal the PLC passwords to IT staff, so confidentiality is the first concern.",
+   "The scan could disrupt fragile controllers and stop a physical process, risking safety and output.",
+   "PLCs lack IP addresses, so a network scan cannot reach them and would just waste the scanning window.",
+   "The scan would find too few vulnerabilities on PLCs to justify the scanner's licensing cost."
+  ],
+  "correct_answer": 2,
+  "explanation": "Operational technology prioritizes safety and availability, and aggressive scanning can crash some controllers mid-process.",
+  "option_explanations": [
+   "Authenticated scans use credentials but do not normally disclose them; and confidentiality is not the main OT concern here.",
+   "Correct. Some PLCs fail under heavy scan traffic, which can halt or destabilize the physical process.",
+   "Many modern PLCs are reachable over Ethernet and IP networks; the concern is that the scan reaches them, not that it cannot.",
+   "Cost is not the main issue; OT devices often have serious unpatched vulnerabilities."
+  ],
+  "selection_explanation": "Other options name minor or false issues; the main concern in OT is that the scan itself can cause a safety or availability incident.",
+  "question_type": "scenario",
+  "source": "Original Security+ SY0-701 practice question",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "acronym-batch-archgov",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2236",
+  "domain": "3.0",
+  "objective_id": "3.1",
+  "concept_id": "3.1-C31",
+  "difficulty": "medium",
+  "prompt": "Servers in a rack have dual power supplies, but both cords on each server plug into the same rack PDU. During maintenance that PDU's breaker trips and every server in the rack goes down, although the room UPS stays online. Which change BEST prevents a repeat?",
+  "options": [
+   "Replace the room UPS with a larger unit that offers longer battery runtime",
+   "Install a standby generator with an automatic transfer switch for the room",
+   "Add a second PDU on a separate circuit and move each server's second cord to it",
+   "Upgrade to a switched PDU so staff can power-cycle each individual outlet remotely"
+  ],
+  "correct_answer": 3,
+  "explanation": "The single PDU is the single point of failure, so a second PDU on a separate feed gives the dual power supplies real redundancy.",
+  "option_explanations": [
+   "The UPS stayed online; more battery capacity does not help when the PDU downstream of it fails.",
+   "A generator covers long utility outages, but the failure here was the rack PDU, not utility power.",
+   "Correct. A/B feeds from separate PDUs mean losing one PDU or circuit leaves each server powered.",
+   "Remote outlet control is a management convenience; it is still one PDU and still a single point of failure."
+  ],
+  "selection_explanation": "Each option improves power in some way, but only a second PDU addresses the component that actually failed.",
+  "question_type": "scenario",
+  "source": "Original Security+ SY0-701 practice question",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "acronym-batch-archgov",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2240",
+  "domain": "3.0",
+  "objective_id": "3.4",
+  "concept_id": "3.4-C05",
+  "difficulty": "medium",
+  "prompt": "A state agency's headquarters becomes unusable after an earthquake, and the agency director cannot be reached. Staff must keep issuing emergency permits from another building, and someone must be formally authorized to sign them. Which planning element MOST directly covers these needs?",
+  "options": [
+   "The DRP's restoration sequence for the permit database and its supporting servers",
+   "The incident response plan's escalation and communication matrix",
+   "COOP provisions for essential functions, succession and alternate facilities",
+   "A BIA that ranks the permit process by its maximum tolerable downtime"
+  ],
+  "correct_answer": 3,
+  "explanation": "Continuity of operations planning (COOP) covers essential functions, orders of succession and relocation to alternate facilities.",
+  "option_explanations": [
+   "Restoring the database helps, but it does not authorize a signer or relocate staff.",
+   "Escalation contacts do not delegate signing authority or provide an alternate site.",
+   "Correct. COOP plans specify essential functions, who succeeds an unavailable leader and where staff relocate.",
+   "A BIA ranks priorities; it informs the plan but does not provide succession or relocation arrangements."
+  ],
+  "selection_explanation": "Several options are useful inputs, but only COOP directly provides both delegated authority and an alternate facility for essential functions.",
+  "question_type": "scenario",
+  "source": "Original Security+ SY0-701 practice question",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "acronym-batch-archgov",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2241",
+  "domain": "3.0",
+  "objective_id": "3.4",
+  "concept_id": "3.4-C05",
+  "difficulty": "medium",
+  "prompt": "A manager is asked to build a contingency planning (CP) program for a federal system. A colleague says the existing restore-from-backup runbook already satisfies the requirement. Why is the colleague's view incomplete?",
+  "options": [
+   "CP covers insurance and contracts that transfer risk, which a runbook cannot provide.",
+   "CP means change procedures, so the runbook must first be approved by the change board.",
+   "CP requires a hot site, and a runbook cannot substitute for alternate processing capacity.",
+   "CP spans roles, BIA priorities, alternate processing and testing, beyond data restoration."
+  ],
+  "correct_answer": 4,
+  "explanation": "Contingency planning is the umbrella preparation for disruptions; a backup runbook is only one component of it.",
+  "option_explanations": [
+   "Risk transfer is a separate risk-management strategy, not what contingency planning means.",
+   "This confuses CP with change management; the abbreviation here means contingency planning.",
+   "CP does not mandate a hot site; the alternate site type depends on recovery requirements.",
+   "Correct. A CP program includes roles, priorities from the BIA, alternate arrangements and regular testing as well as restoration."
+  ],
+  "question_type": "scenario",
+  "source": "Original Security+ SY0-701 practice question",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "acronym-batch-archgov",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2243",
+  "domain": "3.0",
+  "objective_id": "3.1",
+  "concept_id": "3.1-C23",
+  "difficulty": "medium",
+  "prompt": "Credential-stuffing losses have an estimated ALE of $300,000. Option A, MFA costing $40,000 a year, is expected to cut ALE to $60,000. Option B, a fraud analytics platform costing $150,000 a year, is expected to cut ALE to $30,000. Judged by ROI, which option is better and why?",
+  "options": [
+   "Option B, because it lowers the ALE further than Option A is expected to",
+   "Option A, because its return is about 500% compared with about 80% for B",
+   "Option B, because higher spending better demonstrates due care",
+   "They are equal, because each one avoids more loss than it costs"
+  ],
+  "correct_answer": 2,
+  "explanation": "Return on investment for A is (240,000 - 40,000) / 40,000 = 500%; for B it is (270,000 - 150,000) / 150,000 = 80%.",
+  "option_explanations": [
+   "B removes more risk, but its cost is far higher, so its return per dollar is lower.",
+   "Correct. A's net benefit of $200,000 on $40,000 is about 500%; B's $120,000 on $150,000 is 80%.",
+   "Due care is a legal and governance concept; spending more does not raise ROI.",
+   "Both are positive, but their ROI differs greatly, so they are not equal."
+  ],
+  "question_type": "scenario",
+  "source": "Original Security+ SY0-701 practice question",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "acronym-batch-archgov",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2244",
+  "domain": "3.0",
+  "objective_id": "3.3",
+  "concept_id": "3.3-C01",
+  "difficulty": "medium",
+  "prompt": "A marketing team wants to share a customer dataset with an analytics vendor. Names and email addresses have been removed, but each row still holds full date of birth, postal code and gender. Why should the privacy team still treat the data as PII?",
+  "options": [
+   "Postal codes are classified as PHI, and PHI is the broader category that contains PII.",
+   "Date of birth on its own is a direct identifier, equivalent to a government ID number.",
+   "Those remaining fields can be combined with public records to re-identify many people.",
+   "Gender is a special category of data that makes each record regulated health data."
+  ],
+  "correct_answer": 3,
+  "explanation": "Personally identifiable information includes data that identifies people in combination; birth date, postal code and gender together are a well-known re-identification set.",
+  "option_explanations": [
+   "Postal codes are not PHI, and PHI is a subset of personal data, not a superset of PII.",
+   "Date of birth is shared by many people; it identifies mainly in combination with other fields.",
+   "Correct. These quasi-identifiers together can single out many individuals when matched against other data.",
+   "Gender is not health data, and it is not what makes this dataset identifiable on its own."
+  ],
+  "question_type": "scenario",
+  "source": "Original Security+ SY0-701 practice question",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "acronym-batch-archgov",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q2245",
+  "domain": "3.0",
+  "objective_id": "3.3",
+  "concept_id": "3.3-C01",
+  "difficulty": "medium",
+  "prompt": "A hospital and a consumer fitness app (not acting for any health plan or provider) both store users' heart-rate histories. A US compliance analyst says only the hospital's copy is PHI in the HIPAA sense. What explains this?",
+  "options": [
+   "Heart-rate data becomes PHI once it has been encrypted and stored at rest.",
+   "The app's data is PII, and one record cannot be both PII and PHI.",
+   "Raw sensor readings are physical measurements, so they cannot count as health information.",
+   "HIPAA PHI is health data held by covered entities or their business associates."
+  ],
+  "correct_answer": 4,
+  "explanation": "Under HIPAA, protected health information is individually identifiable health information held or transmitted by covered entities and their business associates, so the holder decides HIPAA status; consumer health apps outside HIPAA may still fall under other laws such as the FTC Health Breach Notification Rule.",
+  "option_explanations": [
+   "Encryption is a safeguard for PHI; it does not decide whether data is PHI.",
+   "PHI is identifiable health information, so a record can be both PII and PHI.",
+   "Heart-rate readings linked to a person are health information; the holder decides HIPAA status.",
+   "Correct. The hospital is a covered entity; the independent app is not, though other laws may still apply to it."
+  ],
+  "question_type": "scenario",
+  "source": "Original Security+ SY0-701 practice question",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "acronym-batch-archgov",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ }
+]

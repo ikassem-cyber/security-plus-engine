@@ -1,0 +1,31 @@
+{
+ "reviewer": "independent AI agent (not human/SME)",
+ "batch": "pbq-f0042",
+ "items": [
+  {
+   "pbq_id": "PBQ-0042",
+   "verdict": "approve_with_minor_edits",
+   "edits": [
+    {
+     "path": "tasks[1].prompt",
+     "from": "Every setting from the manifest and cluster summary is listed.",
+     "to": "All twelve settings from Task 1 are listed."
+    },
+    {
+     "path": "tasks[1].explanations.netpol",
+     "from": "explicit allows for the database and payments API meets the baseline.",
+     "to": "explicit allows (ingress to port 8443; egress to the database, the payments API and cluster DNS) meets the baseline."
+    }
+   ],
+   "notes": [
+    "Keys checked against Kubernetes behaviour: privileged:true grants all capabilities and host device access (f_priv correct); runAsUser:0 -> runAsNonRoot:true plus non-zero runAsUser (f_user; kubelet refuses to start a container that would run as UID 0; port 8443 is above 1024 so a non-root user can bind it); hostPath / -> f_vol; emptyDir is pod-scoped storage, not a node path mount, so scratch -> f_none; :latest -> f_tag (imagePullPolicy:Always is a correct distractor); inline DB_PASSWORD -> f_secret with rotation (base64 is encoding); secretKeyRef -> f_none (baseline explicitly allows Secrets, although Secrets are only base64 unless etcd encryption is enabled); no NetworkPolicy -> f_np; public dashboard with skippable sign-in -> f_dash (port change is obscurity); readOnlyRootFilesystem, limits, private scanned registry -> f_none. One defensible choice per item.",
+    "Edit 1: the old prompt claimed every setting from the manifest and cluster summary is listed, but 'API server audit logging' (and replicas/serviceAccountName) are not; the new wording is accurate.",
+    "Edit 2: a default-deny policy covering egress also blocks DNS and the service's own ingress; the explanation should name them so it is not technically incomplete.",
+    "Gate run (new_pbqs.check with existing=others, as replace_pbq.py does): passed, no problems, both before and after applying the edits. Selecting every T2-named row in T1 now scores 0/5 (was 1.57/5), so the known gap is closed. public_view contains no SECRET_KEYS (task 2 exposes only task_id, kind, points, prompt, items, choices).",
+    "Scoring: all-'No change' on T2 scores 4.17/10 (5/12), a reasonable guessing floor. The compliant/non-compliant judgement is now scored in both T1 and T2, so one misjudgement costs in both tasks; acceptable because T2 also tests choosing the right fix.",
+    "Remaining soft hint (unchanged from the live item, not gated): each T2 fix label targets a specific setting (f_priv, f_user, f_vol, f_tag, f_secret, f_np, f_dash), which can suggest the seven T1 violations. Distractors f_b64, f_pull, f_port and f_replicas also name settings, which dilutes this; accepted as inherent to a 'choose the fix' task.",
+    "Minor ambiguity: f_vol mentions keeping the emptyDir, which might tempt a learner to map 'scratch' to f_vol; f_none is clearly better because the scratch volume needs no change. Acceptable."
+   ]
+  }
+ ]
+}

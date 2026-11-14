@@ -1,0 +1,1426 @@
+[
+ {
+  "pbq_id": "PBQ-0076",
+  "title": "High availability, power runtime and capacity planning for a booking platform",
+  "competency": "bcdr_resilience",
+  "objective_ids": [
+   "3.4"
+  ],
+  "concept_ids": [
+   "3.4-C01",
+   "3.4-C02",
+   "3.4-C03",
+   "3.4-C04",
+   "3.4-C09",
+   "3.4-C10",
+   "3.4-C11",
+   "3.4-C23",
+   "3.4-C24",
+   "3.4-C25",
+   "3.4-C26"
+  ],
+  "acronym_ids": [
+   "ACR-297"
+  ],
+  "difficulty": "medium",
+  "estimated_minutes": 13,
+  "source": "Original Security+ SY0-701 practice PBQ (Claude Code, 2026-11-08); not a CompTIA item",
+  "scenario": "Tamsin Ferries runs its ticket booking platform from a server room at its harbour office and a second server room 2 km away, with customer-facing services at a single cloud provider. Before the summer timetable the board asked for a resilience review. You choose the availability technique for each requirement, check that the server room's power design still holds after new racks are added, and sort the capacity-planning actions.",
+  "constraints": [
+   "UPS vendor sheet (simplified model for this review): runtime = usable battery energy / load, and this formula applies at any load up to the UPS rating.",
+   "Power standard (policy): the UPS must carry the full IT load for at least 15 minutes, to cover a generator that fails to start automatically; the generator must run the site for 72 hours without refuelling.",
+   "Choose the technique that most directly meets each stated requirement."
+  ],
+  "exhibits": [
+   {
+    "title": "Availability requirements",
+    "type": "table",
+    "columns": [
+     "Req",
+     "Requirement"
+    ],
+    "rows": [
+     [
+      "H1",
+      "The web front end is stateless; at lunchtime traffic doubles, and the team wants to add or remove identical servers without users noticing"
+     ],
+     [
+      "H2",
+      "The bookings database must keep running if its server fails. The application connects to one database name and cannot be changed to spread its writes across servers"
+     ],
+     [
+      "H3",
+      "Online booking must survive an outage affecting the whole of the company's only cloud provider"
+     ],
+     [
+      "H4",
+      "A single vulnerability in one firewall vendor's operating system must not open both the outer and the inner firewall"
+     ],
+     [
+      "H5",
+      "A storm surge or regional grid failure must not take out both server rooms at once"
+     ]
+    ]
+   },
+   {
+    "title": "Harbour server room power",
+    "type": "table",
+    "columns": [
+     "Item",
+     "Value"
+    ],
+    "rows": [
+     [
+      "IT load today",
+      "18 kW"
+     ],
+     [
+      "New racks planned for June",
+      "+9 kW of IT load"
+     ],
+     [
+      "UPS rating",
+      "40 kW"
+     ],
+     [
+      "UPS usable battery energy",
+      "9 kWh"
+     ],
+     [
+      "Generator start and transfer time",
+      "45 seconds (automatic)"
+     ],
+     [
+      "Generator fuel tank",
+      "1,200 litres"
+     ],
+     [
+      "Generator fuel use with the June load, including cooling",
+      "25 litres per hour"
+     ]
+    ]
+   }
+  ],
+  "tasks": [
+   {
+    "task_id": "T1",
+    "kind": "match",
+    "points": 5,
+    "prompt": "Choose the technique that most directly meets each availability requirement. A choice may be used more than once or not at all.",
+    "items": [
+     {
+      "id": "H1",
+      "label": "H1"
+     },
+     {
+      "id": "H2",
+      "label": "H2"
+     },
+     {
+      "id": "H3",
+      "label": "H3"
+     },
+     {
+      "id": "H4",
+      "label": "H4"
+     },
+     {
+      "id": "H5",
+      "label": "H5"
+     }
+    ],
+    "choices": [
+     {
+      "id": "lb",
+      "label": "Load balancing"
+     },
+     {
+      "id": "cluster",
+      "label": "Failover clustering"
+     },
+     {
+      "id": "multicloud",
+      "label": "Multi-cloud"
+     },
+     {
+      "id": "diversity",
+      "label": "Platform diversity"
+     },
+     {
+      "id": "geo",
+      "label": "Geographic dispersion"
+     },
+     {
+      "id": "vertical",
+      "label": "Vertical scaling (one larger server)"
+     },
+     {
+      "id": "snapshots",
+      "label": "Snapshots"
+     }
+    ],
+    "solution": {
+     "H1": "lb",
+     "H2": "cluster",
+     "H3": "multicloud",
+     "H4": "diversity",
+     "H5": "geo"
+    },
+    "explanations": {
+     "H1": "Load balancing spreads requests across identical servers, and servers can be added or removed behind it. Because the tier is stateless, any server can answer any request. One larger server would still be a single point of failure.",
+     "H2": "A failover cluster makes several servers act as one system under a single name, with another node taking over when the active one fails. Load balancing spreads requests across several active servers, which needs an application that can share its writes between them; this one cannot. Snapshots help restore data but do not keep the service running.",
+     "H3": "Multi-cloud is the listed choice that addresses a provider-wide failure, provided the alternate deployment has independent dependencies. Geographic dispersion inside the same provider would not survive a provider-wide outage.",
+     "H4": "Platform diversity uses different vendors or technologies so that one flaw is less likely to defeat both layers. It reduces common vulnerabilities rather than guaranteeing them away: check the actual products, versions and shared components, because neither brand sameness nor difference proves a shared vulnerability.",
+     "H5": "Geographic dispersion places systems far enough apart that one regional event cannot affect both. Two rooms 2 km apart share the same storm and grid risk."
+    }
+   },
+   {
+    "task_id": "T2",
+    "kind": "numeric",
+    "points": 5,
+    "prompt": "Use the power exhibit and the vendor sheet's simplified model. Enter whole numbers.",
+    "fields": [
+     {
+      "id": "now",
+      "label": "UPS runtime at today's IT load (minutes)",
+      "answer": 30,
+      "tolerance": 0,
+      "explanation": "9 kWh / 18 kW = 0.5 hours = 30 minutes."
+     },
+     {
+      "id": "june",
+      "label": "UPS runtime after the June racks are added (minutes)",
+      "answer": 20,
+      "tolerance": 0,
+      "explanation": "18 + 9 = 27 kW. 9 kWh / 27 kW = 1/3 hour = 20 minutes, which still meets the 15-minute minimum. The UPS only has to bridge the 45 seconds before the generator takes the load; the 15 minutes is margin in case the generator fails to start."
+     },
+     {
+      "id": "maxload",
+      "label": "Largest total IT load the UPS battery can carry for the 15-minute minimum (kW)",
+      "answer": 36,
+      "tolerance": 0,
+      "explanation": "9 kWh / 0.25 hours = 36 kW. That is below the 40 kW rating, so battery energy, not the rating, is the limit."
+     },
+     {
+      "id": "hours",
+      "label": "Hours the generator can run on a full tank with the June load",
+      "answer": 48,
+      "tolerance": 0,
+      "explanation": "1,200 litres / 25 litres per hour = 48 hours."
+     },
+     {
+      "id": "fuel",
+      "label": "Extra fuel storage needed to meet the 72-hour requirement (litres)",
+      "answer": 600,
+      "tolerance": 0,
+      "explanation": "72 hours x 25 litres per hour = 1,800 litres; 1,800 - 1,200 = 600 litres. The UPS covers the short gap; the generator covers the long outage, so its fuel sets how long the site can run."
+     }
+    ]
+   },
+   {
+    "task_id": "T3",
+    "kind": "match",
+    "points": 3,
+    "prompt": "Sort each capacity-planning action into the area it plans for. A choice may be used more than once.",
+    "items": [
+     {
+      "id": "K1",
+      "label": "Only one engineer knows how to fail the database cluster over, and she is on leave in August"
+     },
+     {
+      "id": "K2",
+      "label": "Peak booking traffic is forecast to triple during the summer timetable launch"
+     },
+     {
+      "id": "K3",
+      "label": "The June racks need two more electrical circuits and extra cooling in the server room"
+     },
+     {
+      "id": "K4",
+      "label": "The fuel supplier must guarantee a delivery within 24 hours during a regional outage"
+     },
+     {
+      "id": "K5",
+      "label": "Database storage grows 40% a year and the array is already 70% full"
+     },
+     {
+      "id": "K6",
+      "label": "The night shift has one operator, but the recovery runbook needs two people working at the same time"
+     }
+    ],
+    "choices": [
+     {
+      "id": "people",
+      "label": "People"
+     },
+     {
+      "id": "technology",
+      "label": "Technology"
+     },
+     {
+      "id": "infrastructure",
+      "label": "Infrastructure"
+     }
+    ],
+    "solution": {
+     "K1": "people",
+     "K2": "technology",
+     "K3": "infrastructure",
+     "K4": "infrastructure",
+     "K5": "technology",
+     "K6": "people"
+    },
+    "explanations": {
+     "K1": "People: one person holding a critical skill is a single point of failure. Cross-train a second engineer.",
+     "K2": "Technology: more traffic needs more servers and bandwidth.",
+     "K3": "Infrastructure: power circuits and cooling are the facilities that support the systems.",
+     "K4": "Infrastructure: fuel keeps the facility's power running; it is part of the physical support for the systems, not a computing resource.",
+     "K5": "Technology: storage capacity is a computing resource that must grow ahead of demand.",
+     "K6": "People: the plan needs enough staff available, at the right time, to carry out recovery."
+    }
+   }
+  ],
+  "debrief": "Match the availability technique to the failure you need to survive: load balancing for stateless tiers that scale out, clustering for a system that must act as one server, multi-cloud for provider failure, platform diversity for a single vendor flaw, and geographic dispersion for regional events. For power, the UPS supplies immediate battery power for the seconds or minutes until the generator starts, and the generator's fuel determines how long a long outage can be ridden out. Recheck both whenever the load grows. Capacity planning covers people, technology and infrastructure.",
+  "content_review": {
+   "batch": "pbq-f3",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "pbq_id": "PBQ-0077",
+  "title": "Data types, sovereignty and protection methods across three countries",
+  "competency": "data_protection",
+  "objective_ids": [
+   "3.3"
+  ],
+  "concept_ids": [
+   "3.3-C01",
+   "3.3-C02",
+   "3.3-C03",
+   "3.3-C04",
+   "3.3-C05",
+   "3.3-C06",
+   "3.3-C13",
+   "3.3-C14",
+   "3.3-C15",
+   "3.3-C16",
+   "3.3-C17",
+   "3.3-C18",
+   "3.3-C19",
+   "3.3-C20",
+   "3.3-C21",
+   "3.3-C22",
+   "3.3-C23",
+   "3.3-C24",
+   "3.3-C25"
+  ],
+  "acronym_ids": [
+   "ACR-203"
+  ],
+  "difficulty": "medium",
+  "estimated_minutes": 14,
+  "source": "Original Security+ SY0-701 practice PBQ (Claude Code, 2026-11-08); not a CompTIA item",
+  "scenario": "Kestrel Metrology makes laboratory instruments. Its headquarters is in Country A, a subsidiary in Country B runs sales, service, customer analytics and the customer help desk, and a finance shared-service centre works from Country C. A new data governance lead must record what type of data each data set is, choose a protection method for each requirement raised by the three offices, and check the draft data-handling notes.",
+  "constraints": [
+   "Legal counsel's guidance (policy): personal data about Country B customers must be stored and processed only in data centres in Country B. Encrypting a copy does not make storing it elsewhere acceptable.",
+   "Token policy: only the token vault in Country B may map a token back to a customer's identity.",
+   "Choose the method that directly meets each requirement.",
+   "This scenario uses stable, random, non-cryptographic reference tokens. Only the protected Country B vault retains the token-to-identity mapping."
+  ],
+  "exhibits": [
+   {
+    "title": "Data sets",
+    "type": "table",
+    "columns": [
+     "Data set",
+     "Description"
+    ],
+    "rows": [
+     [
+      "D1",
+      "Country B customer records: names, contact details and service history (PII), whose handling is governed by Country B's data protection law"
+     ],
+     [
+      "D2",
+      "The calibration algorithm that makes the instruments more accurate than competitors'; it is not patented and is protected only by keeping it secret"
+     ],
+     [
+      "D3",
+      "The company's granted patents and registered product designs"
+     ],
+     [
+      "D4",
+      "Distributor contracts and correspondence with outside counsel about a dispute"
+     ],
+     [
+      "D5",
+      "Unreleased quarterly results and the group's bank statements"
+     ],
+     [
+      "D6",
+      "Raw sensor telemetry stored in a binary format that only the analysis software can decode"
+     ],
+     [
+      "D7",
+      "A plain-text CSV export of decoded telemetry that technicians open in a spreadsheet"
+     ],
+     [
+      "D8",
+      "Country B staff sick-leave records, whose handling is governed by Country B employment and privacy law"
+     ]
+    ]
+   },
+   {
+    "title": "Requirements raised by the offices",
+    "type": "table",
+    "columns": [
+     "Req",
+     "Requirement"
+    ],
+    "rows": [
+     [
+      "Q1",
+      "The Country B cloud tenant must refuse to create storage or compute in any region outside Country B"
+     ],
+     [
+      "Q2",
+      "Analysts in Country B must link telemetry records that belong to the same customer without ever seeing who the customer is; Country B support staff must be able to identify the real customer behind any record the analysts flag"
+     ],
+     [
+      "Q3",
+      "Field technicians must confirm that a downloaded firmware image is identical to the released file by comparing it with a published value"
+     ],
+     [
+      "Q4",
+      "The calibration algorithm ships inside the desktop app and must run on customers' PCs; reverse engineering it must be made harder"
+     ],
+     [
+      "Q5",
+      "Help-desk agents in Country B may see only the last three digits of a caller's phone number on screen"
+     ],
+     [
+      "Q6",
+      "Only the legal team and outside counsel may open the dispute folder"
+     ],
+     [
+      "Q7",
+      "The R&D servers that hold the calibration algorithm's source code must be unreachable from the office and guest networks"
+     ],
+     [
+      "Q8",
+      "Finance laptops carrying unreleased results must be unreadable if lost or stolen"
+     ],
+     [
+      "Q9",
+      "The monthly ledger upload from Country C to headquarters crosses the internet and must not be readable on the way"
+     ]
+    ]
+   }
+  ],
+  "tasks": [
+   {
+    "task_id": "T1",
+    "kind": "match",
+    "points": 4,
+    "prompt": "Record the most specific data type for each data set. A choice may be used more than once or not at all.",
+    "items": [
+     {
+      "id": "D1",
+      "label": "D1"
+     },
+     {
+      "id": "D2",
+      "label": "D2"
+     },
+     {
+      "id": "D3",
+      "label": "D3"
+     },
+     {
+      "id": "D4",
+      "label": "D4"
+     },
+     {
+      "id": "D5",
+      "label": "D5"
+     },
+     {
+      "id": "D6",
+      "label": "D6"
+     },
+     {
+      "id": "D7",
+      "label": "D7"
+     },
+     {
+      "id": "D8",
+      "label": "D8"
+     }
+    ],
+    "choices": [
+     {
+      "id": "regulated",
+      "label": "Regulated"
+     },
+     {
+      "id": "tradesecret",
+      "label": "Trade secret"
+     },
+     {
+      "id": "ip",
+      "label": "Intellectual property"
+     },
+     {
+      "id": "legal",
+      "label": "Legal information"
+     },
+     {
+      "id": "financial",
+      "label": "Financial information"
+     },
+     {
+      "id": "human",
+      "label": "Human-readable"
+     },
+     {
+      "id": "nonhuman",
+      "label": "Non-human-readable"
+     }
+    ],
+    "solution": {
+     "D1": "regulated",
+     "D2": "tradesecret",
+     "D3": "ip",
+     "D4": "legal",
+     "D5": "financial",
+     "D6": "nonhuman",
+     "D7": "human",
+     "D8": "regulated"
+    },
+    "explanations": {
+     "D1": "Regulated: a law governs how this personal data is handled, which sets obligations beyond the company's own choices.",
+     "D2": "Trade secret: its value depends on staying secret, and secrecy is its only protection. If it leaks, that protection is lost.",
+     "D3": "Intellectual property: patents and registered designs are legally protected creations. Unlike a trade secret, a patent is published.",
+     "D4": "Legal information: contracts and privileged correspondence about a dispute need careful handling and may be subject to legal hold.",
+     "D5": "Financial information: unreleased results and bank statements are sensitive financial data; early disclosure would harm the company. Unlike D1 and D8, the exhibit names no law that governs them, so financial is the most specific type.",
+     "D6": "Non-human-readable: binary data meant for machines. It is not protected by being hard to read; anyone with the right software can decode it.",
+     "D7": "Human-readable: plain text that a person can read directly once the file is opened.",
+     "D8": "Regulated: employment and privacy law govern health-related staff records, so this is regulated data like D1."
+    }
+   },
+   {
+    "task_id": "T2",
+    "kind": "match",
+    "points": 5,
+    "prompt": "Choose the protection method that directly meets each requirement. A choice may be used more than once or not at all.",
+    "items": [
+     {
+      "id": "Q1",
+      "label": "Q1"
+     },
+     {
+      "id": "Q2",
+      "label": "Q2"
+     },
+     {
+      "id": "Q3",
+      "label": "Q3"
+     },
+     {
+      "id": "Q4",
+      "label": "Q4"
+     },
+     {
+      "id": "Q5",
+      "label": "Q5"
+     },
+     {
+      "id": "Q6",
+      "label": "Q6"
+     },
+     {
+      "id": "Q7",
+      "label": "Q7"
+     },
+     {
+      "id": "Q8",
+      "label": "Q8"
+     },
+     {
+      "id": "Q9",
+      "label": "Q9"
+     }
+    ],
+    "choices": [
+     {
+      "id": "geo",
+      "label": "Geographic restrictions"
+     },
+     {
+      "id": "encryption",
+      "label": "Encryption"
+     },
+     {
+      "id": "hashing",
+      "label": "Hashing"
+     },
+     {
+      "id": "masking",
+      "label": "Masking"
+     },
+     {
+      "id": "tokenization",
+      "label": "Tokenization"
+     },
+     {
+      "id": "obfuscation",
+      "label": "Obfuscation"
+     },
+     {
+      "id": "segmentation",
+      "label": "Segmentation"
+     },
+     {
+      "id": "permissions",
+      "label": "Permission restrictions"
+     }
+    ],
+    "solution": {
+     "Q1": "geo",
+     "Q2": "tokenization",
+     "Q3": "hashing",
+     "Q4": "obfuscation",
+     "Q5": "masking",
+     "Q6": "permissions",
+     "Q7": "segmentation",
+     "Q8": "encryption",
+     "Q9": "encryption"
+    },
+    "explanations": {
+     "Q1": "Geographic restrictions limit where data may be stored or processed, which enforces the residency guidance. Encryption would not stop a resource being created abroad.",
+     "Q2": "Tokenization replaces each identity with a stable random token, so analysts can link records with the same token without knowing who it is, and only the Country B vault can map a token back (controlled reidentification). Partial masks may collide and do not guarantee a unique customer identifier. Hashing is not encryption, and hashed identifiers may still be recovered through a lookup table or by guessing candidate identifiers. A hash alone supplies no protected reidentification service, so hashing alone does not guarantee anonymity and does not meet the support requirement.",
+     "Q3": "Hashing produces a fixed digest; if the downloaded file's hash matches the published hash, the file is unchanged. Encryption protects confidentiality, not this comparison.",
+     "Q4": "Obfuscation makes code harder to understand while it still runs. Encryption cannot help here, because the code must be decrypted on the customer's PC to run.",
+     "Q5": "Masking shows only part of a value, such as the last three digits, so agents can confirm a caller without seeing the full number.",
+     "Q6": "Permission restrictions limit access to named people through access control and least privilege.",
+     "Q7": "Segmentation separates the R&D servers into their own network segment with no route from the office or guest networks.",
+     "Q8": "Encryption of data at rest (full-disk encryption) makes a lost laptop's data unreadable without the key.",
+     "Q9": "Encryption of data in transit, such as TLS or a VPN tunnel, keeps the upload unreadable while it crosses the internet."
+    }
+   },
+   {
+    "task_id": "T3",
+    "kind": "multi_select",
+    "points": 3,
+    "prompt": "Select EVERY statement in the draft data-handling notes that is correct.",
+    "choices": [
+     {
+      "id": "binary",
+      "label": "D6 needs no further protection because it is in a binary format that people cannot read."
+     },
+     {
+      "id": "states",
+      "label": "The Country B customer database is data at rest on disk, data in transit while it replicates between the two Country B data centres, and data in use while the service application holds records in memory to display them."
+     },
+     {
+      "id": "sovereignty",
+      "label": "Under data sovereignty, the Country B customer data is subject to Country B's laws because it is stored and processed there, even though the parent company is in Country A."
+     },
+     {
+      "id": "backup",
+      "label": "A backup copy of the Country B customer database may be kept at headquarters in Country A as long as it is encrypted."
+     },
+     {
+      "id": "hashnames",
+      "label": "Replacing customer names with their hashes would let help-desk agents read the names back when a customer calls."
+     },
+     {
+      "id": "geolocation",
+      "label": "Sign-ins to the Country B tenant can be restricted using the geolocation of the connecting address, so attempts from outside approved countries are blocked."
+     },
+     {
+      "id": "same",
+      "label": "Tokenization and encryption work the same way: anyone who knows the algorithm can recover the original value."
+     }
+    ],
+    "solution": [
+     "states",
+     "sovereignty",
+     "geolocation"
+    ],
+    "explanations": {
+     "binary": "Incorrect. Non-human-readable data can still be decoded with the right software, so it needs real protection such as access control or encryption.",
+     "states": "Correct. Stored data is at rest, data moving across a network is in transit, and data being processed in memory is in use. The same data passes through all three states.",
+     "sovereignty": "Correct. Data sovereignty means data is subject to the laws of the country where it is stored or processed.",
+     "backup": "Incorrect. Counsel's guidance says the data must stay in Country B, and that encrypting a copy does not change this.",
+     "hashnames": "Incorrect. Hashing has no inverse decryption operation, but names may still be recovered by guessing candidates or using a lookup table; it gives agents no controlled way to read names back. The stated requirement calls for controlled lookup through the protected token vault.",
+     "geolocation": "Correct. Geolocation of the connecting address can drive a geographic restriction on access. Address-based location is not perfect (a VPN can hide it), so it supports other controls rather than replacing them.",
+     "same": "Incorrect. These random reference tokens can be mapped back only through the protected vault that holds the mapping. Encrypted data can be decrypted only with the key; knowing the algorithm alone is insufficient."
+    }
+   }
+  ],
+  "debrief": "Start by recording what type of data you hold, because the type drives the obligations: regulated data has legal rules, a trade secret is lost once disclosed, and binary data is not protected just because people cannot read it. Data sovereignty and geolocation decide which country's laws apply, and geographic restrictions enforce where data may live. Then pick the method that fits the requirement: tokenize to link without identity, hash to check integrity, mask to show part of a value, obfuscate code that must still run, encrypt data at rest and in transit, and use segmentation and permissions to limit who can reach it.",
+  "content_review": {
+   "batch": "pbq-f3",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "pbq_id": "PBQ-0079",
+  "title": "Release pipeline security gates and the deployment plan's technical implications",
+  "competency": "secure_operations",
+  "objective_ids": [
+   "4.1",
+   "1.3"
+  ],
+  "concept_ids": [
+   "4.1-C28",
+   "4.1-C29",
+   "4.1-C30",
+   "4.1-C31",
+   "4.1-C32",
+   "4.1-C33",
+   "1.3-C07",
+   "1.3-C09",
+   "1.3-C10",
+   "1.3-C11",
+   "1.3-C12",
+   "1.3-C14",
+   "1.3-C15"
+  ],
+  "acronym_ids": [
+   "ACR-010",
+   "ACR-314",
+   "ACR-106"
+  ],
+  "difficulty": "medium",
+  "estimated_minutes": 13,
+  "source": "Original Security+ SY0-701 practice PBQ (Claude Code, 2026-11-08); not a CompTIA item",
+  "scenario": "Larkspur Travel is preparing release 5.2 of its booking API and desktop booking client. The security team must name the application security technique that meets each requirement in the release checklist, then review the deployment plan for the approved change, deciding what each row needs before the weekend deployment.",
+  "constraints": [
+   "Change approval (policy): the approved change covers deploying release 5.2 and the configuration it needs. Anything outside that scope needs its own change request.",
+   "Environment: production servers run application allow listing by file hash, and outbound traffic from production is limited to an egress allow list.",
+   "The billing system's vendor went out of business in 2019; there is no vendor support or patch for it."
+  ],
+  "exhibits": [
+   {
+    "title": "Release 5.2 security checklist",
+    "type": "table",
+    "columns": [
+     "Req",
+     "Requirement"
+    ],
+    "rows": [
+     [
+      "G1",
+      "Before code is merged, find SQL queries built by joining strings together, without running the application"
+     ],
+     [
+      "G2",
+      "In a test environment, feed the file-upload parser millions of malformed files and watch for crashes and hangs"
+     ],
+     [
+      "G3",
+      "The desktop client's auto-updater must refuse any update file that did not come from Larkspur or was changed after release"
+     ],
+     [
+      "G4",
+      "The session cookie must be sent only over HTTPS, never plain HTTP, and must not be readable by page scripts"
+     ],
+     [
+      "G5",
+      "The application's own server-side code must accept only whole numbers from 1 to 9 in the passenger-count field"
+     ],
+     [
+      "G6",
+      "Customer-supplied report templates contain scripts; the report service must run them so they cannot read the file system or open network connections"
+     ],
+     [
+      "G7",
+      "After release, the team must be alerted when failed sign-ins or server errors on the booking API rise above normal"
+     ],
+     [
+      "G8",
+      "The API's request handler must reject request bodies over 64 KB and any field it does not expect"
+     ]
+    ]
+   },
+   {
+    "title": "Deployment plan for release 5.2",
+    "type": "table",
+    "columns": [
+     "Row",
+     "Plan entry"
+    ],
+    "rows": [
+     [
+      "P1",
+      "Release 5.2 calls a new fraud-scoring service at api.fraudcheck.example"
+     ],
+     [
+      "P2",
+      "Release 5.2 replaces the booking service's main executable with a new build"
+     ],
+     [
+      "P3",
+      "The deployment engineer will also turn off the WAF for the evening to avoid false blocks during testing"
+     ],
+     [
+      "P4",
+      "Loading the new cookie settings requires restarting the web server service on each node; the load balancer drains each node first, so users see no outage"
+     ],
+     [
+      "P5",
+      "The database migration locks the bookings table for about 20 minutes; no bookings can be taken during that time"
+     ],
+     [
+      "P6",
+      "The billing system reads the booking API's version 1 XML responses, and release 5.2 changes that format"
+     ],
+     [
+      "P7",
+      "The booking API depends on the shared identity service, which is being upgraded on the same weekend"
+     ],
+     [
+      "P8",
+      "Release 5.2 adds an internal metrics page at /internal/metrics, which must not be reachable from the internet; the edge WAF blocks any path on its deny list"
+     ],
+     [
+      "P9",
+      "The runbook and release notes are updated, and the backout plan was tested in staging last week"
+     ]
+    ]
+   }
+  ],
+  "tasks": [
+   {
+    "task_id": "T1",
+    "kind": "match",
+    "points": 5,
+    "prompt": "Choose the technique that meets each checklist requirement. A choice may be used more than once or not at all.",
+    "items": [
+     {
+      "id": "G1",
+      "label": "G1"
+     },
+     {
+      "id": "G2",
+      "label": "G2"
+     },
+     {
+      "id": "G3",
+      "label": "G3"
+     },
+     {
+      "id": "G4",
+      "label": "G4"
+     },
+     {
+      "id": "G5",
+      "label": "G5"
+     },
+     {
+      "id": "G6",
+      "label": "G6"
+     },
+     {
+      "id": "G7",
+      "label": "G7"
+     },
+     {
+      "id": "G8",
+      "label": "G8"
+     }
+    ],
+    "choices": [
+     {
+      "id": "validation",
+      "label": "Input validation"
+     },
+     {
+      "id": "cookies",
+      "label": "Secure cookie attributes"
+     },
+     {
+      "id": "sast",
+      "label": "Static code analysis"
+     },
+     {
+      "id": "fuzzing",
+      "label": "Dynamic analysis (fuzzing)"
+     },
+     {
+      "id": "signing",
+      "label": "Code signing"
+     },
+     {
+      "id": "sandbox",
+      "label": "Sandboxing"
+     },
+     {
+      "id": "monitoring",
+      "label": "Monitoring"
+     },
+     {
+      "id": "hashpage",
+      "label": "Publishing a SHA-256 hash on the download page"
+     },
+     {
+      "id": "waf",
+      "label": "A WAF rule in front of the application"
+     }
+    ],
+    "solution": {
+     "G1": "sast",
+     "G2": "fuzzing",
+     "G3": "signing",
+     "G4": "cookies",
+     "G5": "validation",
+     "G6": "sandbox",
+     "G7": "monitoring",
+     "G8": "validation"
+    },
+    "explanations": {
+     "G1": "Static code analysis examines source code without running it, so it can find unsafe query building before merge.",
+     "G2": "Fuzzing is dynamic analysis: it runs the code with large volumes of malformed input to find crashes and hangs.",
+     "G3": "Code signing lets the updater check that a file was signed with Larkspur's private key and has not changed since. A hash on the download page shows the file is unchanged, but it does not prove who published it, and an attacker who can change the page can change the hash too.",
+     "G4": "Secure cookie attributes: Secure keeps the cookie on HTTPS only, and HttpOnly stops page scripts from reading it.",
+     "G5": "Input validation in the application's own code checks type and range. A WAF rule sits outside the application, and the requirement is for the application's own code.",
+     "G6": "Sandboxing runs untrusted code in a restricted environment that cannot reach resources beyond what it is allowed.",
+     "G7": "Monitoring collects and reviews logs and events after deployment, and alerts when activity departs from normal.",
+     "G8": "Input validation also covers size and expected structure: the handler rejects bodies that are too large or contain unexpected fields."
+    }
+   },
+   {
+    "task_id": "T2",
+    "kind": "match",
+    "points": 5,
+    "prompt": "Choose what each row of the deployment plan needs. A choice may be used more than once or not at all.",
+    "items": [
+     {
+      "id": "P1",
+      "label": "P1"
+     },
+     {
+      "id": "P2",
+      "label": "P2"
+     },
+     {
+      "id": "P3",
+      "label": "P3"
+     },
+     {
+      "id": "P4",
+      "label": "P4"
+     },
+     {
+      "id": "P5",
+      "label": "P5"
+     },
+     {
+      "id": "P6",
+      "label": "P6"
+     },
+     {
+      "id": "P7",
+      "label": "P7"
+     },
+     {
+      "id": "P8",
+      "label": "P8"
+     },
+     {
+      "id": "P9",
+      "label": "P9"
+     }
+    ],
+    "choices": [
+     {
+      "id": "lists",
+      "label": "Update the allow list or deny list that the change affects, as part of the approved change"
+     },
+     {
+      "id": "remove",
+      "label": "Remove it from the plan: it is a restricted activity outside the approved scope"
+     },
+     {
+      "id": "restart",
+      "label": "Keep it, and write the service restarts and a health check after each one into the implementation steps"
+     },
+     {
+      "id": "downtime",
+      "label": "Schedule the planned downtime inside the maintenance window and notify customers and stakeholders"
+     },
+     {
+      "id": "legacy",
+      "label": "Test the billing system against release 5.2 in staging before deployment"
+     },
+     {
+      "id": "sequence",
+      "label": "Record the dependency and order the work so the identity service upgrade is verified first"
+     },
+     {
+      "id": "nochange",
+      "label": "No change needed"
+     },
+     {
+      "id": "disableallow",
+      "label": "Turn off application allow listing during the deployment so the new files are not blocked"
+     },
+     {
+      "id": "vendorpatch",
+      "label": "Ask the billing system's vendor for a compatibility patch before go-live"
+     }
+    ],
+    "solution": {
+     "P1": "lists",
+     "P2": "lists",
+     "P3": "remove",
+     "P4": "restart",
+     "P5": "downtime",
+     "P6": "legacy",
+     "P7": "sequence",
+     "P8": "lists",
+     "P9": "nochange"
+    },
+    "explanations": {
+     "P1": "Update the egress allow list: production can reach only listed destinations, so without the change the fraud check fails after go-live.",
+     "P2": "Update the application allow list with the new build's hash: otherwise the server will block the new executable. Turning allow listing off would remove a control without approval.",
+     "P3": "Remove it: turning off the WAF is outside the approved scope and weakens protection. It is a restricted activity that needs its own change request, if it is needed at all.",
+     "P4": "Keep the restart and plan it: restarts are part of the implementation and need checks, but the drained rolling restart causes no outage, so no downtime is needed.",
+     "P5": "Schedule the downtime: the service is unavailable for about 20 minutes, so it belongs in the maintenance window with users and stakeholders told in advance.",
+     "P6": "Test the legacy billing system: it is unsupported, so the only way to know whether it handles the new format is to test it. There is no vendor to ask.",
+     "P7": "Record the dependency and sequence the work: changing both services at once makes failures hard to diagnose and back out.",
+     "P8": "Update the WAF deny list: adding the new path to the deny list keeps the internal page off the internet.",
+     "P9": "No change needed: documentation is updated and the backout plan has been tested."
+    }
+   }
+  ],
+  "debrief": "Each release gate catches a different kind of flaw: static analysis reads code before it runs, fuzzing runs it with bad input, input validation and secure cookies are built into the application, code signing proves where an update came from, sandboxing contains untrusted code, and monitoring watches the release in production. A deployment plan must also handle the technical side of change: update allow and deny lists instead of turning controls off, remove anything outside the approved scope, plan restarts and downtime, test legacy systems that depend on the change, and sequence work around dependencies.",
+  "content_review": {
+   "batch": "pbq-f3",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "pbq_id": "PBQ-0080",
+  "title": "Choosing architecture models and naming the deciding considerations",
+  "competency": "cloud_security",
+  "objective_ids": [
+   "3.1"
+  ],
+  "concept_ids": [
+   "3.1-C01",
+   "3.1-C02",
+   "3.1-C03",
+   "3.1-C04",
+   "3.1-C05",
+   "3.1-C06",
+   "3.1-C07",
+   "3.1-C08",
+   "3.1-C22",
+   "3.1-C23",
+   "3.1-C24",
+   "3.1-C25",
+   "3.1-C26",
+   "3.1-C27",
+   "3.1-C28",
+   "3.1-C29",
+   "3.1-C30",
+   "3.1-C31",
+   "3.1-C32",
+   "3.1-C21"
+  ],
+  "acronym_ids": [
+   "ACR-108",
+   "ACR-186",
+   "ACR-236",
+   "ACR-109",
+   "ACR-258",
+   "ACR-095",
+   "ACR-112"
+  ],
+  "difficulty": "medium",
+  "estimated_minutes": 13,
+  "source": "Original Security+ SY0-701 practice PBQ (Claude Code, 2026-11-08); not a CompTIA item",
+  "scenario": "Ashgrove Ceramics, a tableware manufacturer with two factories and an online shop, is drawing up a three-year architecture plan. The architecture board wants each workload placed on the model that fits its stated needs, each design note labelled with the consideration it addresses, and the incorrect statements removed from the draft before approval.",
+  "constraints": [
+   "Choose the model that meets every need stated for the workload, with the least work for Ashgrove's own staff.",
+   "For each design note, choose the consideration it most directly addresses."
+  ],
+  "exhibits": [
+   {
+    "title": "Workloads",
+    "type": "table",
+    "columns": [
+     "Workload",
+     "Stated needs"
+    ],
+    "rows": [
+     [
+      "W1",
+      "Create product thumbnails whenever an image is uploaded, a few times an hour with occasional bursts; pay only when it runs; manage no servers"
+     ],
+     [
+      "W2",
+      "Email and calendars for 300 staff; no in-house developers; the provider should run the whole application"
+     ],
+     [
+      "W3",
+      "Kiln control servers that must react to factory sensors immediately and keep working when the internet link is down"
+     ],
+     [
+      "W4",
+      "An old order-planning application that needs a specific older operating system and a custom driver; move it to the cloud quickly without redesign, keeping control of the OS"
+     ],
+     [
+      "W5",
+      "Developers write the online shop's code and want the provider to patch the OS and runtime, so they only deploy code; the shop runs continuously as a long-running web application"
+     ],
+     [
+      "W6",
+      "Consolidate 20 under-used physical servers, a mix of Windows and Linux, in the company's own server room to cut space and power"
+     ],
+     [
+      "W7",
+      "The online shop: separate teams must release search, basket and checkout independently, and checkout must scale on its own during sales"
+     ],
+     [
+      "W8",
+      "Package a Linux reporting tool with its libraries so it runs identically on laptops and in the cloud and starts in seconds"
+     ],
+     [
+      "W9",
+      "Payroll: HR wants a ready-made payroll application operated entirely by the provider"
+     ]
+    ]
+   },
+   {
+    "title": "Design notes",
+    "type": "table",
+    "columns": [
+     "Note",
+     "Text"
+    ],
+    "rows": [
+     [
+      "N1",
+      "The SaaS provider contractually takes on operating and securing the platform, with service credits under the SLA if it fails"
+     ],
+     [
+      "N2",
+      "The ICS kiln controller's embedded firmware is no longer updated by its vendor, so it stays on an isolated network"
+     ],
+     [
+      "N3",
+      "Because the shop's environment is defined in IaC templates, it can be rebuilt in another region in 40 minutes after a failure"
+     ],
+     [
+      "N4",
+      "Checkout must grow from 4 to 40 instances during seasonal sales and shrink again afterwards"
+     ],
+     [
+      "N5",
+      "The glazing robot must react to sensor input within 10 ms; a round trip to the nearest cloud region takes about 40 ms"
+     ],
+     [
+      "N6",
+      "The factory's electrical supply cannot support another rack of servers"
+     ],
+     [
+      "N7",
+      "The on-premises firewall appliance's vendor releases security fixes twice a year, while the PaaS provider patches the runtime continuously"
+     ],
+     [
+      "N8",
+      "The demand-forecasting model needs more GPU processing capacity than any server Ashgrove owns"
+     ],
+     [
+      "N9",
+      "A new shop region can be brought online from the standard templates in one afternoon"
+     ]
+    ]
+   }
+  ],
+  "tasks": [
+   {
+    "task_id": "T1",
+    "kind": "match",
+    "points": 5,
+    "prompt": "Choose the model that most specifically meets each workload's stated needs; where two models meet them fully and equally, either is accepted. A choice may be used more than once or not at all.",
+    "items": [
+     {
+      "id": "W1",
+      "label": "W1"
+     },
+     {
+      "id": "W2",
+      "label": "W2"
+     },
+     {
+      "id": "W3",
+      "label": "W3"
+     },
+     {
+      "id": "W4",
+      "label": "W4"
+     },
+     {
+      "id": "W5",
+      "label": "W5"
+     },
+     {
+      "id": "W6",
+      "label": "W6"
+     },
+     {
+      "id": "W7",
+      "label": "W7"
+     },
+     {
+      "id": "W8",
+      "label": "W8"
+     },
+     {
+      "id": "W9",
+      "label": "W9"
+     }
+    ],
+    "choices": [
+     {
+      "id": "onprem",
+      "label": "On-premises"
+     },
+     {
+      "id": "iaas",
+      "label": "IaaS"
+     },
+     {
+      "id": "paas",
+      "label": "PaaS"
+     },
+     {
+      "id": "saas",
+      "label": "SaaS"
+     },
+     {
+      "id": "serverless",
+      "label": "Serverless"
+     },
+     {
+      "id": "microservices",
+      "label": "Microservices"
+     },
+     {
+      "id": "containers",
+      "label": "Containerization"
+     },
+     {
+      "id": "virtualization",
+      "label": "Virtualization"
+     }
+    ],
+    "solution": {
+     "W1": "serverless",
+     "W2": "saas",
+     "W3": "onprem",
+     "W4": "iaas",
+     "W5": [
+      "paas",
+      "serverless"
+     ],
+     "W6": "virtualization",
+     "W7": "microservices",
+     "W8": "containers",
+     "W9": "saas"
+    },
+    "explanations": {
+     "W1": "Serverless: the provider runs code on demand when an event occurs, the company manages no servers, and billing is per execution. A typical PaaS deployment keeps application instances provisioned, and billed, between uploads.",
+     "W2": "SaaS: the provider runs the complete application; the company only configures it and manages its users and data.",
+     "W3": "On-premises: control that must react immediately and keep working without the internet has to run locally. Any cloud model depends on the link.",
+     "W4": "IaaS: the company gets virtual machines and keeps control of the operating system, so the old OS and custom driver can move without redesign. PaaS would not let it choose the OS or install a driver.",
+     "W5": "PaaS or serverless: both let the provider patch the OS and runtime while the developers deploy only code. A managed PaaS runs the web application continuously, and serverless application platforms can also host long-running web services. IaaS would leave OS patching to the company.",
+     "W6": "Virtualization: a hypervisor runs many virtual machines, each with its own full operating system, so Windows and Linux can share hosts. Containers share the host's kernel, so one host cannot run both Windows and Linux containers natively. On-premises says where the servers run, not how 20 of them are consolidated.",
+     "W7": "Microservices: the application is split into small, independent services that teams release and scale separately. Containers are often used to run them, but the requirement is about how the application is built.",
+     "W8": "Containerization packages the tool with its dependencies in a lightweight container that shares the host kernel, so it runs the same everywhere and starts in seconds.",
+     "W9": "SaaS: as with W2, a finished application is run entirely by the provider."
+    }
+   },
+   {
+    "task_id": "T2",
+    "kind": "match",
+    "points": 5,
+    "prompt": "Choose the consideration each design note most directly addresses. A choice may be used more than once or not at all.",
+    "items": [
+     {
+      "id": "N1",
+      "label": "N1"
+     },
+     {
+      "id": "N2",
+      "label": "N2"
+     },
+     {
+      "id": "N3",
+      "label": "N3"
+     },
+     {
+      "id": "N4",
+      "label": "N4"
+     },
+     {
+      "id": "N5",
+      "label": "N5"
+     },
+     {
+      "id": "N6",
+      "label": "N6"
+     },
+     {
+      "id": "N7",
+      "label": "N7"
+     },
+     {
+      "id": "N8",
+      "label": "N8"
+     },
+     {
+      "id": "N9",
+      "label": "N9"
+     }
+    ],
+    "choices": [
+     {
+      "id": "availability",
+      "label": "Availability"
+     },
+     {
+      "id": "resilience",
+      "label": "Resilience"
+     },
+     {
+      "id": "cost",
+      "label": "Cost"
+     },
+     {
+      "id": "responsiveness",
+      "label": "Responsiveness"
+     },
+     {
+      "id": "scalability",
+      "label": "Scalability"
+     },
+     {
+      "id": "deployment",
+      "label": "Ease of deployment"
+     },
+     {
+      "id": "transference",
+      "label": "Risk transference"
+     },
+     {
+      "id": "recovery",
+      "label": "Ease of recovery"
+     },
+     {
+      "id": "patchavail",
+      "label": "Patch availability"
+     },
+     {
+      "id": "inability",
+      "label": "Inability to patch"
+     },
+     {
+      "id": "power",
+      "label": "Power"
+     },
+     {
+      "id": "compute",
+      "label": "Compute"
+     }
+    ],
+    "solution": {
+     "N1": "transference",
+     "N2": "inability",
+     "N3": "recovery",
+     "N4": "scalability",
+     "N5": "responsiveness",
+     "N6": "power",
+     "N7": "patchavail",
+     "N8": "compute",
+     "N9": "deployment"
+    },
+    "explanations": {
+     "N1": "Risk transference: part of the risk of running the platform moves to the provider by contract. Ashgrove still remains accountable for its own data.",
+     "N2": "Inability to patch: the controller cannot receive fixes, so the design compensates by isolating it.",
+     "N3": "Ease of recovery: templates let the environment be restored quickly and consistently after a failure.",
+     "N4": "Scalability: the service must grow and shrink with demand.",
+     "N5": "Responsiveness: the cloud round trip is slower than the robot's required reaction time, which rules the cloud out for this control loop.",
+     "N6": "Power: the site's electrical supply limits what can be hosted there.",
+     "N7": "Patch availability: how often and how readily fixes are released differs between the two options.",
+     "N8": "Compute: the workload needs more processing capacity than the company owns.",
+     "N9": "Ease of deployment: standard templates make a new environment quick and simple to set up. This note is about building something new; N3 is about restoring after a failure."
+    }
+   },
+   {
+    "task_id": "T3",
+    "kind": "multi_select",
+    "points": 4,
+    "prompt": "Select EVERY statement in the draft architecture plan that is correct.",
+    "choices": [
+     {
+      "id": "kernel",
+      "label": "Containers on one host share that host's kernel, so a kernel vulnerability can affect every container on it."
+     },
+     {
+      "id": "serverless",
+      "label": "With serverless, Ashgrove has no remaining security responsibilities, because the provider runs everything."
+     },
+     {
+      "id": "iac",
+      "label": "IaC templates should be version-controlled and reviewed, because a mistake in one template is repeated in every environment built from it."
+     },
+     {
+      "id": "decentral",
+      "label": "A decentralized design, with independent systems at each factory, avoids a single point of failure but makes consistent policy enforcement and monitoring harder."
+     },
+     {
+      "id": "central",
+      "label": "A centralized design always gives better availability than a decentralized one."
+     },
+     {
+      "id": "accountable",
+      "label": "Moving payroll to SaaS makes the provider accountable for the employee data, so Ashgrove no longer needs to control who can access it."
+     },
+     {
+      "id": "vmfast",
+      "label": "Virtual machines start faster and use less memory than containers, because each has its own operating system."
+     }
+    ],
+    "solution": [
+     "kernel",
+     "iac",
+     "decentral"
+    ],
+    "explanations": {
+     "kernel": "Correct. Containers are isolated processes on a shared kernel; a kernel flaw can affect all of them. Virtual machines each have their own kernel.",
+     "serverless": "Incorrect. The customer still secures its own code, data, access permissions and configuration.",
+     "iac": "Correct. IaC makes deployments repeatable, which also repeats errors. Version control and review catch them before deployment.",
+     "decentral": "Correct. Spreading systems out removes the central single point of failure, but each site must be secured and monitored to the same standard.",
+     "central": "Incorrect. A centralized design can be a single point of failure; availability depends on the redundancy built in, not on centralization itself.",
+     "accountable": "Incorrect. Risk transference is partial. Ashgrove still owns the data and must manage its users' access and configuration.",
+     "vmfast": "Incorrect. It is the reverse: because each VM boots its own operating system, VMs are heavier and slower to start than containers."
+    }
+   }
+  ],
+  "debrief": "Pick the model that meets every stated need with the least work for your own staff: SaaS for a finished application, PaaS when you only bring code, IaaS when you must control the OS, serverless for event-driven code, on-premises when local control or offline operation is essential, virtualization for mixed operating systems, containers for portable packaging, and microservices for independently released parts. Name the consideration each decision addresses, and remember that moving to a provider transfers only part of the risk.",
+  "content_review": {
+   "batch": "pbq-f3",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ }
+]

@@ -164,7 +164,7 @@
       "In the accounting application's own audit and activity logs",
       "In the firewall logs for the connection to the app",
       "In the IDS logs, as a signature match for the login",
-      "Only in the stolen user's email inbox"
+      "In the stolen user's email inbox"
     ],
     "correct_answer": 1,
     "explanation": "Application logs capture user actions that network devices cannot see.",
@@ -257,7 +257,7 @@
       "The attacker likely cleared them; use copies sent to the SIEM",
       "Nothing happened after 02:14, because no further events were logged",
       "The endpoint agent was upgraded at 02:14, which is normal",
-      "The server's clock is wrong, so all its logs must be discarded"
+      "The server's clock drifted, so its logs cannot be relied on"
     ],
     "correct_answer": 1,
     "explanation": "Attackers may clear local logs; centralized log forwarding preserves evidence.",
@@ -266,7 +266,7 @@
       "Correct. Log clearing is a common anti-forensic step. Logs that were already forwarded to a central SIEM or collector survive, which is why central logging matters.",
       "Missing logs mean missing evidence, not missing activity.",
       "An agent upgrade does not explain a recorded log-clear event.",
-      "Nothing suggests a clock problem, and discarding evidence would be wrong."
+      "Nothing suggests clock drift, and the log-cleared event points to deliberate tampering."
     ],
     "selection_explanation": "MOST appropriate: a log-clear event during an incident points to tampering, and central copies are the answer.",
     "purpose": "assessment",
@@ -374,13 +374,13 @@
     "domain": "4.0",
     "objective_id": "4.9",
     "concept_id": "4.9-C06",
-    "difficulty": "hard",
+    "difficulty": "medium",
     "question_type": "scenario",
     "prompt": "An analyst suspects malware is contacting its controller through domain names that change daily. Full packet captures are not available, and the traffic is encrypted. Which data source is MOST useful?",
     "options": [
-      "Firewall logs filtered so they show only the denied traffic",
+      "Firewall logs filtered to show the denied outbound traffic",
       "The application log of the company's intranet portal",
-      "The quarterly vulnerability scan report",
+      "NetFlow records of outbound connections",
       "DNS query logs showing which hosts resolved odd domains"
     ],
     "correct_answer": 4,
@@ -389,7 +389,7 @@
     "option_explanations": [
       "Denied traffic alone would miss successful connections, and firewall logs typically show addresses, not the domain names.",
       "The intranet application is unrelated to outbound lookups.",
-      "A scan report does not show lookups or connections.",
+      "Flow records show addresses, ports and volumes, but not the domain names that change daily, so they reveal far less about this pattern than DNS logs.",
       "Correct. DNS logs show which internal hosts looked up which names, even when the later traffic is encrypted. Many random-looking new domains are a classic sign of algorithm-generated command and control."
     ],
     "selection_explanation": "MOST useful: the clue is the changing domain names, which DNS logs record.",
@@ -410,7 +410,7 @@
     "prompt": "A suspicious email claims to come from the CEO. The analyst wants to find which mail servers actually handled it and whether its sender authentication passed. What should the analyst examine?",
     "options": [
       "The email's header metadata and authentication results",
-      "Only the email's visible body text and signature block",
+      "The email's visible body text and signature block",
       "The CEO's own laptop and its endpoint process logs",
       "The perimeter firewall's denied-traffic summary for the day"
     ],
@@ -469,7 +469,7 @@
     "question_type": "scenario",
     "prompt": "A photo posted by an employee on social media is being reviewed after a physical security incident. Which concern about the image's metadata is MOST relevant?",
     "options": [
-      "Image metadata always proves which person took the photo",
+      "Image metadata reliably identifies who took the photo",
       "EXIF data may show where and when it was taken, and can be edited",
       "Metadata in images is encrypted, so investigators cannot read it",
       "EXIF timestamps are set by the social media platform, not the camera"
@@ -532,16 +532,16 @@
     "prompt": "A team wants to keep full packet captures of all internet traffic for a year to support investigations. Which limitation is MOST important to consider?",
     "options": [
       "Packet captures cannot record the source and destination addresses",
-      "Packet captures only record traffic that the firewall has blocked",
+      "Packet captures noticeably slow traffic on the links they record",
       "Storage and privacy costs are high, and encrypted payloads stay unreadable",
-      "Packet captures make all other log data unnecessary to keep"
+      "Packet captures make endpoint logs unnecessary to keep"
     ],
     "correct_answer": 3,
     "explanation": "Packet captures are detailed but costly to store, raise privacy issues, and are limited by encryption.",
     "source": "Original Security+ SY0-701 practice question",
     "option_explanations": [
       "Packet headers include source and destination addresses.",
-      "Captures record whatever traffic passes the capture point, allowed or blocked.",
+      "Passive taps and mirror ports copy traffic without slowing it; storage and privacy are the real limits.",
       "Correct. Full capture of all traffic needs enormous storage, may capture personal data, and much modern traffic is encrypted, so payloads may not be readable without keys. Teams often keep full packets briefly and flow data longer.",
       "Logs from endpoints and applications still provide context that packets do not."
     ],
@@ -589,14 +589,14 @@
     "domain": "4.0",
     "objective_id": "4.9",
     "concept_id": "4.9-C08",
-    "difficulty": "hard",
+    "difficulty": "medium",
     "question_type": "scenario",
     "prompt": "During an investigation, an analyst wants to know whether a server was vulnerable to the exploit seen in the IDS logs at the time of the attack. Which approach is MOST reliable?",
     "options": [
       "Run a new scan today and assume it shows the past state",
       "Use a scan from before the attack plus patch records",
       "Assume the server was vulnerable because the IDS raised an alert",
-      "Skip vulnerability data, because scans only matter for compliance"
+      "Check the exploit's CVSS score to decide if it would succeed"
     ],
     "correct_answer": 2,
     "explanation": "Vulnerability scan history shows exposure at a point in time; it helps judge whether an attack could have succeeded.",
@@ -605,7 +605,7 @@
       "Today's scan shows today's state, which may differ after patching.",
       "Correct. The server may have been patched or changed since the attack. Scan results and patch records from that time show its state then.",
       "An alert shows an attempt, not that the target was vulnerable.",
-      "Scan data is valuable investigative context, not just a compliance item."
+      "CVSS rates how severe a vulnerability is in general; it does not show whether this server was unpatched at the time."
     ],
     "selection_explanation": "MOST reliable: the analyst needs evidence of the past state, not the present one.",
     "purpose": "assessment",
@@ -711,12 +711,12 @@
     "domain": "4.0",
     "objective_id": "4.9",
     "concept_id": "4.9-C10",
-    "difficulty": "medium",
+    "difficulty": "easy",
     "question_type": "scenario",
     "prompt": "A dashboard shows a spike in outbound traffic from the finance subnet. Which statement BEST describes how the dashboard should be used in the investigation?",
     "options": [
       "As the final evidence, because dashboards show complete raw data",
-      "As proof of data theft, because any spike means exfiltration",
+      "As proof of data theft, because the spike is from finance",
       "As a reason to stop collecting logs from the finance subnet",
       "As a starting point, then drill into the underlying data"
     ],
@@ -725,7 +725,7 @@
     "source": "Original Security+ SY0-701 practice question",
     "option_explanations": [
       "Dashboards show aggregated views, not complete raw evidence.",
-      "A spike can have benign causes, such as backups, so it must be investigated.",
+      "A spike can have benign causes, such as backups, so it must be investigated before drawing conclusions.",
       "Reducing logging would remove the evidence needed to explain the spike.",
       "Correct. Dashboards are good at surfacing anomalies, but they summarize. Analysts confirm and scope by examining the underlying firewall, flow, endpoint and packet data."
     ],

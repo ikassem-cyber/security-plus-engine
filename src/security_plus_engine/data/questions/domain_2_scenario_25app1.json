@@ -1,0 +1,522 @@
+[
+ {
+  "question_id": "Q3096",
+  "domain": "2.0",
+  "objective_id": "2.5",
+  "concept_id": "2.5-C02",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "A customer portal shows each user only their own invoices. A tester changes the invoice number in the request URL from 10452 to 10453 and receives another customer's invoice. The server checks that the session is logged in but nothing else. Which fix should the developers make?",
+  "options": [
+   "Check on the server that the requested invoice belongs to the session's customer",
+   "Hide the invoice number from the URL by moving it into a hidden form field",
+   "Replace sequential invoice numbers with long random identifiers in the links",
+   "Limit each session to twenty invoice requests per minute to slow enumeration"
+  ],
+  "correct_answer": 1,
+  "explanation": "Access control means the resource owner's policy is enforced at the point of each request; obscuring or throttling requests does not grant or deny access by policy.",
+  "option_explanations": [
+   "Correct. The flaw is a missing authorization decision: the server must decide, for each request, whether this subject may read this specific invoice.",
+   "A hidden field is still sent by the browser and can be edited, so the server would still return any invoice it is asked for.",
+   "Random identifiers make guessing harder but any leaked or shared link still returns the invoice, because no ownership check is made.",
+   "Rate limiting slows mass collection but each individual request for another customer's invoice still succeeds."
+  ],
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "2.5-app-c1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3097",
+  "domain": "2.0",
+  "objective_id": "2.5",
+  "concept_id": "2.5-C02",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "A server room door opens with a four-digit code shared by 40 people, including contractors whose engagements ended last year. After equipment went missing, investigators could not tell who had entered. Facilities has budget for one change this quarter. Which change BEST addresses both problems?",
+  "options": [
+   "Change the shared door code each quarter and send it to current staff by email",
+   "Issue individual door badges granted by role and revoked at offboarding",
+   "Install a camera above the door that records continuously for ninety days",
+   "Fit an alarm that sounds when the door is held open for more than thirty seconds"
+  ],
+  "correct_answer": 2,
+  "explanation": "Physical access control should grant and revoke access per subject; shared secrets and detective controls do not enforce who may enter.",
+  "option_explanations": [
+   "A rotated code is still shared, so entries remain anonymous and anyone given the code can pass it on.",
+   "Correct. Individually assigned badges let the organization grant and remove each person's access by policy, and each entry is tied to one identity in the door log.",
+   "A camera is a detective control; it may help identify people but does not stop former contractors from entering.",
+   "A door-held alarm addresses tailgating time, not who is allowed in or who entered."
+  ],
+  "selection_explanation": "Badges both enforce per-person access and attribute entries; the camera is the next-best choice but only detects after the fact and grants or revokes nothing.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "2.5-app-c1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3098",
+  "domain": "2.0",
+  "objective_id": "2.5",
+  "concept_id": "2.5-C04",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "A public web portal converts uploaded customer documents to PDF with a third-party converter library. The library's vendor has ended support, a parsing flaw allows code execution from crafted files, and a replacement will not be ready for four months. The converter currently runs inside the portal's main web process, which can read the customer database credentials. Which interim approach BEST limits the risk?",
+  "options": [
+   "Scan each uploaded document with the anti-malware engine before it is converted",
+   "Move the web server to its own VLAN behind the existing perimeter firewall rules",
+   "Run the converter in a sandboxed container with no network and no access to secrets",
+   "Run the portal's web process under a dedicated local administrator service account"
+  ],
+  "correct_answer": 3,
+  "explanation": "Isolation confines a risky process so that, if it is compromised, it cannot affect other systems or data.",
+  "option_explanations": [
+   "Signature scanning is unlikely to catch a crafted file targeting an unpatched parsing flaw, and the converter would still run with the web process's access.",
+   "A separate VLAN changes network reach but the exploited converter would still run inside the web process with access to the database credentials.",
+   "Correct. Isolating the converter in a sandbox means code execution from a crafted file is confined to a disposable environment that cannot reach the database credentials or the network.",
+   "An administrator account increases what exploited code could do on the host, the opposite of containment."
+  ],
+  "selection_explanation": "Sandboxing is the only option that contains the exploited component itself; anti-malware scanning is the next-best idea but is unlikely to recognize an exploit for an unpatched parser.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "2.5-app-c1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3099",
+  "domain": "2.0",
+  "objective_id": "2.5",
+  "concept_id": "2.5-C04",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "Procurement staff must visit hundreds of unfamiliar supplier websites each week, so URL blocking would stop their work. Two staff laptops were infected by drive-by downloads last month. The CISO wants web content from these sites to run without being able to reach the laptops. Which control should the team deploy?",
+  "options": [
+   "A URL filter that blocks each supplier site not already on an approved category list",
+   "A host-based firewall rule that blocks inbound connections to the procurement laptops",
+   "A weekly full anti-malware scan of the procurement laptops outside working hours",
+   "Remote browser isolation that renders pages in a disposable container off the laptop"
+  ],
+  "correct_answer": 4,
+  "explanation": "Isolation lets risky content run separated from the protected system, allowing access that blocking would prevent.",
+  "option_explanations": [
+   "Blocking uncategorized supplier sites prevents the work the staff need to do, which the scenario rules out.",
+   "Drive-by downloads are pulled by the browser over outbound connections, so blocking inbound traffic does not stop them.",
+   "A weekly scan may find infections after the fact but does not keep site content from executing on the laptop.",
+   "Correct. Browser isolation executes untrusted page code in a remote, throwaway environment and sends only a rendered view, so drive-by code never runs on the laptop."
+  ],
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "2.5-app-c1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3100",
+  "domain": "2.0",
+  "objective_id": "2.5",
+  "concept_id": "2.5-C05",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "Monthly reports show the operating systems on twelve virtualization hosts are fully patched. A new vulnerability scan flags the hosts' baseboard management controllers as vulnerable to unauthenticated remote code execution, and the hardware vendor has published a fixed firmware release. Which action should the infrastructure team take?",
+  "options": [
+   "Mark the finding as a false positive because the OS patch reports show compliance",
+   "Schedule the vendor's BMC firmware update for the hosts through change control",
+   "Reinstall the hypervisor operating system on each host from the latest vendor media",
+   "Add an IPS signature for the flaw and close the finding as permanently mitigated"
+  ],
+  "correct_answer": 2,
+  "explanation": "Patching covers software and firmware; when a vendor fix exists, applying it through change control removes the known vulnerability.",
+  "option_explanations": [
+   "OS compliance says nothing about controller firmware, so dismissing the finding leaves a remote code execution flaw open.",
+   "Correct. The flaw is in firmware the OS patch tool does not manage; applying the vendor's fixed firmware removes the vulnerability.",
+   "Reinstalling the operating system does not change the BMC firmware, which runs separately on the controller.",
+   "An IPS signature can be a temporary compensating control, but closing the finding while a fix exists leaves the flaw in place."
+  ],
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "2.5-app-c1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3102",
+  "domain": "2.0",
+  "objective_id": "2.5",
+  "concept_id": "2.5-C07",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "An investigation found an attacker had been on a company's servers for five months. Each server recorded logons locally, but the logs were overwritten every seven days and nobody reviewed them. The company wants to catch similar activity within days next time. Which change BEST meets this goal?",
+  "options": [
+   "Forward server logs to a central SIEM with alert rules and longer retention",
+   "Double the local log file size on each server so entries last fourteen days",
+   "Turn on verbose debug logging for each service on the servers going forward",
+   "Add a second network firewall in front of the server subnet for the next year"
+  ],
+  "correct_answer": 1,
+  "explanation": "Monitoring requires that events be collected, retained and actually reviewed or alerted on; logging alone is not monitoring.",
+  "option_explanations": [
+   "Correct. Central collection with alerting means someone or something reviews events continuously, and retention preserves evidence for investigation.",
+   "Larger local logs keep entries slightly longer but still nobody reviews them, so the attacker would still go unnoticed.",
+   "More verbose logs create more data that nobody reads, adding noise rather than detection.",
+   "Another firewall is a preventive control and gives no visibility into an attacker already on the servers."
+  ],
+  "selection_explanation": "Centralized collection with alerting is the only option that adds review; larger local logs are the next-best choice but extend retention without anyone looking.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "2.5-app-c1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3103",
+  "domain": "2.0",
+  "objective_id": "2.5",
+  "concept_id": "2.5-C07",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "During an incident review, a security team discovers that an update three months ago left the EDR agent installed but silently stopped on 60 laptops. The EDR console showed no alerts from those laptops, which staff took as a sign they were clean. Which addition would MOST likely have revealed the problem quickly?",
+  "options": [
+   "A quarterly reinstall of the EDR agent on each laptop from the software portal",
+   "A policy that users report a laptop that seems slow or behaves unusually",
+   "An alert when an inventoried endpoint stops sending EDR telemetry for a set period",
+   "A switch to a different EDR vendor with a higher detection rate in published tests"
+  ],
+  "correct_answer": 3,
+  "explanation": "Monitoring also verifies that other controls are operating; absence of alerts is only meaningful if the sources are known to be reporting.",
+  "option_explanations": [
+   "Periodic reinstalls might restore some agents but would leave gaps of up to three months with no one aware.",
+   "A stopped agent produces no symptoms users would notice, so user reports would not reveal it.",
+   "Correct. Comparing expected reporters against inventory and alerting on silence verifies that the control itself is working, not just whether it raised alerts.",
+   "A new vendor's detection rate does not matter if its agents can also stop reporting without anyone noticing."
+  ],
+  "selection_explanation": "Telemetry-gap alerting is the only option that directly detects a silent agent; scheduled reinstalls might repair agents but would not reveal the failure when it happens.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "2.5-app-c1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3105",
+  "domain": "2.0",
+  "objective_id": "2.5",
+  "concept_id": "2.5-C09",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "A company's configuration management tool enforces a server baseline that disables the Print Spooler service. Three print servers need the service, so each time the tool runs it stops printing for 400 users. An administrator proposes removing the agent from those three servers. What should the security team do instead?",
+  "options": [
+   "Approve a documented exception for the spooler on those three servers only",
+   "Remove the agent from the three print servers so the spooler stays running",
+   "Change the baseline to allow the spooler on each server in the company",
+   "Let administrators restart the spooler by hand after each enforcement cycle"
+  ],
+  "correct_answer": 1,
+  "explanation": "Configuration enforcement handles legitimate deviations through documented, scoped exceptions rather than abandoning enforcement or weakening the baseline for everyone.",
+  "option_explanations": [
+   "Correct. A scoped, approved exception keeps the rest of the baseline enforced on the print servers and keeps the spooler disabled everywhere else.",
+   "Removing the agent stops enforcement of every baseline setting on those servers, so drift in unrelated settings would go uncorrected.",
+   "Enabling the spooler fleet-wide adds attack surface to hundreds of servers that do not need it.",
+   "Manual restarts fight the tool, cause repeated outages and leave the conflict undocumented."
+  ],
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "2.5-app-c1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3106",
+  "domain": "2.0",
+  "objective_id": "2.5",
+  "concept_id": "2.5-C10",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "A company switched off its old ticketing system after moving to a new platform and archiving the tickets under the retention schedule. A month later, an access review finds the old system's single sign-on application registration still enabled, its OAuth client secret still valid, and its integration account still holding write access to the HR database. Which action BEST completes the decommissioning?",
+  "options": [
+   "Leave the accounts and registration until the next annual review, since the system is off",
+   "Rotate the OAuth client secret and keep the integration account for possible later reuse",
+   "Keep the registration and account but remove the old system's DNS name from the resolver",
+   "Disable the integration account, delete the SSO registration and secret, update inventory"
+  ],
+  "correct_answer": 4,
+  "explanation": "Secure decommissioning removes accounts, credentials and integrations tied to a retired system, not just the system itself, and updates documentation.",
+  "option_explanations": [
+   "A powered-off system's credentials still work elsewhere; the HR database write access remains usable by anyone who obtains them for up to a year.",
+   "A rotated secret is still a live credential for a retired system, and the integration account keeps write access nobody needs.",
+   "Removing a DNS name does not revoke the account, registration or secret, which work regardless of name resolution.",
+   "Correct. Decommissioning removes every access path the retired system left behind, its account, its identity registration and its credential, and records the asset as retired."
+  ],
+  "selection_explanation": "Only the last option revokes all leftover access and updates records; rotating the secret is the next-best option but leaves a live credential and an account with unneeded write access.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "2.5-app-c1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3108",
+  "domain": "2.0",
+  "objective_id": "2.5",
+  "concept_id": "2.5-C12",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "An attacker uploaded a PHP file through a web application's profile-picture feature and then ran it by browsing to /uploads/shell.php. The web service account can write to the uploads directory, and the web server is configured to run PHP scripts from any directory, including uploads. Users must still be able to upload pictures. Which change BEST prevents a repeat?",
+  "options": [
+   "Keep write access for uploads but block script execution in the uploads directory",
+   "Make the uploads directory read-only for the web service account going forward",
+   "Rename each uploaded file to a random name while keeping its original extension",
+   "Lower the maximum upload size so that larger script files are refused by the form"
+  ],
+  "correct_answer": 1,
+  "explanation": "Permissions should grant each subject only the actions it needs on an object; here the application must write files to the folder, but nothing stored there ever needs to run as a script.",
+  "option_explanations": [
+   "Correct. The account needs to write files, not run them; denying execution in the upload location keeps the feature working while uploaded scripts cannot run.",
+   "Read-only access would stop the profile-picture feature, which users must keep.",
+   "A random name with a .php extension can still be found or guessed and would still execute.",
+   "Web shells can be a few lines long, so a size limit does not stop them."
+  ],
+  "selection_explanation": "Removing execute rights in the upload path stops the attack while keeping uploads; read-only access is the next-best idea but breaks a required feature.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "2.5-app-c1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3109",
+  "domain": "2.0",
+  "objective_id": "2.5",
+  "concept_id": "2.5-C13",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "A scan of a Linux jump server reports that its SSH service still offers diffie-hellman-group1-sha1 key exchange and CBC-mode ciphers. The administrators' clients are current OpenSSH versions that support modern algorithms. Which change should the team make?",
+  "options": [
+   "Move the SSH service from port 22 to port 2222 to avoid automated scanning tools",
+   "Remove the weak key exchange and cipher entries from the SSH server configuration",
+   "Regenerate the server's RSA host key at 4,096 bits and leave the algorithms as set",
+   "Restrict SSH logins to the administrators' subnet and leave the algorithm list as is"
+  ],
+  "correct_answer": 2,
+  "explanation": "Encryption hardening means configuring services to accept only strong, current algorithms and removing weak options.",
+  "option_explanations": [
+   "A different port hides the service from casual scans but it still negotiates the same weak algorithms.",
+   "Correct. Disabling the obsolete key exchange and cipher modes leaves only strong algorithms, and the current clients will negotiate them without issue.",
+   "A longer host key does not stop the server from accepting the weak key exchange and ciphers the scan found.",
+   "Limiting sources reduces exposure but sessions from that subnet can still use the weak algorithms the server offers."
+  ],
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "2.5-app-c1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3110",
+  "domain": "2.0",
+  "objective_id": "2.5",
+  "concept_id": "2.5-C13",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "A packet capture on an internal network shows service-account passwords in clear text, sent by line-of-business applications making LDAP simple binds to domain controllers on port 389. Each application supports LDAP over TLS. The domain controllers still accept unprotected binds. Which approach BEST fixes the exposure?",
+  "options": [
+   "Rotate each exposed service-account password and keep the binds on port 389",
+   "Place the domain controllers on a separate VLAN with ACLs from the app servers",
+   "Move the applications to LDAPS, then set the DCs to reject unprotected simple binds",
+   "Block port 636 at the internal firewall so that LDAP traffic uses a single known port"
+  ],
+  "correct_answer": 3,
+  "explanation": "Encryption hardening enables strong protected protocols and disables the weak alternatives so they cannot be negotiated or used.",
+  "option_explanations": [
+   "New passwords would be captured the same way on the next clear-text bind.",
+   "Segmentation limits who can reach the DCs, but permitted application traffic would still carry clear-text passwords.",
+   "Correct. Moving clients to TLS protects credentials in transit, and having the DCs refuse unprotected binds removes the weak option so it cannot be used again.",
+   "Blocking 636 removes LDAPS but does not fix the clear-text binds already happening on 389. LDAP on 389 can also be protected with StartTLS: clients must establish TLS before binding, and the DCs should reject unprotected simple binds to enforce it."
+  ],
+  "selection_explanation": "Only the third option both encrypts the binds and removes the clear-text option; rotating passwords is the next-best step but the new passwords would be exposed again.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "2.5-app-c1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3111",
+  "domain": "2.0",
+  "objective_id": "2.5",
+  "concept_id": "2.5-C14",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "A company's EDR agent runs on its 2,000 laptops but on none of its 140 Linux servers, because an administrator believed Linux did not need it. An exploited Linux web server mined cryptocurrency for five weeks before a cloud bill revealed it. The CISO wants malicious processes on the servers detected and stopped within minutes in future. Which action should the team take?",
+  "options": [
+   "Run a weekly network vulnerability scan of the Linux servers from the security VLAN",
+   "Enable the Linux host firewall on the servers to block inbound traffic except web ports",
+   "Review the servers' CPU usage graphs at each monthly capacity planning meeting",
+   "Deploy the EDR's Linux agent to the 140 servers under the same management console"
+  ],
+  "correct_answer": 4,
+  "explanation": "Installing endpoint protection on each class of device, servers included, provides on-host detection and response that network and capacity tools cannot.",
+  "option_explanations": [
+   "A vulnerability scan finds missing patches and exposed services; it does not detect or respond to malicious processes running on a host.",
+   "The web server was exploited through its web service, which a host firewall must allow, so the rule would not have stopped or revealed the mining.",
+   "Monthly graph reviews might eventually notice mining but give no on-host detection or response capability.",
+   "Correct. Installing endpoint protection on the servers gives them on-host behavioral detection and response, managed alongside the laptops from the same console."
+  ],
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "2.5-app-c1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3112",
+  "domain": "2.0",
+  "objective_id": "2.5",
+  "concept_id": "2.5-C14",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "Developers report that real-time anti-malware scanning slows their compiles. One developer asks the security team to exclude the whole C: drive on the build workstations. Profiling shows the delay comes from scanning the compiler's temporary output folder. What should the security team approve?",
+  "options": [
+   "Exclude the whole C: drive on the build workstations as the developer requested",
+   "Exclude only the compiler's output folder and keep real-time scanning elsewhere",
+   "Disable real-time protection on the build workstations during working hours",
+   "Uninstall endpoint protection from the build workstations and rely on the firewall"
+  ],
+  "correct_answer": 2,
+  "explanation": "Endpoint protection should stay in place with exclusions limited to what is necessary and justified.",
+  "option_explanations": [
+   "Excluding the entire drive leaves nearly every file unscanned, a far larger gap than the problem needs.",
+   "Correct. A narrow exclusion targets the measured cause of the slowdown while keeping protection on the rest of the system, including downloads and user folders.",
+   "Turning protection off during the day leaves the workstations unprotected when they are most used.",
+   "A network firewall does not inspect files or processes on the endpoint, so malware would run unchecked."
+  ],
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "2.5-app-c1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3113",
+  "domain": "2.0",
+  "objective_id": "2.5",
+  "concept_id": "2.5-C15",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "An attacker used one compromised workstation to reach other workstations on the same 10.20.0.0/22 subnet over SMB and RDP. That traffic never crosses the network firewall. Workstations need these ports only from two management servers. Which control BEST stops this movement without redesigning the network?",
+  "options": [
+   "A network firewall rule at the subnet's default gateway that blocks SMB and RDP traffic",
+   "Network-based IDS sensors placed on the uplink between the subnet and the core",
+   "An outbound web proxy that each workstation must use to reach the internet",
+   "Host firewall rules allowing inbound SMB and RDP only from the management servers"
+  ],
+  "correct_answer": 4,
+  "explanation": "A host-based firewall filters traffic at the device itself, covering paths that never reach a network firewall.",
+  "option_explanations": [
+   "Traffic between hosts on the same subnet does not pass the gateway, so a rule there never sees it.",
+   "Sensors on the uplink miss same-subnet traffic and would only detect, not block.",
+   "A web proxy controls internet traffic, not SMB and RDP between internal workstations.",
+   "Correct. Each workstation filters its own inbound traffic, so peer-to-peer SMB and RDP inside the subnet is blocked while management access still works."
+  ],
+  "selection_explanation": "Host rules are the only option that sees and blocks intra-subnet traffic; the gateway rule is the next-best idea but traffic on the same subnet never reaches it.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "2.5-app-c1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3114",
+  "domain": "2.0",
+  "objective_id": "2.5",
+  "concept_id": "2.5-C15",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "Sales staff laptops often join hotel and airport Wi-Fi. The VPN client connects only after a user signs in and picks a site, and an assessment found the laptops' file-sharing service answering other devices on a hotel network. Several users had switched off their local firewall to fix a home printing problem. Which change BEST reduces this exposure?",
+  "options": [
+   "Enforce the laptop firewall by central policy, blocking inbound on public networks",
+   "Rely on the corporate perimeter firewall to filter traffic that reaches each sales laptop",
+   "Require WPA3 Enterprise on the corporate wireless networks at each company office",
+   "Change the file-sharing password on each sales laptop to a longer random passphrase"
+  ],
+  "correct_answer": 1,
+  "explanation": "A host-based firewall protects the device itself, which matters when it is outside the networks where perimeter controls apply.",
+  "option_explanations": [
+   "Correct. A centrally managed host firewall filters traffic on the laptop wherever it connects, and because the policy is set centrally, users can no longer turn it off locally.",
+   "The perimeter firewall is not in the path when a laptop sits on a hotel network, so it cannot filter that traffic.",
+   "Office Wi-Fi security does not affect laptops on hotel or airport networks.",
+   "A stronger password still leaves the service reachable by every device on the hotel network."
+  ],
+  "selection_explanation": "Central enforcement both filters inbound traffic off-network and prevents users disabling it; a stronger password is the next-best idea but leaves the service exposed to attack.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "2.5-app-c1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3115",
+  "domain": "2.0",
+  "objective_id": "2.5",
+  "concept_id": "2.5-C16",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "A host agent on a file server logged an alert at 11:40 PM when a process attempted to read LSASS memory. The alert sat in a queue overnight, and by morning the attacker had used dumped credentials on six more servers. The agent supports the same rule in prevent mode, and testing shows no approved process other than the agent itself reads LSASS memory on these servers. Which change BEST addresses this?",
+  "options": [
+   "Raise the alert's severity so it pages the on-call analyst during the night",
+   "Add file integrity monitoring for the system folders on each file server",
+   "Switch the LSASS rule to block the access attempt as it happens on the servers",
+   "Deploy a network IDS sensor between the file servers and the domain controllers"
+  ],
+  "correct_answer": 3,
+  "explanation": "A host intrusion prevention system acts inline on the host to block detected attack behavior, while detection-only tools just alert.",
+  "option_explanations": [
+   "Paging speeds response, but dumping takes seconds and the credentials would likely be stolen before the analyst acts.",
+   "File integrity monitoring watches files on disk, not memory reads, and only alerts.",
+   "Correct. Blocking inline stops credential dumping at the moment it occurs, and testing shows it will not interrupt legitimate processes.",
+   "A network sensor only detects and does not see a local memory read on the host."
+  ],
+  "selection_explanation": "Prevent mode stops the action itself; paging is the next-best option but leaves a human race against an attack that completes in seconds.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "2.5-app-c1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ }
+]

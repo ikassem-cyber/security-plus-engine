@@ -1,0 +1,252 @@
+{
+ "reviewer": "independent AI agent (not human/SME)",
+ "batch": "2.5-app-c1 (staged-2.5.json, Q3096-Q3117)",
+ "items": [
+  {
+   "question_id": "Q3096",
+   "verdict": "approve",
+   "issues": [
+    "Accurate: missing per-request ownership (authorization) check; obscurity/throttling distractors correctly rejected. Mapping to 2.5-C02 is acceptable: SY0-701 2.3 has no IDOR/broken-access-control concept, and the item tests the mitigation decision (server-side authorization), which is the 2.5-C02 definition. Distinct from Q3051 (1.2 service-to-service authorization)."
+   ],
+   "edits": []
+  },
+  {
+   "question_id": "Q3097",
+   "verdict": "approve",
+   "issues": [
+    "Accurate and application-level. Minor: the rotated shared code (option 1) is arguably the runner-up for the revocation half, but selection_explanation's camera claim is still defensible; no change required."
+   ],
+   "edits": []
+  },
+  {
+   "question_id": "Q3098",
+   "verdict": "approve",
+   "issues": [
+    "Accurate; sandboxing the vulnerable component is the only containment option. Distinct from Q2454 (scope serverless role) and Q2390 (enclave for data)."
+   ],
+   "edits": []
+  },
+  {
+   "question_id": "Q3099",
+   "verdict": "approve",
+   "issues": [
+    "Remote browser isolation description accurate (page code executes remotely; only rendered output/safe stream reaches endpoint). Distractor explanations correct (drive-by is outbound-initiated). Only browser-isolation overlap is Q2435 (watering-hole classification), a different decision."
+   ],
+   "edits": []
+  },
+  {
+   "question_id": "Q3100",
+   "verdict": "approve",
+   "issues": [
+    "Technically accurate: BMC firmware runs on the separate controller, is not touched by OS patching or hypervisor reinstall; vendor firmware via change control is correct. Note: difficulty 'hard' is generous (closer to medium); also the claim 'firmware the OS patch tool does not manage' is true for typical OS patching, though some vendor tools can push BMC firmware from the OS. Not blocking. Distinct from Q0853/Q1217/Q2425 (isolate/verify)."
+   ],
+   "edits": []
+  },
+  {
+   "question_id": "Q3101",
+   "verdict": "revise",
+   "issues": [
+    "Same decision as existing Q0213 (1.3-C13: fix takes effect only after restart -> systems stay vulnerable until restart; prompt restarts and verify) and closely tied to Q0695 (4.3-C29: rescan still flags -> reboot pending).",
+    "Giveaway: the stem states 'The update takes effect only after a restart' and that 38 servers have not restarted, so the key is read directly from the stem; distractors (uninstall, reinstall for a second log entry) are weak. Needs a different patching decision (e.g., firmware/out-of-band component, patch-testing ring vs emergency deploy, superseded patch reporting) rather than wording edits."
+   ],
+   "edits": []
+  },
+  {
+   "question_id": "Q3102",
+   "verdict": "approve",
+   "issues": [
+    "Accurate; logging vs monitoring distinction well tested. Larger-local-logs runner-up correctly explained."
+   ],
+   "edits": []
+  },
+  {
+   "question_id": "Q3103",
+   "verdict": "approve",
+   "issues": [
+    "Strong item: tests that monitoring must verify controls are reporting (heartbeat/telemetry-gap alerting). No bank duplicate found."
+   ],
+   "edits": []
+  },
+  {
+   "question_id": "Q3104",
+   "verdict": "revise",
+   "issues": [
+    "Same concept (2.5-C08) and same decision as existing Q2428: an account is in Domain Admins for convenience, its tasks need narrow rights, the key removes DA and grants only the needed rights, with an MFA distractor as runner-up in both. Only the setting changes (help-desk humans vs a backup service account).",
+    "Technically accurate (OU delegation of reset/unlock is correct), but per the brief this is the same decision in a new setting; redraft around a different least-privilege decision (e.g., process/app running as root needing one capability, JIT elevation vs standing rights, scoping a token/API key)."
+   ],
+   "edits": []
+  },
+  {
+   "question_id": "Q3105",
+   "verdict": "approve",
+   "issues": [
+    "Accurate and realistic (Print Spooler baseline exception). Scoped documented exception decision distinct from Q2487 (pipeline policy with exception, 4.1) in setting and mechanism."
+   ],
+   "edits": []
+  },
+  {
+   "question_id": "Q3106",
+   "verdict": "approve_with_minor_edits",
+   "issues": [
+    "selection_explanation is wrong: it says 'Only the first option' but the key is option 4 (the first option is 'Leave the accounts...'). Fixed by edit.",
+    "Otherwise accurate; distinct from Q2427 (legal hold decommissioning)."
+   ],
+   "edits": [
+    {
+     "field": "selection_explanation",
+     "from": "Only the first option revokes",
+     "to": "Only the last option revokes"
+    }
+   ]
+  },
+  {
+   "question_id": "Q3107",
+   "verdict": "revise",
+   "issues": [
+    "Same decision as existing Q2528 (4.5-C03): first-match evaluation where a broad permit above a specific deny lets the denied source through; fix by reordering the deny above the permit. Q2528 is the harder version (three rules, and its distractor 'Move rule 2 above rule 1' is the same move as this key). Wording differs enough to evade the gate.",
+    "Technically correct (Cisco-style ACL, top-down first match; 'reject' distractor is a firewall-ism, acceptable). Needs a different ACL decision for 2.5-C11 (e.g., implicit-deny breaking a required flow such as return/DNS traffic, choosing interface/direction placement, or a file-system ACL ordering/inheritance case)."
+   ],
+   "edits": []
+  },
+  {
+   "question_id": "Q3108",
+   "verdict": "approve_with_minor_edits",
+   "issues": [
+    "Technical inaccuracy in framing: the stem gives the service account 'read, write and execute rights' and the explanation says 'execute is not' needed, implying the filesystem execute bit is what lets PHP run. PHP files are interpreted by the web server regardless of the file's x bit, and on Linux the directory x bit is the traverse right needed to write files there at all. The key (block script execution in the uploads directory, i.e., a per-directory script-execution permission/handler setting) is correct. Edits reframe the stem and explanation so the tested permission is script execution in that location.",
+    "Mapping to 2.5-C12 Permissions acceptable after edit (per-location read/write/script-execute permission). Distinct from Q2856 (web-shell classification) and Q2404 (excessive cloud permissions)."
+   ],
+   "edits": [
+    {
+     "field": "prompt",
+     "from": "The web service account owns the uploads directory with read, write and execute rights, and the server runs PHP in any directory.",
+     "to": "The web service account can write to the uploads directory, and the web server is configured to run PHP scripts from any directory, including uploads."
+    },
+    {
+     "field": "explanation",
+     "from": "here write is needed but execute is not.",
+     "to": "here the application must write files to the folder, but nothing stored there ever needs to run as a script."
+    }
+   ]
+  },
+  {
+   "question_id": "Q3109",
+   "verdict": "approve_with_minor_edits",
+   "issues": [
+    "Accurate: diffie-hellman-group1-sha1 (1024-bit group, SHA-1) and CBC ciphers are legacy and disabled by default in current OpenSSH; removing them server-side is correct and current clients negotiate modern algorithms.",
+    "Option 4 explanation says sessions 'can still be negotiated down'; SSH KEX lists are protected by the signed exchange hash, so classic downgrade is not the main issue. Reworded to say the weak algorithms remain usable."
+   ],
+   "edits": [
+    {
+     "field": "option_explanations[3]",
+     "from": "sessions from that subnet can still be negotiated down to weak algorithms.",
+     "to": "sessions from that subnet can still use the weak algorithms the server offers."
+    }
+   ]
+  },
+  {
+   "question_id": "Q3110",
+   "verdict": "approve_with_minor_edits",
+   "issues": [
+    "selection_explanation is wrong: says 'Only the first option' but the key is option 3. Fixed by edit.",
+    "Technically accurate: AD DCs with LDAP server signing set to require signing reject simple binds over non-TLS connections and unsigned SASL binds; migrating clients to LDAPS first and then enforcing is the correct order. Overlaps the lesson of Q0945 (4.6-C08) and Q0772 (4.5-C16) (cleartext LDAP binds -> LDAPS), but those are short recall-level items; this one adds the migrate-then-disable-weak-option decision that fits 2.5-C13. Acceptable."
+   ],
+   "edits": [
+    {
+     "field": "selection_explanation",
+     "from": "Only the first option both encrypts",
+     "to": "Only the third option both encrypts"
+    }
+   ]
+  },
+  {
+   "question_id": "Q3111",
+   "verdict": "approve_with_minor_edits",
+   "issues": [
+    "Giveaway: the stem says the CISO wants servers 'to get the same on-host detection and response as laptops', which names the key (the laptops run EDR). Edit restates the goal as an outcome; option 4 explanation adjusted to match. With the edit the key still clearly beats the vulnerability-scan, host-firewall and CPU-graph distractors."
+   ],
+   "edits": [
+    {
+     "field": "prompt",
+     "from": "The CISO wants servers to get the same on-host detection and response as laptops.",
+     "to": "The CISO wants malicious processes on the servers detected and stopped within minutes in future."
+    },
+    {
+     "field": "option_explanations[3]",
+     "from": "managed alongside the laptops as the CISO requires.",
+     "to": "managed alongside the laptops from the same console."
+    }
+   ]
+  },
+  {
+   "question_id": "Q3112",
+   "verdict": "approve",
+   "issues": [
+    "Accurate: narrow, evidence-based AV exclusion of the build output folder. Distractors are weak (exclude C:, disable, uninstall), so it plays as medium-easy; acceptable. Different setting/mechanism from Q0499 (SIEM rule exclusion) and Q2928 (WAF field exclusion)."
+   ],
+   "edits": []
+  },
+  {
+   "question_id": "Q3113",
+   "verdict": "approve",
+   "issues": [
+    "Accurate: same-subnet traffic is switched without traversing the gateway; host firewall rules scoped to management servers block lateral SMB/RDP. Distinct from Q1403 (recall), Q2921 (network firewall for jump host) and PBQ-0016 (B8 host firewall drift)."
+   ],
+   "edits": []
+  },
+  {
+   "question_id": "Q3114",
+   "verdict": "approve",
+   "issues": [
+    "Accurate: centrally enforced host firewall with a public-profile inbound block. Remedy overlaps PBQ-0016 task row B8 (host firewall disabled; enforce centrally), but the MCQ decision (off-network exposure where perimeter is absent) is different. OK."
+   ],
+   "edits": []
+  },
+  {
+   "question_id": "Q3115",
+   "verdict": "approve_with_minor_edits",
+   "issues": [
+    "Accurate: switching an LSASS-access rule from detect to block mode is a HIPS action (comparable to an ASR/credential-theft block rule). The stated test result 'no legitimate process reads LSASS memory' is too absolute (security agents and some system processes do open LSASS); reworded. Distinct from Q2449 (HIPS blocking child processes, choosing HIPS vs other controls) and Q2276 (TTP alerting)."
+   ],
+   "edits": [
+    {
+     "field": "prompt",
+     "from": "testing shows no legitimate process reads LSASS memory on these servers.",
+     "to": "testing shows no approved process other than the agent itself reads LSASS memory on these servers."
+    }
+   ]
+  },
+  {
+   "question_id": "Q3116",
+   "verdict": "revise",
+   "issues": [
+    "Same concept (2.5-C19) and same decision as existing Q2452: an unused software component is vulnerable; the key removes it rather than patching it or blocking its port with the host firewall (both items use those same two distractors). Only the setting changes (Java runtime on servers vs factory support utility on laptops).",
+    "Technically accurate. Redraft around a different decision for this concept (e.g., distinguishing which of several components is unnecessary from usage evidence, or a case where a dependency means removal must wait and a compensating control applies)."
+   ],
+   "edits": []
+  },
+  {
+   "question_id": "Q3117",
+   "verdict": "revise",
+   "issues": [
+    "Same key decision as existing Q2481 (4.1-C03): fix the template/golden image so new builds start at the approved baseline (keys: 'Correct the golden image so new builds match the approved baseline at deployment' vs 'Harden the template image and verify each new VM against the benchmark at build'). Scenario shape differs (manual post-deploy hardening vs drift reappearing), but the decision and key are near-identical; it also overlaps PBQ-0016's baseline-enforcement theme.",
+    "Distractors are weak (more admins, monthly scan, WAF) for a 'hard' item. Redraft for 2.5-C20 around a different hardening decision (e.g., ordering/combining hardening steps for an appliance that cannot take agents, or selecting which benchmark settings to apply when one breaks an application)."
+   ],
+   "edits": []
+  }
+ ],
+ "summary": {
+  "counts": {
+   "approve": 11,
+   "revise": 5,
+   "approve_with_minor_edits": 6
+  },
+  "total": 22,
+  "gate": "tools/new_items.py check passed (no item/batch problems, no same_concept_key_warnings, no similar_items); edits change only prompt/explanation text, so option-length cues are unchanged.",
+  "most_serious": [
+   "Q3106 and Q3110 selection_explanation name the wrong option ('the first option') - fixed by edits.",
+   "Q3108 frames the fix as removing the filesystem execute right; PHP runs regardless of the x bit and directory x is needed to write - reframed by edits.",
+   "Same-decision duplicates the gate missed: Q3101~Q0213/Q0695 (restart to activate), Q3104~Q2428 (strip Domain Admin, grant needed rights), Q3107~Q2528 (move deny above permit), Q3116~Q2452 (remove unused software vs patch/firewall), Q3117~Q2481 (fix golden image)."
+  ],
+  "demand_override_ok": "none requested (no classifier_disputes in batch)"
+ }
+}

@@ -1,0 +1,560 @@
+[
+ {
+  "question_id": "Q3288",
+  "domain": "1.0",
+  "objective_id": "1.2",
+  "concept_id": "1.2-C22",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "A data center's entrance vestibule unlocks its inner door after one badge read, once the outer door has closed. Camera footage reviewed after an audit shows that staff sometimes bring a second person through the vestibule with them on that single badge read. No guard is posted at night, and nobody watches the cameras live. Which change BEST stops two people from entering on one credential?",
+  "options": [
+   "A PIN that must be entered with the badge at the reader before the inner door unlocks",
+   "A second camera inside the vestibule, with its recordings kept for 90 days",
+   "Sensors that keep the inner door locked while more than one person is inside",
+   "A sign at the outer door stating that each badge read admits one person only"
+  ],
+  "correct_answer": 3,
+  "explanation": "An access control vestibule only enforces one person per credential if it can tell how many people are inside it. Adding occupancy sensing to the interlock turns the vestibule from a two-door delay into an anti-tailgating control.",
+  "option_explanations": [
+   "A PIN proves the badge holder is present, but the holder can still bring a second person through on the same badge read and PIN.",
+   "Recording is detective: it may show the event later, but with nobody watching live and no guard at night it does not stop the entry.",
+   "Correct. Occupancy detection (for example optical or weight sensing) lets the vestibule refuse to release the inner door while two people are inside, which enforces one person per credential without a guard.",
+   "A sign is a directive control; staff who already ignore the one-person rule can keep doing so."
+  ],
+  "selection_explanation": "The absence of a guard and of live monitoring rules out the camera, and a directive sign depends on staff obeying it; the PIN still admits a companion. Only occupancy sensing prevents the second person automatically.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "adv-d1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3289",
+  "domain": "1.0",
+  "objective_id": "1.4",
+  "concept_id": "1.4-C26",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "A forum's user table holds 1.8 million unsalted SHA-1 password hashes. Management will not force a mass password reset, and about 60% of accounts have not signed in for over a year. The team must make every stored value expensive to crack offline this week, but the application only sees a plaintext password while that user is signing in. Which plan BEST meets these constraints?",
+  "options": [
+   "Convert each hash to salted Argon2 the next time its owner signs in, leaving the others unchanged",
+   "Run each stored SHA-1 value through salted Argon2 now and verify sign-ins against the result",
+   "Add a random per-user salt and store a SHA-256 hash of the salt and the existing SHA-1 value",
+   "Encrypt the hash column with AES-256, using a key stored in the application's settings file"
+  ],
+  "correct_answer": 2,
+  "explanation": "When plaintext passwords are unavailable, legacy hashes can be upgraded by layering: treat the old hash as input to a modern salted, slow password-hashing function such as Argon2, bcrypt or PBKDF2. This is a recognised migration approach for legacy password stores (for example in the OWASP Password Storage Cheat Sheet).",
+  "option_explanations": [
+   "Upgrading only at sign-in leaves the dormant majority, about 60% of accounts, as fast unsalted SHA-1 hashes for an unknown time.",
+   "Correct. Wrapping the existing hashes in a salted, slow function protects every account immediately without needing plaintext; each account can be moved to a direct Argon2 hash when its owner next signs in.",
+   "A salt stops precomputed tables, but SHA-256 is still a fast hash, so GPU guessing stays cheap; there is no key stretching.",
+   "Encryption is reversible: anyone who obtains the application's settings along with the database gets back the original fast SHA-1 hashes."
+  ],
+  "selection_explanation": "No mass reset and no access to plaintext for dormant users eliminate sign-in-only conversion; the need for cost against offline guessing eliminates a fast salted hash and reversible encryption. Only layering covers every account now.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "adv-d1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3290",
+  "domain": "1.0",
+  "objective_id": "1.2",
+  "concept_id": "1.2-C36",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "A charity sends copies of its donor list to three fundraising agencies, and donors have started receiving marketing from a company none of them dealt with. The charity cannot see inside the agencies' networks, and the lists go out as plain CSV files. If a list leaks again, the charity wants to know which agency's copy it came from. Which measure BEST provides this?",
+  "options": [
+   "Place a decoy spreadsheet with a tempting file name on the charity's own file share",
+   "Add a different fake donor with a monitored email address to each agency's copy",
+   "Embed a script in each list that alerts the charity when the file is opened",
+   "Run an internet-facing decoy donor database and record every address that connects"
+  ],
+  "correct_answer": 2,
+  "explanation": "A honeytoken is decoy data that no legitimate process uses, so any use of it signals compromise. Making the decoy unique per recipient also attributes a leak to the copy it came from.",
+  "option_explanations": [
+   "A honeyfile on the charity's own share only detects access inside the charity, not leaks from the agencies' copies.",
+   "Correct. Each fictitious record is a honeytoken with no legitimate use; mail arriving at one of the monitored addresses shows that data has leaked and identifies which copy it came from.",
+   "A CSV file is plain text with no dependable way to run code when opened, and the agencies open the file legitimately, so 'opened' would not indicate a leak.",
+   "A honeypot detects attackers who probe it; it says nothing about which agency's copy of the list was passed on."
+  ],
+  "selection_explanation": "No visibility into the agencies and plain CSV files rule out internal decoys and active content; only per-copy decoy data that reveals itself when used outside identifies the source.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "adv-d1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3291",
+  "domain": "1.0",
+  "objective_id": "1.4",
+  "concept_id": "1.4-C25",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "A lender's e-signing platform has customers sign loan agreements with personal certificates that are valid for two years, and its CA will not issue longer-lived certificates. Agreements run for up to 10 years. In a dispute, the lender must show that a signature was valid when it was made, even after the signer's certificate has expired or been revoked. Customers cannot be asked to sign again. Which addition BEST meets this need?",
+  "options": [
+   "Have each customer sign every open agreement again whenever their certificate is renewed",
+   "Countersign every agreement yearly with the lender's own signing key",
+   "Store each signed agreement on write-once storage so that it cannot be altered later",
+   "Timestamp each signature via a trusted authority and keep the certificate status data"
+  ],
+  "correct_answer": 4,
+  "explanation": "Long-term signature validation relies on trusted timestamps plus preserved validation data (certificate chain and CRL or OCSP responses from the signing time). Together they let a verifier check a signature as of the moment it was made.",
+  "option_explanations": [
+   "The stem rules out asking customers to sign again, and repeated re-signing over 10 years is impractical.",
+   "The lender's own signature shows only that the lender held the document; it does not prove the customer's certificate was valid when the customer signed.",
+   "Write-once storage protects the file from later changes but does not show that the signer's certificate was valid at signing time.",
+   "Correct. A timestamp from a trusted timestamping authority (RFC 3161) proves the signature existed at a given time, and the archived revocation data shows the certificate was valid then, so the signature can still be verified after expiry."
+  ],
+  "selection_explanation": "The two-year certificate cap and the ban on re-signing eliminate re-signing, and only proof of time plus status at signing shows the customer's signature was valid; a countersignature and WORM storage do not.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "adv-d1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3292",
+  "domain": "1.0",
+  "objective_id": "1.2",
+  "concept_id": "1.2-C07",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "A university must be able to tell investigators which person was using its campus Wi-Fi from a given IP address at a given time. Today everyone joins with one shared pre-shared key, and DHCP logs map IP addresses only to MAC addresses, which many phones randomize. Every student and employee already has an individual directory account. Which change BEST provides this ability?",
+  "options": [
+   "Rotate the pre-shared key every term and give it only to currently enrolled users",
+   "Keep the DHCP logs for a full year so that older address leases can still be traced to devices",
+   "Move to 802.1X sign-in with individual accounts and keep RADIUS accounting records",
+   "Block devices that use randomized MAC addresses from joining the campus network"
+  ],
+  "correct_answer": 3,
+  "explanation": "Accounting depends on individual authentication: logs can only name a person if the person signed in as themselves. 802.1X with RADIUS gives per-user authentication plus accounting records.",
+  "option_explanations": [
+   "A rotated key is still shared, so the network still cannot tell which person used a connection.",
+   "Longer DHCP retention still links an IP address only to a MAC address, which may be randomized and is not tied to a person.",
+   "Correct. With 802.1X each session is authenticated to a named account, and RADIUS accounting records which account was connected from which device address and when; combined with the DHCP log for the IP address, this ties the address to a person.",
+   "Blocking randomized MACs harms users and still leaves a shared key, so connections remain anonymous."
+  ],
+  "selection_explanation": "The shared key defeats accounting and MAC randomization defeats device tracing; only per-user authentication with accounting records meets the investigators' need, and directory accounts already exist.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "adv-d1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3293",
+  "domain": "1.0",
+  "objective_id": "1.4",
+  "concept_id": "1.4-C36",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "A SaaS provider gives each new customer a hostname such as acme.app.example.com, and dozens of customers sign up every day. Each hostname must serve HTTPS without browser warnings as soon as the account is created. All customer hostnames terminate on one load-balancer pool. The security team does not want this certificate's private key on the www, mail or VPN servers, which use other example.com names. Which certificate plan BEST fits?",
+  "options": [
+   "A wildcard certificate for *.example.com, installed on the load balancers and the other servers",
+   "One certificate listing every customer hostname as a SAN, reissued each time a customer joins",
+   "A wildcard certificate for *.app.example.com, installed only on the load-balancer pool",
+   "A self-signed certificate created automatically for each customer at sign-up"
+  ],
+  "correct_answer": 3,
+  "explanation": "A wildcard asterisk stands for exactly one leftmost label. The wildcard must sit at the level where the customer names live, and the key should exist only where those names are served.",
+  "option_explanations": [
+   "A wildcard matches only one label, so *.example.com does not cover acme.app.example.com, and copying its key to the other servers is what the team wants to avoid.",
+   "Reissuing a SAN certificate for each sign-up is not immediate, and public CAs limit how many names one certificate may list.",
+   "Correct. A wildcard covers one label, so *.app.example.com matches every acme.app.example.com style name immediately, and keeping it on the pool alone keeps the key off the other servers.",
+   "Browsers do not trust self-signed certificates, so customers would see warnings."
+  ],
+  "selection_explanation": "Immediate coverage of new names eliminates per-signup reissue, browser trust eliminates self-signed, and the one-label rule plus key placement eliminate *.example.com.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "adv-d1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3294",
+  "domain": "1.0",
+  "objective_id": "1.2",
+  "concept_id": "1.2-C37",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "A company is choosing an electric lock for its server room door, which has no guard. If building power fails, the door must stay locked from the corridor side. The fire-safety officer requires that anyone inside can always leave by pushing the door's handle, with or without power. Which lock design BEST meets both requirements?",
+  "options": [
+   "An electromagnetic lock that releases the door as soon as building power is lost",
+   "A fail-secure electric strike, with an inside handle that always opens mechanically",
+   "A fail-secure lock that needs a badge read on both sides of the door before it opens",
+   "A fail-safe electric strike backed by a battery that keeps it locked for about one hour"
+  ],
+  "correct_answer": 2,
+  "explanation": "Fail-secure locks stay locked on power loss; fail-safe locks unlock. Security on the outside and life safety on the inside are reconciled by a fail-secure lock combined with mechanical free egress.",
+  "option_explanations": [
+   "A magnetic lock needs power to hold, so it fails safe: the door would be unlocked from the corridor during an outage.",
+   "Correct. A fail-secure strike stays locked from the corridor when power fails, and mechanical free egress on the inside lets occupants leave at any time.",
+   "Requiring a badge to exit means people inside could be trapped if the reader or power fails, which breaks the free-egress requirement.",
+   "Once the battery runs down the fail-safe strike unlocks, so a longer outage leaves the room open from the corridor."
+  ],
+  "selection_explanation": "Staying locked during an outage eliminates the magnetic lock and the battery-backed fail-safe strike; free egress eliminates badge-to-exit. Only the fail-secure strike with mechanical egress meets both.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "adv-d1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3295",
+  "domain": "1.0",
+  "objective_id": "1.2",
+  "concept_id": "1.2-C21",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "A hospital's pedestrian plaza in front of its main entrance must be protected against a vehicle being driven into the crowds there. Fire engines must still be able to drive across the plaza to reach the building in an emergency, and wheelchair users and people with strollers must be able to cross freely at all times. Which control BEST meets all three needs?",
+  "options": [
+   "Crash-rated retractable bollards installed in a line across the plaza's road access",
+   "Fixed crash-rated steel bollards installed in a line across the plaza's road access",
+   "A crash-rated sliding gate across the full width of the plaza entrance, opened for deliveries",
+   "Large decorative planters placed side by side across the plaza's road access"
+  ],
+  "correct_answer": 1,
+  "explanation": "Bollards are physical preventive controls that stop vehicles while letting people walk between them. Where authorized vehicles need access, retractable or removable bollards keep that path while protecting it the rest of the time.",
+  "option_explanations": [
+   "Correct. Crash-rated bollards stop vehicles while leaving gaps for pedestrians and wheelchairs, and retractable units can be lowered so fire engines can pass.",
+   "Fixed bollards stop hostile vehicles but also permanently block fire engines from crossing the plaza.",
+   "A full-width gate blocks pedestrians and wheelchairs whenever it is closed.",
+   "Decorative planters are not designed or rated to stop a vehicle, and placed side by side they block wheelchair users."
+  ],
+  "selection_explanation": "Emergency-vehicle access eliminates fixed bollards and planters, and free pedestrian movement eliminates the gate; only retractable crash-rated bollards satisfy all three.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "adv-d1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3296",
+  "domain": "1.0",
+  "objective_id": "1.4",
+  "concept_id": "1.4-C28",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "A design studio wants to be able to prove, in any future copyright dispute, that a confidential drawing existed in its current form on a given date. The drawing itself must stay private, the studio does not want to depend on any single company to keep its records, and its own staff are able to change records in its internal databases. Which approach BEST meets these needs?",
+  "options": [
+   "Publish the drawing's SHA-256 hash in a transaction recorded on an open public ledger",
+   "Publish the drawing, encrypted with AES-256, in a transaction on an open public ledger",
+   "Record the drawing's hash and the current date in the studio's own audit database",
+   "Have a commercial notary service keep a copy of the drawing and certify its date"
+  ],
+  "correct_answer": 1,
+  "explanation": "An open public ledger is a record that anyone can read and that no single party controls; adding a hash to it timestamps the data without revealing it. Hash functions are one-way, so the published value does not disclose the drawing.",
+  "option_explanations": [
+   "Correct. The hash reveals nothing about the drawing, the ledger's widely copied, hash-linked history records when it was added, and anyone can later hash the drawing and compare.",
+   "The encrypted drawing would stay public permanently and could be exposed if the key ever leaked; the hash alone proves existence without that risk.",
+   "Staff can change the studio's own database, so its records are weak evidence of the date.",
+   "This depends on one company keeping the record and gives that company a copy of the confidential drawing."
+  ],
+  "selection_explanation": "Privacy eliminates publishing the drawing in any form, independence from one company eliminates the notary, and the possibility of internal alteration eliminates the studio's own database.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "adv-d1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3297",
+  "domain": "1.0",
+  "objective_id": "1.2",
+  "concept_id": "1.2-C06",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "Emergency-department clinicians at a hospital sometimes need to open the record of a patient who is not assigned to them, and waiting for anyone's approval could delay treatment. The privacy officer requires that access to patients outside a clinician's assignment happen only when there is a real need, and that every such access be attributable to a person and reviewed afterwards. Which authorization design BEST meets these needs?",
+  "options": [
+   "Standing read access for every emergency clinician to each patient record in the hospital",
+   "Supervisor approval of each out-of-assignment request before the record opens",
+   "Break-glass access that opens at once after a stated reason, logged and reviewed",
+   "A shared emergency account whose password is sealed in an envelope at the nurses' station"
+  ],
+  "correct_answer": 3,
+  "explanation": "Authorization can be granted with conditions: an emergency override that is immediate, justified and audited balances availability of care with least privilege and accountability.",
+  "option_explanations": [
+   "Standing access to every record removes the need check, and no review is triggered when clinicians open records outside their assignment.",
+   "Waiting for approval could delay treatment, which the stem rules out.",
+   "Correct. Break-glass access is immediate, the stated reason and the individual's login make it attributable, and review afterwards checks that the need was real.",
+   "A shared account cannot show which person opened a record, so access is not attributable."
+  ],
+  "selection_explanation": "No approval delays eliminates prior supervisor approval; attributability eliminates the shared account; limiting access to real need eliminates standing access to everything.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "adv-d1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3298",
+  "domain": "1.0",
+  "objective_id": "1.4",
+  "concept_id": "1.4-C38",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "A platform team issues TLS certificates from its internal CA to about 2,000 microservice instances that start and stop many times a day. Many of the services' TLS libraries do not check CRLs or OCSP, and the team has no plan to replace them. Policy says a stolen service key must stop being usable within 24 hours. Which approach BEST meets the policy?",
+  "options": [
+   "Issue one-year certificates and publish an updated CRL from the internal CA every 12 hours",
+   "Issue certificates that expire within 24 hours, renewed automatically by each service",
+   "Run a highly available OCSP responder and have each service staple its OCSP responses",
+   "Issue one wildcard certificate that every service instance loads at startup"
+  ],
+  "correct_answer": 2,
+  "explanation": "Short-lived certificates bound the useful life of a stolen key by expiry rather than by revocation, which suits automated environments where revocation checking is unreliable.",
+  "option_explanations": [
+   "The libraries do not read CRLs, so a revoked certificate would keep working for up to a year.",
+   "Correct. Every TLS library checks expiry, so a certificate that lives at most 24 hours stops working within the policy's limit even when revocation is never checked.",
+   "Stapled responses only help if the client checks them, and these libraries do not check revocation status.",
+   "A single shared certificate makes the problem worse: one stolen key impersonates every service, and revoking it breaks them all."
+  ],
+  "selection_explanation": "Libraries that ignore revocation eliminate CRL and OCSP approaches; the 24-hour limit then requires certificate lifetimes of no more than 24 hours, with automation to make renewal practical.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "adv-d1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3299",
+  "domain": "1.0",
+  "objective_id": "1.2",
+  "concept_id": "1.2-C24",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "A pharmacy's video recorder can hold about 10 days of continuous footage from its cameras, and there is no budget for more storage this year. Stock losses are usually found at the monthly inventory, up to 31 days after they happen, so footage must be kept at least that long, and recorded faces must stay identifiable. The store is open 10 hours a day, and tests show motion-triggered recording uses about a quarter of the storage of continuous recording. Which configuration BEST meets the need?",
+  "options": [
+   "Motion-triggered recording on every camera, with footage kept for at least 31 days",
+   "Continuous recording at reduced resolution and frame rate, with footage kept for 31 days",
+   "Continuous recording kept for 10 days, plus manual copies of footage staff think is suspicious",
+   "Continuous recording during opening hours only, overwriting the oldest footage"
+  ],
+  "correct_answer": 1,
+  "explanation": "Video surveillance is only useful as evidence if footage survives until the loss is discovered. Retention must be planned against the discovery delay and the storage actually available.",
+  "option_explanations": [
+   "Correct. At about a quarter of the storage, the recorder can hold roughly 40 days of motion-triggered footage, which covers the 31 days at full quality.",
+   "Cutting resolution enough to stretch 10 days to 31 risks faces no longer being identifiable, which the stem requires.",
+   "Losses are found at the monthly inventory, so staff will not know which footage to copy before it is overwritten.",
+   "Recording 10 of 24 hours stretches capacity to about 24 days, still short of 31, and leaves the closed hours unrecorded."
+  ],
+  "selection_explanation": "The 31-day retention requirement eliminates the 10-day and opening-hours-only options (about 24 days); identifiable faces eliminate reduced quality. Only motion-triggered recording (about 40 days) fits all constraints.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "adv-d1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3300",
+  "domain": "1.0",
+  "objective_id": "1.4",
+  "concept_id": "1.4-C03",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "A company escrows the master key that decrypts its archived HR records and has named five security officers as custodians. Policy says no one employee, and no two employees acting together, may be able to recover the key. Recovery must still be possible when any two of the five officers are unavailable, for example on leave. Which escrow arrangement BEST meets these requirements?",
+  "options": [
+   "Split the key into five shares, any two of which can rebuild it, one share per officer",
+   "Split the key into five shares, any four of which can rebuild it, one share per officer",
+   "Give the complete key to the CISO in a sealed envelope that is kept in the office safe",
+   "Split the key into five shares, any three of which can rebuild it, one share per officer"
+  ],
+  "correct_answer": 4,
+  "explanation": "Split knowledge with an M-of-N scheme (such as Shamir's secret sharing) lets an escrowed key be recovered only by a quorum. The threshold must be above the largest group that must not succeed and no larger than the custodians who will be available.",
+  "option_explanations": [
+   "Any two officers could recover the key together, which the policy forbids.",
+   "If two officers are unavailable only three shares remain, which is not enough when four are required.",
+   "One person would hold the whole key, which the policy forbids.",
+   "Correct. Three shares are needed, so no pair can recover the key, and with any two officers away three remain to rebuild it."
+  ],
+  "selection_explanation": "'No two together' requires a threshold of at least three; 'two may be away' leaves three custodians, so the threshold can be at most three. Only three of five satisfies both.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "adv-d1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3301",
+  "domain": "1.0",
+  "objective_id": "1.2",
+  "concept_id": "1.2-C26",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "An office issues visitor badges at a reception desk that is staffed only until 18:00, and visitors who leave later often keep their badges. Last month a former contractor used a kept visitor badge to get into the building at night. Visitors must still be able to move between floors on their own during their meetings. Which change BEST closes this gap?",
+  "options": [
+   "Visitor badges that stop working automatically at the end of the visit's scheduled day",
+   "A rule that every visitor is escorted by an employee throughout the building",
+   "A drop box at the exit, with a sign reminding visitors to return their badges",
+   "The visitor's photo and visit date printed on each badge so that staff can spot old badges"
+  ],
+  "correct_answer": 1,
+  "explanation": "Access badges should grant only the access needed for the time needed. Time-limited visitor credentials remove the risk of unreturned badges without relying on people.",
+  "option_explanations": [
+   "Correct. A badge that expires with the visit is useless at night whether or not it is returned, and visitors keep their freedom to move during the day.",
+   "Constant escort conflicts with the requirement that visitors move between floors on their own.",
+   "A drop box relies on visitors choosing to return badges, which is the behaviour that already fails.",
+   "Printed details only help if someone checks them; at night nobody is there to look."
+  ],
+  "selection_explanation": "Unstaffed hours eliminate controls that depend on someone checking; independent movement eliminates escort; only automatic expiry closes the gap.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "adv-d1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3302",
+  "domain": "1.0",
+  "objective_id": "1.4",
+  "concept_id": "1.4-C08",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "A clinic enables transparent data encryption (TDE) on its patient database so that backups copied to a cloud storage bucket are unreadable if the bucket is ever exposed. By default the database keeps its TDE master key in a keystore file that the nightly job backs up to the same bucket. The clinic must also be able to restore the database at its DR site if the primary server is destroyed. Which key arrangement BEST meets both goals?",
+  "options": [
+   "Keep the default keystore file and let the nightly job copy it to the bucket with the backups",
+   "Exclude the keystore from every backup so that no copy of the key exists away from the server",
+   "Keep the master key in a KMS reachable from both sites, backed up apart from the bucket",
+   "Rely on the cloud provider's default encryption of the bucket in place of separate key handling"
+  ],
+  "correct_answer": 3,
+  "explanation": "Database encryption at rest protects backups only if the key is stored and backed up separately from them. A key manager reachable for recovery provides both separation and availability.",
+  "option_explanations": [
+   "Anyone who obtains the exposed bucket gets both the encrypted backups and the key that decrypts them.",
+   "If the primary server is destroyed, the only copy of the key goes with it and the backups cannot be restored at the DR site.",
+   "Correct. Keeping the key outside the bucket means an exposed bucket yields only ciphertext, and a KMS reachable from the DR site, with its own backup, lets the database be restored there.",
+   "Provider-side encryption is transparent to anyone allowed to read the bucket, so an exposed bucket still returns readable data."
+  ],
+  "selection_explanation": "Exposure of the bucket eliminates storing the key with the backups and relying on provider-side encryption; DR recovery eliminates having no off-server key copy.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "adv-d1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3303",
+  "domain": "1.0",
+  "objective_id": "1.3",
+  "concept_id": "1.3-C06",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "A release will rename a column in a 24/7 order database and deploy application code that uses the new name. If the release fails, the team must be able to return to the previous application version within 10 minutes, and orders written after the release must not be lost. The business will not pause ordering for the release. Which plan BEST provides a workable backout?",
+  "options": [
+   "Take a database snapshot before the release and restore it if the new version fails",
+   "Stop taking orders for the release window so that no new data is written to the table",
+   "Test the rename thoroughly in staging so that a backout will not be needed in production",
+   "Add the new column beside the old one, write to both, and drop the old one later"
+  ],
+  "correct_answer": 4,
+  "explanation": "A backout plan must be able to reverse the change within the stated limits. Making a schema change backward compatible (expand, migrate, then contract in a later change) keeps the old version deployable, so rollback does not require restoring data.",
+  "option_explanations": [
+   "Restoring the snapshot would discard orders written after the release, which the requirement forbids.",
+   "The business will not pause ordering, so this is not an option.",
+   "Testing reduces risk but never removes the need for a backout plan.",
+   "Correct. Because the old column stays and is kept current, the previous application version still works, so backing out is just redeploying it, and no orders are lost."
+  ],
+  "selection_explanation": "The ban on losing new orders eliminates snapshot restore, the 24/7 requirement eliminates pausing orders, and relying on testing is not a backout. Only the backward-compatible change gives a fast rollback without data loss.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "adv-d1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3304",
+  "domain": "1.0",
+  "objective_id": "1.4",
+  "concept_id": "1.4-C35",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "A bank needs a publicly trusted TLS certificate for its payment gateway. Policy says the gateway's private key must be generated inside the gateway's HSM and must never exist anywhere outside it, not even briefly. The bank's public CA offers to generate key pairs for customers and send them as password-protected PKCS #12 files. Which issuance process BEST complies?",
+  "options": [
+   "Accept the CA's PKCS #12 file and import its private key into the HSM as non-exportable",
+   "Generate the key pair in the HSM, create the CSR there, and send only the CSR to the CA",
+   "Generate the key pair on an offline laptop, import it into the HSM, then wipe the laptop",
+   "Generate a self-signed certificate inside the HSM and install it on the payment gateway"
+  ],
+  "correct_answer": 2,
+  "explanation": "A certificate signing request contains the requester's public key and is signed with the private key, so a CA can issue a certificate without ever seeing the private key.",
+  "option_explanations": [
+   "The private key was generated by the CA and travelled in a file, so it existed outside the HSM.",
+   "Correct. The private key never leaves the HSM; the CSR carries only the public key and proof of possession, and the CA returns a publicly trusted certificate.",
+   "The key existed on the laptop before import, which the policy forbids even briefly.",
+   "A self-signed certificate keeps the key in the HSM but is not publicly trusted, so clients would reject it."
+  ],
+  "selection_explanation": "'Never outside the HSM' eliminates CA-generated keys and laptop generation; 'publicly trusted' eliminates self-signed. Only an HSM-generated CSR meets both.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "adv-d1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3305",
+  "domain": "1.0",
+  "objective_id": "1.4",
+  "concept_id": "1.4-C29",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "A manufacturing group's devices trust only the group's own root CA. A newly acquired subsidiary needs to issue certificates for its own hosts under its own domain, sub-example.net, on its own schedule, without waiting for the group's PKI team. The group's security team requires that nothing the subsidiary issues be accepted for any other group domain. Which design BEST meets these requirements?",
+  "options": [
+   "Issue the subsidiary a subordinate CA certificate with name constraints permitting only its domain",
+   "Issue the subsidiary an ordinary subordinate CA certificate and audit its issued certificates yearly",
+   "Give the subsidiary a copy of the group root CA's private key on a dedicated HSM",
+   "Have the subsidiary run its own self-signed root CA, separate from the group's PKI"
+  ],
+  "correct_answer": 1,
+  "explanation": "A CA hierarchy can delegate issuing to a subordinate CA, and the name constraints extension limits which names that subordinate can certify, so delegation does not mean unlimited trust.",
+  "option_explanations": [
+   "Correct. Name constraints in the subordinate CA's certificate (RFC 5280) make standards-compliant clients reject any certificate it issues for names outside the permitted domain, while the subsidiary issues independently under the trusted root.",
+   "An unconstrained subordinate can issue certificates for any name; a yearly audit only finds misuse after the fact.",
+   "Sharing the root's private key gives the subsidiary unlimited issuing power and spreads the group's most sensitive key.",
+   "The group's devices trust only the group root, so certificates from a separate root would be rejected."
+  ],
+  "selection_explanation": "Devices trusting only the group root eliminates a separate root; independent issuing requires a subordinate CA; the ban on other domains rules out an unconstrained subordinate or a shared root key.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "adv-d1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ }
+]

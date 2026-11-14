@@ -3,6 +3,7 @@
 The PDF itself is not redistributed. Set SY0701_PDF=/path/to/objectives.pdf to also
 re-extract the outline and check it word-for-word against the transcription.
 """
+import os as _os; _os.environ.pop("SPE_DATA_DIR", None)  # CS-03/FV-03: never write into a pre-set learner data dir
 from collections import Counter
 from copy import deepcopy
 from datetime import datetime, timedelta, timezone
@@ -14,6 +15,7 @@ import re
 import sys
 from types import SimpleNamespace
 import unittest
+from tests.evidence_ctx import ctx as _ctx  # CDX3: required evidence context
 from unittest.mock import patch
 
 from security_plus_engine import coverage, curriculum
@@ -183,7 +185,8 @@ class TestStatusDimensions(unittest.TestCase):
     def test_dimensions_are_independent(self):
         pilot = self.rows["1.1-T07"]  # Preventive
         self.assertEqual((pilot["mapped"], pilot["taught"], pilot["assessed"]), (True, True, True))
-        self.assertEqual(pilot["question_count"], 2)
+        from tests.test_curriculum import installed_count
+        self.assertEqual(pilot["question_count"], 2 + installed_count(concept="1.1-C05"))
         self.assertIsNone(pilot["evidence_supported"])  # no history supplied
         actor = next(r for r in self.rows.values() if r["objective_id"] == "2.1" and r["text"] == "Nation-state")
         self.assertEqual((actor["mapped"], actor["taught"], actor["assessed"]), (True, True, True))  # 2.1 lesson added 2026-11-07
@@ -196,20 +199,29 @@ class TestStatusDimensions(unittest.TestCase):
 
     def test_heading_rolls_up_children(self):
         heading = self.rows["1.1-T06"]  # Control types
-        self.assertEqual(heading["question_count"], 12)
+        # 12 + 4 reviewed hard-bank items (Q2351+), plus completion-plan items: recount on the bank WITHOUT them.
+        from tests.test_curriculum import installed_batch_ids
+        ids = set(installed_batch_ids())
+        base = {r["item_id"]: r for r in coverage.item_status(coverage.load_matrix(),
+                                                              [q for q in QUESTIONS if q.question_id not in ids])}
+        self.assertEqual(base["1.1-T06"]["question_count"], 16)
+        self.assertGreaterEqual(heading["question_count"], 16)
         self.assertTrue(heading["taught"])
 
     def test_evidence_from_history_without_writing(self):
         now = datetime(2026, 11, 10, tzinfo=timezone.utc)
+        # cycle 7 (engine-notes section 19): records carry the learner's answer, as every writer stores it
+        key = {q.question_id: q.correct_answer for q in QUESTIONS}
         history = [
             {"question_id": "Q0042", "concept_id": "1.1-C05", "objective_id": "1.1", "correct": True,
-             "confidence": "sure", "timestamp": (now - timedelta(days=3)).isoformat()},
+             "answer": key["Q0042"], "confidence": "sure", "timestamp": (now - timedelta(days=3)).isoformat()},
             {"question_id": "Q0043", "concept_id": "1.1-C05", "objective_id": "1.1", "correct": True,
-             "confidence": "sure", "timestamp": (now - timedelta(days=1)).isoformat()},
+             "answer": key["Q0043"], "confidence": "sure", "timestamp": (now - timedelta(days=1)).isoformat()},
         ]
         snapshot = deepcopy(history)
         with patch("security_plus_engine.history.save_history") as save:
-            rows = {r["item_id"]: r for r in coverage.item_status(self.matrix, QUESTIONS, history=history, now=now)}
+            rows = {r["item_id"]: r for r in coverage.item_status(self.matrix, QUESTIONS, history=history, now=now,
+                                                                    context=_ctx(history, now))}
         save.assert_not_called()
         self.assertEqual(history, snapshot)
         self.assertTrue(rows["1.1-T07"]["evidence_supported"])
@@ -273,7 +285,7 @@ class TestStatusDimensions(unittest.TestCase):
 class TestCoverageCli(unittest.TestCase):
     def test_coverage_report_reads_history_only(self):
         with patch("security_plus_engine.main.load_history", return_value=[]) as load, \
-                patch("security_plus_engine.main.save_history") as save, \
+                patch("security_plus_engine.main.save_quiz_attempt") as save, \
                 patch("sys.stdout", new_callable=StringIO) as out:
             self.assertEqual(cli_main(args(coverage="1.2")), 0)
         load.assert_called_once()

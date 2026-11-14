@@ -2,12 +2,14 @@
 
 Standard library only (runs without Streamlit). Every history file is temporary.
 """
+import os as _os; _os.environ.pop("SPE_DATA_DIR", None)  # CS-03/FV-03: never write into a pre-set learner data dir
 import dataclasses
 import json
 import multiprocessing
 import sys
 import tempfile
 import unittest
+from tests.evidence_ctx import ctx as _ctx  # CDX3: required evidence context
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -38,7 +40,7 @@ class PersistenceTests(unittest.TestCase):
         self.assertEqual(self.stored(), [record])
         self.assertEqual((record["attempt_id"], record["interface"], record["confidence"]), ("a1", "web", "unsure"))
         self.assertEqual(record["correct"], engine.check_answer(BY_ID["Q0034"], 2))
-        state = learning.learning_state(self.stored(), {"1.1-C01"})
+        state = learning.learning_state(self.stored(), {"1.1-C01"}, context=_ctx(self.stored()))
         self.assertIn("Q0034", state["1.1-C01"]["questions"])
 
     def test_same_attempt_id_is_never_recorded_twice(self):
@@ -109,15 +111,24 @@ class PersistenceTests(unittest.TestCase):
 
 def attempt(qid, correct, confidence="sure", ago=timedelta(hours=1)):
     q = BY_ID[qid]
+    # round 13 (owner Q5): the stored answer is the canonical fact (a stored outcome without it is rejected)
     return {"question_id": qid, "concept_id": q.concept_id, "objective_id": q.objective_id, "correct": correct,
+            "answer": q.correct_answer if correct else q.correct_answer % len(q.options) + 1,
             "confidence": confidence, "timestamp": (datetime.now(timezone.utc) - ago).isoformat()}
 
 
 class EngineReuseTests(unittest.TestCase):
     def test_adaptive_queue_is_the_engine_order(self):
         history = [attempt("Q0034", False), attempt("Q0054", True)]
-        pool = [q for q in engine.QUESTIONS if q.purpose != "knowledge_check"]
-        expected = [q.question_id for q in engine.get_adaptive_question_order(pool, history)]
+        # servable pool = assessments minus retired items (O-3); retired items must never be queued
+        pool = [q for q in engine.QUESTIONS if q.purpose != "knowledge_check" and not q.retired]
+        from security_plus_engine import mastery
+        # Codex CX-2 (intended): the engine order with the mastery spacing hold applied (one unseen item per concept
+        # and dimension per queue), the same filter every selection path uses
+        ordered = engine.get_adaptive_question_order(pool, history)
+        expected = [q.question_id for q in mastery.filter_spacing_holds(ordered, engine.QUESTIONS, history)[0]]
+        self.assertLess(len(expected), len(ordered))
+        self.assertFalse({q.question_id for q in engine.QUESTIONS if q.retired} & set(ws.adaptive_queue(history)))
         self.assertEqual(ws.adaptive_queue(history), expected)
         self.assertEqual(ws.adaptive_queue(history, "1.1", 3), [i for i in expected if BY_ID[i].objective_id == "1.1"][:3])
         self.assertTrue(all(BY_ID[i].purpose == "assessment" for i in expected))

@@ -1,0 +1,689 @@
+{
+ "batch": "mr-h05-d2",
+ "target": "domain_2_mastery_h05.json",
+ "allow_demand": [
+  "recall",
+  "understanding",
+  "application",
+  "advanced"
+ ],
+ "evidence_levels": {
+  "Q6406": "advanced",
+  "Q6407": "advanced",
+  "Q6408": "advanced",
+  "Q6409": "advanced",
+  "Q6410": "advanced",
+  "Q6411": "advanced",
+  "Q6412": "advanced",
+  "Q6413": "advanced",
+  "Q6414": "advanced",
+  "Q6415": "advanced",
+  "Q6416": "advanced",
+  "Q6417": "advanced",
+  "Q6418": "advanced",
+  "Q6419": "advanced",
+  "Q6420": "advanced",
+  "Q6421": "advanced",
+  "Q6422": "advanced",
+  "Q6423": "advanced",
+  "Q6424": "advanced",
+  "Q6425": "advanced",
+  "Q6426": "advanced",
+  "Q6427": "advanced",
+  "Q6428": "advanced",
+  "Q6429": "advanced",
+  "Q6430": "advanced"
+ },
+ "items": [
+  {
+   "question_id": "Q6406",
+   "domain": "2.0",
+   "objective_id": "2.4",
+   "concept_id": "2.4-C01",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "A company is redesigning backups for its file servers after ransomware groups in its sector began deleting or encrypting backups with stolen domain administrator credentials before launching encryption. Requirements: lose no more than one hour of data; keep usable backups even if every domain administrator account is compromised; and restore the 20 TB of file data within eight hours. Which design BEST meets the requirements?",
+   "options": [
+    "Hourly backups to an immutable, retention-locked store whose administration uses separate, non-domain credentials",
+    "Continuous replication of the file shares to a domain-joined file server at the disaster recovery site",
+    "Hourly snapshots kept on the file servers' own storage array, managed through the domain administrator accounts",
+    "Weekly full backups to tape, with the tapes moved to an offsite vault the day after each backup"
+   ],
+   "correct_answer": 1,
+   "explanation": "Ransomware operators target backups so that victims cannot recover. Backups that cannot be altered or deleted during their retention period, and whose management does not depend on the domain, survive a domain compromise; hourly backups meet the one-hour RPO, and disk-based restores can meet an eight-hour RTO.",
+   "option_explanations": [
+    "Correct. It meets the one-hour RPO, survives a domain compromise and supports a fast restore.",
+    "Continuous replication copies encrypted files to the recovery site within seconds, and the domain-joined server is reachable with the stolen credentials.",
+    "An attacker with domain administrator rights can delete snapshots managed through those same accounts.",
+    "Weekly tape loses up to a week of data and restoring 20 TB from offsite tape is unlikely to finish within eight hours."
+   ],
+   "selection_explanation": "The domain-compromise requirement removes snapshots managed by domain accounts, the fact that replication copies encryption immediately removes the replica, and the one-hour RPO removes weekly tape. Immutable hourly backups with separate credentials meet all three.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q6407",
+   "domain": "2.0",
+   "objective_id": "2.4",
+   "concept_id": "2.4-C14",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "A retailer's 10 Gbps internet link is saturated by about 80 Gbps of UDP traffic from source port 389 (CLDAP), sent by about 6,000 servers worldwide. The retailer uses no CLDAP across the internet. Its on-premises DDoS filtering appliance, rated for 20 Gbps, sits behind the edge router. It has no contract with a cloud scrubbing service, and onboarding one would take several days. The online store must stay reachable to customers. Which response is BEST now?",
+   "options": [
+    "Enable the on-premises appliance's filters and rate limits for the UDP traffic arriving from source port 389",
+    "Ask the ISP to filter UDP from source port 389 toward the retailer on the ISP's side of the link",
+    "Ask the ISP to black-hole all traffic to the store's IP address until the attack subsides",
+    "Block the 6,000 sending addresses with an access control list on the retailer's edge router"
+   ],
+   "correct_answer": 2,
+   "explanation": "An amplified flood arrives as large replies from one abused service port, here CLDAP on UDP 389, which the retailer does not need. Filtering that source port upstream, before the saturated link, removes most of the flood while customers' web traffic still passes.",
+   "option_explanations": [
+    "The appliance sits behind the saturated link, so the flood fills the link before the appliance can drop anything.",
+    "Correct. Upstream filtering on the abused service port removes the flood before the link without affecting customers.",
+    "Black-holing the store's address stops the flood but also makes the store unreachable, completing the attack's goal.",
+    "The edge router's ACL acts after traffic has crossed the link, and the thousands of reflectors can change."
+   ],
+   "selection_explanation": "The flood exceeds the link, which removes on-site filtering and the edge ACL; the several-day onboarding removes a new scrubbing service; and the must-stay-reachable rule removes black-holing. Upstream filtering of the unused source port meets these constraints.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q6408",
+   "domain": "2.0",
+   "objective_id": "2.4",
+   "concept_id": "2.4-C15",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "An ISP sends an abuse report: the company's web server is flooding a customer address range on its network with TCP SYN-ACK packets. The web server shows no unusual processes, and EDR finds no compromise. Its firewall logs show about 40,000 inbound SYN packets per second whose source addresses fall in that same ISP customer range; the server initiated no outbound connections. Many of the company's own customers browse from that ISP range. Which response is BEST?",
+   "options": [
+    "Reimage the web server and rotate its credentials, because it is generating attack traffic",
+    "Block the ISP customer range at the edge firewall until the abuse report is closed",
+    "Rate-limit inbound SYNs per source at the edge and send the evidence to the ISP",
+    "Enable egress anti-spoofing filters at the edge so the server's replies are dropped"
+   ],
+   "correct_answer": 3,
+   "explanation": "The SYNs carry the victim's addresses as their source, so the web server is acting as an unwitting reflector: its SYN-ACKs are normal replies sent to spoofed addresses. Limiting inbound SYN rates per source reduces what is reflected while real customers can still connect, and the evidence helps the ISP trace the spoofed traffic.",
+   "option_explanations": [
+    "The logs show inbound SYNs and no compromise, so the server is reflecting spoofed requests rather than running attack code.",
+    "Blocking the range would also cut off the company's genuine customers browsing from it.",
+    "Correct. It cuts the reflected volume without blocking customers and gives the ISP the data to act.",
+    "The server's replies carry its own valid source address, so egress anti-spoofing filters would not drop them."
+   ],
+   "selection_explanation": "The no-compromise evidence removes reimaging, the customers in the same range remove blocking it, and the fact that the replies use the server's real address removes egress anti-spoofing. Per-source rate limiting is the one response consistent with all three.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q6409",
+   "domain": "2.0",
+   "objective_id": "2.4",
+   "concept_id": "2.4-C17",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "Handheld scanners in a warehouse drop off Wi-Fi for a few minutes at about 14:00 most days. During each drop, the WIDS logs bursts of deauthentication frames that carry the warehouse access points' BSSIDs but are received with a signal strength that does not match those APs' locations. Laptops on the same APs, which use WPA3 with protected management frames required, stay connected. A spectrum analyser shows no abnormal noise during the drops. The scanners support WPA2 without protected management frames and will be replaced next year. What is the BEST conclusion and response?",
+   "options": [
+    "The access points are failing; replace the units in that zone and review their firmware",
+    "Radio jamming is under way; locate the noise source and move the scanners to 5 GHz",
+    "Spoofed deauthentication is under way; set protected management frames to required on the scanners' network",
+    "Spoofed deauthentication of non-PMF clients; locate the transmitter and plan PMF-capable scanners"
+   ],
+   "correct_answer": 4,
+   "explanation": "Deauthentication frames that claim the APs' addresses but arrive from the wrong location are forged. Protected management frames let the laptops ignore them, which is why only the scanners drop. Finding the transmitter stops the attack now, and PMF-capable replacements remove the weakness.",
+   "option_explanations": [
+    "Failing APs would also disconnect the laptops attached to them, which stay connected.",
+    "Jamming would show as abnormal noise on the spectrum analyser and would affect laptops as well.",
+    "Requiring PMF on the scanners' network would lock out the scanners, which cannot use it.",
+    "Correct. It matches each piece of evidence and fits the scanners' limitation."
+   ],
+   "selection_explanation": "Three pieces of evidence and one constraint decide it: laptops stay connected (removing AP failure), the spectrum is clean (removing jamming), the frames are forged and only non-PMF clients drop (deauthentication), and the scanners cannot use PMF (removing requiring it now).",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q6410",
+   "domain": "2.0",
+   "objective_id": "2.4",
+   "concept_id": "2.4-C18",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "Several workstations on a 300-device user VLAN report this network configuration: IP 10.20.4.88, default gateway 10.20.0.1, DNS server 10.20.0.77, DHCP server 10.20.0.77. The company's DHCP service is 10.1.1.10, reached through a relay on the router, and its DNS servers are 10.1.1.20 and 10.1.1.21. Address 10.20.0.77 belongs to a conference-room PC that authenticated normally through 802.1X. Which control would BEST stop this from recurring?",
+   "options": [
+    "Dynamic ARP inspection on the VLAN, so ARP replies are checked against the switch's bindings",
+    "DHCP snooping on the access switches, trusting the uplink toward the relay alone",
+    "Static addressing for the VLAN's devices, with the corporate DNS servers entered on each device",
+    "Stricter 802.1X policy, so that conference-room devices need certificate-based authentication"
+   ],
+   "correct_answer": 2,
+   "explanation": "The affected workstations got their lease from 10.20.0.77, a rogue DHCP server that handed out itself as the DNS server, which lets it redirect name lookups on-path. DHCP snooping drops DHCP server messages arriving on untrusted access ports, so only the relay path can answer.",
+   "option_explanations": [
+    "Dynamic ARP inspection validates ARP; the gateway here is correct, and the abuse is in DHCP offers, which DAI does not filter.",
+    "Correct. It blocks DHCP offers from user ports such as the conference-room PC's.",
+    "Static settings for 300 devices are hard to manage and do not stop the rogue server answering other devices that use DHCP.",
+    "The rogue PC already authenticated legitimately, so stronger authentication would not stop it sending DHCP offers."
+   ],
+   "selection_explanation": "The evidence (lease and DNS both from 10.20.0.77) identifies a rogue DHCP server. The correct gateway removes ARP inspection as the fix, the 300 devices make static addressing impractical, and the PC's successful 802.1X sign-in removes tighter authentication. DHCP snooping remains.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q6411",
+   "domain": "2.0",
+   "objective_id": "2.4",
+   "concept_id": "2.4-C18",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "A penetration tester on a user VLAN became on-path for workstation name lookups. The switches already enforce DHCP snooping and dynamic ARP inspection, and workstations' IPv4 settings are correct. The workstations' configuration shows an IPv6 DNS server fe80::5a1:2bff:fe11:9c3, which is the tester's laptop; the company has not deployed IPv6, but Windows workstations have it enabled. Policy forbids disabling IPv6 on endpoints because an IPv6 pilot starts next quarter. Which control BEST stops this?",
+   "options": [
+    "Enable RA Guard and DHCPv6 Guard on the access ports of the user VLAN switches",
+    "Tighten DHCP snooping so that fewer uplink ports on the access switches are marked as trusted",
+    "Disable the IPv6 protocol on each workstation through a group policy setting",
+    "Block IPv6 traffic at the edge firewall so that it cannot leave the company network"
+   ],
+   "correct_answer": 1,
+   "explanation": "The tester answered IPv6 router advertisements or DHCPv6 requests on the local link and became the workstations' IPv6 DNS server. DHCP snooping and ARP inspection protect IPv4 only. RA Guard and DHCPv6 Guard drop those IPv6 messages arriving from user ports, without disabling IPv6.",
+   "option_explanations": [
+    "Correct. It blocks rogue IPv6 router and DHCPv6 messages on user ports while IPv6 stays enabled.",
+    "DHCP snooping filters IPv4 DHCP; the rogue configuration arrived over IPv6, which it does not inspect.",
+    "Disabling IPv6 on endpoints is forbidden by policy because of the coming pilot.",
+    "The attack happens on the local link inside the VLAN, so an edge firewall never sees it."
+   ],
+   "selection_explanation": "The evidence (an IPv6 DNS server from the tester's laptop) shows the existing IPv4 controls are bypassed, removing tighter DHCP snooping; the policy removes disabling IPv6; and the local-link attack removes edge filtering. IPv6 first-hop guards are what remains.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q6412",
+   "domain": "2.0",
+   "objective_id": "2.4",
+   "concept_id": "2.4-C20",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "Attackers with a stolen administrator password ran commands on 40 servers using PsExec, then WMI, then remote PowerShell once PsExec was blocked by hash. Server administrators need remote management, and the monitoring platform polls servers through WMI. Antivirus raised no alerts, because the tools are signed Microsoft or Sysinternals binaries. Which control would BEST limit this kind of remote code execution?",
+   "options": [
+    "Block the hashes of the PsExec, WMI and PowerShell binaries on each server through the application control policy",
+    "Disable the WMI service and remote PowerShell on the servers, keeping RDP for administrators",
+    "Update antivirus signatures daily and enable heuristic scanning on the servers",
+    "Allow remote management protocols to servers solely from hardened admin jump hosts and the monitoring server"
+   ],
+   "correct_answer": 4,
+   "explanation": "The attackers switched between several built-in remote execution methods, so blocking one tool fails. Restricting the management protocols on the servers' firewalls to the jump hosts and the monitoring server means stolen credentials alone cannot be used to run commands from an arbitrary workstation.",
+   "option_explanations": [
+    "Blocking these signed system binaries breaks administration and monitoring, and attackers moved on when one tool was blocked.",
+    "Disabling WMI breaks the monitoring platform that depends on it.",
+    "The tools are legitimate signed binaries, so signatures and heuristics are unlikely to flag them.",
+    "Correct. Administrators and monitoring keep working, while the paths used by the attackers are closed from other hosts."
+   ],
+   "selection_explanation": "The attackers' switch between tools removes tool-by-tool blocking, the monitoring dependency removes disabling WMI, and the signed-binary evidence removes antivirus updates. Restricting where management traffic may come from survives all three.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q6413",
+   "domain": "2.0",
+   "objective_id": "2.4",
+   "concept_id": "2.4-C22",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "A code audit reports four buffer overflow findings, and the team can fix one this sprint. F1: a pre-authentication network parser, running in a sandboxed process with no file or network access and compiled with stack canaries, ASLR and non-executable memory. F2: an overflow reachable by any signed-in user of the main service, which runs as root and was compiled without stack protection; account sign-up is open to the public. F3: an overflow in a command-line tool that administrators run locally. F4: an overflow in unit-test code that is not shipped. Which finding should be fixed FIRST?",
+   "options": [
+    "F1, the pre-authentication network parser in its sandboxed process",
+    "F2, the overflow reachable by signed-in users of the main service",
+    "F3, the overflow in the administrators' local command-line tool",
+    "F4, the overflow in the unshipped unit-test code"
+   ],
+   "correct_answer": 2,
+   "explanation": "Risk depends on who can reach the flaw and what a successful exploit gains. F2 requires sign-in, but anyone can create an account, and exploitation yields root on a binary with no stack protection. F1 is pre-authentication, but the sandbox and mitigations sharply limit what an exploit could achieve.",
+   "option_explanations": [
+    "F1 is reachable without sign-in, but the sandbox removes file and network access and the mitigations make exploitation harder, so its impact is far lower.",
+    "Correct. Open sign-up makes it effectively public, and success gives root with no protections in the way.",
+    "F3 needs local administrator access already, so an attacker gains little.",
+    "F4 is never shipped, so it is not reachable in production."
+   ],
+   "selection_explanation": "Two factors must be weighed together: reachability and impact. Open sign-up makes F2 as reachable as F1 in practice, while the sandbox and mitigations reduce F1's impact and root without protection maximises F2's. F3 and F4 fail on reachability.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q6414",
+   "domain": "2.0",
+   "objective_id": "2.4",
+   "concept_id": "2.4-C26",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "A directory traversal flaw in a download endpoint has been patched. Logs from the exposure window show these successful requests from one external address: name=../../../../etc/passwd returned 200 (1,846 bytes); name=../../config/.env returned 200 (612 bytes); name=../../../../etc/shadow returned 500 (permission denied). The application runs as an unprivileged account. The .env file holds the database password and a payment API key. No upload or write requests appear. What should the team do FIRST?",
+   "options": [
+    "Rotate the database password and the payment API key, and review their use since the exposure",
+    "Reset the operating-system passwords of the server's local user accounts, starting with root",
+    "Restore the web server from a backup taken before the exposure window began",
+    "Block the external address at the WAF and close the incident, since the flaw is patched"
+   ],
+   "correct_answer": 1,
+   "explanation": "The logs show which files were actually read. The .env file was returned, so its secrets must be treated as stolen and rotated, and their use checked for misuse. The shadow file read failed, and /etc/passwd on modern Linux holds no password hashes.",
+   "option_explanations": [
+    "Correct. The exposed secrets are the database password and API key, which an attacker can use now that the flaw is closed.",
+    "The shadow file was not returned, and /etc/passwd contains no hashes, so OS passwords were not exposed by these requests.",
+    "Traversal here only read files and no write requests appear, so restoring from backup removes nothing the attacker changed.",
+    "Blocking one address does not undo the theft of reusable secrets, which remain valid until rotated."
+   ],
+   "selection_explanation": "The evidence decides it: the failed shadow read and hash-free passwd remove OS password resets, the absence of writes removes restoring from backup, and the stolen reusable secrets remove simply closing the incident. Rotating the .env secrets is the action the logs require.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q6415",
+   "domain": "2.0",
+   "objective_id": "2.4",
+   "concept_id": "2.4-C27",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "A bank's site redirects HTTP to HTTPS and sends an HSTS header with a one-year max-age. A test on public Wi-Fi showed an attacker could still keep first-time visitors on plain HTTP by intercepting their initial request. Management wants the site on browsers' HSTS preload lists, which requires the includeSubDomains directive. One subdomain, status.bank.example, serves a third-party status page over HTTP that cannot support HTTPS for six months. Which plan BEST closes the gap without breaking the status page?",
+   "options": [
+    "Raise the HSTS max-age to two years so returning visitors stay protected for longer",
+    "Move the status page to a separately registered domain, then add includeSubDomains and submit for preload",
+    "Add includeSubDomains now and submit the domain for preloading, leaving the status page where it is today",
+    "Make the HTTP-to-HTTPS redirect a permanent 301 so browsers cache it after the first visit"
+   ],
+   "correct_answer": 2,
+   "explanation": "A stripping attack works on the first plain-HTTP request, before the browser has seen the HSTS header. Preloading puts the rule in the browser itself, so even the first visit uses HTTPS. Preloading needs includeSubDomains, which would break an HTTP-only subdomain, so the status page has to move off the domain first.",
+   "option_explanations": [
+    "A longer max-age helps returning visitors but does nothing for the first visit, which is the gap the test found.",
+    "Correct. It removes the HTTP-only subdomain from the domain's scope, then preloads to protect first visits.",
+    "includeSubDomains would force HTTPS on the status subdomain, which cannot support it, breaking the page.",
+    "The redirect itself travels over plain HTTP on the first visit, so an on-path attacker can intercept it."
+   ],
+   "selection_explanation": "The first-visit gap removes a longer max-age and a cached redirect, and the HTTP-only subdomain removes preloading with includeSubDomains straight away. Moving the status page first is the plan that closes the gap and keeps the page working.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q6416",
+   "domain": "2.0",
+   "objective_id": "2.4",
+   "concept_id": "2.4-C31",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "A web application's password reset sends a 6-digit numeric code that stays valid for 15 minutes. The code-verification endpoint has no attempt limit, and a tester submitted about 1,000 guesses per second from rotating addresses. A user can request a new code at any time. Which change BEST stops brute forcing of the codes?",
+   "options": [
+    "Rate-limit the verification endpoint per source IP address to ten attempts per minute",
+    "Lengthen the code to eight digits, keeping the 15-minute validity and allowing unlimited guesses per code",
+    "Invalidate a code after five wrong guesses and limit how many codes an account can request",
+    "Add a CAPTCHA to the page where users request a password reset code by email"
+   ],
+   "correct_answer": 3,
+   "explanation": "At 1,000 guesses per second an attacker tries 900,000 of the 1,000,000 possible codes in 15 minutes. Capping wrong guesses per code, and the number of codes per account, limits the attacker to a tiny number of guesses whatever the address or speed.",
+   "option_explanations": [
+    "The tester rotated addresses, so per-IP limits barely slow the guessing.",
+    "Eight digits cut the chance per code to about one percent, but unlimited guesses and repeat code requests still let an attacker succeed over time.",
+    "Correct. It caps total guesses per account regardless of source address or code length.",
+    "A CAPTCHA on the request page does not limit guesses submitted to the verification endpoint."
+   ],
+   "selection_explanation": "The arithmetic (about 90 percent of the code space in 15 minutes) shows the attempt limit is the problem; rotating addresses remove per-IP limits, repeat code requests remove longer codes alone, and the separate verification endpoint removes a CAPTCHA on the request page.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q6417",
+   "domain": "2.0",
+   "objective_id": "2.4",
+   "concept_id": "2.4-C32",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "Each weekday at about 08:00, attackers send a handful of bad passwords for the company's executives to the internet-facing webmail sign-in, locking their accounts under the 5-failure lockout policy. Executives call the help desk, are unlocked, and are locked again within minutes. Auditors require that online guessing stay throttled for these accounts. The attackers use hundreds of changing addresses. The sign-in service can track failures separately for a user's familiar devices and locations. Which change BEST addresses the problem?",
+   "options": [
+    "Exempt the executive accounts from the lockout policy and add their accounts to a watch list",
+    "Keep the policy and give executives self-service unlock, verified by MFA, from their phones",
+    "Block the sources at the firewall as each one appears in the lockout reports",
+    "Lock out failures from unfamiliar sources separately, so familiar devices can still sign in"
+   ],
+   "correct_answer": 4,
+   "explanation": "The lockouts are being used as a denial-of-service tool. Counting failures from unfamiliar sources separately keeps guessing from those sources throttled, while the executive's own familiar devices are not locked out by the attacker's failures.",
+   "option_explanations": [
+    "Removing lockout leaves the executive accounts open to unthrottled guessing, which the auditors forbid.",
+    "Self-service unlock shortens each outage, but the attacker relocks the accounts within minutes, so the denial of service continues.",
+    "With hundreds of changing addresses, blocking each one after the fact does not stop the next morning's lockouts.",
+    "Correct. Guessing stays throttled, while the attacker can no longer lock the executives' own devices out."
+   ],
+   "selection_explanation": "The audit requirement removes exempting executives, the minutes-long relock removes self-service unlock as a fix, and the changing addresses remove per-source blocking. Separate lockout for unfamiliar sources satisfies all three.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q6418",
+   "domain": "2.0",
+   "objective_id": "2.4",
+   "concept_id": "2.4-C32",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "Between 01:00 and 01:20, 120 accounts locked out on the VPN portal, each after reaching the 5-failure threshold. The failed attempts came from 40 cloud-hosted addresses that cycled through a list of 400 usernames; the other 280 accounts in the list received fewer than five failures and did not lock. The help desk can handle about 20 password resets today. What should the analyst do FIRST?",
+   "options": [
+    "Unlock the 120 accounts in bulk and close the event, since lockout stopped the guessing",
+    "Search for successful VPN sign-ins from the 40 addresses for each of the 400 usernames",
+    "Force password resets on the 120 locked accounts, since these were the accounts under attack",
+    "Block the 40 addresses at the VPN portal and keep monitoring the lockout count"
+   ],
+   "correct_answer": 2,
+   "explanation": "A lockout shows guessing that failed on that account. The real risk is an account whose password was guessed before it reached the threshold, which produces no lockout. Checking for successful sign-ins from the attacking addresses across the whole username list finds those accounts.",
+   "option_explanations": [
+    "Closing the event ignores accounts that may have been guessed successfully without locking.",
+    "Correct. It targets the accounts that may actually be compromised, which the lockouts do not reveal.",
+    "The locked accounts are those where guessing failed, and 120 resets would far exceed the help desk's capacity.",
+    "Blocking the addresses is reasonable but does not answer whether any account was already compromised, and cloud addresses are easily replaced."
+   ],
+   "selection_explanation": "The interpretation decides it: lockouts mark failed guessing, so the unlocked accounts are the unknown. That removes closing the event and blocking alone; the 20-reset capacity removes mass resets of locked accounts.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q6419",
+   "domain": "2.0",
+   "objective_id": "2.4",
+   "concept_id": "2.4-C33",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "A reporting service account's API key is in use from the company's three application servers and, since 06:10, from a cloud address the company does not own, which is downloading customer reports. The SaaS platform lets an administrator restrict a key to listed source addresses with immediate effect. A new key can be loaded by the application only during a restart, which change control allows at 22:00. The business forbids a reporting outage before then. Which action is BEST now?",
+   "options": [
+    "Restrict the key to the three application servers' addresses now, and rotate the key at 22:00",
+    "Revoke the key immediately and issue a new one, loading it into the application at 22:00",
+    "Block the unknown cloud address at the company's edge firewall and rotate the key at 22:00",
+    "Keep monitoring the second source closely until 22:00, and then rotate the key"
+   ],
+   "correct_answer": 1,
+   "explanation": "Concurrent use of one credential from an unknown source points to a stolen key. Restricting the key to the known servers stops the attacker's use immediately while production keeps working, and rotation at the allowed restart removes the stolen secret.",
+   "option_explanations": [
+    "Correct. It ends the attacker's access at once without an outage, then rotates the stolen key.",
+    "Revoking the key now stops reporting until the 22:00 restart, which the business forbids.",
+    "The attacker calls the SaaS platform directly over the internet, so the company's edge firewall never sees that traffic.",
+    "Waiting lets the attacker keep downloading customer reports for the rest of the day."
+   ],
+   "selection_explanation": "The architecture removes edge blocking (the traffic does not pass through the company), the outage ban removes immediate revocation, and the ongoing download removes waiting. Address restriction now plus later rotation meets all three.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q6420",
+   "domain": "2.0",
+   "objective_id": "2.4",
+   "concept_id": "2.4-C33",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "Four shift engineers share one operations console account; shifts overlap by an hour, so the account normally has two sessions at once during handovers. The SOC's concurrent-session rule therefore fires daily on this account and is ignored. Auditors now require that actions on the console be attributable to a person, and the SOC wants concurrent use of this access to be a meaningful indicator again. Which change BEST meets both needs?",
+   "options": [
+    "Suppress concurrent-session alerts for the shared account during the scheduled handover hours",
+    "Limit the shared account to one active session at a time, so overlap is not possible",
+    "Add MFA to the shared account, with the token kept in the shift supervisor's office",
+    "Give each engineer an individual account with console rights, and retire the shared one"
+   ],
+   "correct_answer": 4,
+   "explanation": "With individual accounts, each person normally has one session, so two simultaneous sessions for one account become unusual and worth investigating, and each action is recorded against a named person.",
+   "option_explanations": [
+    "Suppression hides concurrent use during handovers, including an attacker's, and does not give attribution.",
+    "A one-session limit breaks the overlapping handover and still leaves actions unattributed to a person.",
+    "A shared MFA token adds a factor but leaves the account shared, so actions stay unattributed and overlaps stay normal.",
+    "Correct. It restores the indicator's value and gives per-person attribution."
+   ],
+   "selection_explanation": "The attribution requirement removes the shared-MFA option and the session limit; the overlapping handover removes the session limit as well; the need for a meaningful indicator removes suppression. Only individual accounts meet both stated needs.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q6421",
+   "domain": "2.0",
+   "objective_id": "2.4",
+   "concept_id": "2.4-C34",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "These events involve workstation WS-7: 10:00:02 web proxy BLOCKED GET http://update-cdn.example/gate.php (category: malware); 10:00:04 DNS resolver: WS-7 resolved update-cdn.example to 198.51.100.20; 10:00:05 edge firewall ALLOWED WS-7 to 198.51.100.20 TCP 443, 2.1 MB sent and 4 KB received. Workstations may connect directly to the internet on TCP 443. Which assessment is MOST accurate?",
+   "options": [
+    "The proxy block succeeded, so a ticket recording the blocked request is sufficient",
+    "The domain is probably a shared CDN that was misclassified, so the block is a likely false positive",
+    "WS-7 is likely infected and reached the server directly; contain WS-7 and restrict direct egress",
+    "The DNS filter missed the domain; add it to the DNS block list so it no longer resolves"
+   ],
+   "correct_answer": 3,
+   "explanation": "The blocked request shows something on WS-7 tried to contact a malware-categorised address. Seconds later the same host resolved the name and connected directly to the server, sending 2.1 MB, so the block did not stop the communication and data may have left.",
+   "option_explanations": [
+    "The firewall log shows a direct connection right after the block, so the block did not stop it.",
+    "A gate.php path and a 2.1 MB upload to the resolved address immediately after the block point to malware, not a misclassification.",
+    "Correct. The sequence shows a fallback to a direct connection that sent data out, which needs containment.",
+    "Blocking resolution helps next time, but it ignores the connection that has already sent data."
+   ],
+   "selection_explanation": "Reading the timeline decides it: the direct connection removes 'block succeeded', the upload and path remove 'false positive', and the completed transfer makes a DNS block-list change insufficient on its own.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q6422",
+   "domain": "2.0",
+   "objective_id": "2.4",
+   "concept_id": "2.4-C35",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "An impossible-travel alert shows: 09:00 Lisbon, interactive sign-in with password and MFA from the user's managed laptop, session S-41 issued; 09:20 Jakarta, token refresh for session S-41 from an unmanaged browser, with no password or MFA prompt. The user is in Lisbon. Sessions in this application stay valid after a password change until an administrator revokes them. EDR on the laptop flagged an unknown process reading browser data yesterday. Which response is BEST?",
+   "options": [
+    "Revoke the user's sessions and isolate the laptop for investigation before she signs in again",
+    "Revoke the user's sessions and reset the password, leaving the laptop in use while EDR runs a scan",
+    "Reset the user's password and require MFA re-registration before her next sign-in",
+    "Block the Jakarta address range and reimage the laptop at the next maintenance window"
+   ],
+   "correct_answer": 1,
+   "explanation": "The Jakarta event reuses the Lisbon session without any sign-in, so a session token was stolen and replayed, most likely by the process on the laptop. Revoking sessions ends the attacker's access, and the laptop must be cleaned before a new session is created or the token will be stolen again.",
+   "option_explanations": [
+    "Correct. It ends the replayed session and removes the likely source of the theft before new tokens are issued.",
+    "Leaving the laptop in use lets the token-stealing process capture the next session as well.",
+    "A password reset does not end the stolen session, which stays valid until revoked, and no password was used in the Jakarta event.",
+    "Attackers can replay a token from other addresses, and delaying the reimage leaves the stolen session active."
+   ],
+   "selection_explanation": "The session-survives-reset fact removes a password reset alone, the EDR finding on the laptop removes leaving it in use, and the address-independent token replay removes blocking Jakarta. Revoking sessions with laptop isolation addresses all three.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q6423",
+   "domain": "2.0",
+   "objective_id": "2.4",
+   "concept_id": "2.4-C35",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "The SOC wants impossible-travel detection for an internally hosted HR portal that uses its own local accounts, not the directory. Sample log lines: Portal app: '08:01 user=akim login=success src=10.0.5.10'; Reverse proxy: '08:01 user=akim POST /login 200 client=203.0.113.44 upstream=10.0.5.20'; Edge firewall: '08:01 203.0.113.44:51522 -> 198.51.100.8:443 allow'; Domain controller: no entries for akim at that time. Every portal app entry shows src=10.0.5.10. Which source should the detection rule use?",
+   "options": [
+    "The portal application log, which records each sign-in result for every local account",
+    "The reverse proxy log, which records the user and the public client address for each sign-in",
+    "The edge firewall log, which records the public source address of each connection",
+    "The domain controller log, which records authentication events with their source address"
+   ],
+   "correct_answer": 2,
+   "explanation": "Impossible travel needs, for each sign-in, the account, the time and the location of the client. The application log sees every user coming from the proxy's address, the firewall has no username, and the domain controller does not handle these local accounts. The proxy log has user, time and public address together.",
+   "option_explanations": [
+    "Every app entry shows the same internal proxy address, so no location can be derived from it.",
+    "Correct. It is the one source with the account, the time and the real client address in one record.",
+    "The firewall shows public addresses but no usernames, so sign-ins cannot be tied to accounts.",
+    "The portal uses local accounts, so the domain controller records nothing about these sign-ins."
+   ],
+   "selection_explanation": "Each source fails a different requirement: the app log lacks real addresses, the firewall lacks usernames, and the domain controller lacks the events. The proxy log is the only one meeting all three needs of the rule.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q6424",
+   "domain": "2.0",
+   "objective_id": "2.4",
+   "concept_id": "2.4-C37",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "At 09:00 customers cannot reach the company's website, while staff on the internal network can open it. Public DNS returns the correct address. The edge link is at 15 percent utilisation, but the edge firewall's session table is full, mostly with half-open TCP connections from thousands of addresses, and its CPU is at 100 percent. The web servers are lightly loaded. What is the MOST likely cause and BEST response?",
+   "options": [
+    "A DNS hijack; review the registrar account and the records for unauthorized changes",
+    "A web server fault; fail over to the standby web servers that are kept in the second data center",
+    "A state-exhausting SYN flood; enable SYN protection on the firewall and engage DDoS mitigation",
+    "An ISP outage; open a ticket with the provider and switch to the backup link"
+   ],
+   "correct_answer": 3,
+   "explanation": "The resource is inaccessible from outside only, while the link has spare capacity and the servers are idle. A full session table of half-open connections and a saturated firewall CPU show a state-exhaustion attack against the firewall, which SYN protection (such as SYN cookies or proxying) and upstream mitigation address.",
+   "option_explanations": [
+    "DNS returns the correct address, so name resolution is not the cause.",
+    "Internal users reach the site and the servers are lightly loaded, so the servers are working.",
+    "Correct. It matches the half-open sessions, the full table and the firewall CPU, with the link and servers healthy.",
+    "The link carries traffic at 15 percent, and the problem is the firewall's session table, not loss of the ISP link."
+   ],
+   "selection_explanation": "Each piece of evidence removes one cause: correct DNS removes hijacking, internal access and idle servers remove a server fault, and normal link use removes an ISP outage. The full table of half-open connections points to a SYN flood.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q6425",
+   "domain": "2.0",
+   "objective_id": "2.4",
+   "concept_id": "2.4-C38",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "A firewall under a change freeze logged two configuration changes by admin account jrao: 03:10 UTC modified rule 14 (SMTP relay), and 03:40 UTC added rule 52 allowing TCP 3389 from any source to 10.2.8.15. An emergency change ticket approved jrao to modify rule 14 between 22:00 and 22:30 local time (UTC-5). The firewall's clock is NTP-synchronised and its logs are recorded in UTC. What should the analyst conclude?",
+   "options": [
+    "Both changes fall outside the freeze window, so both should be reverted at once",
+    "Both changes are covered by the emergency ticket once the time zone is applied",
+    "The timestamps cannot be trusted across time zones, so the clock should be checked first",
+    "The first change matches the ticket; the second falls outside it and needs investigation"
+   ],
+   "correct_answer": 4,
+   "explanation": "03:10 UTC is 22:10 local time, inside the approved window and for the approved rule. 03:40 UTC is 22:40 local time, after the window, and it adds a rule the ticket did not cover, exposing RDP from anywhere. That second entry is out of cycle and must be investigated.",
+   "option_explanations": [
+    "Reverting the first change would undo an approved emergency fix that matches the ticket.",
+    "The second change is outside the approved window and is not the approved rule, so the ticket does not cover it.",
+    "The clock is NTP-synchronised and the offset is a known time zone, so the timestamps can be compared reliably.",
+    "Correct. Converting the times shows one approved change and one unexplained change."
+   ],
+   "selection_explanation": "The time-zone conversion places the first change inside the window, removing 'revert both'; the window end and the unapproved rule remove 'both covered'; the stated NTP synchronisation removes doubting the clock.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q6426",
+   "domain": "2.0",
+   "objective_id": "2.5",
+   "concept_id": "2.5-C01",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "A manufacturer's OT network holds a process historian that records production data. Business analysts on the IT network need that data, no older than five minutes, for reporting. The OT security standard forbids connections initiated from the IT network into the OT network, and the two networks must stay separate segments. Which design BEST meets these requirements?",
+   "options": [
+    "Allow analysts' workstations to query the OT historian directly through a firewall rule for its port",
+    "Place a replica historian in a DMZ between IT and OT, fed by connections initiated from OT",
+    "Merge the networks into one segment and protect the historian with access control lists",
+    "Export the data to removable media each shift and import it to an IT reporting server"
+   ],
+   "correct_answer": 2,
+   "explanation": "A DMZ between the IT and OT segments lets OT push data outward to a replica, which IT users then query. No connection is initiated from IT into OT, the segments stay separate, and the data stays current.",
+   "option_explanations": [
+    "Direct queries are IT-initiated connections into the OT network, which the standard forbids.",
+    "Correct. It keeps the segments separate, has no IT-to-OT connections and keeps the data current.",
+    "Merging the networks removes the segmentation that the requirements say must stay.",
+    "Shift-based removable-media transfers cannot deliver data no older than five minutes."
+   ],
+   "selection_explanation": "The no-IT-initiated-connections rule removes direct queries, the separate-segments rule removes merging, and the five-minute freshness requirement removes removable media. The DMZ replica meets all three.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q6427",
+   "domain": "2.0",
+   "objective_id": "2.5",
+   "concept_id": "2.5-C04",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "A cloud virtual machine in the application subnet is suspected of compromise; outbound connections to an unknown address continue. The incident team needs the machine's memory and disk preserved for analysis, and the attacker must not reach other machines in the subnet. The forensic workstation is in a separate management subnet. Which action is BEST?",
+   "options": [
+    "Apply a quarantine network policy that blocks its traffic except to the forensic subnet",
+    "Stop the instance and take a disk snapshot, so that nothing further can run on it",
+    "Remove the instance's public IP address so that it can no longer reach the internet",
+    "Terminate the instance and redeploy it from the approved image to remove the attacker's foothold"
+   ],
+   "correct_answer": 1,
+   "explanation": "Isolation cuts the machine off from other systems while it keeps running, preserving volatile memory and disk. Allowing the forensic subnet alone lets investigators collect evidence without giving the attacker a path to other machines.",
+   "option_explanations": [
+    "Correct. It contains the machine on every path and keeps it running for evidence collection.",
+    "Stopping the instance discards memory contents that are needed for analysis.",
+    "Removing the public address leaves internal paths open, so the attacker could still reach other machines in the subnet.",
+    "Terminating destroys the memory and possibly the disk evidence the team needs."
+   ],
+   "selection_explanation": "The memory-preservation requirement removes stopping and terminating, and the no-lateral-movement requirement removes dropping only the public address. Network isolation with a forensic exception meets all requirements.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q6428",
+   "domain": "2.0",
+   "objective_id": "2.5",
+   "concept_id": "2.5-C05",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "A vulnerability scan finds that 70 percent of workstations run outdated browser and PDF reader versions with known exploited flaws, although operating-system patch compliance is 99 percent. Users do not have local administrator rights, by policy, so the applications' own auto-updaters fail. Staff need the PDF reader for daily work. Which action BEST closes the gap?",
+   "options": [
+    "Grant users local administrator rights so the applications' own auto-updaters can install updates",
+    "Rely on endpoint antivirus to detect exploitation attempts against the outdated applications",
+    "Uninstall the PDF reader and keep updating the browser through its own update service",
+    "Extend the patch management tool to deploy third-party application updates on a schedule"
+   ],
+   "correct_answer": 4,
+   "explanation": "The OS patch process does not cover third-party applications, and the auto-updaters cannot run without elevation. Adding these applications to centrally managed patching installs updates with system rights, without giving users administrator access.",
+   "option_explanations": [
+    "Local administrator rights would break the least-privilege policy and widen the impact of any compromise.",
+    "Antivirus may miss exploits and does not remove the known flaws, so the vulnerabilities remain.",
+    "Staff need the PDF reader, and the browser's updater fails for the same reason as the PDF reader's.",
+    "Correct. It patches the applications centrally without changing user rights."
+   ],
+   "selection_explanation": "The no-admin policy removes enabling auto-updaters through elevation, the business need for the PDF reader removes uninstalling it, and the requirement to remove known flaws rules out relying on antivirus. Third-party patching through the central tool remains.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q6429",
+   "domain": "2.0",
+   "objective_id": "2.5",
+   "concept_id": "2.5-C08",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "Database administrators hold standing full administrator rights on production databases, but they need those rights only for incidents, about twice a month and often at night. Auditors require that no one hold standing administrator access. The on-call DBA must have access within 10 minutes, and at night no manager is available to approve requests. Which approach BEST applies least privilege here?",
+   "options": [
+    "Keep standing rights but record every administrator session for review by the audit team",
+    "Require a manager to approve each elevation request through the ticketing system",
+    "Grant time-limited elevation automatically to the on-call DBA, with sessions recorded",
+    "Store a shared administrator account's password in a sealed envelope in the data center safe"
+   ],
+   "correct_answer": 3,
+   "explanation": "Just-in-time elevation removes standing access while letting the scheduled on-call DBA obtain rights quickly, and the grant expires afterwards. Checking the on-call schedule replaces a human approver who is unavailable at night, and recording keeps accountability.",
+   "option_explanations": [
+    "Recording does not remove standing administrator rights, which the auditors forbid.",
+    "No manager is available at night, so the 10-minute access requirement would fail.",
+    "Correct. It meets the no-standing-access rule and the 10-minute target without a night approver.",
+    "A shared emergency account removes individual accountability and is meant for rare break-glass use, not routine incidents."
+   ],
+   "selection_explanation": "The no-standing-access rule removes keeping rights with recording, the missing night approver removes manager approval, and routine twice-monthly use without attribution removes the sealed shared account. Automatic time-limited elevation meets each constraint.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q6430",
+   "domain": "2.0",
+   "objective_id": "2.5",
+   "concept_id": "2.5-C11",
+   "difficulty": "hard",
+   "question_type": "scenario",
+   "prompt": "Router interface Gi0/2 connects the server VLAN 10.9.5.0/24. An engineer configured: 'access-list SRV permit tcp 10.20.0.0 0.0.255.255 host 10.9.5.10 eq 443' (then the implicit deny), applied as 'interface Gi0/2, ip access-group SRV in'. Now no client can reach 10.9.5.10, and the servers can no longer reach DNS or update servers. The SRV entry shows zero hits. Requirements: only 10.20.0.0/16 may reach 10.9.5.10 on 443; servers' own outbound traffic must keep working; users must keep reaching other resources. Which fix is BEST?",
+   "options": [
+    "Apply SRV outbound on Gi0/2, removing it from the inbound direction",
+    "Add 'permit ip 10.9.5.0 0.0.0.255 any' at the end of SRV and leave it applied inbound",
+    "Change the entry's wildcard mask to 0.0.0.255 so the match is narrower",
+    "Apply SRV inbound on the user VLAN interface instead of on Gi0/2"
+   ],
+   "correct_answer": 1,
+   "explanation": "Inbound on Gi0/2 filters traffic arriving from the servers, whose source is 10.9.5.x, so the entry never matches and the implicit deny drops everything the servers send. Applied outbound on Gi0/2, the list filters traffic heading to the servers: clients in 10.20.0.0/16 reach 443, and the servers' own outbound traffic is no longer filtered.",
+   "option_explanations": [
+    "Correct. The list then examines traffic toward the servers, enforcing the client rule without blocking the servers' outbound traffic.",
+    "This restores the servers' traffic, but nothing then filters traffic toward 10.9.5.10, so clients outside 10.20.0.0/16 could reach it.",
+    "The mask is not the problem; the entry never matches because it is applied to the wrong direction.",
+    "On the user VLAN the implicit deny would block users' other traffic, and clients on other interfaces would bypass the list."
+   ],
+   "selection_explanation": "The zero-hit counter shows a direction problem, which removes changing the mask. The client restriction removes adding a broad permit while leaving it inbound, and the users-keep-access requirement removes moving it to the user VLAN.",
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  }
+ ]
+}

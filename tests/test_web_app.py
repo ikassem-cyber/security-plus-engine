@@ -4,6 +4,7 @@
 
 Each test points the app at a temporary history file; private progress is never touched.
 """
+import os as _os; _os.environ.pop("SPE_DATA_DIR", None)  # CS-03/FV-03: never write into a pre-set learner data dir
 import importlib.util
 import json
 import tempfile
@@ -31,12 +32,19 @@ class WebAppTests(unittest.TestCase):
         patcher = patch.object(ws, "HISTORY_PATH", self.path)
         patcher.start()
         self.addCleanup(patcher.stop)
+        # round 5: every answer reveal now records a ledger row next to the mock/PBQ files, so point those at the
+        # same temporary directory too (isolation only: nothing may be written under the working directory)
+        for name, fname in (("PBQ_HISTORY_PATH", "pbq_history.json"), ("MOCK_HISTORY_PATH", "mock_exam_history.json"),
+                            ("MOCK_PROGRESS_PATH", "mock_exam_in_progress.json")):
+            other = patch.object(ws, name, Path(self.tmp.name) / fname)
+            other.start()
+            self.addCleanup(other.stop)
         self.addCleanup(self.tmp.cleanup)
 
     def app(self, page="Dashboard"):
         at = self.AppTest.from_file(APP, default_timeout=60).run()
         self.assertFalse(at.exception, at.exception)
-        if page != "Dashboard":
+        if at.sidebar.radio(key="page").value != page:  # the Study Release opens on Study (owner 2026-11-12)
             at.sidebar.radio(key="page").set_value(page).run()
             self.assertFalse(at.exception, at.exception)
         return at
@@ -137,8 +145,11 @@ class WebAppTests(unittest.TestCase):
         rows = []
         for qid, correct, confidence, ago in (("Q0034", True, "sure", 1), ("Q0036", False, "sure", 1)):
             q = BY_ID[qid]
+            # round 13 (owner Q5): every writer stores the answer; an outcome without it is rejected and never
+            # scheduled, so the fixture carries the answer that gives this outcome
             rows.append({"question_id": qid, "concept_id": q.concept_id, "objective_id": q.objective_id,
                          "correct": correct, "confidence": confidence,
+                         "answer": q.correct_answer if correct else q.correct_answer % len(q.options) + 1,
                          "timestamp": (now - timedelta(hours=ago)).isoformat()})
         self.write(rows)
         at = self.app("Spaced Review")
@@ -194,7 +205,10 @@ class WebAppTests(unittest.TestCase):
 
     def test_analytics_lists_untested_areas_and_coverage(self):
         q = BY_ID["Q0034"]
+        # round 14 (owner OQ-2 / Q5): the record carries the answer every writer stores (a stored miss without its
+        # answer is rejected and no longer counted as practice)
         self.write([{"question_id": "Q0034", "concept_id": q.concept_id, "objective_id": "1.1", "correct": False,
+                     "answer": q.correct_answer % len(q.options) + 1,
                      "confidence": "sure", "timestamp": (datetime.now(timezone.utc) - timedelta(days=1)).isoformat()}])
         at = self.app("Progress Analytics")
         text = self.text(at)
@@ -205,3 +219,30 @@ class WebAppTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+@unittest.skipUnless(HAVE_STREAMLIT, "Streamlit is not installed in this environment; run with .venv-web/bin/python")
+class ExhibitRenderingTests(unittest.TestCase):
+    def test_every_documented_exhibit_type_is_rendered(self):
+        """PBQ-c3 drafter finding: the web UI silently skipped `text` exhibits (table / log / text are documented)."""
+        import sys
+        sys.path.insert(0, str(Path(APP).parent.parent))
+        spec = importlib.util.spec_from_file_location("web_app_under_test", APP)
+        calls = []
+
+        class FakeSt:
+            def __getattr__(self, name):
+                return lambda *a, **k: calls.append((name, a))
+        with patch.dict(sys.modules, {"streamlit": FakeSt()}):
+            module = importlib.util.module_from_spec(spec)
+            try:
+                spec.loader.exec_module(module)
+            except Exception:  # the page script may run UI code at import; only _exhibits matters here
+                pass
+            calls.clear()
+            module._exhibits({"scenario": "s", "exhibits": [
+                {"title": "T", "type": "table", "columns": ["a"], "rows": [["1"]]},
+                {"title": "L", "type": "log", "lines": [{"id": "L1", "text": "x"}]},
+                {"title": "P", "type": "text", "text": "policy body"}]})
+        self.assertIn(("text", ("policy body",)), calls)
+        self.assertTrue(any(n == "table" for n, _ in calls) and any(n == "code" for n, _ in calls))

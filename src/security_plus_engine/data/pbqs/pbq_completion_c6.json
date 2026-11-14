@@ -1,0 +1,1655 @@
+[
+ {
+  "pbq_id": "PBQ-0040",
+  "title": "Windows Security event log triage on a file server",
+  "competency": "log_analysis",
+  "objective_ids": [
+   "4.9",
+   "2.4"
+  ],
+  "concept_ids": [
+   "4.9-C04",
+   "4.9-C03",
+   "2.4-C31",
+   "2.4-C40"
+  ],
+  "acronym_ids": [
+   "ACR-225",
+   "ACR-256",
+   "ACR-178"
+  ],
+  "difficulty": "medium",
+  "estimated_minutes": 12,
+  "source": "Original Security+ SY0-701 practice PBQ (Claude Code, 2026-11-08); not a CompTIA item",
+  "scenario": "A law firm's SIEM raised an alert at 07:50 on Friday 2026-11-06: the Security log on the file server FS-07 was cleared overnight. FS-07 forwards every Security event to the SIEM within seconds, so the forwarded copy survived. A firewall review has already found that a temporary rule published FS-07's remote desktop port to the internet. You are reconstructing what happened from the forwarded events.",
+  "constraints": [
+   "CORP\\svc_backup is the backup agent's domain service account. It is a member of FS-07's local Administrators group, and the nightly backup job on BK-01 (10.20.1.15) connects with it at 01:30.",
+   "Addresses in 10.20.0.0/16 are internal; 198.51.100.44 and 203.0.113.8 are external.",
+   "FS-07 requires Network Level Authentication (NLA) for remote desktop. With NLA, credentials are checked before the desktop session starts, so a failed remote desktop attempt is recorded as a Logon Type 3 failure and only a successful session start appears as Logon Type 10.",
+   "The domain account lockout threshold is 50 failed attempts. The SIEM groups repeated failures from one source into a single line with a count.",
+   "Times are local server time on 2026-11-06. The excerpt shows selected fields; some routine events are omitted."
+  ],
+  "exhibits": [
+   {
+    "title": "FS-07 Security events forwarded to the SIEM, 2026-11-06",
+    "type": "log",
+    "lines": [
+     {
+      "id": "L01",
+      "text": "00:30:12 4624 Logon            Logon Type 5  account=CORP\\svc_index  process=services.exe"
+     },
+     {
+      "id": "L02",
+      "text": "01:30:00 4624 Logon            Logon Type 3  account=CORP\\svc_backup src=10.20.1.15 (BK-01) logon_id=0x4B9012"
+     },
+     {
+      "id": "L03",
+      "text": "01:30:00 4672 Special Logon    account=CORP\\svc_backup logon_id=0x4B9012 privileges=SeBackupPrivilege, SeRestorePrivilege, SeDebugPrivilege"
+     },
+     {
+      "id": "L04",
+      "text": "02:13:05-02:19:41 4625 Logon x 46  Logon Type 3  src=198.51.100.44  accounts: administrator (12), admin (9), backup (8), svc_backup (11), scanner (6)  reason=unknown user name or bad password"
+     },
+     {
+      "id": "L05",
+      "text": "02:19:52 4624 Logon            Logon Type 10 account=CORP\\svc_backup src=198.51.100.44 logon_id=0x5A3F21"
+     },
+     {
+      "id": "L06",
+      "text": "02:19:52 4672 Special Logon    account=CORP\\svc_backup logon_id=0x5A3F21 privileges=SeBackupPrivilege, SeRestorePrivilege, SeDebugPrivilege"
+     },
+     {
+      "id": "L07",
+      "text": "02:20:37 4688 Process Creation new_process=C:\\Windows\\System32\\cmd.exe parent=C:\\Windows\\explorer.exe logon_id=0x5A3F21"
+     },
+     {
+      "id": "L08",
+      "text": "02:22:04 4688 Process Creation new_process=C:\\Windows\\System32\\net.exe cmdline=\"net user helpdesk01 * /add\" parent=cmd.exe logon_id=0x5A3F21"
+     },
+     {
+      "id": "L09",
+      "text": "02:22:04 4720 User Account Management  target=FS-07\\helpdesk01 subject=CORP\\svc_backup"
+     },
+     {
+      "id": "L10",
+      "text": "02:22:31 4688 Process Creation new_process=C:\\Windows\\System32\\net.exe cmdline=\"net localgroup Administrators helpdesk01 /add\" parent=cmd.exe logon_id=0x5A3F21"
+     },
+     {
+      "id": "L11",
+      "text": "02:22:31 4732 Security Group Management  group=FS-07\\Administrators member=FS-07\\helpdesk01 subject=CORP\\svc_backup"
+     },
+     {
+      "id": "L12",
+      "text": "02:30:58 4688 Process Creation new_process=C:\\Windows\\System32\\wevtutil.exe cmdline=\"wevtutil cl Security\" parent=cmd.exe logon_id=0x5A3F21"
+     },
+     {
+      "id": "L13",
+      "text": "02:30:58 1102 Log clear        subject=CORP\\svc_backup"
+     },
+     {
+      "id": "L14",
+      "text": "03:10:15 4624 Logon            Logon Type 10 account=FS-07\\helpdesk01 src=203.0.113.8 logon_id=0x61C0D4"
+     },
+     {
+      "id": "L15",
+      "text": "03:10:15 4672 Special Logon    account=FS-07\\helpdesk01 logon_id=0x61C0D4 privileges=SeBackupPrivilege, SeRestorePrivilege, SeDebugPrivilege"
+     },
+     {
+      "id": "L16",
+      "text": "08:04:58 4625 Logon x 1        Logon Type 3  account=CORP\\l.chen src=10.20.4.31 reason=unknown user name or bad password"
+     },
+     {
+      "id": "L17",
+      "text": "08:05:06 4624 Logon            Logon Type 3  account=CORP\\l.chen src=10.20.4.31"
+     }
+    ]
+   }
+  ],
+  "tasks": [
+   {
+    "task_id": "T1",
+    "kind": "match",
+    "points": 5,
+    "prompt": "Match each log line to what it shows.",
+    "items": [
+     {
+      "id": "L01",
+      "label": "L01"
+     },
+     {
+      "id": "L04",
+      "label": "L04"
+     },
+     {
+      "id": "L05",
+      "label": "L05"
+     },
+     {
+      "id": "L06",
+      "label": "L06"
+     },
+     {
+      "id": "L09",
+      "label": "L09"
+     },
+     {
+      "id": "L11",
+      "label": "L11"
+     },
+     {
+      "id": "L13",
+      "label": "L13"
+     },
+     {
+      "id": "L17",
+      "label": "L17"
+     }
+    ],
+    "choices": [
+     {
+      "id": "c_fail",
+      "label": "Repeated failed sign-in attempts from one external address against several accounts"
+     },
+     {
+      "id": "c_rdp",
+      "label": "A successful remote desktop (RemoteInteractive) sign-in"
+     },
+     {
+      "id": "c_console",
+      "label": "A successful sign-in at the server's own keyboard and screen"
+     },
+     {
+      "id": "c_net",
+      "label": "A successful network sign-in, such as connecting to a file share"
+     },
+     {
+      "id": "c_svc",
+      "label": "A service starting under its configured account"
+     },
+     {
+      "id": "c_priv",
+      "label": "The new sign-in session was given administrator-equivalent privileges"
+     },
+     {
+      "id": "c_uac",
+      "label": "A user approved a User Account Control elevation prompt"
+     },
+     {
+      "id": "c_create",
+      "label": "A new user account was created"
+     },
+     {
+      "id": "c_reset",
+      "label": "An existing account's password was reset"
+     },
+     {
+      "id": "c_group",
+      "label": "An account was added to a security-enabled local group"
+     },
+     {
+      "id": "c_lock",
+      "label": "An account was locked out"
+     },
+     {
+      "id": "c_clear",
+      "label": "The Security log was cleared"
+     },
+     {
+      "id": "c_policy",
+      "label": "The audit policy was changed so that events stop being recorded"
+     }
+    ],
+    "solution": {
+     "L01": "c_svc",
+     "L04": "c_fail",
+     "L05": "c_rdp",
+     "L06": "c_priv",
+     "L09": "c_create",
+     "L11": "c_group",
+     "L13": "c_clear",
+     "L17": "c_net"
+    },
+    "explanations": {
+     "L01": "Event 4624 with Logon Type 5 is a service logon: the service control manager (services.exe) started the indexing service under its account. Routine.",
+     "L04": "Event 4625 is a failed logon. 46 failures in under seven minutes from one external address, spread over five account names, is password guessing. Because NLA is on, the failed remote desktop attempts appear as Logon Type 3. The threshold of 50 was never reached for any single account (svc_backup had 11), so nothing was locked out.",
+     "L05": "Event 4624 with Logon Type 10 (RemoteInteractive) is a successful remote desktop session, here from the same external address 11 seconds after the last failure.",
+     "L06": "Event 4672 (special privileges assigned to new logon) is written when an account holding sensitive privileges such as SeDebugPrivilege signs in. It shares logon_id 0x5A3F21 with L05. It is not a UAC prompt; it records the session's privileges at sign-in.",
+     "L09": "Event 4720 records creation of a user account: the local account helpdesk01 on FS-07, created by svc_backup.",
+     "L11": "Event 4732 records a member being added to a security-enabled local group: helpdesk01 was added to FS-07's Administrators group.",
+     "L13": "Event 1102 means the Security audit log was cleared. Changing the audit policy is a different event (4719). Here the log was cleared with wevtutil (L12).",
+     "L17": "Event 4624 with Logon Type 3 is a network logon, such as mapping a share. l.chen, from an internal workstation, mistyped a password once (L16) and then connected."
+    }
+   },
+   {
+    "task_id": "T2",
+    "kind": "multi_select",
+    "points": 4,
+    "prompt": "Select EVERY log line that is part of the intrusion.",
+    "choices": [
+     {
+      "id": "L01",
+      "label": "L01: event 4624 at 00:30:12"
+     },
+     {
+      "id": "L02",
+      "label": "L02: event 4624 at 01:30:00"
+     },
+     {
+      "id": "L03",
+      "label": "L03: event 4672 at 01:30:00"
+     },
+     {
+      "id": "L04",
+      "label": "L04: event 4625 at 02:13:05-02:19:41"
+     },
+     {
+      "id": "L05",
+      "label": "L05: event 4624 at 02:19:52"
+     },
+     {
+      "id": "L06",
+      "label": "L06: event 4672 at 02:19:52"
+     },
+     {
+      "id": "L07",
+      "label": "L07: event 4688 at 02:20:37"
+     },
+     {
+      "id": "L08",
+      "label": "L08: event 4688 at 02:22:04"
+     },
+     {
+      "id": "L09",
+      "label": "L09: event 4720 at 02:22:04"
+     },
+     {
+      "id": "L10",
+      "label": "L10: event 4688 at 02:22:31"
+     },
+     {
+      "id": "L11",
+      "label": "L11: event 4732 at 02:22:31"
+     },
+     {
+      "id": "L12",
+      "label": "L12: event 4688 at 02:30:58"
+     },
+     {
+      "id": "L13",
+      "label": "L13: event 1102 at 02:30:58"
+     },
+     {
+      "id": "L14",
+      "label": "L14: event 4624 at 03:10:15"
+     },
+     {
+      "id": "L15",
+      "label": "L15: event 4672 at 03:10:15"
+     },
+     {
+      "id": "L16",
+      "label": "L16: event 4625 at 08:04:58"
+     },
+     {
+      "id": "L17",
+      "label": "L17: event 4624 at 08:05:06"
+     }
+    ],
+    "solution": [
+     "L04",
+     "L05",
+     "L06",
+     "L07",
+     "L08",
+     "L09",
+     "L10",
+     "L11",
+     "L12",
+     "L13",
+     "L14",
+     "L15"
+    ],
+    "explanations": {
+     "L01": "Not part of it: a routine service logon by the indexing service.",
+     "L02": "Not part of it: the nightly backup job connecting from BK-01 at 01:30, before the password was guessed at 02:19.",
+     "L03": "Not part of it: 4672 always follows a sign-in by an administrator-equivalent account, so the backup job's logon produces one every night.",
+     "L04": "Part of it: password guessing from 198.51.100.44.",
+     "L05": "Part of it: the guessed svc_backup password used for a remote desktop session from outside.",
+     "L06": "Part of it: the privileges granted to the attacker's session (same logon_id as L05).",
+     "L07": "Part of it: a command shell started inside the attacker's session (logon_id 0x5A3F21).",
+     "L08": "Part of it: the command that created the helpdesk01 account.",
+     "L09": "Part of it: the resulting account creation.",
+     "L10": "Part of it: the command that added helpdesk01 to Administrators.",
+     "L11": "Part of it: the resulting group change.",
+     "L12": "Part of it: wevtutil used to clear the Security log.",
+     "L13": "Part of it: the log clearing itself, an attempt to remove evidence.",
+     "L14": "Part of it: the new account used for remote desktop from a second external address.",
+     "L15": "Part of it: the administrator privileges granted to helpdesk01's session.",
+     "L16": "Not part of it: one mistyped password from an internal workstation, followed by success.",
+     "L17": "Not part of it: the same user's normal share connection."
+    }
+   },
+   {
+    "task_id": "T3",
+    "kind": "order",
+    "points": 3,
+    "prompt": "Put the attacker's actions in the order the evidence shows.",
+    "items": [
+     {
+      "id": "s1",
+      "label": "Credential access: guessed passwords for several accounts"
+     },
+     {
+      "id": "s2",
+      "label": "Initial access: signed in with a valid account"
+     },
+     {
+      "id": "s3",
+      "label": "Persistence: created an account of their own"
+     },
+     {
+      "id": "s4",
+      "label": "Gave that account administrator rights"
+     },
+     {
+      "id": "s5",
+      "label": "Defense evasion: removed local evidence"
+     },
+     {
+      "id": "s6",
+      "label": "Came back through the persistence mechanism"
+     }
+    ],
+    "solution": [
+     "s1",
+     "s2",
+     "s3",
+     "s4",
+     "s5",
+     "s6"
+    ],
+    "explanation": "The timestamps fix the order: guessing 02:13-02:19 (L04), remote desktop session with svc_backup 02:19:52 (L05), helpdesk01 created 02:22:04 (L08-L09), added to Administrators 02:22:31 (L10-L11), Security log cleared 02:30:58 (L12-L13), and helpdesk01 used from 203.0.113.8 at 03:10:15 (L14-L15)."
+   }
+  ],
+  "debrief": "Windows Security events tell a story when you read the IDs together: 4625 failures followed by a 4624 success from the same source is a guessed password; the Logon Type says how (2 console, 3 network, 5 service, 10 remote desktop); 4672 marks an administrator-equivalent session and is normal on its own; 4688 shows what was run, 4720 and 4732 show a new account gaining admin rights, and 1102 shows the log being cleared. Link the events by logon_id and source address, and separate the attack from routine activity by the same account (the 01:30 backup job). Forwarding logs to a SIEM preserves evidence that the attacker deletes locally, and a cleared log is itself an indicator. Fixes here: remove the internet-facing remote desktop rule, stop the service account from signing in interactively, lower the lockout threshold, delete helpdesk01 and reset svc_backup's password.",
+  "content_review": {
+   "batch": "pbq-c6",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "pbq_id": "PBQ-0042",
+  "title": "Kubernetes deployment and cluster misconfiguration review",
+  "competency": "cloud_security",
+  "objective_ids": [
+   "3.1",
+   "4.1"
+  ],
+  "concept_ids": [
+   "3.1-C07",
+   "3.1-C02",
+   "3.1-C01",
+   "3.1-C19",
+   "4.1-C34",
+   "4.1-C02",
+   "4.1-C04",
+   "4.1-C09"
+  ],
+  "acronym_ids": [
+   "ACR-109",
+   "ACR-010"
+  ],
+  "difficulty": "medium",
+  "estimated_minutes": 10,
+  "source": "Original Security+ SY0-701 practice PBQ (Claude Code, 2026-11-08); not a CompTIA item",
+  "scenario": "A food-delivery start-up runs its order service on a managed Kubernetes cluster. Before a payment-card assessment, the platform team asks you to review the order service's deployment manifest, which is kept in Git and applied by the CI pipeline, and a summary of the cluster settings, against the company's container baseline.",
+  "constraints": [
+   "Company container baseline (policy): containers run unprivileged and as a non-root user; pods do not mount paths from the node's file system; images are referenced by a fixed version tag or digest; credentials come from Kubernetes Secrets or the vault and are never written in a manifest; each namespace has a default-deny network policy with explicit allows; management interfaces are not reachable from the internet and always require sign-in; containers have CPU and memory limits.",
+   "The orders-api container needs to listen on port 8443, write temporary files and connect to the database and the payments API. It needs no access to the node."
+  ],
+  "exhibits": [
+   {
+    "title": "Deployment manifest",
+    "type": "text",
+    "text": "# orders-api.yaml (excerpt; namespace shop)\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: orders-api\n  namespace: shop\nspec:\n  replicas: 3\n  template:\n    spec:\n      serviceAccountName: orders-api\n      containers:\n      - name: api\n        image: registry.internal.example/shop/orders-api:latest\n        securityContext:\n          privileged: true\n          runAsUser: 0\n          readOnlyRootFilesystem: true\n        env:\n        - name: DB_PASSWORD\n          value: \"Winter2026!orders\"\n        - name: PAYMENTS_API_KEY\n          valueFrom:\n            secretKeyRef:\n              name: payments\n              key: api-key\n        resources:\n          limits:\n            cpu: \"500m\"\n            memory: \"512Mi\"\n        volumeMounts:\n        - name: host-root\n          mountPath: /host\n        - name: scratch\n          mountPath: /tmp\n      volumes:\n      - name: host-root\n        hostPath:\n          path: /\n      - name: scratch\n        emptyDir: {}"
+   },
+   {
+    "title": "Cluster settings summary",
+    "type": "table",
+    "columns": [
+     "Setting",
+     "Current value"
+    ],
+    "rows": [
+     [
+      "NetworkPolicy objects in namespace shop",
+      "None (all pod-to-pod traffic is allowed)"
+     ],
+     [
+      "kubernetes-dashboard Service",
+      "type LoadBalancer, external IP 203.0.113.80:443, no source ranges; sign-in can be skipped"
+     ],
+     [
+      "Container registry",
+      "Private; pulls require credentials; images scanned on push"
+     ],
+     [
+      "API server audit logging",
+      "Enabled; retained 90 days"
+     ]
+    ]
+   }
+  ],
+  "tasks": [
+   {
+    "task_id": "T1",
+    "kind": "multi_select",
+    "points": 5,
+    "prompt": "Select EVERY setting that breaks the container baseline.",
+    "choices": [
+     {
+      "id": "priv",
+      "label": "privileged: true"
+     },
+     {
+      "id": "root",
+      "label": "runAsUser: 0"
+     },
+     {
+      "id": "hostpath",
+      "label": "The host-root volume (hostPath with path /)"
+     },
+     {
+      "id": "latest",
+      "label": "image tag :latest"
+     },
+     {
+      "id": "dbpw",
+      "label": "DB_PASSWORD with value \"Winter2026!orders\""
+     },
+     {
+      "id": "netpol",
+      "label": "No NetworkPolicy objects in namespace shop"
+     },
+     {
+      "id": "dash",
+      "label": "The kubernetes-dashboard Service settings"
+     },
+     {
+      "id": "secretref",
+      "label": "PAYMENTS_API_KEY taken from secretKeyRef payments/api-key"
+     },
+     {
+      "id": "rofs",
+      "label": "readOnlyRootFilesystem: true"
+     },
+     {
+      "id": "limits",
+      "label": "CPU limit 500m and memory limit 512Mi"
+     },
+     {
+      "id": "scratch",
+      "label": "The scratch volume (emptyDir) mounted at /tmp"
+     },
+     {
+      "id": "registry",
+      "label": "Private registry with scanning on push"
+     }
+    ],
+    "solution": [
+     "priv",
+     "root",
+     "hostpath",
+     "latest",
+     "dbpw",
+     "netpol",
+     "dash"
+    ],
+    "explanations": {
+     "priv": "Breaks it: a privileged container gets all Linux capabilities and access to the node's devices, so escaping to the node is easy.",
+     "root": "Breaks it: UID 0 is root inside the container, which makes any escape or host mount far more damaging.",
+     "hostpath": "Breaks it: mounting the node's root directory at /host lets the container read and change the node's files, including other pods' data and credentials.",
+     "latest": "Breaks it: :latest is a moving tag, so what runs can change without review and a rollback has no fixed target.",
+     "dbpw": "Breaks it: the password is written in plain text in a file kept in Git, readable by anyone with access to the repository or the deployment object.",
+     "netpol": "Breaks it: without a default-deny policy any compromised pod can reach every other pod.",
+     "dash": "Breaks it: a management interface on a public address with no source restriction and optional sign-in.",
+     "secretref": "Complies: the value comes from a Kubernetes Secret, which the baseline allows.",
+     "rofs": "Complies: a read-only root file system is a hardening measure.",
+     "limits": "Complies with the baseline's CPU and memory limit requirement. These limits constrain those resources; ephemeral storage, logs and node capacity need separate controls.",
+     "scratch": "Complies: an emptyDir is a pod-private scratch volume, not a node path; it gives the app somewhere to write temporary files with a read-only root.",
+     "registry": "Complies: a private, scanned registry supports the baseline."
+    }
+   },
+   {
+    "task_id": "T2",
+    "kind": "match",
+    "points": 10,
+    "prompt": "Choose the change, if any, that each setting needs to meet the baseline. All twelve settings from Task 1 are listed.",
+    "items": [
+     {
+      "id": "priv",
+      "label": "privileged: true"
+     },
+     {
+      "id": "root",
+      "label": "runAsUser: 0"
+     },
+     {
+      "id": "rofs",
+      "label": "readOnlyRootFilesystem: true"
+     },
+     {
+      "id": "hostpath",
+      "label": "The host-root volume (hostPath with path /)"
+     },
+     {
+      "id": "scratch",
+      "label": "The scratch volume (emptyDir) at /tmp"
+     },
+     {
+      "id": "latest",
+      "label": "image tag :latest"
+     },
+     {
+      "id": "dbpw",
+      "label": "DB_PASSWORD with a value in the manifest"
+     },
+     {
+      "id": "secretref",
+      "label": "PAYMENTS_API_KEY from secretKeyRef"
+     },
+     {
+      "id": "limits",
+      "label": "CPU limit 500m and memory limit 512Mi"
+     },
+     {
+      "id": "netpol",
+      "label": "No NetworkPolicy objects in namespace shop"
+     },
+     {
+      "id": "dash",
+      "label": "The kubernetes-dashboard Service settings"
+     },
+     {
+      "id": "registry",
+      "label": "Private registry with scanning on push"
+     }
+    ],
+    "choices": [
+     {
+      "id": "f_priv",
+      "label": "Set privileged to false and drop all Linux capabilities, adding back only any the application proves it needs"
+     },
+     {
+      "id": "f_user",
+      "label": "Set runAsNonRoot: true with a non-zero runAsUser"
+     },
+     {
+      "id": "f_vol",
+      "label": "Remove the node mount; keep the emptyDir for temporary files"
+     },
+     {
+      "id": "f_tag",
+      "label": "Reference the image by a fixed version tag or, better, its sha256 digest"
+     },
+     {
+      "id": "f_secret",
+      "label": "Rotate the database password and supply it from a Kubernetes Secret or the vault"
+     },
+     {
+      "id": "f_np",
+      "label": "Add a default-deny NetworkPolicy, then allow only the flows the service needs"
+     },
+     {
+      "id": "f_dash",
+      "label": "Remove the public load balancer and reach the dashboard only from the admin network with sign-in required, or uninstall it"
+     },
+     {
+      "id": "f_none",
+      "label": "No change needed: it already meets the baseline"
+     },
+     {
+      "id": "f_b64",
+      "label": "Base64-encode the password inside the manifest"
+     },
+     {
+      "id": "f_pull",
+      "label": "Set imagePullPolicy: Always so each pod pulls the newest :latest image"
+     },
+     {
+      "id": "f_port",
+      "label": "Move the dashboard to a non-standard port"
+     },
+     {
+      "id": "f_replicas",
+      "label": "Increase replicas so one compromised pod matters less"
+     },
+     {
+      "id": "f_rw",
+      "label": "Set readOnlyRootFilesystem: false so the application can write its temporary files"
+     },
+     {
+      "id": "f_hostscratch",
+      "label": "Replace the emptyDir with a hostPath volume on the node's /tmp so temporary files survive pod restarts"
+     },
+     {
+      "id": "f_nolimits",
+      "label": "Remove the CPU and memory limits so the pods can use spare node capacity at peaks"
+     },
+     {
+      "id": "f_inlinekey",
+      "label": "Write the payments API key value into the manifest so every change to it is reviewed in Git"
+     },
+     {
+      "id": "f_anonpull",
+      "label": "Allow anonymous pulls from the registry so nodes no longer need pull credentials"
+     }
+    ],
+    "solution": {
+     "priv": "f_priv",
+     "hostpath": "f_vol",
+     "latest": "f_tag",
+     "dbpw": "f_secret",
+     "secretref": "f_none",
+     "scratch": "f_none",
+     "dash": "f_dash",
+     "root": "f_user",
+     "netpol": "f_np",
+     "rofs": "f_none",
+     "limits": "f_none",
+     "registry": "f_none"
+    },
+    "explanations": {
+     "priv": "Unprivileged with minimal capabilities removes the easy route to the node.",
+     "secretref": "No change: the key already comes from a Kubernetes Secret, which the baseline allows.",
+     "scratch": "No change: an emptyDir is pod-private storage, not a node path, and it is what lets the app write temporary files with a read-only root file system.",
+     "hostpath": "The app needs no node access; the existing emptyDir already covers temporary files.",
+     "latest": "A fixed tag or digest makes deployments reproducible and reviewable. imagePullPolicy: Always only guarantees you pull whatever :latest currently is.",
+     "dbpw": "Moving the value is not enough: the password is already in Git history, so it must be rotated. Base64 is an encoding, not encryption.",
+     "dash": "The exposure is the public address and optional sign-in; a different port is obscurity, not a control.",
+     "root": "Running as UID 0 breaks the non-root rule; runAsNonRoot: true with a non-zero UID makes the kubelet refuse to start the container as root.",
+     "netpol": "With no policy every pod can reach every other pod; a default-deny policy plus explicit allows (ingress to port 8443; egress to the database, the payments API and cluster DNS) meets the baseline.",
+     "rofs": "No change: a read-only root file system is hardening the baseline does not forbid, and the emptyDir provides the writable temporary space.",
+     "limits": "No change: the baseline requires CPU and memory limits, and these are set.",
+     "registry": "No change: a private registry with credentialed pulls and scanning on push supports the baseline; the remaining image problem is the moving :latest tag, handled separately."
+    }
+   }
+  ],
+  "debrief": "Container security is mostly configuration. A privileged container, a root user and a host path mount each weaken the boundary between the container and the node, and together they remove it. Fixed image tags or digests keep what runs reviewable; secrets belong in a secret store, and a secret that reached Git must be rotated, not just moved. Network policies give pods the same default-deny segmentation as a firewall, and management interfaces such as dashboards must never be public. Because manifests are infrastructure as code, these checks can run automatically in the pipeline against the baseline before anything is deployed.",
+  "content_review": {
+   "batch": "pbq-f0042",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "pbq_id": "PBQ-0043",
+  "title": "Troubleshooting SAML and OpenID Connect sign-in failures",
+  "competency": "iam_authn_authz",
+  "objective_ids": [
+   "4.6"
+  ],
+  "concept_ids": [
+   "4.6-C04",
+   "4.6-C05",
+   "4.6-C06",
+   "4.6-C08",
+   "4.6-C09",
+   "4.6-C10"
+  ],
+  "acronym_ids": [
+   "ACR-238",
+   "ACR-277",
+   "ACR-115",
+   "ACR-137",
+   "ACR-174"
+  ],
+  "difficulty": "hard",
+  "estimated_minutes": 12,
+  "source": "Original Security+ SY0-701 practice PBQ (Claude Code, 2026-11-08); not a CompTIA item",
+  "scenario": "A logistics company's identity provider (IdP) gives employees single sign-on to a SaaS expense application through SAML and to its own mobile ordering app through OpenID Connect (OIDC). On Wednesday 2026-11-04 the help desk escalated six failed sign-ins. In every case the user had already authenticated successfully at an identity provider; the application then rejected what it received. You have the decoded assertions and tokens and the applications' trust settings.",
+  "constraints": [
+   "Expense app (SAML service provider): entity ID https://expenses.example.com/saml; trusts issuer https://idp.example.com/saml; requires a valid IdP signature; allows 2 minutes of clock skew.",
+   "Mobile app (OIDC relying party): client ID mobile-orders; trusts issuer https://idp.example.com/oidc; accepts only RS256-signed tokens using the IdP's published keys (current key ID k-2026b).",
+   "The IdP runs on two nodes, idp-a and idp-b. Monitoring shows idp-a is synchronised, but idp-b has been unable to reach its NTP server since 2026-11-01. The applications' clocks are synchronised with NTP.",
+   "All times are UTC on 2026-11-04. Received is the application's clock; the other times are the values the issuer wrote into the assertion or token, set from the issuing server's own clock."
+  ],
+  "exhibits": [
+   {
+    "title": "Rejected SAML assertions (expense app)",
+    "type": "table",
+    "columns": [
+     "ID",
+     "Received",
+     "Issuer",
+     "Audience",
+     "Signature",
+     "IssueInstant (IdP clock)",
+     "NotBefore",
+     "NotOnOrAfter",
+     "Issuing node"
+    ],
+    "rows": [
+     [
+      "F1",
+      "10:15:00",
+      "https://idp.example.com/saml",
+      "https://travel.example.com/saml",
+      "valid",
+      "10:14:58",
+      "10:14:58",
+      "10:19:58",
+      "idp-a"
+     ],
+     [
+      "F2",
+      "10:22:30",
+      "https://idp.example.com/saml",
+      "https://expenses.example.com/saml",
+      "valid",
+      "10:12:10",
+      "10:12:10",
+      "10:17:10",
+      "idp-a"
+     ],
+     [
+      "F3",
+      "09:00:00",
+      "https://idp.example.com/saml",
+      "https://expenses.example.com/saml",
+      "valid",
+      "09:06:40",
+      "09:06:40",
+      "09:11:40",
+      "idp-b"
+     ]
+    ]
+   },
+   {
+    "title": "Rejected OIDC ID tokens (mobile app)",
+    "type": "table",
+    "columns": [
+     "ID",
+     "Received",
+     "iss",
+     "aud",
+     "alg",
+     "Signature",
+     "iat",
+     "exp"
+    ],
+    "rows": [
+     [
+      "F4",
+      "11:02:05",
+      "https://idp.example.com/oidc",
+      "mobile-orders",
+      "none",
+      "(empty)",
+      "11:01:58",
+      "11:16:58"
+     ],
+     [
+      "F5",
+      "11:04:20",
+      "https://login.partner.example/oidc",
+      "mobile-orders",
+      "RS256",
+      "present, key ID p-7731",
+      "11:04:11",
+      "11:19:11"
+     ],
+     [
+      "F6",
+      "11:30:40",
+      "https://idp.example.com/oidc",
+      "web-portal",
+      "RS256",
+      "valid, key ID k-2026b",
+      "11:30:31",
+      "11:45:31"
+     ]
+    ]
+   }
+  ],
+  "tasks": [
+   {
+    "task_id": "T1",
+    "kind": "match",
+    "points": 6,
+    "prompt": "Match each rejected sign-in to its cause.",
+    "items": [
+     {
+      "id": "F1",
+      "label": "F1"
+     },
+     {
+      "id": "F2",
+      "label": "F2"
+     },
+     {
+      "id": "F3",
+      "label": "F3"
+     },
+     {
+      "id": "F4",
+      "label": "F4"
+     },
+     {
+      "id": "F5",
+      "label": "F5"
+     },
+     {
+      "id": "F6",
+      "label": "F6"
+     }
+    ],
+    "choices": [
+     {
+      "id": "aud",
+      "label": "Issued for a different application (audience mismatch)"
+     },
+     {
+      "id": "expired",
+      "label": "Presented after its validity period ended, with both clocks correct"
+     },
+     {
+      "id": "skew",
+      "label": "Rejected as not yet valid because the issuing server's clock is wrong"
+     },
+     {
+      "id": "unsigned",
+      "label": "Not signed at all, although the application requires a signature"
+     },
+     {
+      "id": "issuer",
+      "label": "Issued by an identity provider the application does not trust"
+     },
+     {
+      "id": "password",
+      "label": "The user typed the wrong password at the IdP"
+     },
+     {
+      "id": "mfa",
+      "label": "The user did not complete multifactor authentication"
+     },
+     {
+      "id": "tls",
+      "label": "The application's TLS certificate has expired"
+     },
+     {
+      "id": "tamper",
+      "label": "The token was altered in transit, so its signature no longer matches"
+     }
+    ],
+    "solution": {
+     "F1": "aud",
+     "F2": "expired",
+     "F3": "skew",
+     "F4": "unsigned",
+     "F5": "issuer",
+     "F6": "aud"
+    },
+    "explanations": {
+     "F1": "The audience is the travel application, not https://expenses.example.com/saml. The times are inside the window and the signature is valid, so the only fault is who the assertion was issued for.",
+     "F2": "It was issued at 10:12:10 by idp-a, whose clock is synchronised, and expired at 10:17:10. It arrived at 10:22:30, 5 minutes 20 seconds late, beyond the 2-minute skew allowance. An old assertion (a stale browser tab or a replay) is correctly refused.",
+     "F3": "It arrived at 09:00:00 but claims to be valid only from 09:06:40, 6 minutes 40 seconds in the future. It came from idp-b, which has lost NTP: the IdP's clock is fast. Fix time synchronisation; do not widen the skew allowance.",
+     "F4": "alg is none and the signature is empty. Accepting unsigned tokens would let anyone forge an identity, so the relying party must reject it.",
+     "F5": "iss is login.partner.example, not the company IdP, and the key ID is not one of the company's keys. The claimed issuer is not trusted by this application, so reject the token. A present signature and key ID alone neither establish its authenticity nor prove it was altered.",
+     "F6": "Signed correctly by the trusted IdP, but aud is web-portal: a token for another client must not be accepted by the mobile app (this prevents token reuse across applications)."
+    }
+   },
+   {
+    "task_id": "T2",
+    "kind": "match",
+    "points": 4,
+    "prompt": "Choose the protocol that best fits each new requirement.",
+    "items": [
+     {
+      "id": "R1",
+      "label": "Browser single sign-on for a SaaS HR suite that supports only XML-based enterprise federation"
+     },
+     {
+      "id": "R2",
+      "label": "A new mobile app must learn who the user is and receive signed profile claims from the IdP"
+     },
+     {
+      "id": "R3",
+      "label": "A photo-printing website needs permission to read a customer's cloud photo album without ever seeing the customer's password; it does not need to know who the customer is"
+     },
+     {
+      "id": "R4",
+      "label": "An on-premises application must look up each employee's department and manager in the corporate directory"
+     }
+    ],
+    "choices": [
+     {
+      "id": "saml",
+      "label": "SAML"
+     },
+     {
+      "id": "oidc",
+      "label": "OpenID Connect"
+     },
+     {
+      "id": "oauth",
+      "label": "OAuth 2.0"
+     },
+     {
+      "id": "ldaps",
+      "label": "LDAP over TLS (LDAPS)"
+     },
+     {
+      "id": "radius",
+      "label": "RADIUS"
+     },
+     {
+      "id": "kerberos",
+      "label": "Kerberos"
+     }
+    ],
+    "solution": {
+     "R1": "saml",
+     "R2": "oidc",
+     "R3": "oauth",
+     "R4": "ldaps"
+    },
+    "explanations": {
+     "R1": "SAML exchanges XML assertions between an IdP and a service provider and is the established standard for enterprise browser SSO.",
+     "R2": "OpenID Connect adds an authentication layer on top of OAuth 2.0: the signed ID token says who the user is. OAuth 2.0 alone grants access, not identity.",
+     "R3": "OAuth 2.0 delegates limited access with scoped tokens; the printing site never sees the password and needs no identity information.",
+     "R4": "LDAP is the directory query protocol, and LDAPS protects the queries with TLS. Kerberos authenticates users but does not look up directory attributes, and RADIUS is for network access."
+    }
+   }
+  ],
+  "debrief": "When the IdP has authenticated the user and the application still refuses, the problem is in the token or assertion, and each field answers one question: issuer (who issued it, and do I trust them), audience (was it meant for me), signature (has it been signed by a key I trust), and the validity times (is it current). Distinguish genuine expiry from clock skew by checking whether the issuing server's clock is synchronised; fix NTP rather than widening the allowance. SAML is XML-based enterprise SSO, OIDC adds identity to OAuth 2.0 for modern and mobile apps, OAuth 2.0 by itself is delegated authorisation, and LDAP queries the directory.",
+  "content_review": {
+   "batch": "pbq-c6",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "pbq_id": "PBQ-0044",
+  "title": "Media sanitization, custody records and legal holds",
+  "competency": "data_protection",
+  "objective_ids": [
+   "4.2",
+   "3.3",
+   "4.8"
+  ],
+  "concept_ids": [
+   "4.2-C10",
+   "4.2-C06",
+   "4.2-C07",
+   "4.2-C08",
+   "4.2-C09",
+   "4.2-C04",
+   "3.3-C08",
+   "3.3-C10",
+   "4.8-C13",
+   "4.8-C14"
+  ],
+  "acronym_ids": [
+   "ACR-274",
+   "ACR-098",
+   "ACR-251",
+   "ACR-300",
+   "ACR-171"
+  ],
+  "difficulty": "medium",
+  "estimated_minutes": 12,
+  "source": "Original Security+ SY0-701 practice PBQ (Claude Code, 2026-11-08); not a CompTIA item",
+  "scenario": "A mid-sized accounting firm is clearing out equipment after a data-centre consolidation. As the asset and records coordinator you must pick the sanitization method for each item, audit the custody records for two batches already disposed of earlier in the consolidation, and decide which old records can be disposed of. Today is Sunday 2026-11-08.",
+  "constraints": [
+   "Firm's media sanitization standard (policy, using the NIST SP 800-88 categories): Internal data on media reused inside the firm needs at least Clear. Confidential data, or any media leaving the firm's control, needs at least Purge. Restricted data, or media that cannot be purged reliably, must be Destroyed. Media named in a legal hold is not sanitized until Legal releases the hold.",
+   "Choose the minimum method the standard allows that also suits the stated destination.",
+   "Firm's custody policy: every handoff records the time, the releasing and receiving person and the seal number; a sealed bag's location is recorded whenever it is not in someone's hands; every serial number has a sanitization verification before it leaves; vendor certificates list each asset tag or serial number and the method.",
+   "Firm's retention schedule (policy): a record's retention period runs to 31 December of the year it was created plus the number of years shown. An active legal hold overrides the schedule."
+  ],
+  "exhibits": [
+   {
+    "title": "Assets awaiting sanitization",
+    "type": "table",
+    "columns": [
+     "ID",
+     "Media",
+     "Data classification",
+     "Destination",
+     "Condition"
+    ],
+    "rows": [
+     [
+      "A1",
+      "Laptop SSD",
+      "Internal",
+      "Reissued to a new employee in the same department",
+      "Working; not encrypted"
+     ],
+     [
+      "A2",
+      "Self-encrypting SSDs (x6) from database server DB-03",
+      "Confidential",
+      "Sold to a refurbisher that requires working drives",
+      "Working; drive encryption always on"
+     ],
+     [
+      "A3",
+      "LTO backup tapes (x30)",
+      "Confidential",
+      "Retired; sent to an e-waste recycler; no reuse",
+      "Readable; not encrypted"
+     ],
+     [
+      "A4",
+      "SSD from the HR server",
+      "Confidential",
+      "Sent to an e-waste recycler",
+      "Controller failed; the drive no longer responds to commands"
+     ],
+     [
+      "A5",
+      "Desktop HDD of a departing sales manager",
+      "Confidential",
+      "Reissue to the replacement hire",
+      "Working; named in legal hold LH-07"
+     ],
+     [
+      "A6",
+      "USB flash drives (x36) used to move card-payment exports",
+      "Restricted",
+      "Disposal",
+      "Working; not encrypted"
+     ]
+    ]
+   },
+   {
+    "title": "Custody and disposal log (earlier batches)",
+    "type": "log",
+    "lines": [
+     {
+      "id": "C1",
+      "text": "2026-10-28 09:10 SN-4471..SN-4478 (8 drives) removed from DB-01 and sealed in tamper-evident bag TB-2201. Released: r.osei. Received: r.osei."
+     },
+     {
+      "id": "C2",
+      "text": "2026-10-28 09:40 Bag TB-2201 placed in locked disposal cage IT-2. Released: r.osei. Received: m.diaz (cage custodian)."
+     },
+     {
+      "id": "C3",
+      "text": "2026-10-30 14:05 Bag TB-2201 taken from cage IT-2 for cryptographic erase; seal TB-2201 intact. Released: m.diaz. Received: t.nakamura."
+     },
+     {
+      "id": "C4",
+      "text": "2026-10-30 15:30 Cryptographic erase completed; verification report lists SN-4471..SN-4477."
+     },
+     {
+      "id": "C5",
+      "text": "2026-10-30 16:10 Drives resealed in bag TB-2219. Released: (blank). Received: (blank)."
+     },
+     {
+      "id": "C6",
+      "text": "2026-11-02 08:55 Bag TB-2219 handed to courier FastFreight. Released: t.nakamura. Received: courier driver D. Ames."
+     },
+     {
+      "id": "C7",
+      "text": "2026-11-03 11:20 Refurbisher receipt: bag TB-2219, seal intact, 8 drives."
+     },
+     {
+      "id": "C8",
+      "text": "2026-11-04 10:00 42 USB flash drives (asset tags U-101..U-142) sealed in bag TB-2230 and handed to ShredCo. Released: m.diaz. Received: ShredCo driver P. Lund."
+     },
+     {
+      "id": "C9",
+      "text": "2026-11-05 ShredCo certificate of destruction: \"40 USB flash drives shredded to 2 mm particles at ShredCo plant 3, 2026-11-05.\" No asset tags listed."
+     }
+    ]
+   },
+   {
+    "title": "Records due for retention review",
+    "type": "table",
+    "columns": [
+     "ID",
+     "Record set",
+     "Year created",
+     "Retention (years)",
+     "Legal hold"
+    ],
+    "rows": [
+     [
+      "R1",
+      "Payroll records",
+      "2019",
+      "7",
+      "None"
+     ],
+     [
+      "R2",
+      "Vendor invoices",
+      "2018",
+      "7",
+      "None"
+     ],
+     [
+      "R3",
+      "Sales team email",
+      "2017",
+      "3",
+      "LH-07 (active): dispute with a former distributor; covers sales email 2015-2020"
+     ],
+     [
+      "R4",
+      "Project Delta files",
+      "2016",
+      "5",
+      "LH-03 released by Legal on 2026-10-15"
+     ]
+    ]
+   }
+  ],
+  "tasks": [
+   {
+    "task_id": "T1",
+    "kind": "match",
+    "points": 6,
+    "prompt": "Choose the sanitization action for each asset.",
+    "items": [
+     {
+      "id": "A1",
+      "label": "A1 Laptop SSD"
+     },
+     {
+      "id": "A2",
+      "label": "A2 Self-encrypting SSDs (x6) from database server DB-03"
+     },
+     {
+      "id": "A3",
+      "label": "A3 LTO backup tapes (x30)"
+     },
+     {
+      "id": "A4",
+      "label": "A4 SSD from the HR server"
+     },
+     {
+      "id": "A5",
+      "label": "A5 Desktop HDD of a departing sales manager"
+     },
+     {
+      "id": "A6",
+      "label": "A6 USB flash drives (x36) used to move card-payment exports"
+     }
+    ],
+    "choices": [
+     {
+      "id": "clear",
+      "label": "Clear: overwrite all user-addressable storage with standard write commands, then verify"
+     },
+     {
+      "id": "crypto",
+      "label": "Purge: cryptographic erase (the drive discards its media encryption key), then verify"
+     },
+     {
+      "id": "degauss",
+      "label": "Purge: degauss"
+     },
+     {
+      "id": "destroy",
+      "label": "Destroy: shred or disintegrate, with a certificate of destruction"
+     },
+     {
+      "id": "hold",
+      "label": "Do not sanitize; preserve it unchanged until Legal releases the hold"
+     },
+     {
+      "id": "format",
+      "label": "Quick format and reinstall the operating system"
+     },
+     {
+      "id": "delete",
+      "label": "Delete the user's files and empty the recycle bin"
+     }
+    ],
+    "solution": {
+     "A1": "clear",
+     "A2": "crypto",
+     "A3": "degauss",
+     "A4": "destroy",
+     "A5": "hold",
+     "A6": "destroy"
+    },
+    "explanations": {
+     "A1": "Internal data on media staying inside the firm: Clear is the minimum. A quick format or file deletion leaves the data recoverable with simple tools.",
+     "A2": "Confidential and leaving the firm: Purge. The drives are self-encrypting, so a cryptographic erase makes the data unreadable in seconds and leaves the drives working for the refurbisher.",
+     "A3": "Confidential and leaving: Purge. Degaussing is a purge method for magnetic tape, and nobody needs the tapes afterwards (degaussing makes modern tapes unusable).",
+     "A4": "The controller is dead, so no erase command can run, and degaussing does not work on flash memory. Media that cannot be purged must be destroyed.",
+     "A5": "Named in legal hold LH-07: wiping it would destroy evidence. Preserve it and give the new hire a different drive.",
+     "A6": "Restricted cardholder data: the standard requires destruction whatever the media's condition."
+    }
+   },
+   {
+    "task_id": "T2",
+    "kind": "multi_select",
+    "points": 4,
+    "prompt": "Select EVERY genuine gap in the custody and disposal log.",
+    "choices": [
+     {
+      "id": "g_serial",
+      "label": "SN-4478 has no erase verification, yet 8 drives reached the refurbisher"
+     },
+     {
+      "id": "g_unsigned",
+      "label": "Nobody is recorded as releasing or receiving the drives when they were resealed in TB-2219"
+     },
+     {
+      "id": "g_location",
+      "label": "Where bag TB-2219 was kept between 2026-10-30 16:10 and 2026-11-02 08:55 is not recorded"
+     },
+     {
+      "id": "g_cert",
+      "label": "The ShredCo certificate lists no asset tags and its count does not match the 42 drives handed over"
+     },
+     {
+      "id": "n_bag",
+      "label": "The drives changed from bag TB-2201 to bag TB-2219"
+     },
+     {
+      "id": "n_courier",
+      "label": "A courier who is not a firm employee signed for TB-2219"
+     },
+     {
+      "id": "n_inhouse",
+      "label": "The cryptographic erase was done by firm staff rather than a vendor"
+     },
+     {
+      "id": "n_self",
+      "label": "r.osei both removed and sealed the drives at C1"
+     }
+    ],
+    "solution": [
+     "g_serial",
+     "g_unsigned",
+     "g_location",
+     "g_cert"
+    ],
+    "explanations": {
+     "g_serial": "Gap: the verification report covers SN-4471 to SN-4477, seven drives, but all eight drives left. SN-4478 may still hold readable Confidential data.",
+     "g_unsigned": "Gap: C5 leaves both names blank, so nobody is recorded as holding the drives after they were resealed (compare C1, where r.osei is named even though no one else was involved).",
+     "g_location": "Gap: for almost three days the bag is neither in a recorded location nor signed to a person.",
+     "g_cert": "Gap: the certificate says 40 drives without asset tags, but 42 were handed over (U-101 to U-142). Two Restricted drives are unaccounted for, and the firm cannot prove which were destroyed.",
+     "n_bag": "Not a gap: once a bag is opened for work, the items are resealed in a new bag and the new seal number is recorded. The problem at C5 is the missing names, not the new bag.",
+     "n_courier": "Not a gap: an external carrier signing for a sealed bag is a normal, recorded handoff.",
+     "n_inhouse": "Not a gap: the standard does not require a vendor, and the work produced a verification report.",
+     "n_self": "Not a gap: removing and sealing the drives is one person's task, not a handoff; the first handoff (C2) records both people."
+    }
+   },
+   {
+    "task_id": "T3",
+    "kind": "match",
+    "points": 4,
+    "prompt": "Decide what happens to each record set today.",
+    "items": [
+     {
+      "id": "R1",
+      "label": "R1 Payroll records"
+     },
+     {
+      "id": "R2",
+      "label": "R2 Vendor invoices"
+     },
+     {
+      "id": "R3",
+      "label": "R3 Sales team email"
+     },
+     {
+      "id": "R4",
+      "label": "R4 Project Delta files"
+     }
+    ],
+    "choices": [
+     {
+      "id": "dispose",
+      "label": "Dispose of it securely under the schedule"
+     },
+     {
+      "id": "keep_ret",
+      "label": "Keep it: its retention period has not ended"
+     },
+     {
+      "id": "keep_hold",
+      "label": "Keep it: an active legal hold overrides the schedule"
+     },
+     {
+      "id": "dispose_override",
+      "label": "Dispose of it: the ended retention period overrides the hold"
+     },
+     {
+      "id": "forever",
+      "label": "Keep it indefinitely in case it is useful later"
+     },
+     {
+      "id": "owner",
+      "label": "Give it to the employee who created it"
+     }
+    ],
+    "solution": {
+     "R1": "keep_ret",
+     "R2": "dispose",
+     "R3": "keep_hold",
+     "R4": "dispose"
+    },
+    "explanations": {
+     "R1": "2019 + 7 years runs to 2026-12-31, which is still in the future.",
+     "R2": "2018 + 7 years ended on 2025-12-31 and there is no hold.",
+     "R3": "Its retention ended on 2020-12-31, but active hold LH-07 covers sales email from 2015-2020. Disposing of it now could be spoliation of evidence.",
+     "R4": "Its retention ended on 2021-12-31 and Legal released the only hold on 2026-10-15, so normal disposal applies. Keeping data longer than needed only adds risk."
+    }
+   }
+  ],
+  "debrief": "Sanitization is chosen from the data's sensitivity, where the media goes and what the media is. Clear (overwriting) suits reuse inside the organisation; Purge (cryptographic erase, sanitize commands, degaussing for magnetic media) is for media that leaves control or holds more sensitive data; Destroy is for the most sensitive data and for media that cannot be purged, such as a failed SSD. Quick formatting and file deletion alone do not meet this sanitization standard. Custody records must show an unbroken chain of named handoffs, seals and locations, a verification for every serial number, and certificates that list each asset. Retention schedules decide when data is disposed of, but a legal hold always wins until it is released.",
+  "content_review": {
+   "batch": "pbq-c6",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "pbq_id": "PBQ-0045",
+  "title": "Business impact analysis with MTBF, MTTR and recovery objectives",
+  "competency": "risk_grc",
+  "objective_ids": [
+   "5.2",
+   "3.4"
+  ],
+  "concept_ids": [
+   "5.2-C38",
+   "5.2-C30",
+   "5.2-C31",
+   "5.2-C32",
+   "5.2-C33",
+   "5.2-C17",
+   "3.4-C27",
+   "3.4-C17",
+   "3.4-C19",
+   "3.4-C21",
+   "3.4-C25"
+  ],
+  "acronym_ids": [
+   "ACR-021",
+   "ACR-160",
+   "ACR-162",
+   "ACR-232",
+   "ACR-229"
+  ],
+  "difficulty": "hard",
+  "estimated_minutes": 13,
+  "source": "Original Security+ SY0-701 practice PBQ (Claude Code, 2026-11-08); not a CompTIA item",
+  "scenario": "A home-goods retailer is updating its business impact analysis. The business owners have set a recovery time objective and a recovery point objective for each critical process, and the operations team has supplied every unplanned outage from the last quarter. The risk committee wants to know how reliable the systems were, whether recovery matches the objectives, and where to invest first.",
+  "constraints": [
+   "The review period runs from 2026-07-01 00:00 to 2026-09-29 00:00 (90 days). Each system runs around the clock, and the log lists every outage in the period; an outage ends when the service is restored.",
+   "For MTBF, count only the time the system was running, not the time it was down.",
+   "Company BIA method (policy): RTO is the maximum tolerable time to restore a process, so a process meets its RTO only when every outage in the period was recovered within it (the average recovery time is not used for this test); it meets its RPO when its worst-case data loss is no more than the RPO.",
+   "Worst-case data loss equals the longest possible gap between protected copies."
+  ],
+  "exhibits": [
+   {
+    "title": "Unplanned outages, 2026-07-01 to 2026-09-28",
+    "type": "log",
+    "lines": [
+     {
+      "id": "O1",
+      "text": "ORD  2026-07-14 02:00 to 2026-07-14 05:00  Database failover did not complete; manual promotion"
+     },
+     {
+      "id": "O2",
+      "text": "WMS  2026-07-22 06:00 to 2026-07-22 14:00  Storage controller failure; rebuilt from snapshot"
+     },
+     {
+      "id": "O3",
+      "text": "HRP  2026-07-30 08:00 to 2026-07-30 20:00  Application server disk failure; restored from nightly backup"
+     },
+     {
+      "id": "O4",
+      "text": "ORD  2026-08-03 13:30 to 2026-08-03 18:30  Faulty release rolled back"
+     },
+     {
+      "id": "O5",
+      "text": "PAY  2026-08-12 08:00 to 2026-08-12 09:00  Database corruption; restored from nightly backup"
+     },
+     {
+      "id": "O6",
+      "text": "ORD  2026-08-29 22:00 to 2026-08-30 00:30  Certificate expiry on the load balancer"
+     },
+     {
+      "id": "O7",
+      "text": "IDP  2026-09-02 07:00 to 2026-09-02 07:45  Failed over to the second site"
+     },
+     {
+      "id": "O8",
+      "text": "WMS  2026-09-05 10:00 to 2026-09-05 20:00  Hypervisor host failure; VMs rebuilt"
+     },
+     {
+      "id": "O9",
+      "text": "ORD  2026-09-17 09:15 to 2026-09-17 10:45  Network switch failure"
+     }
+    ]
+   },
+   {
+    "title": "BIA recovery objectives and data protection",
+    "type": "table",
+    "columns": [
+     "System",
+     "Process",
+     "RTO",
+     "RPO",
+     "Data protection"
+    ],
+    "rows": [
+     [
+      "ORD",
+      "Online ordering",
+      "4 h",
+      "15 min",
+      "Database replicated to a standby; replication lag never above 5 minutes"
+     ],
+     [
+      "WMS",
+      "Warehouse management",
+      "6 h",
+      "1 h",
+      "Storage snapshots every hour"
+     ],
+     [
+      "PAY",
+      "Payroll",
+      "24 h",
+      "4 h",
+      "Nightly backup at 01:00"
+     ],
+     [
+      "HRP",
+      "HR self-service portal",
+      "8 h",
+      "4 h",
+      "Nightly backup at 02:00"
+     ],
+     [
+      "IDP",
+      "Identity provider (all staff sign-in)",
+      "2 h",
+      "1 h",
+      "Directory replication to a second site within seconds"
+     ]
+    ]
+   }
+  ],
+  "tasks": [
+   {
+    "task_id": "T1",
+    "kind": "numeric",
+    "points": 5,
+    "prompt": "Calculate the reliability figures for the online ordering system (ORD) and the warehouse management system (WMS) for the review period.",
+    "fields": [
+     {
+      "id": "mttr",
+      "label": "ORD MTTR, in hours",
+      "answer": 3,
+      "tolerance": 0,
+      "explanation": "ORD had 4 outages of 3, 5, 2.5 and 1.5 hours: 12 hours down in total, 3 hours per outage."
+     },
+     {
+      "id": "mtbf",
+      "label": "ORD MTBF, in hours",
+      "answer": 537,
+      "tolerance": 0,
+      "explanation": "90 days is 2,160 hours; minus 12 hours down leaves 2,148 hours running, shared over 4 failures: 537 hours."
+     },
+     {
+      "id": "avail",
+      "label": "ORD availability, as a percentage to 2 decimal places",
+      "answer": 99.44,
+      "tolerance": 0.0001,
+      "explanation": "2,148 running hours out of 2,160 is 99.444...%, which rounds to 99.44%. The same value comes from 537 / (537 + 3)."
+     },
+     {
+      "id": "wms",
+      "label": "WMS MTTR, in hours",
+      "answer": 9,
+      "tolerance": 0,
+      "explanation": "WMS had 2 outages of 8 and 10 hours: 18 hours over 2 failures is 9 hours."
+     }
+    ]
+   },
+   {
+    "task_id": "T2",
+    "kind": "match",
+    "points": 5,
+    "prompt": "Apply the BIA method to each process.",
+    "items": [
+     {
+      "id": "ORD",
+      "label": "ORD Online ordering"
+     },
+     {
+      "id": "WMS",
+      "label": "WMS Warehouse management"
+     },
+     {
+      "id": "PAY",
+      "label": "PAY Payroll"
+     },
+     {
+      "id": "HRP",
+      "label": "HRP HR self-service portal"
+     },
+     {
+      "id": "IDP",
+      "label": "IDP Identity provider (all staff sign-in)"
+     }
+    ],
+    "choices": [
+     {
+      "id": "both",
+      "label": "Meets both RTO and RPO"
+     },
+     {
+      "id": "rto",
+      "label": "Misses RTO only"
+     },
+     {
+      "id": "rpo",
+      "label": "Misses RPO only"
+     },
+     {
+      "id": "neither",
+      "label": "Misses both RTO and RPO"
+     },
+     {
+      "id": "mtbf",
+      "label": "Cannot be judged: MTBF is needed to compare with the RTO"
+     },
+     {
+      "id": "na",
+      "label": "Meets both: RPO only applies to databases"
+     }
+    ],
+    "solution": {
+     "ORD": "rto",
+     "WMS": "rto",
+     "PAY": "rpo",
+     "HRP": "neither",
+     "IDP": "both"
+    },
+    "explanations": {
+     "ORD": "Misses RTO only. Replication lag of at most 5 minutes is within the 15-minute RPO, but the 2026-08-03 outage (O4) lasted 5 hours against a 4-hour RTO. The 3-hour average (MTTR) hides that breach.",
+     "WMS": "Both outages (8 h and 10 h) took longer than the 6 h RTO. Hourly snapshots lose at most 1 hour, which meets the 1 h RPO.",
+     "PAY": "Its one outage took 1 h, well within the 24 h RTO, but a nightly backup can lose up to 24 hours of payroll changes against a 4 h RPO.",
+     "HRP": "Its one outage took 12 h against an 8 h RTO, and a nightly backup can lose 24 hours against a 4 h RPO.",
+     "IDP": "45 minutes to fail over is within the 2 h RTO, and near-real-time replication loses far less than the 1 h RPO. RTO is compared with how long each recovery took, not with MTBF, which measures how often failures happen."
+    }
+   },
+   {
+    "task_id": "T3",
+    "kind": "multi_select",
+    "points": 4,
+    "prompt": "Select EVERY recommendation the analysis supports.",
+    "choices": [
+     {
+      "id": "wms_fast",
+      "label": "Invest in faster recovery for warehouse management, such as a warm standby"
+     },
+     {
+      "id": "wms_snap",
+      "label": "Take warehouse management snapshots every 15 minutes instead of hourly"
+     },
+     {
+      "id": "pay_rpo",
+      "label": "Protect payroll data at least every 4 hours, for example with transaction-log backups between the nightly backups"
+     },
+     {
+      "id": "pay_fast",
+      "label": "Build a standby payroll server so payroll can be restored faster"
+     },
+     {
+      "id": "hrp_both",
+      "label": "Shorten both the HR portal's backup interval and its restore time"
+     },
+     {
+      "id": "ord_rel",
+      "label": "Investigate the causes of ORD's four outages in one quarter, and make sure every ORD recovery completes within its 4-hour RTO"
+     },
+     {
+      "id": "raise_obj",
+      "label": "Where a process misses an objective, change the objective to match the measured performance"
+     },
+     {
+      "id": "idp_last",
+      "label": "Recover the identity provider last after a site-wide outage, because its figures are the best of the five"
+     }
+    ],
+    "solution": [
+     "wms_fast",
+     "pay_rpo",
+     "hrp_both",
+     "ord_rel"
+    ],
+    "explanations": {
+     "wms_fast": "Supported: both WMS outages exceeded its 6-hour RTO (by 2 and 4 hours), so recovery speed is the gap.",
+     "wms_snap": "Not supported: WMS already meets its RPO, and more snapshots leave the 9-hour recovery unchanged.",
+     "pay_rpo": "Supported: the payroll gap is data loss (RPO), so the fix is more frequent protection.",
+     "pay_fast": "Not supported: payroll's 1-hour recovery already meets its 24-hour RTO; a standby server does not reduce the 24 hours of data a nightly backup can lose.",
+     "hrp_both": "Supported: HRP misses both objectives, so both the protection interval and the recovery time must improve.",
+     "ord_rel": "Supported: ORD meets its RPO but one outage (5 h) exceeded its 4-hour RTO, and four outages a quarter (the lowest MTBF of the five systems) point to underlying causes. Both how often it fails and how long recovery can take need attention.",
+     "raise_obj": "Not supported: objectives come from the business impact of downtime and data loss. Changing a target to fit current capability hides the risk instead of treating it.",
+     "idp_last": "Not supported: every other process depends on staff signing in, so the identity provider is recovered first."
+    }
+   }
+  ],
+  "debrief": "Reliability and recoverability are separate measures. MTBF = running time / number of failures (how often it breaks); MTTR = total repair time / number of failures (how long recovery takes); availability = running time / total time = MTBF / (MTBF + MTTR). In a BIA, RTO is the maximum tolerable downtime, so it is compared with how long each recovery takes and RPO with how much data can be lost, which depends on how often data is copied (backup interval, snapshot frequency or replication lag). An average can hide a single long outage, so look at the worst case as well as the mean. Close RTO gaps with faster recovery (standby systems, automation) and RPO gaps with more frequent protection; recover shared dependencies such as identity first; and never change the objectives to match what IT can currently deliver.",
+  "content_review": {
+   "batch": "pbq-improve-r1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ }
+]

@@ -1,0 +1,298 @@
+{
+ "reviewer": "independent AI agent (not human/SME)",
+ "batch": "2.3-app-c1 (staged-2.3.json, Q3072-Q3095)",
+ "items": [
+  {
+   "question_id": "Q3072",
+   "verdict": "approve_with_minor_edits",
+   "issues": [
+    "Technically correct: cross-process writes of executable memory (e.g. WriteProcessMemory/CreateRemoteThread into explorer.exe) are a classic EDR behavioural detection; file-based controls are correctly ruled out.",
+    "Hard label NOT earned: the stem already states that allow-listing is in place and disk scans found nothing, which eliminates options A and C, and full-disk encryption is off-topic. Only one option addresses process behaviour. Recommend relabelling difficulty to medium (or strengthening a distractor, e.g. a plausible memory-adjacent control such as 'Enable application allow-listing in script/DLL enforcement mode').",
+    "Similar to Q1185 (same evidence used as a classification stem) but a different decision (which control detects it); not a duplicate."
+   ],
+   "edits": [],
+   "difficulty_recommendation": "medium"
+  },
+  {
+   "question_id": "Q3073",
+   "verdict": "approve",
+   "issues": [
+    "Correct and well constructed: check-then-separate-decrement is a classic race; atomic conditional update or lock is the fix. Different customers rules out the rate-limit distractor cleanly.",
+    "Applied version of Q1190 (recall: locking or atomic operations) and distinct from Q2402 (classification of race vs replay). Acceptable as the C03 application item."
+   ],
+   "edits": []
+  },
+  {
+   "question_id": "Q3074",
+   "verdict": "revise",
+   "issues": [
+    "Technically correct (double-fetch TOCTOU on external SPI flash is a real class of secure-boot bypass; the fix is to verify and execute the same copy in protected memory).",
+    "Same decision as Q2436 (2.3-C04, hard): 'bind the check and the use to one immutable copy' with a matching 'check twice / re-check' distractor (Q2436 option 1 vs Q3074 option 2). Different setting (hardware bootloader vs upload portal) but the scenario shape and key decision are the same, which the brief counts as a duplicate.",
+    "Option D explanation is imprecise: with a key the attacker does not have, encryption would in fact stop them crafting a modified image; the real reason it fails is that a product-line-wide key is extractable from any one device. Reword if retained.",
+    "Suggested direction: give C05 a time-of-use decision that Q2436/Q1191/Q1194 do not already make, e.g. which of several code paths is exposed at time of use (handle vs path re-open), or a prioritisation of which observed window an attacker can actually control."
+   ],
+   "edits": []
+  },
+  {
+   "question_id": "Q3075",
+   "verdict": "approve",
+   "issues": [
+    "Correct: when the legitimate (new) owner ships a signed malicious update, signature and transport checks pass; staged rollout/review is the remaining control. Mirrors real plugin/extension ownership-transfer incidents.",
+    "Distinct from Q2438 (build-system compromise, egress filtering key) and Q1195/Q1196."
+   ],
+   "edits": []
+  },
+  {
+   "question_id": "Q3076",
+   "verdict": "approve",
+   "issues": [
+    "Correct: installed-but-not-running kernel (uname old version, 41-day uptime) requires a reboot; rolling batches is sensible for 30 web servers.",
+    "Overlaps in theme with Q0695 (4.3-C29: 'patch failed or reboot pending') and Q2384 (rolling kernel reboots on worker nodes), but Q3076 makes the evidence-based NEXT-step decision, which neither does. Acceptable."
+   ],
+   "edits": []
+  },
+  {
+   "question_id": "Q3077",
+   "verdict": "approve_with_minor_edits",
+   "issues": [
+    "Key correct and hard label earned: the internet-exposed file server is a strong lure, and the item tests matching exploit preconditions to environments.",
+    "Option C explanation oversimplifies: a kernel local privilege escalation is exactly what an attacker uses after a web-app RCE inside a container (shared host kernel), so 'no local shell' is not a full defence. The key still beats C because C needs a separate initial flaw, whereas the jump host's 60 users already have the precondition. Edit below makes that explicit."
+   ],
+   "edits": [
+    {
+     "field": "option_explanations[2]",
+     "from": "Internet exposure matters less for a local-only flaw, and this service gives users no local shell to start from.",
+     "to": "Internet exposure matters less for a local-only flaw; an attacker would first need a separate flaw to run code in the container, whereas the jump host's users already have shells."
+    }
+   ]
+  },
+  {
+   "question_id": "Q3078",
+   "verdict": "approve",
+   "issues": [
+    "Technically correct: identifiers (column names, ORDER BY targets) cannot be bound as parameters; binding the value turns it into a constant literal, so sorting breaks rather than being secured. Allow-list mapping is the standard OWASP guidance. CASE-based ordering inference without quotes is realistic and defeats the quote-escaping and error-page distractors.",
+    "Hard label earned (the bound-parameter distractor is the expected wrong answer for a learner who memorised 'use prepared statements').",
+    "Distinct from Q2409 (second-order SQLi classification) and Q1202."
+   ],
+   "edits": []
+  },
+  {
+   "question_id": "Q3079",
+   "verdict": "approve_with_minor_edits",
+   "issues": [
+    "Technically correct: reflected XSS running in the site's origin can read the anti-CSRF token from the DOM and send a same-origin request, which defeats token-based CSRF defences and produces a same-site Origin header.",
+    "Giveaway: the stem says the query parameter 'contained a script tag' and the key opens with 'Cross-site scripting, since script ran...'. That cue weakens the hard label. Edit replaces 'script tag' with neutral wording; the evidence (valid token, same Origin, link click seconds before) still points uniquely to XSS.",
+    "Distinct from Q2439 (DOM XSS fix) and Q1303 (anti-CSRF tokens)."
+   ],
+   "edits": [
+    {
+     "field": "prompt",
+     "from": "whose query parameter contained a script tag",
+     "to": "whose query parameter contained URL-encoded HTML"
+    }
+   ]
+  },
+  {
+   "question_id": "Q3080",
+   "verdict": "approve",
+   "issues": [
+    "Correct: end of sale stops purchases; end of security support is when unpatched exposure begins. Dates are internally consistent (Dec 2026 vs Mar 2031).",
+    "Distinct from Q2885 (extended security updates after support ended) and Q2752 (deploying on an OS near end of support)."
+   ],
+   "edits": []
+  },
+  {
+   "question_id": "Q3081",
+   "verdict": "revise",
+   "issues": [
+    "Is 'legacy' defensible for a vendor-supported PLC? Per the curriculum definition of 2.3-C13 ('...designed under older assumptions..., whether or not it is still supported') and the C13 explanation ('a system can be either, both or neither'), yes, the classification is defensible, and the other three options map cleanly to EOL, OS patching and misconfiguration.",
+    "However option B is internally awkward: 'current firmware' on a supported device describes a current product with a legacy protocol, not an outdated system, which makes the label arguable for a learner (an insecure protocol is not by itself 'legacy hardware/software').",
+    "Same decision as Q1209 (decades-old control app without authentication -> legacy) and Q1210 (how legacy and EOL differ), plus knowledge check Q1243; Q3081 re-asks that distinction as an elimination list. The stem also names all four category labels, making it closer to recall/categorisation than application.",
+    "Suggested direction: give C13 a decision item (e.g. choosing a compensating control or modernisation step for a supported-but-legacy system whose design assumption cannot be changed), or rely on Q3082, which already does this well."
+   ],
+   "edits": []
+  },
+  {
+   "question_id": "Q3082",
+   "verdict": "approve",
+   "issues": [
+    "Correct and applied: legacy design assumption (writes to Program Files) met with least privilege on one folder. Distractors each keep or widen admin rights. Concept fit with 2.3-C13 is reasonable.",
+    "Minor note only: real-world alternatives (UAC file virtualisation, application compatibility shims) exist but are not offered, so the key is unambiguous."
+   ],
+   "edits": []
+  },
+  {
+   "question_id": "Q3083",
+   "verdict": "approve_with_minor_edits",
+   "issues": [
+    "Key correct and hard label earned: prioritising by exploit precondition (attacker-controlled guest code) over asset value.",
+    "Internal consistency gap: the stem says the flaw requires a guest with the virtual USB controller attached, option A says the DC cluster has none, but nothing says the build VMs (or finance VMs) do have it, yet the key explanation assumes they can 'reach the vulnerable device'. Edit adds that fact to the stem.",
+    "Gate similar_items flags Q1211; that is a recall classification ('which vulnerability is this? VM escape'), not the same decision. Not a duplicate."
+   ],
+   "edits": [
+    {
+     "field": "prompt",
+     "from": "Exploitation requires control of a guest that has the virtual USB controller attached.",
+     "to": "Exploitation requires control of a guest that has the virtual USB controller attached, which the default VM template includes."
+    }
+   ]
+  },
+  {
+   "question_id": "Q3084",
+   "verdict": "revise",
+   "issues": [
+    "Technically correct (VM escape bypasses virtual network separation and snapshots; only a separate host limits blast radius).",
+    "Same decision and scenario shape as Q2458 (3.1-C08, hard): untrusted guests share hosts with HR data separated by VLANs; key = separate physical hosts; distractors = stricter VLAN firewalling and snapshots. Q3084 only changes the untrusted workload (sandbox instead of web servers). Staged/installed Q2734 (3.1-C17, dedicated hosts) is also close.",
+    "Suggested direction: a C14 decision not already in the bank, e.g. which detection/response step applies after evidence of a guest-to-host escape (treat the host and all co-resident guests as compromised, rebuild the hypervisor) versus reverting only the guest."
+   ],
+   "edits": []
+  },
+  {
+   "question_id": "Q3085",
+   "verdict": "approve_with_minor_edits",
+   "issues": [
+    "Technically correct: crypto-shredding (destroying a customer-controlled key) makes residual blocks unreadable when the tenant cannot verify the provider's wipe. Resource-reuse framing fits 2.3-C15.",
+    "Overlap: the key mechanism duplicates Q2365 (1.4-C18, destroy the KMS key so residual immutable backups become unreadable) and Q2341 (cryptographic erase). The setting (reassignment to another tenant) differs, so not a near-copy, but the decision is familiar from the bank.",
+    "Hard label NOT earned: quick format, IAM and extra snapshots are weak distractors and the stem's 'gives the company that assurance itself' points straight to a company-controlled key. Recommend medium.",
+    "Minor technical nuance (no edit required): if the key lives in the provider's KMS, key destruction still relies on the provider honouring deletion; 'company-managed key' is acceptable at Security+ level."
+   ],
+   "edits": [],
+   "difficulty_recommendation": "medium"
+  },
+  {
+   "question_id": "Q3086",
+   "verdict": "approve",
+   "issues": [
+    "Correct FIRST action: cut the compromised provider's live access (agent and privileged accounts) before assessment steps.",
+    "Gate similar_items flags Q1125 (why MSP compromise is effective: privileged access to many clients) - a recall 'why' item, not the same decision. Q1126 (least privilege for MSP accounts) is a preventive design decision, also different. Not a duplicate."
+   ],
+   "edits": []
+  },
+  {
+   "question_id": "Q3087",
+   "verdict": "approve_with_minor_edits",
+   "issues": [
+    "Technically correct: dependency confusion is fixed by scoping/mapping internal package names (or namespaces) to the private registry so the resolver cannot prefer a higher public version. Install-time script on the build server correctly defeats the image-scan distractor.",
+    "Hard label NOT earned: only one option concerns dependency resolution; the other three (image AV, OS upgrade, signed commits) are easily eliminated. Recommend medium, or strengthen with a tempting registry-adjacent distractor (avoid exact version pinning, which partially mitigates and could be defensible).",
+    "No existing dependency-confusion item in the bank; not a duplicate."
+   ],
+   "edits": [],
+   "difficulty_recommendation": "medium"
+  },
+  {
+   "question_id": "Q3088",
+   "verdict": "revise",
+   "issues": [
+    "Technically correct: ECB is deterministic per block so equal 16-byte-or-shorter account numbers produce equal ciphertext; AES-GCM with a unique (random 96-bit) nonce per value removes equality leakage and adds integrity. Hash and key-length distractors are explained correctly.",
+    "Same decision as Q2225 (1.4-C14): 'ECB leaks structure -> re-encrypt with an authenticated mode such as GCM and unique nonces', including the same 'longer key' distractor. Only the evidence changes (equal ciphertexts vs visible image outline).",
+    "Suggested direction for 2.3-C19 (the briefing mentions AES-GCM nonce uniqueness): e.g. a GCM implementation whose nonce counter resets after a restore or VM snapshot revert, leading to nonce reuse; decision = ensure nonce uniqueness/rekey, versus distractors such as longer keys or switching to CBC."
+   ],
+   "edits": []
+  },
+  {
+   "question_id": "Q3089",
+   "verdict": "approve",
+   "issues": [
+    "Correct: production debug/verbose error output is a misconfiguration; the leaked DB password must be rotated. Option D explanation correctly notes validation does not stop other errors.",
+    "Minor: 'the same page in the staging environment looks identical' is slightly ambiguous in purpose (presumably to show it is a configuration copied from staging rather than a code flaw); acceptable."
+   ],
+   "edits": []
+  },
+  {
+   "question_id": "Q3090",
+   "verdict": "approve",
+   "issues": [
+    "Technically correct: browsers refuse 'Access-Control-Allow-Origin: *' with credentials, but reflecting the request Origin with Allow-Credentials: true lets any site read authenticated responses; the fix is an explicit allow-list of origins. Concept fit (misconfiguration) is good. No existing CORS item in the bank.",
+    "Hard label borderline: the distractors (TLS 1.3, parameterized queries, shorter session) are off-topic, so a learner who recognises CORS will eliminate them quickly; the difficulty comes from CORS knowledge rather than a close runner-up. Acceptable as hard, but medium would also be fair."
+   ],
+   "edits": []
+  },
+  {
+   "question_id": "Q3091",
+   "verdict": "approve",
+   "issues": [
+    "Correct NEXT step: a zero-day exploited for about two months before disclosure requires a retrospective compromise assessment/hunt even after patching (matches real SSL VPN zero-day advisories). Hard label earned: 'close the ticket' and 'rescan' are realistic tempting choices.",
+    "Distinct from Q2405 (unknown exploit on a patched server: isolate and preserve evidence) and Q1226."
+   ],
+   "edits": []
+  },
+  {
+   "question_id": "Q3092",
+   "verdict": "approve",
+   "issues": [
+    "Correct: MDM managed app distribution for in-house Android apps keeps 'unknown sources' blocked. Distinct from Q2875 (block unknown sources against smishing) and staged Q2838 (block sideloaded store app): those decide to block; this decides how to distribute an internal app without reopening side loading."
+   ],
+   "edits": []
+  },
+  {
+   "question_id": "Q3093",
+   "verdict": "approve_with_minor_edits",
+   "issues": [
+    "Technically correct: abused Apple Developer Enterprise Program certificates are a known iOS side-loading route on non-jailbroken devices, and Apple's restriction payload has a setting to disallow trusting new enterprise app authors (allowEnterpriseAppTrust), which removes the Trust button.",
+    "Hard label NOT earned: the three distractors (passcode, OS version, remote wipe) do not concern app installation at all, so the key is found by elimination. Recommend medium.",
+    "Decision is close to Q2875 and staged Q2838 (MDM restriction that blocks out-of-store installs), but the iOS-specific mechanism (enterprise developer trust) is a genuinely different control; acceptable."
+   ],
+   "edits": [],
+   "difficulty_recommendation": "medium"
+  },
+  {
+   "question_id": "Q3094",
+   "verdict": "revise",
+   "issues": [
+    "Technically correct: a jailbroken device should be blocked from corporate resources until restored.",
+    "Same decision as Q0864 (4.1-C17: 'MDM detects that an enrolled phone has been jailbroken... Block corporate access until it is compliant'); Q3094 adds evidence and user pushback but the decision and key are identical. Q2406 already covers the side-load vs jailbreak classification from integrity evidence (in the opposite direction).",
+    "Suggested direction: a C23 decision not in the bank, e.g. integrity-check evidence that distinguishes a jailbroken device from a merely side-loaded app (mirror of Q2406 would also be a duplicate, so prefer a response decision such as which corporate credentials/tokens to revoke because the jailbreak may have exposed keychain contents)."
+   ],
+   "edits": []
+  },
+  {
+   "question_id": "Q3095",
+   "verdict": "approve_with_minor_edits",
+   "issues": [
+    "Correct and realistic: dedicated, unenrolled test devices on an isolated network for rooted-device app testing.",
+    "Hard label NOT earned: options A, C and D each visibly keep corporate profiles on rooted phones, and the selection_explanation says so; the key is reached by a single observation. Recommend medium.",
+    "Distinct from Q0864/Q3094 (block access) and Q1230."
+   ],
+   "edits": [],
+   "difficulty_recommendation": "medium"
+  }
+ ],
+ "summary": {
+  "verdict_counts": {
+   "approve_with_minor_edits": 8,
+   "approve": 11,
+   "revise": 5
+  },
+  "gate": "PYTHONPATH=src python3 tools/new_items.py check staged-2.3.json: passed; no item_problems, no batch_problems, no same_concept_key_warnings; similar_items Q3083->Q1211 and Q3086->Q1125 judged not duplicates (different decisions).",
+  "revise_reasons": {
+   "Q3074": "same decision/shape as Q2436 (bind check and use to one immutable copy)",
+   "Q3081": "re-asks Q1209/Q1210 legacy-vs-EOL distinction; 'current firmware' makes label arguable; labels named in stem",
+   "Q3084": "same decision/shape as Q2458 (separate physical hosts; VLAN and snapshot distractors)",
+   "Q3088": "same decision as Q2225 (ECB -> GCM with unique nonces, longer-key distractor)",
+   "Q3094": "same decision/key as Q0864 (jailbroken -> block corporate access until compliant)"
+  },
+  "hard_labels": {
+   "earned": [
+    "Q3074",
+    "Q3077",
+    "Q3078",
+    "Q3083",
+    "Q3091"
+   ],
+   "borderline": [
+    "Q3079 (earned after the script-tag cue edit)",
+    "Q3090"
+   ],
+   "not_earned_recommend_medium": [
+    "Q3072",
+    "Q3085",
+    "Q3087",
+    "Q3093",
+    "Q3095"
+   ]
+  },
+  "difficulty_note": "difficulty is not an editable field under the brief's edit schema; relabel recommendations are given per item in difficulty_recommendation.",
+  "edits_effect": "Three wording edits (Q3077 option_explanations[2], Q3079 prompt, Q3083 prompt); none touch options, so option-length cues are unchanged and key indices are unchanged.",
+  "technical_checks": "Q3072 EDR cross-process write OK; Q3073 atomic check-and-decrement OK; Q3074 double-fetch TOCTOU OK; Q3078 identifiers cannot be bound parameters OK; Q3079 XSS defeats anti-CSRF token OK; Q3080 end of sale vs end of support OK; Q3081 legacy defensible per curriculum definition but awkward; Q3083/Q3084 VM escape OK; Q3085 crypto-shredding OK; Q3087 dependency confusion fix OK; Q3088 ECB leakage/GCM nonce OK; Q3090 CORS reflection with credentials OK; Q3093 iOS enterprise app trust restriction OK."
+ }
+}

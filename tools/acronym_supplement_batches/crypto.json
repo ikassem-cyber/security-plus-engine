@@ -1,0 +1,1217 @@
+{
+ "batch": "crypto",
+ "review_status": "independent_agent_reviewed",
+ "notes": [
+  {
+   "title": "DES, 3DES and IDEA: retired 64-bit block ciphers",
+   "objective_ids": [
+    "1.4"
+   ],
+   "concept_ids": [
+    "1.4-C14",
+    "1.4-C15"
+   ],
+   "acronym_ids": [
+    "ACR-059",
+    "ACR-113"
+   ],
+   "explanation": "DES (the SY0-701 list expands it as \"Digital Encryption Standard\"; the standard's actual name is the Data Encryption Standard, FIPS 46) is a 1970s symmetric block cipher. It encrypts 64-bit blocks with a 56-bit effective key (the 64-bit key includes 8 parity bits). A 56-bit key space can be searched by brute force with modest dedicated hardware, which is why FIPS 46-3 was withdrawn in 2005. Triple DES (3DES, which NIST calls TDEA) runs DES three times (encrypt-decrypt-encrypt) with two or three keys. Three independent keys total 168 bits but give about 112 bits of effective strength because of meet-in-the-middle attacks. Its practical weakness is the 64-bit block: after a few tens of gigabytes under one key, repeated ciphertext blocks become likely and leak information about the plaintext, which the 2016 Sweet32 attack demonstrated against long-lived TLS and VPN sessions. NIST SP 800-131A Rev. 2 already disallows two-key TDEA for encryption, notes that SP 800-67 Rev. 2 limited three-key TDEA to 2^20 blocks per key bundle, and disallows three-key TDEA for encryption after 2023; decrypting existing data is legacy use only. SP 800-67 Rev. 2 itself was withdrawn on 1 January 2024. IDEA (International Data Encryption Algorithm), published by Lai and Massey in 1991, also uses a 64-bit block but a 128-bit key, and is best known as the bulk cipher of early PGP versions. No practical attack breaks full IDEA, but it is not NIST-approved and has the same small-block limit. AES (128-bit block, 128/192/256-bit keys) replaces all three.",
+   "when_to_use": "Use AES for all new symmetric encryption. Treat DES as a finding to remediate, keep 3DES only to decrypt legacy data during migration, and plan to re-encrypt IDEA-protected archives (for example old PGP data) with AES.",
+   "distinctions": [
+    "DES: 64-bit block, 56-bit key; broken by brute force.",
+    "3DES/TDEA: three DES passes, about 112-bit effective strength; the 64-bit block limits how much data one key can safely protect (Sweet32).",
+    "IDEA: 64-bit block, 128-bit key, not NIST-approved; historical PGP cipher.",
+    "AES: 128-bit block, 128/192/256-bit keys; the current standard."
+   ],
+   "misconceptions": [
+    "\"3DES has a 168-bit key, so it is as strong as a modern cipher.\" Meet-in-the-middle attacks limit it to about 112 bits, and its 64-bit block is the practical weakness for large data volumes.",
+    "\"DES is weak because attackers learned its secret design.\" DES has always been public; its key is simply too short."
+   ],
+   "sources": [
+    {
+     "citation": "FIPS 46-3 (Data Encryption Standard, withdrawn 2005)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "NIST SP 800-67 Rev. 2 (Triple Data Encryption Algorithm; withdrawn 1 January 2024 per CSRC publication page)",
+     "basis": "fetched 2026-11-07"
+    },
+    {
+     "citation": "NIST SP 800-131A Rev. 2, section 2 and Table 1 (two-key TDEA encryption disallowed; three-key TDEA encryption deprecated through 2023, disallowed after 2023; decryption legacy use; 2^20-block limit)",
+     "basis": "fetched 2026-11-07"
+    },
+    {
+     "citation": "Bhargavan and Leurent, 'On the Practical (In-)Security of 64-bit Block Ciphers' (Sweet32), ACM CCS 2016",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "Lai and Massey, IDEA block cipher (1991)",
+     "basis": "agent_knowledge"
+    }
+   ],
+   "uncertain": [
+    "The data volume at which 64-bit block collisions become practical (birthday bound about 2^32 blocks, roughly 32 GB) is stated loosely as 'a few tens of gigabytes'.",
+    "The official expansion 'Digital Encryption Standard' is non-standard; FIPS 46 names it the Data Encryption Standard."
+   ],
+   "note_id": "AN-45",
+   "draft_note_id": "DRAFT-crypto-1"
+  },
+  {
+   "title": "XOR and keystream modes: CFB, counter mode (CTM) and the IV",
+   "objective_ids": [
+    "1.4"
+   ],
+   "concept_ids": [
+    "1.4-C14",
+    "1.4-C11"
+   ],
+   "acronym_ids": [
+    "ACR-325",
+    "ACR-034",
+    "ACR-050",
+    "ACR-132"
+   ],
+   "explanation": "XOR (Exclusive Or) is the bitwise operation behind stream encryption: an output bit is 1 when the two input bits differ and 0 when they match. It is its own inverse, so (plaintext XOR keystream) XOR keystream gives back the plaintext. Stream ciphers and the stream-style block cipher modes generate a keystream and XOR it with the data. CFB (Cipher Feedback) encrypts the previous ciphertext block (the IV for the first block) and XORs the result with the next plaintext block. Encryption must run in sequence, and a corrupted ciphertext bit flips the same plaintext bit and garbles the following block before decryption recovers. Counter mode (listed officially as CTM; NIST and most references write CTR) encrypts successive counter blocks built from a nonce and a block number, then XORs that keystream with the data. Blocks are independent, so CTR runs in parallel and allows random access, and a ciphertext bit error affects only that bit. The IV (Initialization Vector), or nonce, is a non-secret starting value sent with the ciphertext so that each encryption under the same key produces different output (a different keystream in CFB and counter mode); for CBC and CFB it must also be unpredictable. XOR explains the two main risks. If a keystream repeats, XORing the two ciphertexts cancels it and leaves the XOR of the two plaintexts, which can often be unpicked. Without an integrity check, flipping a ciphertext bit flips exactly that plaintext bit, so an attacker who knows the plaintext can change it predictably.",
+   "when_to_use": "Use these mechanics to judge stream-style encryption: require a unique IV or nonce per message under each key, and pair CFB or counter mode with a MAC, or use an authenticated mode such as GCM.",
+   "distinctions": [
+    "CFB: previous ciphertext feeds the next keystream block; sequential encryption; a bit error also garbles the next block. Counter mode (CTR/CTM): independent counter blocks; parallel and random access; a bit error stays in that bit.",
+    "XOR with a truly random key used once is a one-time pad; XOR with a fixed value embedded in software is obfuscation, not encryption.",
+    "IV: must be unique (and for CBC and CFB unpredictable), but need not be secret."
+   ],
+   "misconceptions": [
+    "\"Reusing an IV only matters if the attacker also has the key.\" A repeated keystream leaks the relationship between plaintexts without any key.",
+    "\"Encrypted data cannot be changed meaningfully without the key.\" In CFB and counter mode an attacker can flip chosen plaintext bits unless integrity is protected."
+   ],
+   "sources": [
+    {
+     "citation": "NIST SP 800-38A, Appendix C (IV generation: not secret, unpredictable for CBC and CFB) and Appendix D Table D.2 (bit-error properties)",
+     "basis": "fetched 2026-11-07"
+    },
+    {
+     "citation": "NIST SP 800-38D (GCM)",
+     "basis": "agent_knowledge"
+    }
+   ],
+   "uncertain": [
+    "The official expansion lists counter mode as CTM; the standard abbreviation in NIST SP 800-38A is CTR. Existing note AN-04 already introduces these modes; this note adds the XOR mechanics and failure cases and should be reviewed for overlap."
+   ],
+   "note_id": "AN-46",
+   "draft_note_id": "DRAFT-crypto-2"
+  },
+  {
+   "title": "ECC, ECDSA and DSA",
+   "objective_ids": [
+    "1.4"
+   ],
+   "concept_ids": [
+    "1.4-C12",
+    "1.4-C25"
+   ],
+   "acronym_ids": [
+    "ACR-075",
+    "ACR-077",
+    "ACR-071"
+   ],
+   "explanation": "ECC (Elliptic Curve Cryptography) is asymmetric cryptography based on the difficulty of the elliptic-curve discrete logarithm problem. Its advantage is efficiency: a 256-bit curve such as P-256 gives about 128-bit security, comparable to a 3072-bit RSA key (NIST SP 800-57 Part 1), so keys, signatures and handshakes are smaller and faster. That suits phones, smart cards, IoT hardware and busy TLS servers. ECC is used mainly for key agreement (ECDH/ECDHE) and signatures rather than for encrypting bulk data. ECDSA (Elliptic Curve Digital Signature Algorithm) is the elliptic-curve form of DSA (Digital Signature Algorithm), the signature algorithm in NIST's FIPS 186 series. Both are signature-only. The signer combines a hash of the message, the private key and a fresh secret per-signature value (the nonce k); the verifier uses the public key. Neither algorithm encrypts data. The nonce is the critical detail: if it is ever reused, anyone holding the two signatures can compute the private key (and a known or predictable nonce exposes it from a single signature), which is how the PlayStation 3 code-signing key was recovered in 2010. Deterministic nonce generation (RFC 6979) or EdDSA avoids this failure. FIPS 186-5 (2023) no longer approves DSA for generating new signatures and keeps it only for verifying existing ones, while ECDSA and EdDSA remain approved. RSA can both sign and encrypt, but needs much larger keys for the same strength.",
+   "when_to_use": "Choose ECC (ECDHE with ECDSA or EdDSA) where size, speed or power matter, choose ECDSA or EdDSA rather than DSA for new signing keys, and make sure signing software never reuses a nonce.",
+   "distinctions": [
+    "ECC: the algorithm family. ECDSA: ECC signatures. ECDH/ECDHE: ECC key agreement.",
+    "DSA and ECDSA only sign; RSA can sign or encrypt.",
+    "Comparable strength: 256-bit ECC, 3072-bit RSA and 128-bit symmetric keys."
+   ],
+   "misconceptions": [
+    "\"A 256-bit ECC key is weaker than a 2048-bit RSA key because it is shorter.\" Strength depends on the algorithm; 256-bit ECC is roughly comparable to 3072-bit RSA.",
+    "\"Publishing signatures reveals nothing about the private key.\" With DSA or ECDSA, a repeated or biased nonce exposes it."
+   ],
+   "sources": [
+    {
+     "citation": "NIST SP 800-57 Part 1 Rev. 5 (comparable security strengths)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "FIPS 186-5 (Digital Signature Standard, 2023); NIST release announcement: DSA retained only for verifying existing signatures; EdDSA added",
+     "basis": "fetched 2026-11-07"
+    },
+    {
+     "citation": "RFC 6979 (deterministic DSA and ECDSA)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "fail0verflow, 'Console Hacking 2010' (27C3), PS3 ECDSA nonce reuse",
+     "basis": "agent_knowledge"
+    }
+   ],
+   "uncertain": [
+    "The PlayStation 3 example is from agent knowledge of the 27C3 presentation (December 2010)."
+   ],
+   "note_id": "AN-47",
+   "draft_note_id": "DRAFT-crypto-3"
+  },
+  {
+   "title": "Integrity values: CRC, RIPEMD and the Message Authentication Code (MAC)",
+   "objective_ids": [
+    "1.4"
+   ],
+   "concept_ids": [
+    "1.4-C23",
+    "1.4-C25"
+   ],
+   "acronym_ids": [
+    "ACR-043",
+    "ACR-227",
+    "ACR-142"
+   ],
+   "explanation": "These three all produce a short value that travels with data, but they defend against different threats. A CRC (official expansion \"Cyclical Redundancy Check\"; usually called a cyclic redundancy check) is an error-detecting code, such as CRC-32 in Ethernet frames and ZIP and PNG files. It catches accidental corruption from noise or bad media well, but it uses no key and is linear, so anyone who modifies data can recompute a matching CRC. WEP's CRC-32 integrity value fell to exactly this kind of bit-flipping. RIPEMD (RACE Integrity Primitives Evaluation Message Digest) is a family of cryptographic hash functions from a European research project. RIPEMD-160 produces a 160-bit digest and is used after SHA-256 to derive Bitcoin addresses. The original 128-bit RIPEMD has known collisions. RIPEMD-160 has no practical collision attack, but it is not a FIPS-approved hash, so regulated systems use SHA-2 or SHA-3. Like any hash, it detects deliberate change only when the reference digest is itself trusted. A MAC, meaning here a Message Authentication Code (not a Media Access Control address or mandatory access control), is a tag computed from the message and a shared secret key, for example HMAC-SHA256, CMAC or the GCM tag. Without the key an attacker cannot produce a valid tag, so a MAC gives integrity and data-origin authentication between the key holders. Because both parties hold the same key, it cannot provide non-repudiation; that needs a digital signature.",
+   "when_to_use": "Use a CRC only for accidental errors, a SHA-2 or SHA-3 hash against a trusted reference value for file integrity, a Message Authentication Code (MAC) when parties sharing a key must detect tampering, and a digital signature when third parties must verify who signed.",
+   "distinctions": [
+    "CRC: no key, not cryptographic, detects accidental errors.",
+    "Hash (SHA-256, RIPEMD-160): no key, cryptographic, needs a trusted reference value.",
+    "Message Authentication Code: shared key, integrity plus origin between key holders. Digital signature: private key, adds non-repudiation."
+   ],
+   "misconceptions": [
+    "\"A checksum stops tampering.\" An attacker who changes the data recalculates the CRC.",
+    "\"A valid HMAC proves to a third party who sent the message.\" Either holder of the shared key could have computed it."
+   ],
+   "sources": [
+    {
+     "citation": "RFC 2104 and FIPS 198-1 (HMAC)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "NIST SP 800-38B (CMAC)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "FIPS 180-4 (SHA-2) and FIPS 202 (SHA-3)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "ISO/IEC 10118-3 (dedicated hash functions, including RIPEMD-160)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "Borisov, Goldberg and Wagner, 'Intercepting Mobile Communications: The Insecurity of 802.11' (2001)",
+     "basis": "agent_knowledge"
+    }
+   ],
+   "uncertain": [
+    "MAC is overloaded in the SY0-701 acronym list; this note covers only Message Authentication Code (ACR-142).",
+    "The official expansion 'Cyclical Redundancy Check' differs from the usual name 'cyclic redundancy check'."
+   ],
+   "note_id": "AN-48",
+   "draft_note_id": "DRAFT-crypto-4"
+  },
+  {
+   "title": "PKI roles and device enrollment: Registration Authority (RA), Recovery Agent (RA) and SCEP",
+   "objective_ids": [
+    "1.4"
+   ],
+   "concept_ids": [
+    "1.4-C29",
+    "1.4-C03",
+    "1.4-C35"
+   ],
+   "acronym_ids": [
+    "ACR-215",
+    "ACR-214",
+    "ACR-244"
+   ],
+   "explanation": "Two different SY0-701 acronyms share the letters RA. A Registration Authority (RA) does identity checking for a certificate authority: it verifies that a requester is who they claim to be, or is entitled to a certificate, approves or rejects the request, and passes approved requests to the CA, which signs. The RA does not hold the CA signing key, so organizations can place identity checks close to users (a campus help desk, an HR enrollment station) while the CA stays locked down. A Recovery Agent (RA) is a designated person or account whose key can recover encrypted data or archived keys when the original key holder is unavailable. In Microsoft environments this appears as a key recovery agent for private keys archived in the CA database, and as an EFS data recovery agent whose public key also encrypts each protected file's key. Recovery agents put key escrow into practice, so their keys need offline storage, dual control and logging. SCEP (Simple Certificate Enrollment Protocol, RFC 8894) automates enrollment for devices that cannot follow a manual process, such as routers, VPN clients and MDM-managed phones. The device generates its key pair and sends a CSR over HTTP inside CMS (PKCS #7) messages, authorized by a challenge password; the CA, or an RA in front of it such as Microsoft NDES, returns the certificate. The weak point is that challenge password: if it is static or leaked, whoever holds it can obtain trusted certificates, so RFC 8894 recommends a high-entropy, ideally one-time value. The device should also check the CA certificate it downloads against a known fingerprint, because SCEP fetches it over plain HTTP.",
+   "when_to_use": "Use a Registration Authority to delegate identity proofing without delegating signing, designate a Recovery Agent wherever encrypted data must survive lost keys or staff departures, and use SCEP for automated device enrollment with single-use challenge passwords (ACME for public web server certificates).",
+   "distinctions": [
+    "Registration Authority: verifies identity and approves; the CA signs.",
+    "Recovery Agent: recovers data or keys after the fact; it takes no part in issuing certificates.",
+    "SCEP: device enrollment authorized by a challenge password. ACME (RFC 8555): automated domain-validated web certificates. EST (RFC 7030): a TLS-based alternative to SCEP."
+   ],
+   "misconceptions": [
+    "\"The Registration Authority issues certificates.\" It approves requests; only the CA signs them.",
+    "\"A recovery agent can sign as any user.\" It recovers encryption keys or data; signing keys should not be escrowed."
+   ],
+   "sources": [
+    {
+     "citation": "RFC 5280 (PKIX certificate profile; RA terminology)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "RFC 8894 (Simple Certificate Enrolment Protocol): section 2.2 CA certificate fingerprint check; section 7.3 high-entropy, one-time challengePassword",
+     "basis": "fetched 2026-11-07"
+    },
+    {
+     "citation": "RFC 7030 (EST) and RFC 8555 (ACME)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "Microsoft AD CS key archival and EFS data recovery agent documentation",
+     "basis": "agent_knowledge"
+    }
+   ],
+   "uncertain": [
+    "'Recovery Agent' is CompTIA's generic expansion; Microsoft's specific terms are key recovery agent (KRA) and data recovery agent (DRA).",
+    "RA is overloaded in the SY0-701 acronym list; both senses are labeled explicitly here."
+   ],
+   "note_id": "AN-49",
+   "draft_note_id": "DRAFT-crypto-5"
+  },
+  {
+   "title": "Certificate formats and identifiers: PKCS, P12, PEM and OID",
+   "objective_ids": [
+    "1.4"
+   ],
+   "concept_ids": [
+    "1.4-C43",
+    "1.4-C37",
+    "1.4-C17"
+   ],
+   "acronym_ids": [
+    "ACR-205",
+    "ACR-184",
+    "ACR-199",
+    "ACR-177"
+   ],
+   "explanation": "PKCS (Public Key Cryptography Standards) is a family of specifications first published by RSA Laboratories; most are now maintained as IETF RFCs, and PKCS #11 by OASIS. The numbers matter in practice: PKCS #1 defines RSA, PKCS #7 (now CMS) carries signed or encrypted data and certificate bundles (.p7b), PKCS #8 holds a private key, PKCS #10 is the usual CSR format, PKCS #11 (Cryptoki) is the API that applications use to reach keys in HSMs and smart cards, and PKCS #12 is a password-protected container. P12 is shorthand for PKCS #12: a .p12 or .pfx file that bundles a private key with its certificate and often the chain, used to move an identity between systems or import it into Windows. Because it contains the private key, treat it as a secret and protect it with a strong password. PEM (Privacy Enhanced Mail) was a 1990s secure-email standard that never caught on, but its text encoding survived: Base64 data between labels such as -----BEGIN CERTIFICATE-----. A PEM file (often .pem, .crt or .key, although .crt and .cer files may instead be DER) can hold a certificate, a chain, a CSR or a private key, so read the labels before sharing one; DER is the binary encoding of the same structures. An OID (Object Identifier) is a globally unique dotted number in a registration tree run under ITU-T and ISO. X.509 uses OIDs to name signature algorithms, extensions (2.5.29.17 is subjectAltName), certificate policies and extended key usages, such as 1.3.6.1.5.5.7.3.1 for TLS server authentication.",
+   "when_to_use": "Use PKCS #12 to move a certificate together with its private key, PEM or DER files or PKCS #7 bundles to share public certificates and chains, PKCS #10 for requests and PKCS #11 for HSM access; read OIDs to see what a certificate is allowed to do.",
+   "distinctions": [
+    "P12/PFX: private key plus certificate, password-protected. P7B: certificates only, no private key.",
+    "PEM vs DER: Base64 text vs binary encoding of the same data; either can hold a private key.",
+    "OID: identifies a type or purpose; it is not a serial number or a key."
+   ],
+   "misconceptions": [
+    "\"A .pem file is a public certificate.\" PEM is only an encoding; check the BEGIN label for PRIVATE KEY.",
+    "\"PKCS is a single file format.\" It is a numbered family of different standards."
+   ],
+   "sources": [
+    {
+     "citation": "RFC 8017 (PKCS #1), RFC 5652 (CMS, from PKCS #7), RFC 5958 (private key syntax, from PKCS #8)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "RFC 2986 (PKCS #10) and RFC 7292 (PKCS #12)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "OASIS PKCS #11 Cryptographic Token Interface",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "RFC 1421 (original Privacy Enhanced Mail) and RFC 7468 (PEM textual encodings)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "RFC 5280 (OIDs for subjectAltName and extended key usage) and ITU-T X.660 (OID registration)",
+     "basis": "agent_knowledge"
+    }
+   ],
+   "uncertain": [],
+   "note_id": "AN-50",
+   "draft_note_id": "DRAFT-crypto-6"
+  },
+  {
+   "title": "Storage encryption keys: EFS, SED and the KEK",
+   "objective_ids": [
+    "1.4"
+   ],
+   "concept_ids": [
+    "1.4-C06",
+    "1.4-C04",
+    "1.4-C18"
+   ],
+   "acronym_ids": [
+    "ACR-079",
+    "ACR-251",
+    "ACR-134"
+   ],
+   "explanation": "EFS (official expansion \"Encrypted File System\"; Microsoft names the Windows feature Encrypting File System) is file-level encryption on NTFS. When a user encrypts a file, Windows generates a random symmetric file encryption key, encrypts the file with it, and stores that key encrypted with the user's public key and with the public key of any designated data recovery agent. Decryption is transparent within that user's logon, so other accounts on the same machine cannot read the file, but a copy the user saves to a non-NTFS drive or attaches to an email leaves the protection behind. An SED (Self-encrypting Drive; the official list writes Self-encrypting Drives) encrypts everything written to it inside the drive controller with a media encryption key that does not leave the drive. A key derived from the user's password, or supplied by the host, unlocks (unwraps) that media key at power-on; once unlocked, the drive returns plaintext like any full-disk encryption. Because the stored data is already ciphertext, replacing the media key performs a cryptographic erase in seconds, a sanitization method recognized by NIST SP 800-88. Security depends on the drive firmware, and researchers have found flawed implementations, so many organizations prefer software full-disk encryption or require certified drives. A KEK (Key Encryption Key) is a key used only to encrypt other keys. The EFS user key pair, the SED unlock key and a cloud KMS master key all act as KEKs over data keys, so rotating a KEK means re-wrapping the data keys, not re-encrypting the data.",
+   "when_to_use": "Use EFS to protect specific files from other users of the same Windows system, an SED for hardware full-disk encryption and fast cryptographic erase at disposal, and a KEK hierarchy whenever many data keys must be protected and rotated centrally.",
+   "distinctions": [
+    "EFS: per file and per user, inside a running OS. BitLocker or an SED: the whole drive, protecting it while powered off.",
+    "SED vs software FDE: encryption in drive hardware vs in the operating system; both leave data readable once unlocked.",
+    "KEK vs DEK: the KEK wraps keys; the data encryption key (DEK) encrypts the data."
+   ],
+   "misconceptions": [
+    "\"An SED protects a running, unlocked laptop.\" After unlock it returns plaintext to anything on the system.",
+    "\"Rotating a KEK means re-encrypting all the data.\" Only the wrapped data keys need re-wrapping."
+   ],
+   "sources": [
+    {
+     "citation": "Microsoft Encrypting File System documentation",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "TCG Storage Security Subsystem Class: Opal",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "NIST SP 800-88 Rev. 2 (Guidelines for Media Sanitization, September 2025; cryptographic erase)",
+     "basis": "fetched 2026-11-07"
+    },
+    {
+     "citation": "NIST SP 800-57 Part 1 Rev. 5 (key-wrapping keys) and NIST SP 800-38F (key wrap)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "Meijer and van Gastel, 'Self-encrypting deception: weaknesses in the encryption of solid state drives', IEEE S&P 2019",
+     "basis": "agent_knowledge"
+    }
+   ],
+   "uncertain": [
+    "The official expansion 'Encrypted File System' differs from Microsoft's name, Encrypting File System.",
+    "SED firmware research is cited from agent knowledge and was not re-read in this task."
+   ],
+   "note_id": "AN-51",
+   "draft_note_id": "DRAFT-crypto-7"
+  },
+  {
+   "title": "End-to-end email and file protection: S/MIME, PGP and GPG",
+   "objective_ids": [
+    "1.4",
+    "4.5"
+   ],
+   "concept_ids": [
+    "1.4-C25",
+    "1.4-C12",
+    "4.5-C32"
+   ],
+   "acronym_ids": [
+    "ACR-235",
+    "ACR-201",
+    "ACR-092"
+   ],
+   "explanation": "S/MIME (Secure/Multipurpose Internet Mail Extensions) and PGP (Pretty Good Privacy) both give end-to-end email protection: the message is signed with the sender's private key, encrypted for the recipient, or both, so it stays protected on every mail server it passes through. TLS between mail servers, by contrast, protects only each hop. Both are hybrid: a random symmetric key encrypts the body, and that key is encrypted with each recipient's public key, so the sender needs the recipient's public key or certificate before sending encrypted mail. They differ mainly in trust model. S/MIME uses X.509 certificates issued by a CA, is built into clients such as Outlook and Apple Mail, and suits organizations that already run a PKI or buy email certificates. PGP, standardized as OpenPGP (RFC 9580, which in 2024 obsoleted RFC 4880), lets users create their own keys and trust them by checking fingerprints directly or through a web of trust, with no CA required. GPG (official expansion \"Gnu Privacy Guard\"; the project writes GNU Privacy Guard, or GnuPG) is the free, open-source implementation of OpenPGP. Besides email, it is widely used to sign software releases, Linux packages and Git commits, and to encrypt files. Neither normally hides envelope information: sender, recipients and, in typical use, the subject line remain visible. SPF, DKIM and DMARC solve a different problem: they authenticate the sending domain, not the individual user, and encrypt nothing.",
+   "when_to_use": "Use S/MIME where users have CA-issued certificates and managed mail clients; use PGP or GPG where there is no shared CA, for open-source release signing, or for individual file encryption; keep TLS between servers as a baseline alongside either.",
+   "distinctions": [
+    "S/MIME: X.509 certificates and a CA hierarchy. PGP: OpenPGP keys trusted by fingerprint or web of trust. GPG: the open-source OpenPGP tool.",
+    "End-to-end (S/MIME, PGP) vs hop-by-hop (SMTP over TLS) vs domain authentication (SPF, DKIM, DMARC)."
+   ],
+   "misconceptions": [
+    "\"To encrypt a message to someone, I use my private key.\" You encrypt with the recipient's public key and sign with your own private key.",
+    "\"PGP and GPG are rival, incompatible standards.\" GPG implements the OpenPGP standard that grew out of PGP, and they interoperate."
+   ],
+   "sources": [
+    {
+     "citation": "RFC 8551 (S/MIME version 4.0)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "RFC 9580 (OpenPGP, 2024; obsoletes RFC 4880)",
+     "basis": "fetched 2026-11-07"
+    },
+    {
+     "citation": "GnuPG project documentation",
+     "basis": "agent_knowledge"
+    }
+   ],
+   "uncertain": [
+    "Subject-line protection depends on client support for header-protection extensions; the note states typical behavior.",
+    "The official expansion 'Gnu Privacy Guard' capitalizes GNU differently from the project name."
+   ],
+   "note_id": "AN-52",
+   "draft_note_id": "DRAFT-crypto-8"
+  }
+ ],
+ "questions": [
+  {
+   "question_id": "Q2321",
+   "draft_id": "crypto-Q1",
+   "domain": "1.0",
+   "objective_id": "1.4",
+   "concept_id": "1.4-C14",
+   "difficulty": "easy",
+   "targets": [
+    "ACR-059"
+   ],
+   "prompt": "A payment terminal's link to its processor can be set to DES, 3DES or AES-128. Policy requires an algorithm that NIST still approves for encrypting new data. Which setting should the administrator choose?",
+   "options": [
+    "AES-128, because DES is retired and 3DES is now disallowed",
+    "DES with a long passphrase, because the passphrase sets the strength",
+    "DES, because its 64-bit block matches the terminal's hardware",
+    "3DES, because three DES passes provide a 168-bit key"
+   ],
+   "correct_answer": 1,
+   "explanation": "DES is broken by brute force and NIST disallowed 3DES for new encryption after 2023, leaving AES as the approved option.",
+   "option_explanations": [
+    "Correct. AES-128 is approved; DES is retired and 3DES is limited to decrypting legacy data.",
+    "DES uses a 56-bit key whatever passphrase it is derived from, so a long passphrase does not raise its strength.",
+    "DES's 56-bit key can be brute-forced; block size compatibility does not make it acceptable.",
+    "3DES has about 112-bit effective strength and NIST disallows it for new encryption after 2023."
+   ]
+  },
+  {
+   "question_id": "Q2322",
+   "draft_id": "crypto-Q2",
+   "domain": "1.0",
+   "objective_id": "1.4",
+   "concept_id": "1.4-C14",
+   "difficulty": "medium",
+   "targets": [
+    "ACR-059"
+   ],
+   "prompt": "A scan flags a site-to-site VPN that negotiates Triple DES (3DES) for tunnels that stay up for weeks and carry hundreds of gigabytes under one key. An engineer argues the 3DES key is far too long to brute-force. What is the MOST relevant weakness?",
+   "options": [
+    "Each DES pass uses a separate 56-bit key, so each can be brute-forced in turn",
+    "Its 64-bit DES block makes repeated ciphertext blocks likely at that volume",
+    "It runs as a stream cipher, so the same keystream repeats in each tunnel",
+    "Its keys are derived from the IKE password, so they can be guessed offline"
+   ],
+   "correct_answer": 2,
+   "explanation": "3DES inherits DES's 64-bit block, so long sessions under one key approach the birthday bound and repeated ciphertext blocks leak plaintext information (Sweet32). NIST reflected the same limit by restricting three-key TDEA to 2^20 blocks per key bundle before disallowing it for encryption after 2023.",
+   "option_explanations": [
+    "Meet-in-the-middle attacks reduce strength to about 112 bits, but the passes cannot be brute-forced one at a time independently.",
+    "Correct. With 64-bit blocks, collisions become likely after tens of gigabytes under one key, which leaks plaintext relationships.",
+    "3DES is a block cipher; VPN modes such as CBC do not reuse a keystream across tunnels.",
+    "IKE derives keys from a Diffie-Hellman exchange, and nothing in the scenario suggests a guessable password."
+   ],
+   "selection_explanation": "MOST relevant: the engineer is right that key length is not the problem; the large data volume under one key points to the 64-bit block weakness."
+  },
+  {
+   "question_id": "Q2323",
+   "draft_id": "crypto-Q3",
+   "domain": "1.0",
+   "objective_id": "1.4",
+   "concept_id": "1.4-C14",
+   "difficulty": "medium",
+   "targets": [
+    "ACR-113"
+   ],
+   "prompt": "A records team must re-protect an archive whose files were encrypted in the 1990s with IDEA (International Data Encryption Algorithm) under 128-bit keys. One analyst wants to keep IDEA for new copies since its key is too long to brute-force. Which is the BEST reason to choose AES instead?",
+   "options": [
+    "IDEA is asymmetric and too slow for bulk archive encryption",
+    "IDEA keys are limited to 56 bits, the same as DES keys",
+    "IDEA has a 64-bit block and is not a NIST-approved cipher",
+    "IDEA is a hash function, so the archived files cannot be decrypted"
+   ],
+   "correct_answer": 3,
+   "explanation": "IDEA's key is long enough, but its 64-bit block and lack of NIST approval make AES the better standardized choice.",
+   "option_explanations": [
+    "IDEA is a symmetric block cipher, not an asymmetric algorithm.",
+    "IDEA uses 128-bit keys; the 56-bit limit belongs to DES.",
+    "Correct. The small block and lack of NIST approval, not the key length, argue for AES.",
+    "IDEA is a reversible symmetric block cipher, not a hash."
+   ],
+   "selection_explanation": "BEST: the analyst's point about key length is true, so the deciding reason is the block size and the approval status."
+  },
+  {
+   "question_id": "Q2324",
+   "draft_id": "crypto-Q4",
+   "domain": "1.0",
+   "objective_id": "1.4",
+   "concept_id": "1.4-C14",
+   "difficulty": "medium",
+   "targets": [
+    "ACR-325",
+    "ACR-050"
+   ],
+   "prompt": "A developer encrypts two different messages with AES in counter mode (CTM, usually written CTR) and accidentally uses the same key and nonce for both. An attacker captures both ciphertexts but has no key. What can the attacker compute directly?",
+   "options": [
+    "Nothing useful, because each counter block is encrypted separately",
+    "The AES key, by XORing either ciphertext with the nonce value",
+    "Each plaintext's hash, by XORing its ciphertext with the counter",
+    "The XOR of both plaintexts, by XORing the two ciphertexts together"
+   ],
+   "correct_answer": 4,
+   "explanation": "The same key and nonce give the same keystream, and XORing the two ciphertexts cancels it, leaving plaintext XOR plaintext.",
+   "option_explanations": [
+    "Encrypting counter blocks separately does not help when the identical counter sequence is used twice.",
+    "The keystream is AES output, and XOR with the public nonce does not reveal the AES key.",
+    "XOR operations do not produce hashes, and the counter value is not secret material.",
+    "Correct. C1 XOR C2 = P1 XOR P2, which can often be unpicked with known or guessable content."
+   ]
+  },
+  {
+   "question_id": "Q2325",
+   "draft_id": "crypto-Q5",
+   "domain": "1.0",
+   "objective_id": "1.4",
+   "concept_id": "1.4-C11",
+   "difficulty": "medium",
+   "targets": [
+    "ACR-325"
+   ],
+   "prompt": "A telemetry protocol encrypts each message by XORing it with a keystream and adds no integrity check. An attacker knows one byte of a message is the ASCII digit '0' (0x30) and wants the receiver to see '9' (0x39). What should the attacker do to the captured ciphertext?",
+   "options": [
+    "XOR that ciphertext byte with 0x09 and forward the message",
+    "Replace that ciphertext byte with 0x39 and forward the message",
+    "Recover the keystream byte first, which requires the key",
+    "Give up, since one changed bit garbles the entire message"
+   ],
+   "correct_answer": 1,
+   "explanation": "Because 0x30 XOR 0x39 = 0x09, XORing that ciphertext byte with 0x09 turns the decrypted '0' into '9' without the key.",
+   "option_explanations": [
+    "Correct. XOR is malleable: flipping ciphertext bits flips the same plaintext bits, and 0x30 XOR 0x09 = 0x39.",
+    "Placing 0x39 in the ciphertext would decrypt to 0x39 XOR keystream, which is not '9' unless the keystream byte is zero.",
+    "The key is not needed: the known byte already gives the keystream byte (ciphertext XOR 0x30), and the attacker only needs the difference between the known and desired plaintext.",
+    "In XOR-keystream encryption a changed bit affects only the matching plaintext bit, not the whole message."
+   ]
+  },
+  {
+   "question_id": "Q2326",
+   "draft_id": "crypto-Q6",
+   "domain": "1.0",
+   "objective_id": "1.4",
+   "concept_id": "1.4-C14",
+   "difficulty": "hard",
+   "targets": [
+    "ACR-034"
+   ],
+   "prompt": "A legacy serial link encrypts data with AES in full-block CFB (Cipher Feedback) mode. Line noise flips one bit in a ciphertext block. What will the receiver see after decryption?",
+   "options": [
+    "Each later block is garbled until the link sends a new IV",
+    "The matching bit flips, and the following block is garbled",
+    "The frame is rejected, because CFB includes an integrity tag",
+    "The matching plaintext bit flips, and no other bits are affected"
+   ],
+   "correct_answer": 2,
+   "explanation": "In CFB the bad ciphertext bit flips the same plaintext bit and, because that ciphertext feeds the next keystream block, garbles the next block before decryption recovers.",
+   "option_explanations": [
+    "CFB is self-synchronizing; once the corrupted block leaves the feedback register, later blocks decrypt correctly.",
+    "Correct. The error is in the same bit position in the current block and garbles the next block, then decryption recovers.",
+    "CFB provides confidentiality only; detecting changes needs a MAC or an authenticated mode such as GCM.",
+    "That is the behavior of counter mode and OFB, where ciphertext is not fed back into keystream generation."
+   ]
+  },
+  {
+   "question_id": "Q2327",
+   "draft_id": "crypto-Q7",
+   "domain": "1.0",
+   "objective_id": "1.4",
+   "concept_id": "1.4-C14",
+   "difficulty": "medium",
+   "targets": [
+    "ACR-050"
+   ],
+   "prompt": "A video archive must decrypt any 4 KB chunk of a large encrypted file without processing earlier chunks, and spread encryption across many CPU cores, while hiding repeated patterns. Which AES mode fits these requirements?",
+   "options": [
+    "ECB mode, because each block is encrypted independently",
+    "CBC mode, because each block is chained to the one before it",
+    "Counter mode (CTM/CTR), with a unique nonce for the file",
+    "CFB mode, because each block feeds back the prior ciphertext"
+   ],
+   "correct_answer": 3,
+   "explanation": "Counter mode derives each block's keystream from the nonce and block number, so blocks can be processed in parallel and decrypted at any offset without leaking patterns.",
+   "option_explanations": [
+    "ECB is parallel and random-access, but identical plaintext blocks produce identical ciphertext, so patterns leak.",
+    "CBC encryption is sequential, so it cannot be spread across cores during encryption.",
+    "Correct. Counter mode is parallel, supports random access and hides patterns when the nonce is never reused under the key.",
+    "CFB encryption must run in sequence because each block depends on the previous ciphertext."
+   ]
+  },
+  {
+   "question_id": "Q2328",
+   "draft_id": "crypto-Q8",
+   "domain": "1.0",
+   "objective_id": "1.4",
+   "concept_id": "1.4-C11",
+   "difficulty": "medium",
+   "targets": [
+    "ACR-132"
+   ],
+   "prompt": "A legacy Wi-Fi protocol combines a fixed shared key with a 24-bit IV (Initialization Vector) for each frame of a stream cipher. On a busy network, IV values begin to repeat within hours. Why is that a security problem?",
+   "options": [
+    "Repeated IVs force clients off the network, causing an outage",
+    "The IV sets the integrity check length, so repeats weaken it",
+    "The IV is the secret key, so a repeat reveals the network password",
+    "Repeated IVs give repeated keystreams, so frames can be combined"
+   ],
+   "correct_answer": 4,
+   "explanation": "With a fixed key, the same IV produces the same keystream, so XORing frames that share an IV exposes plaintext relationships.",
+   "option_explanations": [
+    "IV reuse does not disconnect clients; the harm is silent loss of confidentiality.",
+    "The IV is an input to keystream generation, not a setting for the integrity check value.",
+    "The IV is sent in clear with each frame; it is not the secret key.",
+    "Correct. A 24-bit IV space is too small, and repeated keystreams let attackers combine captured frames to recover data."
+   ]
+  },
+  {
+   "question_id": "Q2329",
+   "draft_id": "crypto-Q9",
+   "domain": "1.0",
+   "objective_id": "1.4",
+   "concept_id": "1.4-C12",
+   "difficulty": "medium",
+   "targets": [
+    "ACR-075"
+   ],
+   "prompt": "A sensor maker needs public-key authentication on battery-powered devices with little memory and a slow radio link, at roughly 128-bit security. Which choice BEST fits?",
+   "options": [
+    "ECC using a 256-bit curve such as P-256 for its signatures",
+    "RSA with 3072-bit keys, since it is the most widely deployed",
+    "AES-256 with one key shared across the device fleet",
+    "3DES with three independent keys loaded at manufacture"
+   ],
+   "correct_answer": 1,
+   "explanation": "ECC reaches about 128-bit security with 256-bit keys, so keys and signatures are far smaller and cheaper than 3072-bit RSA.",
+   "option_explanations": [
+    "Correct. 256-bit ECC gives about 128-bit security with small keys and signatures suited to constrained devices.",
+    "RSA-3072 gives similar strength but with much larger keys and slower private-key operations on constrained hardware.",
+    "AES is symmetric, so one shared fleet key provides no public-key authentication and one compromise exposes every device.",
+    "3DES is symmetric, about 112-bit, and disallowed for new encryption; it cannot provide public-key authentication."
+   ],
+   "selection_explanation": "BEST: RSA would work, but the memory, power and bandwidth limits favour ECC at the same security level."
+  },
+  {
+   "question_id": "Q2330",
+   "draft_id": "crypto-Q10",
+   "domain": "1.0",
+   "objective_id": "1.4",
+   "concept_id": "1.4-C25",
+   "difficulty": "medium",
+   "targets": [
+    "ACR-077"
+   ],
+   "prompt": "An auditor reviewing a firmware signing service finds two released images whose ECDSA (Elliptic Curve Digital Signature Algorithm) signatures share the same r value, showing the per-signature nonce was reused. What is the MOST serious consequence?",
+   "options": [
+    "The firmware images are now readable, since ECDSA encrypts them",
+    "Anyone with both signatures can compute the private signing key",
+    "Both images must have identical hashes, so one of them is corrupt",
+    "Devices will reject both images because their signatures conflict"
+   ],
+   "correct_answer": 2,
+   "explanation": "With ECDSA, two signatures made with the same nonce let an attacker solve for the private key and forge signed firmware.",
+   "option_explanations": [
+    "ECDSA only signs; it never encrypted the firmware.",
+    "Correct. Nonce reuse exposes the private key, so the key must be revoked and replaced and the signing code fixed.",
+    "A shared r value reflects the reused nonce, not identical message hashes.",
+    "Each signature still verifies correctly; the problem is that they reveal the key."
+   ],
+   "selection_explanation": "MOST serious: the signatures still verify, so the damage is the private-key exposure, which lets attackers sign malicious firmware."
+  },
+  {
+   "question_id": "Q2331",
+   "draft_id": "crypto-Q11",
+   "domain": "1.0",
+   "objective_id": "1.4",
+   "concept_id": "1.4-C25",
+   "difficulty": "medium",
+   "targets": [
+    "ACR-071"
+   ],
+   "prompt": "A team inherits a licensing system that signs license files with DSA (Digital Signature Algorithm) keys. A manager asks whether the same DSA key pair can also encrypt license files so only each customer can read them. What is the correct assessment?",
+   "options": [
+    "Yes, provided the DSA key uses domain parameters of 3072 bits",
+    "No; DSA is symmetric, so customers would need the private key",
+    "No; DSA only signs, so encrypt with the customer's own public key",
+    "Yes; a signing key encrypts data when its operations are reversed"
+   ],
+   "correct_answer": 3,
+   "explanation": "DSA is a signature-only algorithm, and confidentiality for a customer requires encrypting to that customer's key, not the vendor's. FIPS 186-5 also keeps DSA only for verifying existing signatures, so new license signing should move to ECDSA or EdDSA.",
+   "option_explanations": [
+    "Parameter size changes strength, not the fact that DSA only signs.",
+    "DSA is asymmetric; customers verify with the public key.",
+    "Correct. DSA cannot encrypt; use the customer's public key in a hybrid scheme such as RSA or ECDH plus AES.",
+    "Unlike RSA, DSA has no encryption operation to reverse, and encrypting with the vendor's key would not restrict reading to the customer."
+   ]
+  },
+  {
+   "question_id": "Q2332",
+   "draft_id": "crypto-Q12",
+   "domain": "1.0",
+   "objective_id": "1.4",
+   "concept_id": "1.4-C23",
+   "difficulty": "medium",
+   "targets": [
+    "ACR-142"
+   ],
+   "prompt": "Two internal microservices already share a secret key. Service B must confirm that each high-volume API message came from Service A and was not altered; legal non-repudiation is not required. Which control is BEST?",
+   "options": [
+    "Sign each message with an RSA private key held by Service A",
+    "Append a SHA-256 hash of each message body to the request",
+    "Append a CRC-32 checksum of each message body to the request",
+    "Add a Message Authentication Code (MAC) such as HMAC-SHA256"
+   ],
+   "correct_answer": 4,
+   "explanation": "A Message Authentication Code uses the shared key, so only the key holders can produce a valid tag, giving fast integrity and origin checks.",
+   "option_explanations": [
+    "Signatures work, but they are slower and add non-repudiation the scenario does not need.",
+    "An attacker who alters the message can recompute an unkeyed hash.",
+    "A CRC detects accidental errors and is easily recomputed after tampering.",
+    "Correct. An HMAC tag needs the shared key, so it shows the message came from a key holder and was not changed."
+   ],
+   "selection_explanation": "BEST: a signature would also work, but the shared key, high volume and no need for non-repudiation favour a MAC."
+  },
+  {
+   "question_id": "Q2333",
+   "draft_id": "crypto-Q13",
+   "domain": "1.0",
+   "objective_id": "1.4",
+   "concept_id": "1.4-C23",
+   "difficulty": "medium",
+   "targets": [
+    "ACR-142"
+   ],
+   "prompt": "A bank and a merchant both hold the key used to compute a Message Authentication Code (MAC) on payment instructions. The merchant denies sending an instruction whose MAC verifies correctly. Why can the MAC not settle the dispute?",
+   "options": [
+    "Either key holder could have computed the same valid MAC",
+    "The MAC shows the instruction was altered after it was sent",
+    "A MAC identifies the sender's network card, not the person",
+    "A MAC uses no key, so anyone could have computed it"
+   ],
+   "correct_answer": 1,
+   "explanation": "Because the key is shared, the bank could have created the tag too, so the MAC proves integrity and origin only between the two parties.",
+   "option_explanations": [
+    "Correct. Shared-key MACs give no non-repudiation; a digital signature with the merchant's private key would be needed.",
+    "A verifying MAC shows the message was not altered since the tag was computed.",
+    "That confuses a Message Authentication Code with a Media Access Control address.",
+    "A MAC is keyed; that describes a plain hash or checksum."
+   ]
+  },
+  {
+   "question_id": "Q2334",
+   "draft_id": "crypto-Q14",
+   "domain": "1.0",
+   "objective_id": "1.4",
+   "concept_id": "1.4-C23",
+   "difficulty": "medium",
+   "targets": [
+    "ACR-043"
+   ],
+   "prompt": "A vendor says its industrial protocol is tamper-proof because each command frame carries a CRC-32 value. An attacker on the plant network edits the setpoint in a captured frame. What is MOST likely to happen?",
+   "options": [
+    "The controller rejects it, since CRC-32 detects deliberate edits",
+    "The attacker recomputes the CRC, and the controller accepts it",
+    "The attacker cannot proceed without the CRC key from the vendor",
+    "The frame is unreadable, because the CRC encrypts the payload"
+   ],
+   "correct_answer": 2,
+   "explanation": "A CRC has no key, so an attacker who changes the frame can recompute a matching CRC and the frame passes the check.",
+   "option_explanations": [
+    "A CRC detects accidental errors; a deliberate editor simply updates it.",
+    "Correct. Without a key, the CRC offers no protection against intentional modification; a MAC or signature is needed.",
+    "CRC calculation uses a public polynomial and no secret key.",
+    "A CRC is an error-detecting code and does not encrypt anything."
+   ],
+   "selection_explanation": "MOST likely: an attacker able to edit frames can also run the public CRC algorithm, so the change is accepted."
+  },
+  {
+   "question_id": "Q2335",
+   "draft_id": "crypto-Q15",
+   "domain": "1.0",
+   "objective_id": "1.4",
+   "concept_id": "1.4-C23",
+   "difficulty": "medium",
+   "targets": [
+    "ACR-227"
+   ],
+   "prompt": "A government contractor's policy requires FIPS-approved hash functions. An assessor finds a legacy tool that verifies file integrity with RIPEMD-160. What should the assessor conclude?",
+   "options": [
+    "RIPEMD-160 is approved, since FIPS 180-4 lists it with SHA-1",
+    "RIPEMD-160 is fine, because a 160-bit digest matches SHA-256",
+    "RIPEMD-160 is a hash but not FIPS-approved; move to SHA-256",
+    "RIPEMD-160 is approved for use only inside an HMAC construction"
+   ],
+   "correct_answer": 3,
+   "explanation": "RIPEMD-160 is a cryptographic hash, but it is not in FIPS 180-4 or FIPS 202, so the policy requires SHA-2 or SHA-3.",
+   "option_explanations": [
+    "FIPS 180-4 specifies SHA-1 and the SHA-2 family; RIPEMD-160 is not in it or in FIPS 202.",
+    "A 160-bit digest is shorter than SHA-256's 256 bits, and approval status is the policy issue.",
+    "Correct. The finding is about approval, not a known break; SHA-256 or SHA-3 satisfies the policy.",
+    "FIPS 198-1 HMAC must use an approved hash function, and RIPEMD-160 is not one, keyed or unkeyed."
+   ]
+  },
+  {
+   "question_id": "Q2336",
+   "draft_id": "crypto-Q16",
+   "domain": "1.0",
+   "objective_id": "1.4",
+   "concept_id": "1.4-C29",
+   "difficulty": "medium",
+   "targets": [
+    "ACR-215"
+   ],
+   "prompt": "A university runs one issuing CA in a locked data center. Each campus needs staff who verify students' and employees' identities in person before certificates are issued, without giving those staff the ability to sign certificates. Which role should campus staff hold?",
+   "options": [
+    "Subordinate CA administrators, each with a campus signing key",
+    "OCSP responder operators who publish certificate status",
+    "Recovery agents who can restore archived private keys",
+    "Registration Authority (RA) operators who approve requests"
+   ],
+   "correct_answer": 4,
+   "explanation": "A Registration Authority verifies identity and approves requests while the CA alone signs, so signing stays centralized.",
+   "option_explanations": [
+    "Subordinate CAs would give each campus a signing key, which the scenario rules out.",
+    "OCSP responders report revocation status; they do not check identities for enrollment.",
+    "Recovery agents restore keys or data after issuance; they do not approve new certificates.",
+    "Correct. Registration Authority staff vet requesters and forward approved requests to the CA for signing."
+   ]
+  },
+  {
+   "question_id": "Q2337",
+   "draft_id": "crypto-Q17",
+   "domain": "1.0",
+   "objective_id": "1.4",
+   "concept_id": "1.4-C03",
+   "difficulty": "medium",
+   "targets": [
+    "ACR-214",
+    "ACR-079"
+   ],
+   "prompt": "An engineer who protected project files with EFS left the company, and her account has been deleted. The files are still needed. The domain designated a Recovery Agent (RA) certificate when EFS was deployed. What should the administrator do?",
+   "options": [
+    "Use the designated recovery agent's private key to decrypt them",
+    "Restore the files from backup, since backups store them unencrypted",
+    "Recreate her account with the same name so EFS opens the files",
+    "Ask the CA to reissue her certificate to recover the original key"
+   ],
+   "correct_answer": 1,
+   "explanation": "EFS also encrypts each file's key to the designated recovery agent's public key, so that agent's private key can decrypt the files.",
+   "option_explanations": [
+    "Correct. Each file's encryption key was also encrypted with the designated recovery agent's public key, so that agent's private key can recover the files.",
+    "Backups of EFS files normally hold the encrypted data, so restoring them does not remove the protection.",
+    "A new account gets a new security identifier and new keys, so it cannot decrypt files protected under the old account.",
+    "Reissuing creates a new certificate and key pair; it does not recover the old private key."
+   ]
+  },
+  {
+   "question_id": "Q2338",
+   "draft_id": "crypto-Q18",
+   "domain": "1.0",
+   "objective_id": "1.4",
+   "concept_id": "1.4-C35",
+   "difficulty": "medium",
+   "targets": [
+    "ACR-244"
+   ],
+   "prompt": "An MDM platform must issue Wi-Fi client certificates from the internal CA to 5,000 corporate phones without users creating CSRs. The phones' built-in profiles support automated certificate enrollment through the MDM. Which approach BEST fits?",
+   "options": [
+    "PKCS #12 files with private keys, emailed to each user for import",
+    "SCEP enrollment via the MDM, using single-use challenge passwords",
+    "ACME enrollment, with each phone proving control of a web domain",
+    "OCSP requests from each phone, asking the CA to issue its certificate"
+   ],
+   "correct_answer": 2,
+   "explanation": "SCEP is designed for automated device enrollment: the phone generates its key and CSR, and the challenge password authorizes the request.",
+   "option_explanations": [
+    "Emailing files that contain private keys exposes those keys and needs manual steps from users.",
+    "Correct. SCEP lets the MDM automate enrollment, and single-use challenges limit misuse.",
+    "ACME validates control of domain names, which phones do not have; it suits public web servers.",
+    "OCSP reports certificate status; it does not enroll or issue certificates."
+   ],
+   "selection_explanation": "BEST: emailed PKCS #12 files could technically work, but SCEP keeps keys on the device and needs no user steps."
+  },
+  {
+   "question_id": "Q2339",
+   "draft_id": "crypto-Q19",
+   "domain": "1.0",
+   "objective_id": "1.4",
+   "concept_id": "1.4-C35",
+   "difficulty": "medium",
+   "targets": [
+    "ACR-244"
+   ],
+   "prompt": "An audit finds the company's SCEP (Simple Certificate Enrollment Protocol) service uses one static challenge password, which appears in a configuration profile posted on the IT wiki. The CA trusts every certificate the SCEP service requests. What is the MOST significant risk?",
+   "options": [
+    "Existing certificates will be revoked once the password is exposed",
+    "Devices will fail to renew certificates when the password expires",
+    "Anyone holding the password can obtain trusted device certificates",
+    "The CA's private key can be derived from the challenge password"
+   ],
+   "correct_answer": 3,
+   "explanation": "The challenge password is SCEP's authorization; once leaked, an attacker can enroll rogue devices and receive certificates the network trusts.",
+   "option_explanations": [
+    "Exposure of the password does not trigger revocation of certificates already issued.",
+    "A static password does not expire on its own; the issue is misuse, not failed renewals.",
+    "Correct. Leaked SCEP challenges let attackers get trusted certificates, so use single-use challenges, MDM validation and request policies.",
+    "The challenge password authorizes requests; it is unrelated to the CA's signing key."
+   ],
+   "selection_explanation": "MOST significant: the leak hands outsiders the authorization step, which defeats certificate-based network access."
+  },
+  {
+   "question_id": "Q2340",
+   "draft_id": "crypto-Q20",
+   "domain": "1.0",
+   "objective_id": "1.4",
+   "concept_id": "1.4-C06",
+   "difficulty": "medium",
+   "targets": [
+    "ACR-079"
+   ],
+   "prompt": "A shared Windows workstation is used by several staff accounts and is already protected by BitLocker. A finance user needs her spreadsheets unreadable by the other users who log on to the same machine. What adds the needed protection?",
+   "options": [
+    "Replace the disk with a self-encrypting drive (SED)",
+    "Mark the folder as hidden and remove it from search results",
+    "Turn on BitLocker TPM+PIN so the drive needs a PIN at boot",
+    "Encrypt her folder with EFS (Encrypting File System)"
+   ],
+   "correct_answer": 4,
+   "explanation": "EFS ties decryption to her user account's key, so other accounts on the unlocked system cannot read the files.",
+   "option_explanations": [
+    "An SED, like BitLocker, protects the whole drive only while it is locked.",
+    "Hiding a folder offers no cryptographic protection.",
+    "Pre-boot PINs protect the drive at rest; after unlock every account sees decrypted data.",
+    "Correct. EFS encrypts the files per user, protecting them from other logged-on accounts."
+   ]
+  },
+  {
+   "question_id": "Q2341",
+   "draft_id": "crypto-Q21",
+   "domain": "1.0",
+   "objective_id": "1.4",
+   "concept_id": "1.4-C04",
+   "difficulty": "medium",
+   "targets": [
+    "ACR-251"
+   ],
+   "prompt": "A company is retiring 300 laptops whose storage is SED (Self-encrypting Drive) hardware and needs fast sanitization that leaves the data unrecoverable before resale. What is the MOST efficient approach?",
+   "options": [
+    "Run a cryptographic erase that replaces each media key",
+    "Overwrite each drive several times with random data",
+    "Delete the partitions and run a quick format on each drive",
+    "Remove the user unlock password from each drive's settings"
+   ],
+   "correct_answer": 1,
+   "explanation": "SEDs store only ciphertext, so replacing the media encryption key leaves the old data unreadable within seconds.",
+   "option_explanations": [
+    "Correct. Cryptographic erase destroys the key that protects all stored data, a method NIST SP 800-88 recognizes.",
+    "Overwriting is slow and may miss remapped flash blocks on SSDs.",
+    "Deleting partitions and formatting leaves the stored data recoverable.",
+    "Removing the unlock password leaves the data readable without authentication."
+   ],
+   "selection_explanation": "MOST efficient: overwriting can work but is slow; changing the media key sanitizes the whole drive at once."
+  },
+  {
+   "question_id": "Q2342",
+   "draft_id": "crypto-Q22",
+   "domain": "1.0",
+   "objective_id": "1.4",
+   "concept_id": "1.4-C18",
+   "difficulty": "medium",
+   "targets": [
+    "ACR-134"
+   ],
+   "prompt": "A cloud app encrypts 40 TB of objects, each with its own data key. The data keys are stored encrypted under a single KEK (Key Encryption Key) in the KMS. The team wants to retire the old KEK completely. What work does this require?",
+   "options": [
+    "Nothing, because a KEK is a public key that cannot be retired",
+    "Re-wrap each data key under the new KEK and destroy the old one",
+    "Decrypt and re-encrypt the 40 TB of objects under new data keys",
+    "Publish the old KEK so that clients can still read older objects"
+   ],
+   "correct_answer": 2,
+   "explanation": "Only the wrapped data keys depend on the KEK, so unwrapping and re-wrapping them removes the dependency without touching the data.",
+   "option_explanations": [
+    "A KEK is usually a symmetric key held in the KMS, and it can be rotated and retired.",
+    "Correct. Re-wrapping each data key under the new KEK lets the old KEK be destroyed without re-encrypting the data.",
+    "The objects are encrypted with the data keys, which do not change when the KEK rotates.",
+    "Publishing a key-encryption key would expose every data key it protects."
+   ]
+  },
+  {
+   "question_id": "Q2343",
+   "draft_id": "crypto-Q23",
+   "domain": "1.0",
+   "objective_id": "1.4",
+   "concept_id": "1.4-C43",
+   "difficulty": "medium",
+   "targets": [
+    "ACR-177"
+   ],
+   "prompt": "A TLS client rejects a server's certificate. The certificate is in date and chains to a trusted root, but its extended key usage contains only the OID 1.3.6.1.5.5.7.3.3, which identifies code signing. What explains the rejection?",
+   "options": [
+    "The OID is the server's private key, so the certificate is invalid",
+    "The client must fetch the OID from the CA's OCSP responder first",
+    "This OID limits the key to code signing, so TLS server use fails",
+    "The OID is the serial number, which the CA has placed on its CRL"
+   ],
+   "correct_answer": 3,
+   "explanation": "OIDs in the extended key usage name allowed purposes; without the server-authentication OID, the certificate is not valid for TLS servers.",
+   "option_explanations": [
+    "Certificates never contain the private key, and an OID is just an identifier.",
+    "OIDs are fixed identifiers in the certificate; nothing is fetched from OCSP to read them.",
+    "Correct. The certificate lacks the serverAuth OID (1.3.6.1.5.5.7.3.1), so TLS clients refuse it.",
+    "Serial numbers are separate integers; an OID names a type or purpose."
+   ]
+  },
+  {
+   "question_id": "Q2344",
+   "draft_id": "crypto-Q24",
+   "domain": "1.0",
+   "objective_id": "1.4",
+   "concept_id": "1.4-C43",
+   "difficulty": "easy",
+   "targets": [
+    "ACR-184",
+    "ACR-205"
+   ],
+   "prompt": "An administrator must move a web server's certificate, its private key and the intermediate chain to a new Windows server as a single password-protected file. Which format should be exported?",
+   "options": [
+    "A DER-encoded .cer file containing the leaf certificate",
+    "A PKCS #7 (.p7b) bundle of the certificate and chain",
+    "A PKCS #10 request regenerated on the old server",
+    "A PKCS #12 (.p12 or .pfx) file with a strong password"
+   ],
+   "correct_answer": 4,
+   "explanation": "PKCS #12 is the container that holds a private key together with its certificate and chain under a password.",
+   "option_explanations": [
+    "A .cer file holds only a certificate, without the private key or chain.",
+    "PKCS #7 bundles carry certificates only, not the private key.",
+    "PKCS #10 is a certificate signing request and holds no private key or issued certificate.",
+    "Correct. A P12/PFX file carries the key, certificate and chain together and is protected by its password."
+   ]
+  },
+  {
+   "question_id": "Q2345",
+   "draft_id": "crypto-Q25",
+   "domain": "1.0",
+   "objective_id": "1.4",
+   "concept_id": "1.4-C17",
+   "difficulty": "medium",
+   "targets": [
+    "ACR-205"
+   ],
+   "prompt": "Developers must let a signing application use private keys stored inside an HSM without the keys ever leaving it, and want a vendor-neutral interface so they can change HSM vendors later. Which PKCS standard should they build on?",
+   "options": [
+    "PKCS #11, the cryptographic token interface used by HSMs",
+    "PKCS #10, sending certificate requests to the internal CA",
+    "PKCS #7, wrapping the application's signed output data",
+    "PKCS #12, exporting keys into password-protected files"
+   ],
+   "correct_answer": 1,
+   "explanation": "PKCS #11 (Cryptoki) is the standard API through which applications ask an HSM or smart card to perform key operations.",
+   "option_explanations": [
+    "Correct. PKCS #11 lets the application request signatures while keys stay inside the HSM, and many vendors support it.",
+    "PKCS #10 is a request format for obtaining certificates, not an interface to key hardware.",
+    "PKCS #7/CMS formats signed data but does not give access to keys inside an HSM.",
+    "PKCS #12 exports keys into files, which the requirement forbids."
+   ]
+  },
+  {
+   "question_id": "Q2346",
+   "draft_id": "crypto-Q26",
+   "domain": "1.0",
+   "objective_id": "1.4",
+   "concept_id": "1.4-C43",
+   "difficulty": "medium",
+   "targets": [
+    "ACR-199"
+   ],
+   "prompt": "A Linux administrator opens server.pem, a PEM (Privacy Enhanced Mail) format file, and finds two blocks: one labeled BEGIN CERTIFICATE and one labeled BEGIN PRIVATE KEY. A colleague wants to post the file on the internal wiki so clients can trust the server. What should the administrator do?",
+   "options": [
+    "Encrypt the file with the server's public key before posting it",
+    "Publish only the certificate block and keep the key block private",
+    "Post the file unchanged, because PEM is a public certificate format",
+    "Convert the file to DER first, since DER files cannot hold keys"
+   ],
+   "correct_answer": 2,
+   "explanation": "PEM is only a text encoding, and this file also contains the private key, so only the certificate block may be shared.",
+   "option_explanations": [
+    "Only the server could then decrypt it, so clients could not use it, and posting key material remains unsafe.",
+    "Correct. Share the certificate; the private key block must never be published.",
+    "PEM files can hold private keys as well as certificates; the label shows what each block is.",
+    "DER is only a binary encoding of the same structures and can hold a private key just as PEM can, so the format does not decide what is safe to share."
+   ]
+  },
+  {
+   "question_id": "Q2347",
+   "draft_id": "crypto-Q27",
+   "domain": "4.0",
+   "objective_id": "4.5",
+   "concept_id": "4.5-C32",
+   "difficulty": "medium",
+   "targets": [
+    "ACR-235"
+   ],
+   "prompt": "A law firm issues every attorney an email certificate from a public CA, all staff use Outlook, and its clients also hold email certificates. Clients must be able to verify which attorney sent a message, and message bodies must stay confidential even on the clients' own mail servers. Which solution BEST meets this?",
+   "options": [
+    "Publish SPF, DKIM and a DMARC record with a reject policy",
+    "Adopt PGP keys checked by fingerprint through a web of trust",
+    "Use S/MIME to sign each message and encrypt it for the client",
+    "Require TLS on each SMTP connection between the mail servers"
+   ],
+   "correct_answer": 3,
+   "explanation": "S/MIME uses the attorneys' existing CA-issued certificates in Outlook to sign and encrypt messages end to end.",
+   "option_explanations": [
+    "These authenticate the firm's domain, not individual attorneys, and encrypt nothing.",
+    "PGP could give end-to-end protection, but it ignores the firm's existing certificates and adds a separate key-trust process for clients.",
+    "Correct. S/MIME gives per-attorney signatures and end-to-end encryption with the certificates already deployed.",
+    "TLS protects each hop only; messages are readable on the servers."
+   ],
+   "selection_explanation": "BEST: PGP would also work end to end, but the existing CA certificates and Outlook support make S/MIME the better fit."
+  },
+  {
+   "question_id": "Q2348",
+   "draft_id": "crypto-Q28",
+   "domain": "1.0",
+   "objective_id": "1.4",
+   "concept_id": "1.4-C12",
+   "difficulty": "medium",
+   "targets": [
+    "ACR-235"
+   ],
+   "prompt": "A user's mail client refuses to send an S/MIME-encrypted message to a new external contact, although the user's own certificate is valid. What is MOST likely missing?",
+   "options": [
+    "A DKIM record for the contact's domain, which S/MIME requires",
+    "The user's private key, which is needed to encrypt the message",
+    "The contact's private key, which must be imported by the user",
+    "The contact's certificate, which holds the required public key"
+   ],
+   "correct_answer": 4,
+   "explanation": "S/MIME encrypts the message key with the recipient's public key, so the sender needs the recipient's certificate first.",
+   "option_explanations": [
+    "DKIM signs mail at the domain level and is unrelated to S/MIME encryption.",
+    "The sender's private key is for signing; encryption uses the recipient's public key.",
+    "A recipient's private key must stay with the recipient and is never shared.",
+    "Correct. Without the contact's certificate the client has no public key to encrypt to; exchange signed messages or use a directory."
+   ],
+   "selection_explanation": "MOST likely: the user's certificate is fine, and encryption depends only on having the recipient's public key."
+  },
+  {
+   "question_id": "Q2349",
+   "draft_id": "crypto-Q29",
+   "domain": "4.0",
+   "objective_id": "4.5",
+   "concept_id": "4.5-C32",
+   "difficulty": "medium",
+   "targets": [
+    "ACR-201"
+   ],
+   "prompt": "An investigative journalist wants sources at any email provider to send her encrypted messages. There is no shared CA, and she prints her key fingerprint in her newspaper column so sources can check her key. Which technology fits?",
+   "options": [
+    "PGP, with sources verifying her key against the printed fingerprint",
+    "S/MIME, with sources requesting certificates from her newspaper's CA",
+    "TLS, with sources checking the provider's certificate fingerprint",
+    "DMARC, with her newspaper publishing a strict reject policy"
+   ],
+   "correct_answer": 1,
+   "explanation": "PGP lets users trust a key by checking its fingerprint through an independent channel, with no CA required.",
+   "option_explanations": [
+    "Correct. PGP keys are trusted by fingerprint or web of trust, and the printed fingerprint gives sources an independent check.",
+    "No shared CA exists, and sources would not obtain certificates from her employer's CA.",
+    "TLS, including STARTTLS between mail servers, protects connections hop by hop, so messages remain readable on the providers' systems whatever certificate is checked.",
+    "DMARC authenticates the sending domain and does not encrypt messages."
+   ]
+  },
+  {
+   "question_id": "Q2350",
+   "draft_id": "crypto-Q30",
+   "domain": "1.0",
+   "objective_id": "1.4",
+   "concept_id": "1.4-C25",
+   "difficulty": "medium",
+   "targets": [
+    "ACR-092"
+   ],
+   "prompt": "A Linux administrator downloads a software release, a detached .asc signature file and the maintainer's public key from the project site. Which step correctly confirms the release came from the maintainer?",
+   "options": [
+    "Import the .asc file into the system trust store as a root CA",
+    "Confirm the key fingerprint elsewhere, then verify it with GPG",
+    "Compute the release's MD5 value and compare it with the .asc file",
+    "Use GPG to decrypt the .asc file with the administrator's private key"
+   ],
+   "correct_answer": 2,
+   "explanation": "GPG verifies the detached OpenPGP signature with the maintainer's public key, once that key's fingerprint is confirmed independently.",
+   "option_explanations": [
+    "An OpenPGP signature is not an X.509 root certificate.",
+    "Correct. gpg --verify checks the detached signature with the maintainer's public key, and confirming the fingerprint through another channel stops a swapped key on the same site from fooling the check.",
+    "The .asc file is an OpenPGP signature, not an MD5 value, and MD5 alone does not show who published the file.",
+    "Signatures are verified with the signer's public key; the administrator's private key is irrelevant."
+   ]
+  }
+ ],
+ "skipped": [],
+ "reviews": [
+  {
+   "file": "batch_review_crypto.json",
+   "ready": true,
+   "applied": 22,
+   "held": 0,
+   "skipped": 0
+  }
+ ]
+}

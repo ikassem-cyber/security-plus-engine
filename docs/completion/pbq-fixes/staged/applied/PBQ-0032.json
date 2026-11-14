@@ -1,0 +1,307 @@
+{
+ "pbq": {
+  "pbq_id": "PBQ-0032",
+  "title": "Key management and certificate lifecycle",
+  "competency": "crypto_pki",
+  "objective_ids": [
+   "1.4"
+  ],
+  "concept_ids": [
+   "1.4-C16",
+   "1.4-C17",
+   "1.4-C18",
+   "1.4-C19",
+   "1.4-C03",
+   "1.4-C02",
+   "1.4-C04",
+   "1.4-C30",
+   "1.4-C31",
+   "1.4-C38",
+   "1.4-C40",
+   "1.4-C43",
+   "1.4-C29"
+  ],
+  "acronym_ids": [
+   "ACR-289",
+   "ACR-103",
+   "ACR-044",
+   "ACR-176",
+   "ACR-206",
+   "ACR-026",
+   "ACR-084",
+   "ACR-010"
+  ],
+  "difficulty": "hard",
+  "estimated_minutes": 11,
+  "source": "Original Security+ SY0-701 practice PBQ (Claude Code, 2026-11-08); not a CompTIA item",
+  "scenario": "A credit union is writing its first key management standard. You must pick the key-protection component for each requirement in the draft, check the certificate inventory from the internal certificate authority (CA) on Sunday 2026-11-08, and respond to the discovery that morning that the API server's private key had been committed to a public code repository.",
+  "constraints": [
+   "Today is 2026-11-08. All certificate times are 00:00 UTC. Count days as the difference between dates (for example, 1 January to 3 January is 2 days).",
+   "The renewal window is 45 days: any certificate whose notAfter date is on or before 2026-12-23 must be renewed in this cycle.",
+   "The internal CA publishes a new certificate revocation list (CRL) at 06:00 and 18:00 UTC every day. Its OCSP responder reads the CA database directly.",
+   "The API server's private key was committed to the public repository; treat it as compromised."
+  ],
+  "exhibits": [
+   {
+    "title": "Certificate inventory (internal CA)",
+    "type": "table",
+    "columns": [
+     "Subject",
+     "notBefore",
+     "notAfter",
+     "Key"
+    ],
+    "rows": [
+     [
+      "portal.lakeside.example",
+      "2026-01-21",
+      "2027-01-15",
+      "RSA 3072"
+     ],
+     [
+      "api.lakeside.example",
+      "2025-11-25",
+      "2026-12-20",
+      "ECDSA P-256"
+     ],
+     [
+      "vpn.lakeside.example",
+      "2025-12-24",
+      "2026-12-23",
+      "RSA 3072"
+     ],
+     [
+      "mail.lakeside.example",
+      "2026-03-03",
+      "2027-03-02",
+      "RSA 3072"
+     ],
+     [
+      "hr.lakeside.example",
+      "2025-12-01",
+      "2026-11-30",
+      "ECDSA P-256"
+     ]
+    ]
+   },
+   {
+    "title": "Key-compromise timeline, 2026-11-08 (UTC)",
+    "type": "log",
+    "lines": [
+     {
+      "id": "K1",
+      "text": "06:00 CA publishes CRL number 4471 (nextUpdate 18:00)"
+     },
+     {
+      "id": "K2",
+      "text": "09:10 secret scanner: private key for api.lakeside.example found in a public repository commit made at 08:41"
+     },
+     {
+      "id": "K3",
+      "text": "09:30 CA operator revokes the api.lakeside.example certificate, reason keyCompromise"
+     }
+    ]
+   }
+  ],
+  "tasks": [
+   {
+    "task_id": "T1",
+    "kind": "match",
+    "points": 6,
+    "prompt": "Select the component that BEST meets each requirement in the draft standard. A choice may be used more than once.",
+    "items": [
+     {
+      "id": "Q1",
+      "label": "Laptop full-disk encryption keys must be sealed to the device's measured boot state, so a drive moved to another machine or booted with a tampered loader will not unlock"
+     },
+     {
+      "id": "Q2",
+      "label": "The issuing CA's signing key must be generated and used inside a tamper-resistant, network-attached appliance shared by the CA servers, and must never be exported in plaintext"
+     },
+     {
+      "id": "Q3",
+      "label": "On staff phones, the biometric match and the payment-app keys must be processed in an isolated part of the main processor that the phone's operating system cannot read"
+     },
+     {
+      "id": "Q4",
+      "label": "Regulators require that encrypted staff mail can be decrypted after a key is lost or for a lawful investigation, so a copy of each decryption key must be held by a trusted third party"
+     },
+     {
+      "id": "Q5",
+      "label": "A cloud application must create, rotate yearly and log every use of hundreds of data keys through an API, without the credit union running any key hardware"
+     },
+     {
+      "id": "Q6",
+      "label": "The offline root CA's private key must be kept in hardware that erases it if the case is opened, stored in a safe between signing ceremonies"
+     }
+    ],
+    "choices": [
+     {
+      "id": "tpm",
+      "label": "Trusted Platform Module (TPM)"
+     },
+     {
+      "id": "hsm",
+      "label": "Hardware security module (HSM)"
+     },
+     {
+      "id": "enclave",
+      "label": "Secure enclave"
+     },
+     {
+      "id": "escrow",
+      "label": "Key escrow"
+     },
+     {
+      "id": "kms",
+      "label": "Key management system (cloud service)"
+     }
+    ],
+    "solution": {
+     "Q1": "tpm",
+     "Q2": "hsm",
+     "Q3": "enclave",
+     "Q4": "escrow",
+     "Q5": "kms",
+     "Q6": "hsm"
+    },
+    "explanations": {
+     "Q1": "A TPM is a chip on the device that seals keys to platform measurements; full-disk encryption uses it so the drive unlocks only in that machine with an untampered boot chain.",
+     "Q2": "A network-attached HSM is built to generate, store and use high-value keys such as CA signing keys, resists tampering and does not export them in plaintext.",
+     "Q3": "A secure enclave is an isolated processor area that keeps biometric and key operations away from the main operating system.",
+     "Q4": "Key escrow places a copy of a key with a trusted third party so data can be recovered when permitted.",
+     "Q5": "A cloud key management system offers key creation, rotation and audit logging through an API as a service (often backed by the provider's own HSMs), with no hardware to run.",
+     "Q6": "A tamper-responsive HSM, kept offline, is the standard protection for a root CA key; it erases the key if attacked."
+    }
+   },
+   {
+    "task_id": "T2",
+    "kind": "numeric",
+    "points": 4,
+    "prompt": "Answer from the inventory and the timeline.",
+    "fields": [
+     {
+      "id": "api_validity",
+      "label": "Validity period of the api.lakeside.example certificate (days)",
+      "answer": 390,
+      "tolerance": 0,
+      "explanation": "2025-11-25 to 2026-11-25 is 365 days, plus 25 days to 2026-12-20: 390 days (exact)."
+     },
+     {
+      "id": "portal_left",
+      "label": "Days from today until portal.lakeside.example expires",
+      "answer": 68,
+      "tolerance": 0,
+      "explanation": "22 days left in November, 31 in December and 15 in January: 68 days (exact)."
+     },
+     {
+      "id": "renew_count",
+      "label": "Number of inventory certificates that fall inside this cycle's renewal window (apply the window rule to every row as listed)",
+      "answer": 3,
+      "tolerance": 0,
+      "explanation": "api (2026-12-20; it is also being reissued on a new key after the compromise), vpn (2026-12-23, on the boundary, so included) and hr (2026-11-30) expire on or before 2026-12-23; portal (2027-01-15) and mail (2027-03-02) do not: 3."
+     },
+     {
+      "id": "crl_hours",
+      "label": "Hours from the revocation (09:30) until the revocation first appears in a published CRL",
+      "answer": 8.5,
+      "tolerance": 0,
+      "explanation": "The next CRL after 09:30 is published at 18:00: 8.5 hours. Until then, a client relying on CRL 4471 (valid until 18:00) still trusts the certificate; an OCSP client can learn of the revocation as soon as it queries."
+     }
+    ]
+   },
+   {
+    "task_id": "T3",
+    "kind": "multi_select",
+    "points": 3,
+    "prompt": "Select EVERY correct action or statement about the response to the compromised API key.",
+    "choices": [
+     {
+      "id": "newkey",
+      "label": "Issue a replacement certificate on a newly generated key pair, and keep the revocation in place"
+     },
+     {
+      "id": "ocsp",
+      "label": "Clients that check OCSP can see the certificate as revoked before clients that rely only on CRLs"
+     },
+     {
+      "id": "secrets",
+      "label": "Remove the key from the repository history and rotate any other secrets committed alongside it"
+     },
+     {
+      "id": "samekey",
+      "label": "Renew the certificate with the existing key pair so its expiry moves past the renewal window"
+     },
+     {
+      "id": "expiry",
+      "label": "Leave the certificate unrevoked: it expires in 42 days anyway"
+     },
+     {
+      "id": "escrow",
+      "label": "Place the compromised private key in key escrow so it can be recovered later"
+     }
+    ],
+    "solution": [
+     "newkey",
+     "ocsp",
+     "secrets"
+    ],
+    "explanations": {
+     "newkey": "Correct: a compromised key must never be reused; the replacement needs a new key pair, and the old certificate stays revoked.",
+     "ocsp": "Correct: the OCSP responder reads the CA database, so it reports 'revoked' from 09:30, while CRL-only clients wait for the 18:00 CRL.",
+     "secrets": "Correct: deleting the file in a new commit leaves it in history, and anything committed with it should be treated as exposed too.",
+     "samekey": "Incorrect: renewal on the same key pair keeps the compromised key in use, whatever the new expiry date.",
+     "expiry": "Incorrect: forty-two days leaves a substantial impersonation window, so revoke now and replace the key. Exposure of this ECDSA signing key alone does not decrypt recorded forward-secret TLS sessions.",
+     "escrow": "Incorrect: escrow serves recovery of keys still in legitimate use; a compromised key is retired, not preserved for reuse."
+    }
+   }
+  ],
+  "debrief": "Match the key store to the job: a TPM binds keys to one device's boot state, an HSM protects high-value keys such as CA keys in tamper-resistant hardware, a secure enclave isolates keys and biometrics from the main OS, a cloud KMS manages keys as a service, and escrow keeps a recoverable copy with a trusted third party. Track certificate expiry with simple date arithmetic and renew inside a window. When a key is compromised, revoke at once, reissue on a new key pair and clean up the exposure; remember that CRL clients see a revocation only at the next publication, while OCSP can report it immediately.",
+  "content_review": {
+   "batch": "pbq-c4",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ "subskills": {
+  "T1": [
+   "1.4-C16",
+   "1.4-C17",
+   "1.4-C18",
+   "1.4-C19",
+   "1.4-C03",
+   "1.4-C04",
+   "1.4-C29"
+  ],
+  "T2": [
+   "1.4-C38",
+   "1.4-C43",
+   "1.4-C30",
+   "1.4-C31"
+  ],
+  "T3": [
+   "1.4-C02",
+   "1.4-C30",
+   "1.4-C31",
+   "1.4-C38",
+   "1.4-C40",
+   "1.4-C03"
+  ]
+ },
+ "reason": "Do not claim an ECDSA signing-key exposure decrypts forward-secret traffic (ADVP1-06).",
+ "invalidates_prior_evidence": true,
+ "findings": [
+  "ADVP1-06"
+ ],
+ "changes": [
+  {
+   "path": "tasks[T3].explanations.expiry",
+   "before": "Incorrect: 42 days is ample time to impersonate the API or decrypt traffic. Compromise means revoke now.",
+   "after": "Incorrect: forty-two days leaves a substantial impersonation window, so revoke now and replace the key. Exposure of this ECDSA signing key alone does not decrypt recorded forward-secret TLS sessions.",
+   "finding": "ADVP1-06",
+   "source": "RFC 8446 Appendix E.1 (https://www.rfc-editor.org/rfc/rfc8446.html#appendix-E.1)"
+  }
+ ],
+ "probes": [],
+ "probes_note": "No grading probe: the fix changes learner-visible wording/premises only (key unchanged), so no response is graded differently; reference full marks and the gate are still checked."
+}

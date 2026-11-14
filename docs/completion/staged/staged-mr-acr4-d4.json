@@ -1,0 +1,66 @@
+{
+ "batch": "mr-acr4-d4",
+ "target": "domain_4_mastery_acr4.json",
+ "allow_demand": [
+  "recall",
+  "understanding",
+  "application",
+  "advanced"
+ ],
+ "evidence_levels": {
+  "Q6712": "application",
+  "Q6713": "application"
+ },
+ "items": [
+  {
+   "question_id": "Q6712",
+   "domain": "4.0",
+   "objective_id": "4.4",
+   "concept_id": "4.4-C12",
+   "difficulty": "medium",
+   "question_type": "scenario",
+   "prompt": "After a Linux vendor announces a critical package flaw, a team must list which of its 600 servers still run an affected package version. It has a validated SCAP scanner and the vendor's machine-readable advisory content. Which approach gives an accurate per-server answer?",
+   "options": [
+    "Load the vendor's OVAL definitions and scan the servers over the network without credentials",
+    "Load the vendor's OVAL definitions and run credentialed scans that read installed packages",
+    "Evaluate the vendor's XCCDF hardening benchmark for that distribution on each server",
+    "Match each server's CPE platform name against the CVE entries listed in the advisory"
+   ],
+   "correct_answer": 2,
+   "explanation": "OVAL (Open Vulnerability Assessment Language) definitions describe the host state that indicates the flaw, such as a package older than the fixed version. Evaluating that state means reading installed packages on each host, which needs credentialed (local) access.",
+   "option_explanations": [
+    "The right content, but without credentials the scanner cannot read installed package versions, so most OVAL tests cannot be evaluated and the results are incomplete.",
+    "Correct. The OVAL definitions say which package versions are affected, and a credentialed scan lets the scanner test each server's actual packages against them.",
+    "An XCCDF benchmark checks hardening settings such as password or SSH configuration; it does not report whether a newly announced package flaw is present.",
+    "A CPE name identifies the platform, not the installed package version, so every server running that distribution would match whether or not it was patched."
+   ],
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  },
+  {
+   "question_id": "Q6713",
+   "domain": "4.0",
+   "objective_id": "4.4",
+   "concept_id": "4.4-C12",
+   "difficulty": "medium",
+   "question_type": "scenario",
+   "prompt": "A credentialed SCAP scan evaluated one vulnerability-class OVAL definition on four servers. Results: SRV1 true, SRV2 false, SRV3 not applicable (different operating system), SRV4 error (login failed). What should the analyst do next?",
+   "options": [
+    "Patch SRV2, the one server whose result shows the fix is missing, and close the others",
+    "Patch SRV1 and SRV4, since an error result means the check found a problem on the host",
+    "Patch SRV1, fix the SRV4 login and rescan it, and take no action on SRV2 or SRV3",
+    "Patch SRV1 and SRV3, since SRV3 could not be confirmed safe, and close SRV4"
+   ],
+   "correct_answer": 3,
+   "explanation": "For a vulnerability-class OVAL definition, true means the host is in the vulnerable state and false means it is not. Not applicable means the definition does not apply to that platform. Error means the test could not run, so the host's state is unknown and needs a working rescan.",
+   "option_explanations": [
+    "This reverses the meaning: for a vulnerability definition, false means the vulnerable state was not found, while true (SRV1) means it was.",
+    "Error is not a finding. The scanner could not log in, so SRV4's state is unknown; patching blindly skips fixing the scan and confirming the result.",
+    "Correct. SRV1 is vulnerable, SRV4 is unknown until a working scan runs, SRV2 is not vulnerable and SRV3 runs a platform the definition does not cover.",
+    "Not applicable means the definition targets a different platform, so it says nothing against SRV3; closing SRV4 ignores that its state was never checked."
+   ],
+   "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+   "purpose": "assessment"
+  }
+ ]
+}

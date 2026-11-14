@@ -18,7 +18,8 @@ import os
 from pathlib import Path
 import tempfile
 
-PROGRESS_PATH = Path("data/user/learning_progress.json")
+from security_plus_engine.history import data_dir as _data_dir  # noqa: E402
+PROGRESS_PATH = _data_dir() / "learning_progress.json"
 STATE_VERSION = 1
 CONFIDENCE = ("sure", "unsure", "guess")
 PHASES = ("learn", "check", "feedback", "retry", "retry_feedback", "section_summary", "assessment", "complete")
@@ -54,6 +55,14 @@ def save_progress(progress, path=PROGRESS_PATH):
     """Atomic replace, like study history: a failed write keeps the previous file."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
+    from security_plus_engine import history
+    with history.locked(path):  # same lock as every other learner-file writer (and backups)
+        _save_progress_locked(progress, path)
+
+
+def _save_progress_locked(progress, path):
+    # Final-run CS-06: NamedTemporaryFile creates the file 0600 and os.replace keeps that mode. This is deliberate:
+    # lesson progress is private learner data, readable only by its owner (see history.atomic_write_text).
     temporary = None
     try:
         with tempfile.NamedTemporaryFile("w", encoding="utf-8", dir=path.parent, prefix=".learning_progress_",

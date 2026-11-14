@@ -1,0 +1,588 @@
+[
+ {
+  "question_id": "Q3072",
+  "domain": "2.0",
+  "objective_id": "2.3",
+  "concept_id": "2.3-C01",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "A law firm enforces hash-based application allow-listing on its workstations, and antivirus scans of a compromised PC's disk find nothing malicious. The investigation shows that an approved, signed remote-support tool was used to write shellcode into the address space of the running Explorer process, which then opened a connection to an external server. Which additional control would MOST directly detect or block a repeat of this technique?",
+  "options": [
+   "Adding the hashes of the firm's newest executables to the allow-list each month",
+   "EDR behaviour rules that flag one process writing executable code into another",
+   "Daily full-disk antivirus scans using the latest signature definitions",
+   "Full-disk encryption on each workstation with a pre-boot PIN required"
+  ],
+  "correct_answer": 2,
+  "explanation": "This is memory injection: code placed into the memory of a legitimate running process, leaving no file for file-based controls to inspect.",
+  "option_explanations": [
+   "The allow-list already permitted both programs involved; no new executable was launched, so adding more hashes changes nothing here.",
+   "Correct. The malicious code lived only in the memory of an approved process, so detection has to watch process behaviour, such as cross-process writes of executable memory, rather than files.",
+   "The shellcode was never written to disk, so scanning files on disk, however often, has nothing to find.",
+   "Encryption protects data on a powered-off or stolen device; it does not affect code injected into a running process."
+  ],
+  "selection_explanation": "MOST: both file-centred options fail because there was no malicious file; encryption addresses a different threat. Behaviour monitoring of process memory activity targets the technique actually used.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "2.3-app-c1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3073",
+  "domain": "2.0",
+  "objective_id": "2.3",
+  "concept_id": "2.3-C03",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "After a limited-edition sneaker sale, the shop's database shows stock of -3 for one model and 23 confirmed orders for 20 pairs. Each order handler reads the stock count, confirms it is above zero, and then runs a separate statement to subtract one. The oversold orders came from different customers whose orders arrived within the same few milliseconds. Which fix addresses the cause?",
+  "options": [
+   "Limit each customer account to one order per minute during product launches",
+   "Validate on the server that the quantity field is a positive whole number",
+   "Re-read the stock count after each order and log a warning when it is negative",
+   "Make the stock check and the decrement a single atomic database operation"
+  ],
+  "correct_answer": 4,
+  "explanation": "Outcomes that depend on the timing of concurrent operations on shared data are a race condition; the fix removes the window between check and update.",
+  "option_explanations": [
+   "The oversold orders came from different customers, so a per-customer rate limit does not stop them overlapping.",
+   "Each order asked for a valid quantity; the problem is timing between concurrent requests, not malformed input.",
+   "Logging after the fact detects the oversell but does not prevent concurrent orders from passing the same check.",
+   "Correct. The orders interleaved between the read and the update, so the check and the change must happen as one indivisible step (for example a conditional update or a lock)."
+  ],
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "2.3-app-c1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3075",
+  "domain": "2.0",
+  "objective_id": "2.3",
+  "concept_id": "2.3-C06",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "A popular plugin for a company's content management system was sold by its original developer to a new owner. Two weeks later the official plugin marketplace published a properly signed update from the new owner that quietly sends site visitors' form submissions to an outside server. The company's site installed it automatically the day it was released. Which practice would MOST likely have kept this update out of production?",
+  "options": [
+   "Require that plugins come from the official marketplace with valid signatures",
+   "Download plugin updates over HTTPS rather than over plain HTTP connections",
+   "Pin plugin versions and roll out updates after review in a staging site",
+   "Place a web application firewall in front of the content management system"
+  ],
+  "correct_answer": 3,
+  "explanation": "A malicious update abuses trust in the update channel. When the publisher itself ships harmful code, integrity checks pass, so staged rollout and review are the remaining defence.",
+  "option_explanations": [
+   "The update already came from the official marketplace and carried a valid signature; those checks prove origin, not good intent.",
+   "Transport security protects the download in transit; the harmful code was in the genuine package.",
+   "Correct. The update was legitimately published and signed by the plugin's current owner, so a pause for testing and change review is what gives the company a chance to notice the new behaviour.",
+   "A WAF filters inbound attacks against the site; it does not stop the site's own installed code from sending data out."
+  ],
+  "selection_explanation": "MOST: signature and transport checks were already satisfied, and the WAF watches the wrong direction; only staged review delays automatic installation long enough to catch new behaviour.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "2.3-app-c1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3076",
+  "domain": "2.0",
+  "objective_id": "2.3",
+  "concept_id": "2.3-C07",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "Last week administrators installed the vendor's patched kernel package on 30 Linux web servers to fix a local privilege-escalation flaw. Today's authenticated scan still reports the flaw on each server. On a sample server the package manager lists the new kernel as installed, but uname shows the old kernel version still running, and uptime is 41 days. What should the administrators do NEXT?",
+  "options": [
+   "Reinstall the kernel package on each server and run the scan again",
+   "Mark the finding as a false positive because the package is installed",
+   "Reboot the servers in rolling batches to load the patched kernel",
+   "Update the web server software, since the scan is detecting it instead"
+  ],
+  "correct_answer": 3,
+  "explanation": "An OS-based vulnerability in the kernel is fixed only when the patched kernel is actually running; verification has to check the running version.",
+  "option_explanations": [
+   "The package is already installed correctly; reinstalling it does not replace the kernel that is running in memory.",
+   "The running kernel is the vulnerable version, so the finding is accurate, not a false positive.",
+   "Correct. A new kernel is installed to disk but does not take effect until the system boots into it; a rolling reboot keeps the service up while each server loads the fix.",
+   "The evidence points to the old running kernel, an operating system component, not to the web server application."
+  ],
+  "selection_explanation": "NEXT: the remaining exposure is the old kernel in memory; reinstalling or reclassifying leaves that kernel running, and the web server is not the affected component.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "2.3-app-c1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3077",
+  "domain": "2.0",
+  "objective_id": "2.3",
+  "concept_id": "2.3-C07",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "A newly disclosed flaw in a server operating system lets a logged-in local user gain root privileges; it cannot be triggered over the network. Patches are available, but each server needs a maintenance window. Which of these servers should the team patch FIRST?",
+  "options": [
+   "A jump host where 60 contractors have their own interactive shell accounts",
+   "An internal database server that two administrators manage through SSH keys",
+   "A public web server whose service runs in a container with no shell access",
+   "A file server whose firewall exposes it to the internet on TCP port 445"
+  ],
+  "correct_answer": 1,
+  "explanation": "Prioritising an OS vulnerability means matching its preconditions to the environment: a local privilege escalation is most dangerous where many less-trusted users already have local access.",
+  "option_explanations": [
+   "Correct. The flaw needs a local user to exploit it, and this host gives dozens of less-trusted people exactly that foothold, so it carries the highest likelihood of exploitation.",
+   "Only two trusted administrators can log in, so far fewer people are positioned to use a local escalation.",
+   "Internet exposure matters less for a local-only flaw; an attacker would first need a separate flaw to run code in the container, whereas the jump host's users already have shells.",
+   "Network exposure is a serious problem in its own right, but this flaw cannot be triggered over the network; it needs a local logged-in user."
+  ],
+  "selection_explanation": "FIRST: the exposed file server is the tempting choice, but internet exposure does not enable a local-only flaw; the shared jump host already provides the precondition to many users.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "2.3-app-c1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3078",
+  "domain": "2.0",
+  "objective_id": "2.3",
+  "concept_id": "2.3-C09",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "A product catalog uses prepared statements for its search values, but the sort option from the URL (for example sort=price) is appended to the query's ORDER BY clause. A tester sends sort values containing CASE expressions and infers database contents from how the result order changes; the payloads contain no quote characters. Which fix should the developers apply?",
+  "options": [
+   "Pass the sort value to the database as a bound string parameter",
+   "Escape single quote characters in the sort value before building the query",
+   "Replace the database error messages with a generic error page for users",
+   "Map the sort value to a fixed allow-list of column names in the code"
+  ],
+  "correct_answer": 4,
+  "explanation": "This is SQL injection through a query identifier. Parameterization protects values; identifiers such as sort columns are handled with a strict allow-list.",
+  "option_explanations": [
+   "A bound parameter is treated as a literal value, not a column name, so it would break sorting rather than safely selecting a column; identifiers need an allow-list.",
+   "The payloads use no quotes, so escaping quotes leaves the injection working.",
+   "The tester infers data from result order, not from error messages, so hiding errors does not stop the inference.",
+   "Correct. Column names in ORDER BY cannot be supplied as bound data values, so the code should translate the user's choice into one of a few known column names and reject everything else."
+  ],
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "2.3-app-c1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3079",
+  "domain": "2.0",
+  "objective_id": "2.3",
+  "concept_id": "2.3-C10",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "A user's account email was changed without their consent. The request carried the account's valid anti-CSRF token, its Origin header was the company's own site, and it was sent seconds after the user clicked a link to the site's search page whose query parameter contained URL-encoded HTML. Which vulnerability BEST explains how the change was made?",
+  "options": [
+   "Cross-site request forgery, since a forged request was sent from the user's browser",
+   "Cross-site scripting, since script ran in the site's origin and read the token",
+   "Server-side request forgery, since the site was made to send a request to itself",
+   "Session replay, since a captured request was resent with the stolen session cookie"
+  ],
+  "correct_answer": 2,
+  "explanation": "Script injected into a trusted site runs with that site's privileges in the victim's browser, which defeats anti-CSRF tokens.",
+  "option_explanations": [
+   "Classic CSRF comes from another site and cannot read the victim's anti-CSRF token; here the token was valid and the origin was the site itself.",
+   "Correct. A script in the link was reflected into the page and ran as part of the site, so it could read the valid token and submit the change from the site's own origin.",
+   "SSRF makes the server send requests; this change was submitted from the user's browser after script ran there.",
+   "A replayed request would not need the user to click a link with a script; the evidence shows script executing in the page."
+  ],
+  "selection_explanation": "BEST: CSRF is the closest alternative because a browser sent an unwanted request, but CSRF cannot obtain the token; only script running inside the site's origin explains the valid token.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "2.3-app-c1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3080",
+  "domain": "2.0",
+  "objective_id": "2.3",
+  "concept_id": "2.3-C12",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "A network vendor notifies a retailer that its branch router model reaches end of sale this December, when it will no longer be sold, and end of security support in March 2031, after which no patches will be issued. The IT manager proposes replacing the 300 routers this quarter, before the end-of-sale date, to avoid running unpatched devices. Which recommendation BEST reflects the security exposure?",
+  "options": [
+   "Plan and budget replacement to finish before the March 2031 support end date",
+   "Replace the routers this quarter, since end of sale stops new security patches",
+   "Isolate the routers on a restricted segment now, as they are already unsupported",
+   "Keep the routers until they fail, since patches continue as long as they run"
+  ],
+  "correct_answer": 1,
+  "explanation": "End-of-life risk begins when the vendor stops providing security updates; lifecycle milestones such as end of sale matter for planning but do not themselves create exposure.",
+  "option_explanations": [
+   "Correct. Security patches continue until the end-of-support date; that milestone, not end of sale, is when unpatched exposure begins, so replacement should be completed before it.",
+   "End of sale only stops new purchases; the vendor still issues patches until March 2031, so the urgency is misplaced.",
+   "The routers are still supported and patched, so treating them as end-of-life devices now is premature.",
+   "Patches stop in March 2031 regardless of whether the devices keep working, after which new flaws stay unfixed."
+  ],
+  "selection_explanation": "BEST: immediate replacement is the tempting answer, but it rests on confusing end of sale with end of support; planning around the support end date matches the actual exposure.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "2.3-app-c1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3082",
+  "domain": "2.0",
+  "objective_id": "2.3",
+  "concept_id": "2.3-C13",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "A 2004 accounting application is still used by the finance team. It saves its data files inside its own folder under Program Files, so the vendor's documentation says users need local administrator rights to run it. The security team wants to remove local admin rights from finance staff without breaking the application. Which approach BEST achieves this?",
+  "options": [
+   "Keep finance staff as local administrators but require longer passwords",
+   "Run the application under a shared domain administrator account instead",
+   "Disable the operating system's user account control prompts on those PCs",
+   "Grant finance users modify rights on that application folder alone"
+  ],
+  "correct_answer": 4,
+  "explanation": "Legacy software often assumes older security models such as users running as administrators; the fix is to meet its narrow need with least privilege.",
+  "option_explanations": [
+   "Longer passwords do not reduce the privileges staff hold, which is the risk the team wants to remove.",
+   "A shared domain administrator account would grant far more privilege than the application needs, and to everyone using it.",
+   "Turning off these prompts weakens protection and does not remove administrator rights.",
+   "Correct. The application was written for an era when users ran as administrators; giving write access to just the folder it needs meets its requirement without granting broad privileges."
+  ],
+  "selection_explanation": "BEST: each other option keeps or widens administrative privilege; folder-level permissions satisfy the old design assumption with the least access.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "2.3-app-c1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3083",
+  "domain": "2.0",
+  "objective_id": "2.3",
+  "concept_id": "2.3-C14",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "A hypervisor vendor discloses a flaw in its virtual USB controller emulation that lets code running inside a guest execute on the host. Exploitation requires control of a guest that has the virtual USB controller attached, which the default VM template includes. The virtualization team can patch one cluster tonight. Which cluster should it patch FIRST?",
+  "options": [
+   "The cluster hosting the domain controllers, with no USB controllers attached",
+   "The cluster running the finance database VMs that only DBAs log in to",
+   "The cluster running build VMs that execute code from outside contributors",
+   "The test cluster that is powered off until the start of next quarter"
+  ],
+  "correct_answer": 3,
+  "explanation": "A guest-to-host escape is most likely where attackers already control code inside a guest; patch priority follows that precondition.",
+  "option_explanations": [
+   "The precondition is a guest with the virtual USB controller attached; without it, these guests cannot reach the flaw, despite their high value.",
+   "Only a small set of trusted administrators controls those guests, so the chance of a hostile guest is much lower.",
+   "Correct. Outside contributors effectively control code inside those guests, so this cluster has untrusted guests able to reach the vulnerable device and break out to the host.",
+   "Powered-off hosts are not exploitable now and can be patched before they are started."
+  ],
+  "selection_explanation": "FIRST: the domain controller cluster is the highest-value target, but without the attached device its guests cannot trigger the flaw; untrusted build guests meet every precondition.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "2.3-app-c1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3085",
+  "domain": "2.0",
+  "objective_id": "2.3",
+  "concept_id": "2.3-C15",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "A company is moving case files to block storage volumes from a cloud provider. Its contract says that when a volume is deleted, the provider reassigns the underlying storage, but customers cannot inspect how or when it is wiped. The legal team wants assurance that a later customer who receives that storage cannot read the company's leftover data. Which measure BEST gives the company that assurance itself?",
+  "options": [
+   "Format each volume with a quick format before the company deletes it",
+   "Restrict access to the volumes with identity policies and multifactor login",
+   "Encrypt the volumes with a company-managed key and delete it at release",
+   "Take snapshots of each volume and store them in a second cloud region"
+  ],
+  "correct_answer": 3,
+  "explanation": "Resource reuse exposes a previous tenant's data on reassigned storage; cryptographic erasure makes leftover data useless when the tenant cannot verify the wipe.",
+  "option_explanations": [
+   "A quick format rewrites file system structures but leaves most data blocks readable to whoever receives them next.",
+   "Access policies govern the company's own volumes while they exist; they do not protect the leftover data once storage is reassigned.",
+   "Correct. If data is stored only in encrypted form under a key the company controls, destroying that key leaves any leftover blocks unreadable, regardless of how the provider wipes them.",
+   "Snapshots create more copies of the data, which adds to the exposure rather than removing it."
+  ],
+  "selection_explanation": "BEST: the company cannot control the provider's wipe, so it needs a control it owns; destroying its own key is the option that works even if blocks are reused uncleared.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "2.3-app-c1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3086",
+  "domain": "2.0",
+  "objective_id": "2.3",
+  "concept_id": "2.3-C16",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "A managed service provider (MSP) that administers a dental chain's servers announces that attackers broke into its remote monitoring and management platform and pushed scripts to some customer networks. The chain's servers still run the MSP's agent, and the MSP's technician accounts hold administrator rights in the chain's domain. Which action should the chain take FIRST?",
+  "options": [
+   "Reset the passwords of the dental staff accounts and require MFA enrollment",
+   "Disable the MSP's agent and suspend its technician accounts in the domain",
+   "Ask the MSP for its most recent third-party audit report before acting",
+   "Apply the latest operating system patches to each of the chain's servers"
+  ],
+  "correct_answer": 2,
+  "explanation": "A service provider supply-chain compromise turns the provider's trusted access into the attacker's access; containment removes that access first.",
+  "option_explanations": [
+   "Staff passwords were not the access path; the attackers came through the provider's management tooling and accounts.",
+   "Correct. The provider's trusted access is the path the attackers are using, so cutting off its agent and privileged accounts contains the exposure while the chain investigates.",
+   "Audit reports matter for vendor assessment, but waiting for paperwork leaves an active attack path open.",
+   "Patching fixes software flaws, while this compromise uses legitimate administrative access the provider holds."
+  ],
+  "selection_explanation": "FIRST: password resets and patching address paths that were not used, and the audit report is a later assessment step; the provider's live access is the active route in.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "2.3-app-c1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3087",
+  "domain": "2.0",
+  "objective_id": "2.3",
+  "concept_id": "2.3-C18",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "A company's build server installs an internal package named acme-billing-utils from its private registry. Attackers published a package with the same name and a higher version number to the public registry, and the next build pulled the public package, which ran a script that sent environment variables to an outside host. Which change MOST directly prevents this?",
+  "options": [
+   "Map internal package names to the private registry in the build settings",
+   "Scan built application images with antivirus before they are deployed",
+   "Upgrade the build server's operating system and package manager each month",
+   "Require developers to sign their commits to the company's source repository"
+  ],
+  "correct_answer": 1,
+  "explanation": "Third-party and public software components are part of the software supply chain; controlling where dependencies come from limits poisoned packages.",
+  "option_explanations": [
+   "Correct. The build trusted whichever registry offered the highest version; tying internal names to the private registry removes the substitution path.",
+   "The malicious script ran during installation on the build server, before any image existed to scan.",
+   "Keeping tools current is good practice, but the package manager behaved as configured; the resolution rules were the weakness.",
+   "Signed commits prove who changed the company's code; the malicious code arrived as a third-party package, not through a commit."
+  ],
+  "selection_explanation": "MOST: the other options address scanning, patching and code authorship, none of which govern which registry supplies a dependency name.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "2.3-app-c1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3089",
+  "domain": "2.0",
+  "objective_id": "2.3",
+  "concept_id": "2.3-C20",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "A customer reports that a malformed URL on an online store returns a detailed error page showing a stack trace, the framework version and the database connection string with its password. The framework is fully patched, and the same page in the staging environment looks identical. Which action should the operations team take FIRST?",
+  "options": [
+   "Turn off debug mode in production and rotate the exposed database password",
+   "Upgrade the web framework to its next major release as soon as it is out",
+   "Add a WAF rule that blocks the specific malformed URL the customer used",
+   "Ask developers to rewrite the page so it validates its URL input"
+  ],
+  "correct_answer": 1,
+  "explanation": "Leaving debug output enabled in production is a misconfiguration; the remedy is correcting the setting and dealing with what it exposed.",
+  "option_explanations": [
+   "Correct. Detailed error pages in production come from a setting, and the database password they revealed must be treated as compromised.",
+   "The framework is already patched; the leak comes from how it is configured, not from a flaw in its code.",
+   "Blocking one URL leaves every other error able to show the same details, and the password stays exposed.",
+   "Better input validation reduces errors, but any unexpected error would still show the debug details and the leaked password remains valid."
+  ],
+  "selection_explanation": "FIRST: the other options either target code that is not flawed or block one symptom; the setting and the leaked secret are the immediate exposure.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "2.3-app-c1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3090",
+  "domain": "2.0",
+  "objective_id": "2.3",
+  "concept_id": "2.3-C20",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "A bank's account API responds to cross-origin requests with Access-Control-Allow-Origin set to whatever Origin header the request contains, together with Access-Control-Allow-Credentials: true. A tester shows that a web page on an unrelated domain can read a signed-in customer's account balance through the customer's browser. Which change should the API team make?",
+  "options": [
+   "Require TLS 1.3 for each connection to the account API endpoints",
+   "Add parameterized queries to the API's account balance lookups",
+   "Return CORS headers for an explicit list of the bank's trusted origins",
+   "Shorten the session cookie lifetime on the account API to 15 minutes"
+  ],
+  "correct_answer": 3,
+  "explanation": "Cross-origin resource sharing settings that trust every origin are a misconfiguration: the code works as configured, but the configuration is unsafe.",
+  "option_explanations": [
+   "TLS protects traffic in transit; the browser is deliberately handing the response to the other site because of the CORS headers.",
+   "The tester read data the API correctly returned; nothing altered the database query.",
+   "Correct. Echoing any origin while allowing credentials lets every website read authenticated responses; restricting the allowed origins to known bank sites fixes the setting.",
+   "A shorter session narrows the window but the API still shares responses with any site during it."
+  ],
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "2.3-app-c1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3091",
+  "domain": "2.0",
+  "objective_id": "2.3",
+  "concept_id": "2.3-C21",
+  "difficulty": "hard",
+  "question_type": "scenario",
+  "prompt": "A firewall vendor discloses that a flaw in its SSL VPN component was exploited in the wild for about two months before anyone reported it to the vendor. The company installed the vendor's fix within 24 hours of its release, and a rescan confirms the appliance is no longer vulnerable. The IT manager wants to close the ticket. What should the security team do NEXT?",
+  "options": [
+   "Close the ticket, since the patch was applied within the 24-hour target",
+   "Rescan the appliance weekly for a month to confirm the fix remains in place",
+   "Replace the appliance with another vendor's product to avoid future flaws",
+   "Hunt for indicators of compromise in logs from before the patch was applied"
+  ],
+  "correct_answer": 4,
+  "explanation": "A zero-day is exploited before defenders know of it, so the period before disclosure needs a retrospective hunt even after the patch is installed.",
+  "option_explanations": [
+   "Fast patching prevents new exploitation but says nothing about compromise during the months the flaw was unknown.",
+   "The rescan already confirmed the fix; repeating it does not look for an earlier intrusion.",
+   "Any vendor can have unknown flaws, and replacing the device does not reveal whether attackers already gained access.",
+   "Correct. The flaw was exploited before it was known, so the appliance may have been compromised before the patch; patching closes the hole but does not remove an attacker who already got in."
+  ],
+  "selection_explanation": "NEXT: rescanning only re-confirms the patch; the open question is whether exploitation happened during the unknown period, which only a hunt through earlier evidence answers.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "2.3-app-c1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3092",
+  "domain": "2.0",
+  "objective_id": "2.3",
+  "concept_id": "2.3-C22",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "A water utility has built an internal meter-inspection app for its field technicians' company-owned Android phones and does not want it listed in the public app store. Today the phones block installation from unknown sources. A manager suggests turning that setting off so technicians can install the app from a download link. Which approach BEST distributes the app while keeping the current protection?",
+  "options": [
+   "Turn off the setting and email technicians the download link for the app",
+   "Turn off the setting briefly on each phone while IT installs the app",
+   "Publish the app through the MDM's managed app catalog for those phones",
+   "Host the installer file on the company website behind a password prompt"
+  ],
+  "correct_answer": 3,
+  "explanation": "Side loading bypasses the vetted distribution path; enterprise app distribution through MDM provides a managed path for in-house apps.",
+  "option_explanations": [
+   "This opens the phones to installing apps from any outside source, the exposure the current setting prevents.",
+   "Even a temporary change has to be made on every phone and repeated for each update, and it reopens the gap each time.",
+   "Correct. Managed distribution delivers the company's own app through the MDM, so the phones can keep blocking installation from unknown sources.",
+   "A password protects the download page, but the phones would still have to allow installation from outside sources."
+  ],
+  "selection_explanation": "BEST: the manual-install options reintroduce side loading on every phone; the managed catalog distributes the app without reopening that path.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "2.3-app-c1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3093",
+  "domain": "2.0",
+  "objective_id": "2.3",
+  "concept_id": "2.3-C22",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "Several company iPhones are found running a free streaming app that is not in the App Store. Users installed it from a website that told them to go to Settings and trust a developer profile issued to an unfamiliar company under Apple's enterprise distribution program. The devices are not jailbroken. Which MDM setting would MOST directly prevent this?",
+  "options": [
+   "Enforce a six-digit passcode and automatic screen lock on managed iPhones",
+   "Require the latest iOS version before managed phones can reach corporate email",
+   "Enable remote wipe for managed iPhones that are reported lost or stolen",
+   "Block users from trusting new enterprise app developers on managed iPhones"
+  ],
+  "correct_answer": 4,
+  "explanation": "Installing an app from outside the official store, here through an enterprise developer profile, is side loading.",
+  "option_explanations": [
+   "A passcode protects a lost device; it does not stop the owner from installing an app.",
+   "The install did not exploit an OS flaw, and the latest iOS still lets users trust enterprise developers unless MDM restricts it.",
+   "Remote wipe responds to loss or theft and does nothing to stop an app being installed.",
+   "Correct. The app bypassed the App Store by abusing another company's enterprise distribution certificate; preventing users from trusting new enterprise developers closes that route."
+  ],
+  "selection_explanation": "MOST: the other settings address device loss, OS patching and screen access, none of which govern where apps can be installed from.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "2.3-app-c1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ },
+ {
+  "question_id": "Q3095",
+  "domain": "2.0",
+  "objective_id": "2.3",
+  "concept_id": "2.3-C23",
+  "difficulty": "medium",
+  "question_type": "scenario",
+  "prompt": "The mobile app security team needs rooted Android phones to inspect how the company's banking app stores data and to test its root-detection feature. The phones they plan to use are currently enrolled in MDM with corporate email and VPN profiles. Which approach BEST supports the testing while limiting risk?",
+  "options": [
+   "Root the enrolled phones and exempt them from the MDM compliance checks",
+   "Use dedicated test phones without corporate profiles on an isolated network",
+   "Root the enrolled phones and then remove the VPN profile from each one",
+   "Root the phones for a week and restore stock firmware after testing ends"
+  ],
+  "correct_answer": 2,
+  "explanation": "Rooting (jailbreaking) removes the platform's built-in restrictions; legitimate testing needs should use separate devices kept apart from corporate access.",
+  "option_explanations": [
+   "An exemption leaves rooted phones holding corporate email and VPN access, the exposure policy is meant to prevent.",
+   "Correct. Rooted devices lose OS protections, so keeping them out of corporate data and networks lets the testers work without exposing company resources.",
+   "Corporate email and MDM enrollment would remain on a device whose protections have been removed.",
+   "During the testing period the rooted phones would still hold corporate profiles and network access."
+  ],
+  "selection_explanation": "BEST: the other options keep corporate profiles on rooted phones for some period; dedicated test devices separate the testing need from corporate data.",
+  "source": "Original Security+ SY0-701 practice question (Claude Code, 2026-11-08)",
+  "purpose": "assessment",
+  "content_review": {
+   "batch": "2.3-app-c1",
+   "status": "independent_agent_reviewed",
+   "independently_verified": false
+  }
+ }
+]

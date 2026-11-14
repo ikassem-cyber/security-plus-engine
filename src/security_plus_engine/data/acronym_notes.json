@@ -1,0 +1,3329 @@
+{
+ "schema_version": 1,
+ "basis": "Original agent-written study notes (Claude Code, 2026-11-07) remediating acronym-coverage gaps. Sources name the standard each note relies on; 'agent_knowledge' means the document was not fetched in this session. Not SME-verified.",
+ "independently_verified": false,
+ "notes": [
+  {
+   "note_id": "AN-01",
+   "title": "RADIUS, TACACS+ and legacy authentication protocols",
+   "objective_ids": [
+    "4.1"
+   ],
+   "concept_ids": [
+    "4.1-C25",
+    "4.1-C27"
+   ],
+   "acronym_ids": [
+    "ACR-218",
+    "ACR-280",
+    "ACR-190",
+    "ACR-035",
+    "ACR-157",
+    "ACR-001",
+    "ACR-073"
+   ],
+   "explanation": "RADIUS (Remote Authentication Dial-in User Service) is the usual AAA protocol for network access: 802.1X Wi-Fi and wired authentication and VPN logins. It runs over UDP (1812 authentication, 1813 accounting), combines authentication and authorization in one reply, and hides only password-type attributes (such as User-Password) with the shared secret; usernames, NAS and VLAN attributes travel in the clear. In 802.1X the credential itself is carried inside EAP, often in a TLS tunnel. RADIUS over TLS (RadSec) protects the whole exchange. TACACS+ (Terminal Access Controller Access-Control System Plus) is used mainly for administering network devices. It runs over TCP 49, keeps authentication, authorization and accounting separate (so each command an administrator types can be authorized and logged), and obfuscates the whole packet body rather than only the password. RFC 8907 notes that this obfuscation is weak by modern standards; RFC 9887 (December 2025) adds TACACS+ over TLS 1.3 on TCP port 300, which makes the obfuscation unnecessary. Without TLS, both protocols should run over a protected management path. PAP sends the password itself to the authenticator in clear text. CHAP uses a challenge-response: the server sends a random challenge, and the client returns a hash of the challenge and the shared secret, so the password is not sent and the server can re-challenge during the session. MS-CHAPv2 is Microsoft's variant; captured exchanges can be cracked offline, so it should appear only inside a protected TLS tunnel such as PEAP, and certificate-based EAP-TLS is stronger.",
+   "when_to_use": "RADIUS for network access (802.1X, VPN); TACACS+ for device administration that needs per-command authorization; neither PAP nor bare MS-CHAPv2 on untrusted links.",
+   "distinctions": [
+    "RADIUS: UDP, combined authN/authZ, only the password hidden.",
+    "TACACS+: TCP 49, separate A/A/A, whole body obfuscated, per-command authorization.",
+    "PAP: clear-text password. CHAP: challenge-response hash, no password sent. MS-CHAPv2: crackable if captured."
+   ],
+   "misconceptions": [
+    "\"RADIUS encrypts the whole packet.\" Only password-type attributes are hidden.",
+    "\"CHAP is safe because it hashes.\" It still depends on a shared secret the server must store, and MD5-based challenge-response is weak against captured exchanges."
+   ],
+   "sources": [
+    {
+     "citation": "RFC 2865 (RADIUS): User-Password hiding and UDP 1812",
+     "basis": "fetched 2026-11-07"
+    },
+    {
+     "citation": "RFC 2866 (RADIUS accounting)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "RFC 6614 (RADIUS over TLS)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "RFC 8907 (TACACS+ protocol)",
+     "basis": "fetched 2026-11-07"
+    },
+    {
+     "citation": "RFC 9887 (TACACS+ over TLS 1.3)",
+     "basis": "fetched 2026-11-07"
+    },
+    {
+     "citation": "RFC 1334 (PAP and CHAP), RFC 1994 (CHAP)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "RFC 2759 (MS-CHAPv2)",
+     "basis": "agent_knowledge"
+    }
+   ],
+   "assessment_ids": [
+    "Q2217",
+    "Q2218"
+   ],
+   "content_review": {
+    "batch": "acronym-supplement-v1",
+    "status": "independent_agent_reviewed",
+    "independently_verified": false
+   }
+  },
+  {
+   "note_id": "AN-02",
+   "title": "Kerberos tickets and NTLM",
+   "objective_ids": [
+    "4.6"
+   ],
+   "concept_ids": [
+    "4.6-C05"
+   ],
+   "acronym_ids": [
+    "ACR-133",
+    "ACR-283",
+    "ACR-173"
+   ],
+   "explanation": "Kerberos is the ticket-based authentication protocol behind single sign-on in Active Directory domains. A trusted third party, the Key Distribution Center (KDC), has two parts: the authentication service and the ticket-granting service. After the user proves their identity, the KDC issues a ticket-granting ticket (TGT), encrypted with the key of the KDC's own krbtgt account. The client presents the TGT to obtain service tickets for individual servers, which validate the ticket without ever seeing the user's password. Tickets carry timestamps, so clocks must be synchronized (Active Directory allows five minutes of skew by default); NTP is therefore a dependency of authentication. Kerberos uses port 88. Attacks to recognize: pass-the-ticket (reusing a stolen ticket), golden ticket (forging TGTs after stealing the krbtgt key) and Kerberoasting (requesting service tickets and cracking service-account passwords offline). NTLM is the older Windows challenge-response protocol. It is vulnerable to relay and pass-the-hash attacks, Microsoft has announced its deprecation, and it should be restricted in favour of Kerberos.",
+   "when_to_use": "Kerberos for domain SSO; keep time synchronized; restrict or audit NTLM.",
+   "distinctions": [
+    "KDC: issues tickets. TGT: the user's ticket for obtaining service tickets. Service ticket: access to one service.",
+    "Kerberos: tickets and mutual authentication. NTLM: challenge-response, relayable, legacy."
+   ],
+   "misconceptions": [
+    "\"Resetting all users' passwords removes golden tickets.\" Forged TGTs are signed with the krbtgt key, so the krbtgt password must be reset twice, because the previous key is also accepted. Microsoft advises waiting at least the maximum ticket lifetime (10 hours by default) between the resets so that legitimate tickets are not broken."
+   ],
+   "sources": [
+    {
+     "citation": "RFC 4120 (Kerberos V5): KDC = AS + TGS; TGT",
+     "basis": "fetched 2026-11-07"
+    },
+    {
+     "citation": "Microsoft Learn: Kerberos maximum tolerance for computer clock synchronization (default 5 minutes) and krbtgt reset guidance (two resets, 10-hour wait)",
+     "basis": "fetched 2026-11-07"
+    }
+   ],
+   "assessment_ids": [
+    "Q2219",
+    "Q2220"
+   ],
+   "content_review": {
+    "batch": "acronym-supplement-v1",
+    "status": "independent_agent_reviewed",
+    "independently_verified": false
+   }
+  },
+  {
+   "note_id": "AN-03",
+   "title": "IPsec: AH, ESP, IKE, tunnel and transport mode",
+   "objective_ids": [
+    "3.2"
+   ],
+   "concept_ids": [
+    "3.2-C26",
+    "3.2-C24"
+   ],
+   "acronym_ids": [
+    "ACR-005",
+    "ACR-082",
+    "ACR-118",
+    "ACR-125",
+    "ACR-135",
+    "ACR-096"
+   ],
+   "explanation": "IPsec protects IP traffic between hosts or gateways. IKE (Internet Key Exchange, IKEv2 in RFC 7296) authenticates the peers (with certificates or a pre-shared key), negotiates the algorithms and derives the keys using Diffie-Hellman, normally over UDP 500, or UDP 4500 when NAT traversal is needed. Two protocols then protect the traffic. AH (Authentication Header, IP protocol 51) provides integrity, data-origin authentication and anti-replay over the packet, including the unchanging fields of the IP header, but no confidentiality; because it covers addresses, it does not survive NAT. ESP (Encapsulating Security Payload, IP protocol 50) provides confidentiality and also integrity and authentication of its payload. In transport mode the original IP header is kept and only the payload is protected, which suits host-to-host links. In tunnel mode the whole original packet is wrapped inside a new IP header, which (with ESP encryption) hides internal addresses and suits gateway-to-gateway (site-to-site) VPNs. GRE and L2TP are tunnelling protocols with no encryption of their own, so they are commonly run inside IPsec (GRE over IPsec, L2TP/IPsec).",
+   "when_to_use": "ESP tunnel mode for site-to-site VPNs; ESP transport mode for encrypted host-to-host links; AH only when integrity of the IP header is required and confidentiality is not.",
+   "distinctions": [
+    "AH: integrity and authentication, including the IP header; no encryption; breaks with NAT.",
+    "ESP: encryption plus integrity of the payload.",
+    "Transport: original header kept. Tunnel: whole packet encapsulated."
+   ],
+   "misconceptions": [
+    "\"AH encrypts traffic.\" It does not; only ESP provides confidentiality.",
+    "\"GRE is a secure VPN.\" GRE only encapsulates."
+   ],
+   "sources": [
+    {
+     "citation": "RFC 4301 (IPsec architecture)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "RFC 4302 (AH, protocol 51) and RFC 4303 (ESP, protocol 50)",
+     "basis": "fetched 2026-11-07"
+    },
+    {
+     "citation": "RFC 7296 (IKEv2: UDP 500 and 4500)",
+     "basis": "fetched 2026-11-07"
+    }
+   ],
+   "assessment_ids": [
+    "Q2221",
+    "Q2222"
+   ],
+   "content_review": {
+    "batch": "acronym-supplement-v1",
+    "status": "independent_agent_reviewed",
+    "independently_verified": false
+   }
+  },
+  {
+   "note_id": "AN-04",
+   "title": "Block cipher modes and initialization vectors",
+   "objective_ids": [
+    "1.4"
+   ],
+   "concept_ids": [
+    "1.4-C14"
+   ],
+   "acronym_ids": [
+    "ACR-074",
+    "ACR-030",
+    "ACR-034",
+    "ACR-050",
+    "ACR-090",
+    "ACR-132"
+   ],
+   "explanation": "A block cipher such as AES encrypts one fixed-size block (128 bits for AES). A mode of operation defines how longer data is processed. ECB (Electronic Codebook) encrypts each block independently, so identical plaintext blocks produce identical ciphertext blocks and patterns in the data remain visible; it should not be used for data. CBC (Cipher Block Chaining) XORs each plaintext block with the previous ciphertext block and needs an unpredictable initialization vector (IV); it provides confidentiality only. CFB (Cipher Feedback) and counter mode (CTR) turn the block cipher into a stream of keystream; CFB, like CBC, needs an unpredictable IV (SP 800-38A Appendix C); in CTR the counter/nonce must never repeat under the same key. GCM (Galois/Counter Mode) combines counter-mode encryption with an authentication tag, so it provides confidentiality and integrity together (authenticated encryption). It is used by TLS 1.3 cipher suites and, as GCMP-256, by WPA3-Enterprise 192-bit mode. An IV or nonce is a non-secret value that makes each encryption unique; reusing one with the same key can expose data, and with GCM it can also allow forgery.",
+   "when_to_use": "Prefer an authenticated mode such as GCM with a unique nonce per message; never ECB for real data; CBC only with a separate integrity check.",
+   "distinctions": [
+    "ECB: patterns leak. CBC: chaining, IV, no integrity. CTR: keystream, nonce must be unique. GCM: CTR plus authentication tag (AEAD)."
+   ],
+   "misconceptions": [
+    "\"A longer AES key fixes ECB.\" The pattern leak is caused by the mode, not the key length.",
+    "\"An IV must be secret.\" It must be unique (and for CBC unpredictable), not secret."
+   ],
+   "sources": [
+    {
+     "citation": "NIST SP 800-38A (ECB, CBC, CFB, OFB and CTR; Appendix C IV requirements; OFB is not covered in this note)",
+     "basis": "fetched 2026-11-07 (by batch reviewer)"
+    },
+    {
+     "citation": "NIST SP 800-38D (GCM): IV/nonce reuse and tag forgery",
+     "basis": "fetched 2026-11-07"
+    }
+   ],
+   "assessment_ids": [
+    "Q2225",
+    "Q2226"
+   ],
+   "content_review": {
+    "batch": "acronym-supplement-v1",
+    "status": "independent_agent_reviewed",
+    "independently_verified": false
+   }
+  },
+  {
+   "note_id": "AN-05",
+   "title": "Forward secrecy with ephemeral Diffie-Hellman",
+   "objective_ids": [
+    "1.4"
+   ],
+   "concept_ids": [
+    "1.4-C13"
+   ],
+   "acronym_ids": [
+    "ACR-200",
+    "ACR-061",
+    "ACR-076"
+   ],
+   "explanation": "Perfect forward secrecy (PFS) means that stealing a server's long-term private key later does not let an attacker decrypt sessions recorded earlier. It comes from ephemeral key exchange: in DHE (Diffie-Hellman Ephemeral) and ECDHE (Elliptic Curve Diffie-Hellman Ephemeral) both sides generate fresh key pairs for each session, derive the session key and then discard them, while the long-term certificate key only signs the exchange. With the older RSA key transport used in some TLS 1.2 suites, the client encrypts the session secret with the server's RSA public key, so anyone who later obtains the private key can decrypt every recorded session. TLS 1.3 removed static RSA key exchange, so every TLS 1.3 full handshake uses (EC)DHE; only PSK-only session resumption and 0-RTT early data lack forward secrecy.",
+   "when_to_use": "Require ECDHE (or DHE) cipher suites, or TLS 1.3, wherever recorded traffic could be valuable later.",
+   "distinctions": [
+    "Forward secrecy protects past sessions after key theft; it does not stop an attacker who already has the key from impersonating the server in new sessions until the certificate is revoked."
+   ],
+   "misconceptions": [
+    "\"A longer RSA key gives forward secrecy.\" Key length does not change the RSA key-transport design."
+   ],
+   "sources": [
+    {
+     "citation": "RFC 9846 (TLS 1.3, July 2026, obsoletes RFC 8446 with the same removal of static RSA and Diffie-Hellman suites); PSK-only resumption and 0-RTT forward-secrecy limits",
+     "basis": "fetched 2026-11-07"
+    },
+    {
+     "citation": "NIST SP 800-52 Rev. 2 (TLS guidelines: ephemeral key exchange)",
+     "basis": "agent_knowledge"
+    }
+   ],
+   "assessment_ids": [
+    "Q2227",
+    "Q2228"
+   ],
+   "content_review": {
+    "batch": "acronym-supplement-v1",
+    "status": "independent_agent_reviewed",
+    "independently_verified": false
+   }
+  },
+  {
+   "note_id": "AN-06",
+   "title": "Placing network, host and wireless intrusion detection and prevention",
+   "objective_ids": [
+    "3.2"
+   ],
+   "concept_ids": [
+    "3.2-C13",
+    "3.2-C10"
+   ],
+   "acronym_ids": [
+    "ACR-169",
+    "ACR-170",
+    "ACR-099",
+    "ACR-100",
+    "ACR-317",
+    "ACR-318"
+   ],
+   "explanation": "A network-based IDS (NIDS) watches a copy of traffic from a SPAN port or TAP and alerts; being passive, it cannot reliably block (some can send TCP resets as an active response) and does not slow or break traffic if it fails. A network-based IPS (NIPS) sits inline and can drop malicious traffic, so its failure mode (fail-open or fail-closed) and latency matter. Both see only what is visible on the wire, so encrypted traffic limits them unless TLS is inspected. A host-based IDS or IPS (HIDS/HIPS) runs on the endpoint or server, sees decrypted application activity, files, processes and logs, and a HIPS can stop the action locally. A wireless IDS/IPS (WIDS/WIPS) monitors the radio spectrum for rogue access points, evil twins, deauthentication floods and misconfigured clients; a WIPS can also contain them automatically, but containment must be limited to the organization's own SSIDs and devices, because disrupting third-party networks is legally risky.",
+   "when_to_use": "NIDS for broad visibility without risk to traffic; NIPS where blocking is worth the inline risk; HIDS/HIPS where traffic is encrypted or host activity matters; WIDS/WIPS for RF threats that never touch the wired network.",
+   "distinctions": [
+    "Detection (IDS) alerts; prevention (IPS) blocks inline.",
+    "Network sensors see packets; host sensors see decrypted local activity; wireless sensors see the air."
+   ],
+   "misconceptions": [
+    "\"Moving the NIDS from a SPAN port to a TAP lets it read TLS.\" Both give the same encrypted copy."
+   ],
+   "sources": [
+    {
+     "citation": "NIST SP 800-94 (Guide to Intrusion Detection and Prevention Systems)",
+     "basis": "agent_knowledge"
+    }
+   ],
+   "assessment_ids": [
+    "Q2223",
+    "Q2224"
+   ],
+   "content_review": {
+    "batch": "acronym-supplement-v1",
+    "status": "independent_agent_reviewed",
+    "independently_verified": false
+   }
+  },
+  {
+   "note_id": "AN-07",
+   "title": "RAID levels: capacity, fault tolerance and limits",
+   "objective_ids": [
+    "3.4"
+   ],
+   "concept_ids": [
+    "3.4-C25",
+    "3.4-C20"
+   ],
+   "acronym_ids": [
+    "ACR-219"
+   ],
+   "explanation": "RAID combines several disks so that the array keeps working when a disk fails, or so that it runs faster. The official appendix expands RAID as Redundant Array of Inexpensive Disks; 'Independent' is the more common modern wording. RAID 0 stripes data across disks for speed and full capacity, but one failure loses everything. RAID 1 mirrors identical copies, giving half the raw capacity with two disks and surviving the loss of either. RAID 5 stripes data with distributed parity, needs at least three disks, keeps the capacity of all but one disk and survives one failure. RAID 6 uses double parity, needs at least four disks, keeps all but two disks' capacity and survives any two failures. RAID 10 stripes across mirrored pairs, needs at least four disks, keeps half the capacity and survives one failure in each mirror pair. Rebuilding after a failure takes time and stresses the remaining disks, which is one reason large arrays favour double parity. RAID is not a backup: deletion, corruption and ransomware encryption are written to every copy at once.",
+   "when_to_use": "RAID for availability of a single system's storage; backups (ideally offline or immutable) for recovery from deletion, corruption or ransomware.",
+   "distinctions": [
+    "RAID 0: speed, no redundancy. RAID 1: mirror. RAID 5: single parity, n-1 capacity. RAID 6: double parity, n-2 capacity. RAID 10: striped mirrors, n/2 capacity."
+   ],
+   "misconceptions": [
+    "\"RAID means we do not need backups.\" RAID replicates mistakes and malware instantly."
+   ],
+   "sources": [
+    {
+     "citation": "Patterson, Gibson and Katz (1988), 'A Case for Redundant Arrays of Inexpensive Disks (RAID)', ACM SIGMOD: original name and RAID 1-5 only",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "RAID 0, 6 and 10 descriptions: no fetched source (e.g. SNIA Common RAID Disk Data Format specification not consulted)",
+     "basis": "agent_knowledge"
+    }
+   ],
+   "assessment_ids": [
+    "Q2229"
+   ],
+   "content_review": {
+    "batch": "acronym-supplement-v1",
+    "status": "independent_agent_reviewed",
+    "independently_verified": false
+   }
+  },
+  {
+   "title": "CSP, PaaS, VPC and SWG: cloud responsibility, cloud networks and web gateways",
+   "objective_ids": [
+    "3.1",
+    "3.2",
+    "4.5"
+   ],
+   "concept_ids": [
+    "3.1-C01",
+    "3.1-C14",
+    "3.2-C28",
+    "4.5-C31"
+   ],
+   "acronym_ids": [
+    "ACR-046",
+    "ACR-186",
+    "ACR-311",
+    "ACR-279"
+   ],
+   "explanation": "A CSP (Cloud Service Provider) is the company that owns and operates the cloud infrastructure a customer rents. The letters are overloaded: in web security CSP also means Content Security Policy, an HTTP response header; this row is the cloud-provider sense. Under the shared responsibility model the CSP secures the data centers, hardware and virtualization layer, while the customer secures what it configures and stores. In PaaS (Platform as a Service) the CSP also runs and patches the operating system, runtime and middleware; the customer deploys code and remains responsible for application flaws, identities, access settings and data. A VPC (Virtual Private Cloud) is a logically isolated network the customer defines inside a public cloud, with its own private address ranges, subnets, route tables, gateways and security groups or network ACLs. The isolation is software-defined, not physical: a resource becomes reachable from the internet when the customer attaches an internet gateway route, a public address and permissive rules, so VPC design and misconfiguration are customer responsibilities. A SWG (Secure Web Gateway) sits between users and the web and inspects outbound web traffic: URL categorization and filtering, reputation checks, malware scanning, TLS inspection where policy allows, and sometimes data loss prevention. It can be an on-premises proxy or a cloud service enforced by an endpoint agent; in SASE it is one of the cloud-delivered components alongside zero trust network access, CASB and firewall-as-a-service.",
+   "when_to_use": "Use the CSP/PaaS split to decide who must patch, configure and monitor each layer; design VPC subnets and routes to segment cloud workloads; use a SWG to enforce web-use policy and block web-borne threats for users wherever they connect.",
+   "distinctions": [
+    "PaaS vs IaaS vs SaaS: in IaaS the customer patches the guest OS; in PaaS the CSP patches the OS and runtime; in SaaS the customer mainly manages users, access settings and data.",
+    "VPC vs VPN: a VPC is an isolated cloud network; a VPN is an encrypted tunnel, often used to connect an on-premises site to a VPC.",
+    "SWG vs WAF: a SWG protects users making outbound web requests; a WAF protects a web application from inbound requests.",
+    "SWG vs NGFW: an NGFW filters many protocols at a network boundary; a SWG specializes in web traffic and is often user-aware and cloud-delivered.",
+    "CSP (Cloud Service Provider) vs CSP (Content Security Policy): same letters, unrelated meanings."
+   ],
+   "misconceptions": [
+    "\"The CSP secures everything once workloads move to the cloud.\" Correction: in every service model the customer keeps responsibility for its data, identities and configuration.",
+    "\"Anything placed in a VPC is private.\" Correction: exposure depends on the routes, gateways, public addresses and security rules the customer configures.",
+    "\"A SWG only protects users inside the office.\" Correction: cloud-delivered SWGs with endpoint agents follow users to any network, which is why SWG is a SASE component."
+   ],
+   "sources": [
+    {
+     "citation": "NIST SP 800-145, The NIST Definition of Cloud Computing (service models)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "NIST SP 800-210, General Access Control Guidance for Cloud Systems",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "CompTIA Security+ SY0-701 Exam Objectives v5.0 (acronym list); objectives 3.1, 3.2, 4.5",
+     "basis": "agent_knowledge"
+    }
+   ],
+   "uncertain": [
+    "Default VPC behaviour (for example whether a provider-created default network has an internet route) differs by CSP; the note avoids provider specifics.",
+    "SWG feature sets (DLP, CASB integration, TLS inspection) vary by vendor."
+   ],
+   "note_id": "AN-15",
+   "assessment_ids": [
+    "Q2230",
+    "Q2231",
+    "Q2232"
+   ],
+   "content_review": {
+    "batch": "acronym-batch-archgov",
+    "status": "independent_agent_reviewed",
+    "independently_verified": false
+   }
+  },
+  {
+   "title": "VDI and VDE: centrally hosted virtual desktops",
+   "objective_ids": [
+    "3.1"
+   ],
+   "concept_ids": [
+    "3.1-C08"
+   ],
+   "acronym_ids": [
+    "ACR-306",
+    "ACR-305"
+   ],
+   "explanation": "VDI (Virtual Desktop Infrastructure) is the back-end platform that hosts user desktops as virtual machines or sessions on central servers: hypervisors, a connection broker that assigns users to desktops, image management and storage. The user's device runs only a client or browser that receives screen output and sends keyboard and mouse input over a remote display protocol, so applications and, by design, data stay in the data center or cloud. VDE (Virtual Desktop Environment) is the official SY0-701 expansion for the desktop the user experiences in that model; the term is less standardized than VDI, and vendors use it loosely, sometimes as a synonym for the whole deployment. The security benefits come from centralization. One hardened gold image can be patched once and redeployed; non-persistent desktops revert to a clean state at logoff, discarding malware and stray files; policies can block clipboard, drive mapping and printing so data stays in the environment; and a lost endpoint holds little or no data. Risks shift rather than vanish: the hypervisor and broker become high-value targets, a compromised gold image spreads to every desktop built from it, the gateway and display protocol need strong authentication, and malware on the endpoint can still log keystrokes or capture what is on screen.",
+   "when_to_use": "Use VDI when many users need a consistent, centrally managed desktop from unmanaged or varied devices, or when data must stay centralized (contractors, call centers, BYOD).",
+   "distinctions": [
+    "VDI vs a single VM: VDI adds brokering, pooling and image management to deliver desktops to many users.",
+    "VDI vs VPN: a VPN extends the network to the endpoint, where files can be downloaded; VDI sends mainly screen output to the endpoint.",
+    "Persistent vs non-persistent desktops: persistent desktops keep user changes; non-persistent ones revert to the gold image, limiting malware persistence."
+   ],
+   "misconceptions": [
+    "\"With VDI the endpoint no longer matters for security.\" Correction: keyloggers and screen capture on the endpoint can still steal credentials and displayed data.",
+    "\"Data cannot leave a VDI session.\" Correction: only if clipboard, drive and print redirection are restricted, and screenshots or photos of the screen remain possible."
+   ],
+   "sources": [
+    {
+     "citation": "NIST SP 800-125, Guide to Security for Full Virtualization Technologies",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "NIST SP 800-46 Rev. 2, Guide to Enterprise Telework, Remote Access, and BYOD Security",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "CompTIA Security+ SY0-701 Exam Objectives v5.0 (acronym list)",
+     "basis": "agent_knowledge"
+    }
+   ],
+   "uncertain": [
+    "VDE has no single standard definition; vendors use it interchangeably with VDI or for the user-facing desktop only."
+   ],
+   "note_id": "AN-16",
+   "assessment_ids": [
+    "Q2233"
+   ],
+   "content_review": {
+    "batch": "acronym-batch-archgov",
+    "status": "independent_agent_reviewed",
+    "independently_verified": false
+   }
+  },
+  {
+   "title": "SoC (System on Chip) and OT (Operational Technology)",
+   "objective_ids": [
+    "3.1"
+   ],
+   "concept_ids": [
+    "3.1-C12",
+    "3.1-C10",
+    "3.1-C09"
+   ],
+   "acronym_ids": [
+    "ACR-266",
+    "ACR-181"
+   ],
+   "explanation": "An SoC (System on Chip) integrates most of a computer onto one chip: processor cores, memory controller, often graphics, radios and security blocks such as a secure enclave or crypto engine. Smartphones, IoT devices and many embedded controllers are built on SoCs. Do not confuse it with SOC, the Security Operations Center that monitors and responds to alerts; the official list separates them by capitalization and expansion. Security implications follow from the integration. Firmware and bootloaders are tied to the chip, so updates depend on both the chip vendor and the device maker shipping them; a flaw in the boot ROM or silicon may be unpatchable and require compensating controls or replacement; and an on-chip hardware root of trust can enable secure boot and protected key storage. OT (Operational Technology) is hardware and software that monitors and controls physical processes: PLCs, ICS and SCADA systems, building management and safety systems. IT mostly protects information; OT usually puts safety and availability first, because an outage or unexpected change can damage equipment or hurt people. OT devices often run for decades, use industrial protocols designed without authentication, and cannot be rebooted or aggressively scanned during production. They are protected by segmenting them from the IT network (zones and conduits in ISA/IEC 62443), tightly controlled remote access, passive monitoring and carefully scheduled, vendor-validated patching.",
+   "when_to_use": "Consider SoC constraints when assessing the patchability and hardware trust of phones, IoT and embedded devices; apply OT practices whenever a system controls physical equipment.",
+   "distinctions": [
+    "SoC (System on Chip, a hardware design) vs SOC (Security Operations Center, a team and its processes).",
+    "SoC vs embedded system: an embedded system is a purpose-built device; an SoC is a chip design many such devices use.",
+    "OT vs IT: OT controls physical processes with safety and availability first; IT processes data, with confidentiality often weighted more heavily.",
+    "OT vs ICS/SCADA: ICS and SCADA are kinds of OT; OT is the broader category."
+   ],
+   "misconceptions": [
+    "\"OT can follow the same monthly patch cycle as office PCs.\" Correction: OT patches usually need vendor validation and planned downtime, with segmentation and monitoring compensating meanwhile.",
+    "\"Active vulnerability scanning is harmless on OT networks.\" Correction: some fragile controllers can fail under aggressive scans, so passive monitoring and carefully tuned scans are preferred."
+   ],
+   "sources": [
+    {
+     "citation": "NIST SP 800-82 Rev. 3, Guide to Operational Technology (OT) Security",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "ISA/IEC 62443 series (zones and conduits)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "CompTIA Security+ SY0-701 Exam Objectives v5.0 (acronym list)",
+     "basis": "agent_knowledge"
+    }
+   ],
+   "uncertain": [
+    "Whether a boot ROM flaw in a given SoC can be mitigated depends on the design; some vendors can add mitigations in later boot stages."
+   ],
+   "note_id": "AN-17",
+   "assessment_ids": [
+    "Q2234",
+    "Q2235"
+   ],
+   "content_review": {
+    "batch": "acronym-batch-archgov",
+    "status": "independent_agent_reviewed",
+    "independently_verified": false
+   }
+  },
+  {
+   "title": "PDU and HVAC: power distribution and cooling as availability dependencies",
+   "objective_ids": [
+    "3.1",
+    "3.4",
+    "2.4"
+   ],
+   "concept_ids": [
+    "3.1-C31",
+    "3.4-C11",
+    "2.4-C12"
+   ],
+   "acronym_ids": [
+    "ACR-196",
+    "ACR-107"
+   ],
+   "explanation": "A PDU (Power Distribution Unit) distributes electrical power from an upstream source, such as a UPS or utility circuit, to the equipment in a rack. Basic PDUs are heavy-duty power strips; metered PDUs report current draw so staff avoid overloading a circuit; switched or managed PDUs let administrators power-cycle individual outlets over the network. Resilient designs feed servers that have dual power supplies from two PDUs on separate circuits (A and B feeds), so losing one PDU or circuit does not drop the server. A PDU is not a power source: battery bridging comes from the UPS and long-duration power from a generator. Managed PDUs are network devices, so default credentials or exposed management interfaces could let an attacker switch off outlets; they belong on a management network with strong authentication. HVAC is officially expanded as Heating, Ventilation Air Conditioning (standard usage: heating, ventilation and air conditioning). It keeps temperature and humidity within equipment limits. Loss of cooling can force thermal throttling and shutdowns quickly in a dense room, so cooling capacity is planned alongside power, critical facilities use redundant cooling units, and environmental sensors alert on temperature and humidity. HVAC controls are usually part of a building management system, which is operational technology, and third-party maintenance access to it should be restricted and monitored like any vendor remote access.",
+   "when_to_use": "Plan PDUs (and A/B feeds) when designing rack power redundancy; treat HVAC capacity, monitoring and control-system access as part of availability and physical security planning.",
+   "distinctions": [
+    "PDU vs UPS: a UPS stores energy and bridges outages; a PDU only distributes the power it receives.",
+    "PDU vs generator: a generator produces power for long outages; a PDU delivers power to individual devices.",
+    "HVAC failure vs power failure: both are environmental availability threats; a UPS can keep servers running while cooling fails, so heat can still force shutdowns."
+   ],
+   "misconceptions": [
+    "\"Dual power supplies give redundancy even when both plug into the same PDU.\" Correction: that PDU or its circuit remains a single point of failure.",
+    "\"HVAC is a facilities matter, not a security one.\" Correction: cooling loss is an availability impact, and networked HVAC controls are an attack surface."
+   ],
+   "sources": [
+    {
+     "citation": "ASHRAE TC 9.9, Thermal Guidelines for Data Processing Environments",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "NIST SP 800-82 Rev. 3 (building automation systems as OT)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "CompTIA Security+ SY0-701 Exam Objectives v5.0 (acronym list)",
+     "basis": "agent_knowledge"
+    }
+   ],
+   "uncertain": [
+    "The official expansion 'Heating, Ventilation Air Conditioning' omits 'and'; the note uses the official form once and the standard wording otherwise.",
+    "How fast a room overheats after cooling loss depends heavily on density and design; no specific time is asserted."
+   ],
+   "note_id": "AN-18",
+   "assessment_ids": [
+    "Q2236",
+    "Q2237"
+   ],
+   "content_review": {
+    "batch": "acronym-batch-archgov",
+    "status": "independent_agent_reviewed",
+    "independently_verified": false
+   }
+  },
+  {
+   "title": "CP, BCP, DRP and COOP: how continuity plans nest",
+   "objective_ids": [
+    "3.4",
+    "5.1"
+   ],
+   "concept_ids": [
+    "3.4-C05",
+    "5.1-C05",
+    "5.1-C06"
+   ],
+   "acronym_ids": [
+    "ACR-042",
+    "ACR-019",
+    "ACR-070",
+    "ACR-040"
+   ],
+   "explanation": "CP (Contingency Planning) is the umbrella discipline of preparing in advance for disruptions; NIST SP 800-34 uses it for the set of plans, roles, alternate arrangements and tests that keep an information system and its mission going. BCP (Business Continuity Planning) asks how the organization keeps its critical functions running during and after a disruption: manual workarounds, alternate sites and suppliers, staffing and communication, prioritized by a business impact analysis. The same letters also name IETF 'BCP 38' (Best Current Practice 38, anti-spoofing filtering), which is unrelated. The DRP (Disaster Recovery Plan) is narrower and technical: the steps, roles and order for restoring IT systems, applications and data after a major outage, sized against RTO and RPO and proven through restoration and failover tests. COOP is officially expanded as Continuity of Operation Planning; the usual term is Continuity of Operations. It comes from US government practice and focuses on sustaining essential functions, including orders of succession, delegations of authority and relocation to alternate facilities. The pieces fit together: continuity planning decides what must keep running and how quickly, the DRP restores the technology those functions depend on, and the incident response plan handles a security event itself. A ransomware attack can trigger all three: incident response contains it, the DRP restores servers from backups, and the BCP keeps orders flowing by manual process meanwhile.",
+   "when_to_use": "Use the BCP to decide how critical functions continue, the DRP to restore specific systems and data, COOP for government-style continuity of essential functions and leadership, and CP as the umbrella term that covers them.",
+   "distinctions": [
+    "BCP vs DRP: keeping business functions going vs restoring IT systems and data.",
+    "DRP vs incident response plan: incident response contains and eradicates a security event; the DRP restores systems after a major outage of any cause.",
+    "COOP vs BCP: they overlap; COOP is the government framing that stresses essential functions, succession and alternate facilities.",
+    "BCP (Business Continuity Planning) vs BCP 38 (an IETF anti-spoofing Best Current Practice): unrelated meanings of the same letters."
+   ],
+   "misconceptions": [
+    "\"Disaster recovery and business continuity are the same plan.\" Correction: the DRP restores technology; business continuity keeps the organization's functions going, sometimes without that technology.",
+    "\"A plan is ready once it is written and approved.\" Correction: tabletop exercises, failover tests and restoration tests show whether it works."
+   ],
+   "sources": [
+    {
+     "citation": "NIST SP 800-34 Rev. 1, Contingency Planning Guide for Federal Information Systems",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "ISO 22301, Business continuity management systems",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "FEMA Federal Continuity Directive 1 (continuity of operations)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "IETF BCP 38 / RFC 2827 (network ingress filtering)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "CompTIA Security+ SY0-701 Exam Objectives v5.0 (acronym list)",
+     "basis": "agent_knowledge"
+    }
+   ],
+   "uncertain": [
+    "Plan boundaries differ between organizations; some place the DRP inside the BCP, others keep them as separate documents."
+   ],
+   "note_id": "AN-19",
+   "assessment_ids": [
+    "Q2238",
+    "Q2239",
+    "Q2240",
+    "Q2241"
+   ],
+   "content_review": {
+    "batch": "acronym-batch-archgov",
+    "status": "independent_agent_reviewed",
+    "independently_verified": false
+   }
+  },
+  {
+   "title": "MTTF and ROI: the numbers behind reliability and spending decisions",
+   "objective_ids": [
+    "3.1",
+    "5.2"
+   ],
+   "concept_ids": [
+    "3.1-C23",
+    "5.2-C33",
+    "5.2-C12"
+   ],
+   "acronym_ids": [
+    "ACR-161",
+    "ACR-228"
+   ],
+   "explanation": "MTTF (Mean Time to Failure) is the average operating time before a component fails, used mainly for items that are replaced rather than repaired, such as a disk drive, fan or power supply. MTBF is the corresponding figure for repairable systems, and MTTR is how long a repair takes; together they describe reliability and recoverability. MTTF is a statistical average over a population under stated conditions. A published MTTF of 1,000,000 hours does not mean one drive will last 114 years; it means failures across a large fleet occur at a low average rate, so a big fleet should still expect regular failures. That is why MTTF informs spare-parts stock, replacement schedules and redundancy such as RAID and clustering, rather than promising any single device's lifespan. ROI (Return on Investment) compares the benefit of an investment with its cost, commonly (benefit - cost) / cost. For security, the benefit is usually avoided loss. If a control reduces annualized loss expectancy (ALE) from $200,000 to $50,000 and costs $60,000 a year, the net benefit is $90,000 and ROI is 150%. Because loss estimates rest on uncertain likelihoods, security ROI is an estimate for comparing options and justifying spending, not a precise forecast; some sources call it return on security investment (ROSI).",
+   "when_to_use": "Use MTTF to plan spares, replacement and redundancy for non-repairable components; use ROI to compare security controls or architecture options by the loss they avoid relative to their cost.",
+   "distinctions": [
+    "MTTF vs MTBF: non-repairable items vs repairable systems.",
+    "MTTF vs MTTR: time until failure vs time to restore after failure.",
+    "ROI vs total cost of ownership: TCO counts all costs over time; ROI compares benefit with cost.",
+    "ROI vs ALE: ALE estimates expected yearly loss; the reduction in ALE is the benefit used in a security ROI."
+   ],
+   "misconceptions": [
+    "\"A high MTTF means each unit will run that long before failing.\" Correction: it is a fleet-wide average; individual units fail earlier and later.",
+    "\"The control that removes the most risk has the best ROI.\" Correction: ROI weighs avoided loss against cost, so a cheaper control can return more."
+   ],
+   "sources": [
+    {
+     "citation": "IEC 60050-192, International Electrotechnical Vocabulary: Dependability (MTTF, MTBF)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "ENISA, Introduction to Return on Security Investment (2012)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "CompTIA Security+ SY0-701 Exam Objectives v5.0 (acronym list)",
+     "basis": "agent_knowledge"
+    }
+   ],
+   "uncertain": [
+    "Some sources use MTTF and MTBF interchangeably; the repairable vs non-repairable split is the common reliability-engineering convention.",
+    "Fleet failure estimates from MTTF assume a roughly constant failure rate, which ignores early-life and wear-out failures.",
+    "ROI/ROSI formulas vary between sources."
+   ],
+   "note_id": "AN-20",
+   "assessment_ids": [
+    "Q2242",
+    "Q2243"
+   ],
+   "content_review": {
+    "batch": "acronym-batch-archgov",
+    "status": "independent_agent_reviewed",
+    "independently_verified": false
+   }
+  },
+  {
+   "title": "PII, PHI, DPO and applying the CIA triad to personal data",
+   "objective_ids": [
+    "1.2",
+    "3.3",
+    "5.4"
+   ],
+   "concept_ids": [
+    "1.2-C01",
+    "1.2-C02",
+    "1.2-C03",
+    "3.3-C01",
+    "5.4-C21",
+    "5.4-C16"
+   ],
+   "acronym_ids": [
+    "ACR-203",
+    "ACR-202",
+    "ACR-069",
+    "ACR-036"
+   ],
+   "explanation": "PII (Personally Identifiable Information) is information that can identify a specific person, either alone (name, government ID number, biometric) or combined with other data (birth date plus postal code). PHI is officially expanded as Personal Health Information; in US HIPAA usage it is Protected Health Information: individually identifiable health information held by covered entities and their business associates, such as diagnoses, treatment and insurance records linked to a patient. PHI is a regulated category of personal data with specific safeguard and breach-notification duties. DPO is officially expanded as Data Privacy Officer; the EU GDPR names the role Data Protection Officer. The DPO advises on and monitors data protection compliance, is the contact point for supervisory authorities and data subjects, and must work without conflicts of interest. GDPR requires one in certain cases, including when an organization's core activities involve large-scale processing of special categories such as health data. The CIA triad (Confidentiality, Integrity, Availability) is the lens for classifying what an incident harmed: disclosure of patient records violates confidentiality; an unauthorized change to a medication dose violates integrity; ransomware that locks clinicians out of records violates availability, which in healthcare can endanger patients. One event can hit several properties at once, and privacy duties focus on confidentiality but also cover accuracy and individuals' access to their data.",
+   "when_to_use": "Classify data as PII or PHI to decide which legal controls apply; involve the DPO when personal-data processing changes or a breach occurs; use CIA to describe impact and choose controls (encryption and access control, hashing and signatures, redundancy and backups).",
+   "distinctions": [
+    "PII vs PHI: PHI is health information linked to an individual in a regulated context; much PII has nothing to do with health.",
+    "DPO vs CISO: the DPO oversees personal-data protection compliance independently; the CISO runs the security program.",
+    "DPO vs data controller: the controller is accountable for compliance; the DPO advises and monitors.",
+    "Confidentiality vs privacy: confidentiality protects any data from disclosure; privacy concerns individuals' rights over personal data."
+   ],
+   "misconceptions": [
+    "\"Data with names removed is no longer PII.\" Correction: combinations of quasi-identifiers can re-identify people.",
+    "\"The DPO is personally liable for GDPR compliance.\" Correction: the controller or processor remains accountable; the DPO advises and monitors.",
+    "\"Ransomware is only a confidentiality problem.\" Correction: encryption by attackers is mainly an availability impact; data theft adds a confidentiality impact."
+   ],
+   "sources": [
+    {
+     "citation": "NIST SP 800-122, Guide to Protecting the Confidentiality of PII",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "HIPAA, 45 CFR 160.103 (definition of protected health information)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "EU GDPR (Regulation 2016/679), Articles 37-39 (data protection officer)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "FIPS 199 (confidentiality, integrity, availability impact categories)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "CompTIA Security+ SY0-701 Exam Objectives v5.0 (acronym list)",
+     "basis": "agent_knowledge"
+    }
+   ],
+   "uncertain": [
+    "Official expansions 'Personal Health Information' and 'Data Privacy Officer' differ from HIPAA's 'Protected Health Information' and GDPR's 'Data Protection Officer'; some laws (for example Ontario's PHIPA) do use 'personal health information'.",
+    "Health data held by consumer apps outside HIPAA may still be covered by other laws (for example the US FTC Health Breach Notification Rule or GDPR)."
+   ],
+   "note_id": "AN-21",
+   "assessment_ids": [
+    "Q2244",
+    "Q2245",
+    "Q2246",
+    "Q2247"
+   ],
+   "content_review": {
+    "batch": "acronym-batch-archgov",
+    "status": "independent_agent_reviewed",
+    "independently_verified": false
+   }
+  },
+  {
+   "title": "DES, 3DES and IDEA: retired 64-bit block ciphers",
+   "objective_ids": [
+    "1.4"
+   ],
+   "concept_ids": [
+    "1.4-C14",
+    "1.4-C15"
+   ],
+   "acronym_ids": [
+    "ACR-059",
+    "ACR-113"
+   ],
+   "explanation": "DES (the SY0-701 list expands it as \"Digital Encryption Standard\"; the standard's actual name is the Data Encryption Standard, FIPS 46) is a 1970s symmetric block cipher. It encrypts 64-bit blocks with a 56-bit effective key (the 64-bit key includes 8 parity bits). A 56-bit key space can be searched by brute force with modest dedicated hardware, which is why FIPS 46-3 was withdrawn in 2005. Triple DES (3DES, which NIST calls TDEA) runs DES three times (encrypt-decrypt-encrypt) with two or three keys. Three independent keys total 168 bits but give about 112 bits of effective strength because of meet-in-the-middle attacks. Its practical weakness is the 64-bit block: after a few tens of gigabytes under one key, repeated ciphertext blocks become likely and leak information about the plaintext, which the 2016 Sweet32 attack demonstrated against long-lived TLS and VPN sessions. NIST SP 800-131A Rev. 2 already disallows two-key TDEA for encryption, notes that SP 800-67 Rev. 2 limited three-key TDEA to 2^20 blocks per key bundle, and disallows three-key TDEA for encryption after 2023; decrypting existing data is legacy use only. SP 800-67 Rev. 2 itself was withdrawn on 1 January 2024. IDEA (International Data Encryption Algorithm), published by Lai and Massey in 1991, also uses a 64-bit block but a 128-bit key, and is best known as the bulk cipher of early PGP versions. No practical attack breaks full IDEA, but it is not NIST-approved and has the same small-block limit. AES (128-bit block, 128/192/256-bit keys) replaces all three.",
+   "when_to_use": "Use AES for all new symmetric encryption. Treat DES as a finding to remediate, keep 3DES only to decrypt legacy data during migration, and plan to re-encrypt IDEA-protected archives (for example old PGP data) with AES.",
+   "distinctions": [
+    "DES: 64-bit block, 56-bit key; broken by brute force.",
+    "3DES/TDEA: three DES passes, about 112-bit effective strength; the 64-bit block limits how much data one key can safely protect (Sweet32).",
+    "IDEA: 64-bit block, 128-bit key, not NIST-approved; historical PGP cipher.",
+    "AES: 128-bit block, 128/192/256-bit keys; the current standard."
+   ],
+   "misconceptions": [
+    "\"3DES has a 168-bit key, so it is as strong as a modern cipher.\" Meet-in-the-middle attacks limit it to about 112 bits, and its 64-bit block is the practical weakness for large data volumes.",
+    "\"DES is weak because attackers learned its secret design.\" DES has always been public; its key is simply too short."
+   ],
+   "sources": [
+    {
+     "citation": "FIPS 46-3 (Data Encryption Standard, withdrawn 2005)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "NIST SP 800-67 Rev. 2 (Triple Data Encryption Algorithm; withdrawn 1 January 2024 per CSRC publication page)",
+     "basis": "fetched 2026-11-07"
+    },
+    {
+     "citation": "NIST SP 800-131A Rev. 2, section 2 and Table 1 (two-key TDEA encryption disallowed; three-key TDEA encryption deprecated through 2023, disallowed after 2023; decryption legacy use; 2^20-block limit)",
+     "basis": "fetched 2026-11-07"
+    },
+    {
+     "citation": "Bhargavan and Leurent, 'On the Practical (In-)Security of 64-bit Block Ciphers' (Sweet32), ACM CCS 2016",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "Lai and Massey, IDEA block cipher (1991)",
+     "basis": "agent_knowledge"
+    }
+   ],
+   "uncertain": [
+    "The data volume at which 64-bit block collisions become practical (birthday bound about 2^32 blocks, roughly 32 GB) is stated loosely as 'a few tens of gigabytes'.",
+    "The official expansion 'Digital Encryption Standard' is non-standard; FIPS 46 names it the Data Encryption Standard."
+   ],
+   "note_id": "AN-45",
+   "assessment_ids": [
+    "Q2321",
+    "Q2322",
+    "Q2323"
+   ],
+   "content_review": {
+    "batch": "acronym-batch-crypto",
+    "status": "independent_agent_reviewed",
+    "independently_verified": false
+   }
+  },
+  {
+   "title": "XOR and keystream modes: CFB, counter mode (CTM) and the IV",
+   "objective_ids": [
+    "1.4"
+   ],
+   "concept_ids": [
+    "1.4-C14",
+    "1.4-C11"
+   ],
+   "acronym_ids": [
+    "ACR-325",
+    "ACR-034",
+    "ACR-050",
+    "ACR-132"
+   ],
+   "explanation": "XOR (Exclusive Or) is the bitwise operation behind stream encryption: an output bit is 1 when the two input bits differ and 0 when they match. It is its own inverse, so (plaintext XOR keystream) XOR keystream gives back the plaintext. Stream ciphers and the stream-style block cipher modes generate a keystream and XOR it with the data. CFB (Cipher Feedback) encrypts the previous ciphertext block (the IV for the first block) and XORs the result with the next plaintext block. Encryption must run in sequence, and a corrupted ciphertext bit flips the same plaintext bit and garbles the following block before decryption recovers. Counter mode (listed officially as CTM; NIST and most references write CTR) encrypts successive counter blocks built from a nonce and a block number, then XORs that keystream with the data. Blocks are independent, so CTR runs in parallel and allows random access, and a ciphertext bit error affects only that bit. The IV (Initialization Vector), or nonce, is a non-secret starting value sent with the ciphertext so that each encryption under the same key produces different output (a different keystream in CFB and counter mode); for CBC and CFB it must also be unpredictable. XOR explains the two main risks. If a keystream repeats, XORing the two ciphertexts cancels it and leaves the XOR of the two plaintexts, which can often be unpicked. Without an integrity check, flipping a ciphertext bit flips exactly that plaintext bit, so an attacker who knows the plaintext can change it predictably.",
+   "when_to_use": "Use these mechanics to judge stream-style encryption: require a unique IV or nonce per message under each key, and pair CFB or counter mode with a MAC, or use an authenticated mode such as GCM.",
+   "distinctions": [
+    "CFB: previous ciphertext feeds the next keystream block; sequential encryption; a bit error also garbles the next block. Counter mode (CTR/CTM): independent counter blocks; parallel and random access; a bit error stays in that bit.",
+    "XOR with a truly random key used once is a one-time pad; XOR with a fixed value embedded in software is obfuscation, not encryption.",
+    "IV: must be unique (and for CBC and CFB unpredictable), but need not be secret."
+   ],
+   "misconceptions": [
+    "\"Reusing an IV only matters if the attacker also has the key.\" A repeated keystream leaks the relationship between plaintexts without any key.",
+    "\"Encrypted data cannot be changed meaningfully without the key.\" In CFB and counter mode an attacker can flip chosen plaintext bits unless integrity is protected."
+   ],
+   "sources": [
+    {
+     "citation": "NIST SP 800-38A, Appendix C (IV generation: not secret, unpredictable for CBC and CFB) and Appendix D Table D.2 (bit-error properties)",
+     "basis": "fetched 2026-11-07"
+    },
+    {
+     "citation": "NIST SP 800-38D (GCM)",
+     "basis": "agent_knowledge"
+    }
+   ],
+   "uncertain": [
+    "The official expansion lists counter mode as CTM; the standard abbreviation in NIST SP 800-38A is CTR. Existing note AN-04 already introduces these modes; this note adds the XOR mechanics and failure cases and should be reviewed for overlap."
+   ],
+   "note_id": "AN-46",
+   "assessment_ids": [
+    "Q2324",
+    "Q2325",
+    "Q2326",
+    "Q2327",
+    "Q2328"
+   ],
+   "content_review": {
+    "batch": "acronym-batch-crypto",
+    "status": "independent_agent_reviewed",
+    "independently_verified": false
+   }
+  },
+  {
+   "title": "ECC, ECDSA and DSA",
+   "objective_ids": [
+    "1.4"
+   ],
+   "concept_ids": [
+    "1.4-C12",
+    "1.4-C25"
+   ],
+   "acronym_ids": [
+    "ACR-075",
+    "ACR-077",
+    "ACR-071"
+   ],
+   "explanation": "ECC (Elliptic Curve Cryptography) is asymmetric cryptography based on the difficulty of the elliptic-curve discrete logarithm problem. Its advantage is efficiency: a 256-bit curve such as P-256 gives about 128-bit security, comparable to a 3072-bit RSA key (NIST SP 800-57 Part 1), so keys, signatures and handshakes are smaller and faster. That suits phones, smart cards, IoT hardware and busy TLS servers. ECC is used mainly for key agreement (ECDH/ECDHE) and signatures rather than for encrypting bulk data. ECDSA (Elliptic Curve Digital Signature Algorithm) is the elliptic-curve form of DSA (Digital Signature Algorithm), the signature algorithm in NIST's FIPS 186 series. Both are signature-only. The signer combines a hash of the message, the private key and a fresh secret per-signature value (the nonce k); the verifier uses the public key. Neither algorithm encrypts data. The nonce is the critical detail: if it is ever reused, anyone holding the two signatures can compute the private key (and a known or predictable nonce exposes it from a single signature), which is how the PlayStation 3 code-signing key was recovered in 2010. Deterministic nonce generation (RFC 6979) or EdDSA avoids this failure. FIPS 186-5 (2023) no longer approves DSA for generating new signatures and keeps it only for verifying existing ones, while ECDSA and EdDSA remain approved. RSA can both sign and encrypt, but needs much larger keys for the same strength.",
+   "when_to_use": "Choose ECC (ECDHE with ECDSA or EdDSA) where size, speed or power matter, choose ECDSA or EdDSA rather than DSA for new signing keys, and make sure signing software never reuses a nonce.",
+   "distinctions": [
+    "ECC: the algorithm family. ECDSA: ECC signatures. ECDH/ECDHE: ECC key agreement.",
+    "DSA and ECDSA only sign; RSA can sign or encrypt.",
+    "Comparable strength: 256-bit ECC, 3072-bit RSA and 128-bit symmetric keys."
+   ],
+   "misconceptions": [
+    "\"A 256-bit ECC key is weaker than a 2048-bit RSA key because it is shorter.\" Strength depends on the algorithm; 256-bit ECC is roughly comparable to 3072-bit RSA.",
+    "\"Publishing signatures reveals nothing about the private key.\" With DSA or ECDSA, a repeated or biased nonce exposes it."
+   ],
+   "sources": [
+    {
+     "citation": "NIST SP 800-57 Part 1 Rev. 5 (comparable security strengths)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "FIPS 186-5 (Digital Signature Standard, 2023); NIST release announcement: DSA retained only for verifying existing signatures; EdDSA added",
+     "basis": "fetched 2026-11-07"
+    },
+    {
+     "citation": "RFC 6979 (deterministic DSA and ECDSA)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "fail0verflow, 'Console Hacking 2010' (27C3), PS3 ECDSA nonce reuse",
+     "basis": "agent_knowledge"
+    }
+   ],
+   "uncertain": [
+    "The PlayStation 3 example is from agent knowledge of the 27C3 presentation (December 2010)."
+   ],
+   "note_id": "AN-47",
+   "assessment_ids": [
+    "Q2329",
+    "Q2330",
+    "Q2331"
+   ],
+   "content_review": {
+    "batch": "acronym-batch-crypto",
+    "status": "independent_agent_reviewed",
+    "independently_verified": false
+   }
+  },
+  {
+   "title": "Integrity values: CRC, RIPEMD and the Message Authentication Code (MAC)",
+   "objective_ids": [
+    "1.4"
+   ],
+   "concept_ids": [
+    "1.4-C23",
+    "1.4-C25"
+   ],
+   "acronym_ids": [
+    "ACR-043",
+    "ACR-227",
+    "ACR-142"
+   ],
+   "explanation": "These three all produce a short value that travels with data, but they defend against different threats. A CRC (official expansion \"Cyclical Redundancy Check\"; usually called a cyclic redundancy check) is an error-detecting code, such as CRC-32 in Ethernet frames and ZIP and PNG files. It catches accidental corruption from noise or bad media well, but it uses no key and is linear, so anyone who modifies data can recompute a matching CRC. WEP's CRC-32 integrity value fell to exactly this kind of bit-flipping. RIPEMD (RACE Integrity Primitives Evaluation Message Digest) is a family of cryptographic hash functions from a European research project. RIPEMD-160 produces a 160-bit digest and is used after SHA-256 to derive Bitcoin addresses. The original 128-bit RIPEMD has known collisions. RIPEMD-160 has no practical collision attack, but it is not a FIPS-approved hash, so regulated systems use SHA-2 or SHA-3. Like any hash, it detects deliberate change only when the reference digest is itself trusted. A MAC, meaning here a Message Authentication Code (not a Media Access Control address or mandatory access control), is a tag computed from the message and a shared secret key, for example HMAC-SHA256, CMAC or the GCM tag. Without the key an attacker cannot produce a valid tag, so a MAC gives integrity and data-origin authentication between the key holders. Because both parties hold the same key, it cannot provide non-repudiation; that needs a digital signature.",
+   "when_to_use": "Use a CRC only for accidental errors, a SHA-2 or SHA-3 hash against a trusted reference value for file integrity, a Message Authentication Code (MAC) when parties sharing a key must detect tampering, and a digital signature when third parties must verify who signed.",
+   "distinctions": [
+    "CRC: no key, not cryptographic, detects accidental errors.",
+    "Hash (SHA-256, RIPEMD-160): no key, cryptographic, needs a trusted reference value.",
+    "Message Authentication Code: shared key, integrity plus origin between key holders. Digital signature: private key, adds non-repudiation."
+   ],
+   "misconceptions": [
+    "\"A checksum stops tampering.\" An attacker who changes the data recalculates the CRC.",
+    "\"A valid HMAC proves to a third party who sent the message.\" Either holder of the shared key could have computed it."
+   ],
+   "sources": [
+    {
+     "citation": "RFC 2104 and FIPS 198-1 (HMAC)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "NIST SP 800-38B (CMAC)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "FIPS 180-4 (SHA-2) and FIPS 202 (SHA-3)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "ISO/IEC 10118-3 (dedicated hash functions, including RIPEMD-160)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "Borisov, Goldberg and Wagner, 'Intercepting Mobile Communications: The Insecurity of 802.11' (2001)",
+     "basis": "agent_knowledge"
+    }
+   ],
+   "uncertain": [
+    "MAC is overloaded in the SY0-701 acronym list; this note covers only Message Authentication Code (ACR-142).",
+    "The official expansion 'Cyclical Redundancy Check' differs from the usual name 'cyclic redundancy check'."
+   ],
+   "note_id": "AN-48",
+   "assessment_ids": [
+    "Q2332",
+    "Q2333",
+    "Q2334",
+    "Q2335"
+   ],
+   "content_review": {
+    "batch": "acronym-batch-crypto",
+    "status": "independent_agent_reviewed",
+    "independently_verified": false
+   }
+  },
+  {
+   "title": "PKI roles and device enrollment: Registration Authority (RA), Recovery Agent (RA) and SCEP",
+   "objective_ids": [
+    "1.4"
+   ],
+   "concept_ids": [
+    "1.4-C29",
+    "1.4-C03",
+    "1.4-C35"
+   ],
+   "acronym_ids": [
+    "ACR-215",
+    "ACR-214",
+    "ACR-244"
+   ],
+   "explanation": "Two different SY0-701 acronyms share the letters RA. A Registration Authority (RA) does identity checking for a certificate authority: it verifies that a requester is who they claim to be, or is entitled to a certificate, approves or rejects the request, and passes approved requests to the CA, which signs. The RA does not hold the CA signing key, so organizations can place identity checks close to users (a campus help desk, an HR enrollment station) while the CA stays locked down. A Recovery Agent (RA) is a designated person or account whose key can recover encrypted data or archived keys when the original key holder is unavailable. In Microsoft environments this appears as a key recovery agent for private keys archived in the CA database, and as an EFS data recovery agent whose public key also encrypts each protected file's key. Recovery agents put key escrow into practice, so their keys need offline storage, dual control and logging. SCEP (Simple Certificate Enrollment Protocol, RFC 8894) automates enrollment for devices that cannot follow a manual process, such as routers, VPN clients and MDM-managed phones. The device generates its key pair and sends a CSR over HTTP inside CMS (PKCS #7) messages, authorized by a challenge password; the CA, or an RA in front of it such as Microsoft NDES, returns the certificate. The weak point is that challenge password: if it is static or leaked, whoever holds it can obtain trusted certificates, so RFC 8894 recommends a high-entropy, ideally one-time value. The device should also check the CA certificate it downloads against a known fingerprint, because SCEP fetches it over plain HTTP.",
+   "when_to_use": "Use a Registration Authority to delegate identity proofing without delegating signing, designate a Recovery Agent wherever encrypted data must survive lost keys or staff departures, and use SCEP for automated device enrollment with single-use challenge passwords (ACME for public web server certificates).",
+   "distinctions": [
+    "Registration Authority: verifies identity and approves; the CA signs.",
+    "Recovery Agent: recovers data or keys after the fact; it takes no part in issuing certificates.",
+    "SCEP: device enrollment authorized by a challenge password. ACME (RFC 8555): automated domain-validated web certificates. EST (RFC 7030): a TLS-based alternative to SCEP."
+   ],
+   "misconceptions": [
+    "\"The Registration Authority issues certificates.\" It approves requests; only the CA signs them.",
+    "\"A recovery agent can sign as any user.\" It recovers encryption keys or data; signing keys should not be escrowed."
+   ],
+   "sources": [
+    {
+     "citation": "RFC 5280 (PKIX certificate profile; RA terminology)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "RFC 8894 (Simple Certificate Enrolment Protocol): section 2.2 CA certificate fingerprint check; section 7.3 high-entropy, one-time challengePassword",
+     "basis": "fetched 2026-11-07"
+    },
+    {
+     "citation": "RFC 7030 (EST) and RFC 8555 (ACME)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "Microsoft AD CS key archival and EFS data recovery agent documentation",
+     "basis": "agent_knowledge"
+    }
+   ],
+   "uncertain": [
+    "'Recovery Agent' is CompTIA's generic expansion; Microsoft's specific terms are key recovery agent (KRA) and data recovery agent (DRA).",
+    "RA is overloaded in the SY0-701 acronym list; both senses are labeled explicitly here."
+   ],
+   "note_id": "AN-49",
+   "assessment_ids": [
+    "Q2336",
+    "Q2337",
+    "Q2338",
+    "Q2339"
+   ],
+   "content_review": {
+    "batch": "acronym-batch-crypto",
+    "status": "independent_agent_reviewed",
+    "independently_verified": false
+   }
+  },
+  {
+   "title": "Certificate formats and identifiers: PKCS, P12, PEM and OID",
+   "objective_ids": [
+    "1.4"
+   ],
+   "concept_ids": [
+    "1.4-C43",
+    "1.4-C37",
+    "1.4-C17"
+   ],
+   "acronym_ids": [
+    "ACR-205",
+    "ACR-184",
+    "ACR-199",
+    "ACR-177"
+   ],
+   "explanation": "PKCS (Public Key Cryptography Standards) is a family of specifications first published by RSA Laboratories; most are now maintained as IETF RFCs, and PKCS #11 by OASIS. The numbers matter in practice: PKCS #1 defines RSA, PKCS #7 (now CMS) carries signed or encrypted data and certificate bundles (.p7b), PKCS #8 holds a private key, PKCS #10 is the usual CSR format, PKCS #11 (Cryptoki) is the API that applications use to reach keys in HSMs and smart cards, and PKCS #12 is a password-protected container. P12 is shorthand for PKCS #12: a .p12 or .pfx file that bundles a private key with its certificate and often the chain, used to move an identity between systems or import it into Windows. Because it contains the private key, treat it as a secret and protect it with a strong password. PEM (Privacy Enhanced Mail) was a 1990s secure-email standard that never caught on, but its text encoding survived: Base64 data between labels such as -----BEGIN CERTIFICATE-----. A PEM file (often .pem, .crt or .key, although .crt and .cer files may instead be DER) can hold a certificate, a chain, a CSR or a private key, so read the labels before sharing one; DER is the binary encoding of the same structures. An OID (Object Identifier) is a globally unique dotted number in a registration tree run under ITU-T and ISO. X.509 uses OIDs to name signature algorithms, extensions (2.5.29.17 is subjectAltName), certificate policies and extended key usages, such as 1.3.6.1.5.5.7.3.1 for TLS server authentication.",
+   "when_to_use": "Use PKCS #12 to move a certificate together with its private key, PEM or DER files or PKCS #7 bundles to share public certificates and chains, PKCS #10 for requests and PKCS #11 for HSM access; read OIDs to see what a certificate is allowed to do.",
+   "distinctions": [
+    "P12/PFX: private key plus certificate, password-protected. P7B: certificates only, no private key.",
+    "PEM vs DER: Base64 text vs binary encoding of the same data; either can hold a private key.",
+    "OID: identifies a type or purpose; it is not a serial number or a key."
+   ],
+   "misconceptions": [
+    "\"A .pem file is a public certificate.\" PEM is only an encoding; check the BEGIN label for PRIVATE KEY.",
+    "\"PKCS is a single file format.\" It is a numbered family of different standards."
+   ],
+   "sources": [
+    {
+     "citation": "RFC 8017 (PKCS #1), RFC 5652 (CMS, from PKCS #7), RFC 5958 (private key syntax, from PKCS #8)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "RFC 2986 (PKCS #10) and RFC 7292 (PKCS #12)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "OASIS PKCS #11 Cryptographic Token Interface",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "RFC 1421 (original Privacy Enhanced Mail) and RFC 7468 (PEM textual encodings)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "RFC 5280 (OIDs for subjectAltName and extended key usage) and ITU-T X.660 (OID registration)",
+     "basis": "agent_knowledge"
+    }
+   ],
+   "uncertain": [],
+   "note_id": "AN-50",
+   "assessment_ids": [
+    "Q2343",
+    "Q2344",
+    "Q2345",
+    "Q2346"
+   ],
+   "content_review": {
+    "batch": "acronym-batch-crypto",
+    "status": "independent_agent_reviewed",
+    "independently_verified": false
+   }
+  },
+  {
+   "title": "Storage encryption keys: EFS, SED and the KEK",
+   "objective_ids": [
+    "1.4"
+   ],
+   "concept_ids": [
+    "1.4-C06",
+    "1.4-C04",
+    "1.4-C18"
+   ],
+   "acronym_ids": [
+    "ACR-079",
+    "ACR-251",
+    "ACR-134"
+   ],
+   "explanation": "EFS (official expansion \"Encrypted File System\"; Microsoft names the Windows feature Encrypting File System) is file-level encryption on NTFS. When a user encrypts a file, Windows generates a random symmetric file encryption key, encrypts the file with it, and stores that key encrypted with the user's public key and with the public key of any designated data recovery agent. Decryption is transparent within that user's logon, so other accounts on the same machine cannot read the file, but a copy the user saves to a non-NTFS drive or attaches to an email leaves the protection behind. An SED (Self-encrypting Drive; the official list writes Self-encrypting Drives) encrypts everything written to it inside the drive controller with a media encryption key that does not leave the drive. A key derived from the user's password, or supplied by the host, unlocks (unwraps) that media key at power-on; once unlocked, the drive returns plaintext like any full-disk encryption. Because the stored data is already ciphertext, replacing the media key performs a cryptographic erase in seconds, a sanitization method recognized by NIST SP 800-88. Security depends on the drive firmware, and researchers have found flawed implementations, so many organizations prefer software full-disk encryption or require certified drives. A KEK (Key Encryption Key) is a key used only to encrypt other keys. The EFS user key pair, the SED unlock key and a cloud KMS master key all act as KEKs over data keys, so rotating a KEK means re-wrapping the data keys, not re-encrypting the data.",
+   "when_to_use": "Use EFS to protect specific files from other users of the same Windows system, an SED for hardware full-disk encryption and fast cryptographic erase at disposal, and a KEK hierarchy whenever many data keys must be protected and rotated centrally.",
+   "distinctions": [
+    "EFS: per file and per user, inside a running OS. BitLocker or an SED: the whole drive, protecting it while powered off.",
+    "SED vs software FDE: encryption in drive hardware vs in the operating system; both leave data readable once unlocked.",
+    "KEK vs DEK: the KEK wraps keys; the data encryption key (DEK) encrypts the data."
+   ],
+   "misconceptions": [
+    "\"An SED protects a running, unlocked laptop.\" After unlock it returns plaintext to anything on the system.",
+    "\"Rotating a KEK means re-encrypting all the data.\" Only the wrapped data keys need re-wrapping."
+   ],
+   "sources": [
+    {
+     "citation": "Microsoft Encrypting File System documentation",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "TCG Storage Security Subsystem Class: Opal",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "NIST SP 800-88 Rev. 2 (Guidelines for Media Sanitization, September 2025; cryptographic erase)",
+     "basis": "fetched 2026-11-07"
+    },
+    {
+     "citation": "NIST SP 800-57 Part 1 Rev. 5 (key-wrapping keys) and NIST SP 800-38F (key wrap)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "Meijer and van Gastel, 'Self-encrypting deception: weaknesses in the encryption of solid state drives', IEEE S&P 2019",
+     "basis": "agent_knowledge"
+    }
+   ],
+   "uncertain": [
+    "The official expansion 'Encrypted File System' differs from Microsoft's name, Encrypting File System.",
+    "SED firmware research is cited from agent knowledge and was not re-read in this task."
+   ],
+   "note_id": "AN-51",
+   "assessment_ids": [
+    "Q2337",
+    "Q2340",
+    "Q2341",
+    "Q2342"
+   ],
+   "content_review": {
+    "batch": "acronym-batch-crypto",
+    "status": "independent_agent_reviewed",
+    "independently_verified": false
+   }
+  },
+  {
+   "title": "End-to-end email and file protection: S/MIME, PGP and GPG",
+   "objective_ids": [
+    "1.4",
+    "4.5"
+   ],
+   "concept_ids": [
+    "1.4-C25",
+    "1.4-C12",
+    "4.5-C32"
+   ],
+   "acronym_ids": [
+    "ACR-235",
+    "ACR-201",
+    "ACR-092"
+   ],
+   "explanation": "S/MIME (Secure/Multipurpose Internet Mail Extensions) and PGP (Pretty Good Privacy) both give end-to-end email protection: the message is signed with the sender's private key, encrypted for the recipient, or both, so it stays protected on every mail server it passes through. TLS between mail servers, by contrast, protects only each hop. Both are hybrid: a random symmetric key encrypts the body, and that key is encrypted with each recipient's public key, so the sender needs the recipient's public key or certificate before sending encrypted mail. They differ mainly in trust model. S/MIME uses X.509 certificates issued by a CA, is built into clients such as Outlook and Apple Mail, and suits organizations that already run a PKI or buy email certificates. PGP, standardized as OpenPGP (RFC 9580, which in 2024 obsoleted RFC 4880), lets users create their own keys and trust them by checking fingerprints directly or through a web of trust, with no CA required. GPG (official expansion \"Gnu Privacy Guard\"; the project writes GNU Privacy Guard, or GnuPG) is the free, open-source implementation of OpenPGP. Besides email, it is widely used to sign software releases, Linux packages and Git commits, and to encrypt files. Neither normally hides envelope information: sender, recipients and, in typical use, the subject line remain visible. SPF, DKIM and DMARC solve a different problem: they authenticate the sending domain, not the individual user, and encrypt nothing.",
+   "when_to_use": "Use S/MIME where users have CA-issued certificates and managed mail clients; use PGP or GPG where there is no shared CA, for open-source release signing, or for individual file encryption; keep TLS between servers as a baseline alongside either.",
+   "distinctions": [
+    "S/MIME: X.509 certificates and a CA hierarchy. PGP: OpenPGP keys trusted by fingerprint or web of trust. GPG: the open-source OpenPGP tool.",
+    "End-to-end (S/MIME, PGP) vs hop-by-hop (SMTP over TLS) vs domain authentication (SPF, DKIM, DMARC)."
+   ],
+   "misconceptions": [
+    "\"To encrypt a message to someone, I use my private key.\" You encrypt with the recipient's public key and sign with your own private key.",
+    "\"PGP and GPG are rival, incompatible standards.\" GPG implements the OpenPGP standard that grew out of PGP, and they interoperate."
+   ],
+   "sources": [
+    {
+     "citation": "RFC 8551 (S/MIME version 4.0)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "RFC 9580 (OpenPGP, 2024; obsoletes RFC 4880)",
+     "basis": "fetched 2026-11-07"
+    },
+    {
+     "citation": "GnuPG project documentation",
+     "basis": "agent_knowledge"
+    }
+   ],
+   "uncertain": [
+    "Subject-line protection depends on client support for header-protection extensions; the note states typical behavior.",
+    "The official expansion 'Gnu Privacy Guard' capitalizes GNU differently from the project name."
+   ],
+   "note_id": "AN-52",
+   "assessment_ids": [
+    "Q2347",
+    "Q2348",
+    "Q2349",
+    "Q2350"
+   ],
+   "content_review": {
+    "batch": "acronym-batch-crypto",
+    "status": "independent_agent_reviewed",
+    "independently_verified": false
+   }
+  },
+  {
+   "title": "HOTP and TOTP one-time passwords, and CAPTCHA challenges at the login page",
+   "objective_ids": [
+    "4.6",
+    "2.4"
+   ],
+   "concept_ids": [
+    "4.6-C19",
+    "2.4-C31"
+   ],
+   "acronym_ids": [
+    "ACR-102",
+    "ACR-287",
+    "ACR-027"
+   ],
+   "explanation": "Many hard and soft tokens use one of two open algorithms. HOTP (HMAC-based One-time Password, RFC 4226) computes an HMAC over a shared secret seed and a moving counter, then truncates the result to a short code, usually six digits. The token advances its counter each time a code is generated and the server advances its copy when a code is accepted, so the server checks a small look-ahead window to tolerate unused presses. An HOTP code has no expiry: it stays usable until it, or a later code, is accepted. TOTP (Time-based One-time Password, RFC 6238) is HOTP with the counter replaced by the current time divided into steps, typically 30 seconds. Codes expire quickly, but the token and server clocks must agree; verifiers accept only a small drift. In both, the server must protect the seeds, because anyone holding a seed can generate valid codes, and a fake page can still relay a code in real time. A CAPTCHA (Completely Automated Public Turing test to tell Computers and Humans Apart) is a different control: a challenge that is easy for people and costly for scripts, used to slow automated online guessing, credential stuffing and fake sign-ups. It adds cost rather than certainty, because solving services and machine learning can defeat it, and it can create accessibility barriers.",
+   "when_to_use": "Use TOTP authenticator apps or tokens as a step up from SMS where phishing-resistant keys are not yet possible, and HOTP mainly on tokens without a reliable clock. Use CAPTCHA as a supporting control on login and registration forms, triggered by risk signals, alongside rate limiting and MFA.",
+   "distinctions": [
+    "HOTP: counter-based, codes stay valid until used or superseded, can desynchronize when the button is pressed many times. TOTP: time-based, codes expire each time step, needs synchronized clocks.",
+    "HOTP and TOTP prove possession of a seed (something you have). CAPTCHA proves nothing about identity; it only tries to tell a person from a script.",
+    "CAPTCHA slows online attacks against a live login form. It does nothing against offline cracking of stolen password hashes."
+   ],
+   "misconceptions": [
+    "\"TOTP codes cannot be phished because they expire in 30 seconds.\" A real-time relay site uses the code within the window.",
+    "\"A CAPTCHA stops credential stuffing.\" It raises the attacker's cost; human solving farms and automated solvers can get past it, so MFA and breached-password checks are still needed."
+   ],
+   "sources": [
+    {
+     "citation": "RFC 4226 (HOTP: An HMAC-Based One-Time Password Algorithm)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "RFC 6238 (TOTP: Time-Based One-Time Password Algorithm)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "NIST SP 800-63B-4: OTP authenticators and rate limiting (lists a bot detection and mitigation challenge as an optional technique)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "von Ahn, Blum, Hopper and Langford, 'CAPTCHA: Using Hard AI Problems for Security', EUROCRYPT 2003",
+     "basis": "agent_knowledge"
+    }
+   ],
+   "uncertain": [
+    "Look-ahead window size and accepted TOTP clock drift are implementation choices; the RFCs suggest small windows (for example one time step either side) but do not fix a single value.",
+    "NIST SP 800-63B-4 wording on CAPTCHA was checked only against a local copy of the document left in the scratchpad by an earlier task, not fetched in this task."
+   ],
+   "note_id": "AN-22",
+   "assessment_ids": [
+    "Q2248",
+    "Q2249",
+    "Q2250",
+    "Q2251",
+    "Q2252"
+   ],
+   "content_review": {
+    "batch": "acronym-batch-identity",
+    "status": "independent_agent_reviewed",
+    "independently_verified": false
+   }
+  },
+  {
+   "title": "Legacy and pluggable authentication: NTLM, LEAP and Linux PAM (Pluggable Authentication Modules)",
+   "objective_ids": [
+    "4.1",
+    "4.6"
+   ],
+   "concept_ids": [
+    "4.1-C27",
+    "4.1-C10",
+    "4.6-C35"
+   ],
+   "acronym_ids": [
+    "ACR-173",
+    "ACR-138",
+    "ACR-189"
+   ],
+   "explanation": "NTLM (the official list expands it as New Technology LAN Manager; Microsoft documentation usually writes NT LAN Manager) is the Windows challenge-response protocol used when Kerberos cannot be, for example when a client reaches a server by IP address or the server is outside the domain. The client proves knowledge of the password hash, not the password, so a stolen hash can be used directly (pass-the-hash), and because the server is not strongly authenticated an attacker in the middle can forward a live exchange to another server (NTLM relay). Defenses are to prefer Kerberos, audit and then restrict NTLM, and harden each service that still accepts it so a relayed exchange is rejected: SMB signing on file servers, LDAP signing and channel binding on domain controllers, and Extended Protection for Authentication on web services. Each protects only its own protocol, so an attacker can still relay to a service that lacks it. LEAP (Lightweight Extensible Authentication Protocol) is an old Cisco-proprietary EAP method for Wi-Fi that uses an MS-CHAP-style challenge-response without a protective TLS tunnel. A captured exchange can be attacked offline with a dictionary, so LEAP should be replaced by EAP-TLS or a tunneled method. PAM (here Pluggable Authentication Modules, not privileged access management) is the Linux/Unix framework that lets programs such as sshd, login and sudo hand authentication to a configurable stack of modules in /etc/pam.d. Administrators add MFA, directory logins, lockout or password-quality checks by editing the stack, and control flags (required, requisite, sufficient, optional) decide how results combine, so a misordered stack can skip a factor.",
+   "when_to_use": "Restrict NTLM wherever Kerberos works and harden the services that still accept it; retire LEAP from any wireless network; use Linux PAM to add or change authentication on Unix-like hosts without changing the applications.",
+   "distinctions": [
+    "NTLM vs Kerberos: NTLM is challenge-response against a hash and relayable; Kerberos uses tickets from a KDC with mutual authentication (see note AN-02).",
+    "LEAP vs EAP-TLS/PEAP: LEAP exposes a crackable challenge-response over the air; EAP-TLS uses certificates and PEAP protects the inner exchange inside a TLS tunnel.",
+    "Pluggable Authentication Modules (Linux framework that decides how a host authenticates) vs privileged access management (4.6 PAM tools that vault, broker and record privileged sessions). Same abbreviation, different controls."
+   ],
+   "misconceptions": [
+    "\"NTLMv2 fixed NTLM, so relay is no longer a concern.\" NTLMv2 resists offline cracking better than v1, but a live exchange can still be relayed unless signing or channel binding is enforced.",
+    "\"LEAP is a lightweight modern EAP method.\" It is a deprecated proprietary method whose captured exchanges are vulnerable to offline dictionary attacks.",
+    "\"Adding an OTP module to a PAM stack always enforces it.\" A 'sufficient' module that succeeds earlier in the stack can end processing before the OTP module runs."
+   ],
+   "sources": [
+    {
+     "citation": "Microsoft documentation: NTLM overview, auditing and restricting NTLM, SMB signing and Extended Protection for Authentication",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "Cisco security advisories and guidance on LEAP dictionary attacks and migration to EAP-FAST or other EAP methods",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "Linux-PAM System Administrators' Guide (module types and control flags)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "OSF RFC 86.0 (Unified Login with Pluggable Authentication Modules, 1995)",
+     "basis": "agent_knowledge"
+    }
+   ],
+   "uncertain": [
+    "Whether a Windows client falls back to NTLM when connecting by IP address depends on configuration; recent Windows versions can use Kerberos with IP-address SPNs when explicitly configured.",
+    "Exact Microsoft deprecation timelines for NTLM are not stated here because they have changed over time."
+   ],
+   "note_id": "AN-23",
+   "assessment_ids": [
+    "Q2253",
+    "Q2254",
+    "Q2255",
+    "Q2256"
+   ],
+   "content_review": {
+    "batch": "acronym-batch-identity",
+    "status": "independent_agent_reviewed",
+    "independently_verified": false
+   }
+  },
+  {
+   "title": "WAP (Wireless Access Point), WPS (Wi-Fi Protected Setup) and the obsolete WTLS",
+   "objective_ids": [
+    "4.1"
+   ],
+   "concept_ids": [
+    "4.1-C15",
+    "4.1-C26",
+    "4.1-C24"
+   ],
+   "acronym_ids": [
+    "ACR-315",
+    "ACR-321",
+    "ACR-322"
+   ],
+   "explanation": "In the official list WAP means Wireless Access Point: the device that bridges 802.11 clients onto the wired network. It is not the older Wireless Application Protocol, although WTLS comes from that protocol. Because an access point is a doorway into the LAN, its placement, channels and power come from site surveys, it should be managed only over secure protocols, and unauthorized ones matter. A rogue access point is one plugged into the network without approval; an evil twin impersonates a legitimate network name. Port-based 802.1X or NAC on switch ports stops a rogue device from bridging into internal VLANs, and wireless intrusion detection and surveys find it. WPS (Wi-Fi Protected Setup) is a convenience feature for joining devices to WPA2-Personal networks with a PIN or a push button. The PIN method is checked in two halves and the last digit is a checksum, so only about 11,000 guesses cover every PIN, and a recovered PIN reveals the network passphrase however long it is. Some access points also leak enough to crack the PIN offline. WPS should be disabled on business networks. WTLS (Wireless TLS, the official expansion; usually Wireless Transport Layer Security) was the security layer of Wireless Application Protocol 1.x on early mobile phones. A carrier gateway decrypted WTLS and re-encrypted traffic with TLS, so data was briefly in plaintext at the gateway (the 'WAP gap'). It has been replaced by ordinary TLS end to end.",
+   "when_to_use": "Inventory and authenticate every WAP and protect switch ports with 802.1X; disable WPS, especially the PIN method; treat WTLS as a legacy term for recognizing why end-to-end TLS replaced gateway-terminated encryption.",
+   "distinctions": [
+    "Rogue WAP (unauthorized device on the wired network) vs evil twin (attacker's access point imitating a trusted SSID).",
+    "WPS is an enrollment shortcut, not an encryption protocol; WPA2 and WPA3 provide the encryption. WPA3-Personal still uses a shared passphrase, but its SAE handshake resists offline dictionary attacks on captured handshakes.",
+    "WTLS is unrelated to Wi-Fi security (WEP, WPA2, WPA3); it protected mobile web traffic between phone and carrier gateway."
+   ],
+   "misconceptions": [
+    "\"A long WPA2 passphrase protects the network even with WPS on.\" A brute-forced WPS PIN hands over the passphrase.",
+    "\"Hiding the SSID keeps rogue access points out.\" Rogue devices are stopped by authenticating switch ports and detected by surveys and WIDS."
+   ],
+   "sources": [
+    {
+     "citation": "IEEE 802.11 and IEEE 802.1X (port-based network access control)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "US-CERT Vulnerability Note VU#723755 (WPS PIN brute force, 2011)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "WAP Forum, Wireless Transport Layer Security specification (WAP 1.x)",
+     "basis": "agent_knowledge"
+    }
+   ],
+   "uncertain": [
+    "The figure of about 11,000 PIN guesses (10^4 + 10^3) is from the 2011 public research; some access points add lockouts that slow the attack, and some firmware did not fully disable WPS when the setting was turned off.",
+    "The offline 'Pixie Dust' WPS attack affects only certain chipsets; it is mentioned without listing them."
+   ],
+   "note_id": "AN-24",
+   "assessment_ids": [
+    "Q2257",
+    "Q2258",
+    "Q2259"
+   ],
+   "content_review": {
+    "batch": "acronym-batch-identity",
+    "status": "independent_agent_reviewed",
+    "independently_verified": false
+   }
+  },
+  {
+   "title": "Email protocols: SMTP, SMTPS, IMAP and POP",
+   "objective_ids": [
+    "4.5"
+   ],
+   "concept_ids": [
+    "4.5-C16",
+    "4.5-C17"
+   ],
+   "acronym_ids": [
+    "ACR-261",
+    "ACR-262",
+    "ACR-120",
+    "ACR-207"
+   ],
+   "explanation": "Email uses separate protocols for sending and for reading. SMTP (Simple Mail Transfer Protocol, RFC 5321) moves mail: servers relay to each other on TCP 25, and clients submit outgoing mail to their own server, normally on port 587 using STARTTLS and SMTP authentication. SMTPS (Simple Mail Transfer Protocol Secure) means SMTP inside TLS from the first byte (implicit TLS), now registered for submission on port 465 (RFC 8314). Between servers, STARTTLS is usually opportunistic, so an on-path attacker can strip the offer and force plaintext; MTA-STS or DANE lets a domain require authenticated TLS. TLS protects each hop, not the message end to end (S/MIME or PGP does that), and SMTP itself does not verify who the sender is (SPF, DKIM and DMARC address that). For reading, IMAP (Internet Message Access Protocol, TCP 143, IMAPS 993) keeps messages and folders on the server and synchronizes every device. POP (Post Office Protocol, version 3: TCP 110, POP3S 995) downloads messages to one client and often removes them from the server. Secure selection means TLS-protected versions of all of these, and disabling legacy basic (password-only) authentication for IMAP and POP, because attackers spray passwords at those protocols to bypass MFA that is enforced only on modern sign-ins.",
+   "when_to_use": "Use port 587 with required STARTTLS or SMTPS on 465 for client submission, MTA-STS or DANE for server-to-server TLS, IMAPS for multi-device mail and POP3S only where single-device download is intended.",
+   "distinctions": [
+    "SMTP sends and relays; IMAP and POP retrieve. Encrypting retrieval does not protect submission credentials, and the reverse.",
+    "IMAP: server-side mailbox synchronized across devices. POP: download to one client, often deleting the server copy.",
+    "SMTPS/IMAPS/POP3S: TLS from the start on a dedicated port. STARTTLS: upgrade on the plaintext port, which must be required or it can be stripped."
+   ],
+   "misconceptions": [
+    "\"Using TLS on SMTP stops spoofed email.\" TLS protects the connection; sender authentication needs SPF, DKIM and DMARC.",
+    "\"Moving IMAP to port 993 solves password spraying.\" It encrypts the session but basic authentication can still bypass MFA."
+   ],
+   "sources": [
+    {
+     "citation": "RFC 5321 (SMTP)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "RFC 6409 (Message Submission for Mail) and RFC 8314 (Cleartext Considered Obsolete: Use of TLS for Email Submission and Access)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "RFC 8461 (SMTP MTA Strict Transport Security, MTA-STS) and RFC 7672 (SMTP security via DANE)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "RFC 9051 (IMAP4rev2) and RFC 1939 (POP3)",
+     "basis": "agent_knowledge"
+    }
+   ],
+   "uncertain": [
+    "Whether a POP client deletes the server copy depends on client settings ('leave a copy on server')."
+   ],
+   "note_id": "AN-25",
+   "assessment_ids": [
+    "Q2263",
+    "Q2264",
+    "Q2265",
+    "Q2266"
+   ],
+   "content_review": {
+    "batch": "acronym-batch-identity",
+    "status": "independent_agent_reviewed",
+    "independently_verified": false
+   }
+  },
+  {
+   "title": "Pushing configuration at scale: GPO, PAC (Proxy Auto Configuration) files and UEM",
+   "objective_ids": [
+    "4.5",
+    "4.1"
+   ],
+   "concept_ids": [
+    "4.5-C14",
+    "4.5-C09",
+    "4.1-C17"
+   ],
+   "acronym_ids": [
+    "ACR-093",
+    "ACR-187",
+    "ACR-296"
+   ],
+   "explanation": "A GPO (Group Policy Object) is a bundle of Windows settings that applies only where it is linked: to a site, the domain or an organizational unit (OU). Policies are processed local, site, domain, then OU, with later ones winning unless a link is enforced. Computer settings apply to computer objects and user settings to user objects, so a GPO linked to an OU that holds only users will not configure the computers. gpresult shows which GPOs actually applied. Because a GPO can push scripts and scheduled tasks to every machine in its scope, permission to edit or link GPOs amounts to control of those machines (domain-wide for a domain-linked GPO) and should be limited and monitored. A PAC (here Proxy Auto Configuration, not the EAP-FAST Protected Access Credential or Kerberos Privilege Attribute Certificate) file is a small JavaScript function, FindProxyForURL, that tells browsers which proxy to use for each destination, or to go DIRECT. Clients can be given its URL explicitly or find it automatically through WPAD. An attacker who answers WPAD lookups on the local network can serve a malicious PAC file and route traffic through their own proxy, so deliver the PAC URL explicitly over HTTPS and disable automatic discovery where it is not needed. UEM (Unified Endpoint Management) extends MDM into one console that enrolls, configures, patches and checks the compliance of phones, laptops, desktops and other endpoints across operating systems, often feeding conditional access decisions.",
+   "when_to_use": "Use GPOs for domain-joined Windows baselines, a PAC file when different destinations need different proxy paths, and UEM when a mixed fleet needs one set of policies and one compliance view.",
+   "distinctions": [
+    "GPO applies to Windows in Active Directory; MDM/UEM reaches mobile and non-domain devices, and UEM also manages Windows and macOS through their management interfaces.",
+    "PAC file tells clients where the proxy is; it does not enforce use of the proxy. An egress firewall that blocks direct web traffic does that.",
+    "UEM manages configuration and compliance; EDR detects and responds to threats on the endpoint."
+   ],
+   "misconceptions": [
+    "\"Linking a GPO anywhere in the domain applies it to every computer.\" It applies to objects in the linked container and its children, subject to filtering.",
+    "\"Using a PAC file means all web traffic goes through the proxy.\" DIRECT rules and devices without the PAC file bypass it unless the network blocks direct access."
+   ],
+   "sources": [
+    {
+     "citation": "Microsoft documentation: Group Policy processing order, inheritance and gpresult",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "Netscape Navigator proxy auto-config file format (FindProxyForURL) and the WPAD Internet-Draft (draft-ietf-wrec-wpad-01)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "NIST SP 1800-21B (mobile device management) for MDM background",
+     "basis": "agent_knowledge"
+    }
+   ],
+   "uncertain": [
+    "UEM is an industry and analyst term without a single standards definition; the MDM to EMM to UEM evolution described is the common usage, not a formal specification.",
+    "WPAD was never published as an RFC; its discovery methods (DHCP option 252, DNS 'wpad' names) are described from the expired draft and vendor documentation."
+   ],
+   "note_id": "AN-26",
+   "assessment_ids": [
+    "Q2267",
+    "Q2268",
+    "Q2269",
+    "Q2270"
+   ],
+   "content_review": {
+    "batch": "acronym-batch-identity",
+    "status": "independent_agent_reviewed",
+    "independently_verified": false
+   }
+  },
+  {
+   "title": "Credentials and cameras at the door: PIV cards, NFC and CCTV",
+   "objective_ids": [
+    "1.2"
+   ],
+   "concept_ids": [
+    "1.2-C26",
+    "1.2-C24"
+   ],
+   "acronym_ids": [
+    "ACR-204",
+    "ACR-167",
+    "ACR-032"
+   ],
+   "explanation": "A PIV (Personal Identity Verification) card is the US federal smart card defined by FIPS 201 for employees and contractors. It is issued only after identity proofing and holds X.509 certificates and private keys, a PIN, and biometric data such as fingerprints and a facial image. The same card supports smart card logon to computers and cryptographic challenge-response at doors, so unlike a simple proximity badge that transmits a fixed number, its credential cannot simply be copied. Pairing the card with its PIN at a reader gives multifactor authentication. NFC (Near Field Communication) is the short-range 13.56 MHz radio technology used for contactless cards, phone tap-to-pay, phone-based badges and some security keys. The few-centimetre range reduces casual eavesdropping but is not a security control by itself: a relay attack can forward the exchange between a victim's card or phone and a distant reader, and simple tags can be skimmed or cloned. Protection comes from cryptography in the credential, user presence checks such as unlocking the phone, and shielding. CCTV (Closed-circuit Television) is camera surveillance sent to a limited set of monitors and recorders rather than broadcast. Modern IP cameras and recorders are networked devices, so they need changed default credentials, patching and a separate network segment, plus synchronized clocks and protected storage so footage can be matched with badge logs and trusted as evidence.",
+   "when_to_use": "Use PIV or similar cryptographic smart cards where a single credential must serve high-assurance building and computer access; enable NFC credentials only with cryptographic protection and user presence; manage CCTV systems as networked assets.",
+   "distinctions": [
+    "PIV card vs proximity badge: cryptographic keys and PIN vs a static identifier that can be cloned.",
+    "NFC vs other RFID: NFC is a short-range, high-frequency subset of RFID supporting card emulation and phone-to-reader exchange; low-frequency proximity cards and long-range UHF tags are other RFID types.",
+    "CCTV records and deters (detective and deterrent); it does not physically stop an intruder the way a guard or locked vestibule can."
+   ],
+   "misconceptions": [
+    "\"NFC is safe because an attacker has to be within a few centimetres.\" Relay equipment extends the effective distance.",
+    "\"Cameras that record are enough for evidence.\" Wrong clocks, missing footage or tampered recorders undermine its value."
+   ],
+   "sources": [
+    {
+     "citation": "NIST FIPS 201-3 (Personal Identity Verification of Federal Employees and Contractors)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "NIST SP 800-116 Rev. 1 (PIV credentials in physical access control systems)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "ISO/IEC 14443 and ISO/IEC 18092 (contactless cards and NFC)",
+     "basis": "agent_knowledge"
+    }
+   ],
+   "uncertain": [
+    "PIV cards include a card authentication key that some physical access systems accept without a PIN; the assurance level then depends on the door's configuration, which is not detailed here.",
+    "NFC range is commonly quoted as up to about 4 cm in practice and 10 cm at most; eavesdropping distances reported in research vary with equipment."
+   ],
+   "note_id": "AN-27",
+   "assessment_ids": [
+    "Q2260",
+    "Q2261",
+    "Q2262"
+   ],
+   "content_review": {
+    "batch": "acronym-batch-identity",
+    "status": "independent_agent_reviewed",
+    "independently_verified": false
+   }
+  },
+  {
+   "title": "Layer 2 trust: ARP, MAC (Media Access Control) addresses and BPDUs",
+   "objective_ids": [
+    "2.4",
+    "3.2",
+    "4.1"
+   ],
+   "concept_ids": [
+    "2.4-C18",
+    "3.2-C30",
+    "4.1-C07"
+   ],
+   "acronym_ids": [
+    "ACR-013",
+    "ACR-141",
+    "ACR-024"
+   ],
+   "explanation": "On an Ethernet or Wi-Fi LAN, frames are delivered by MAC (Media Access Control) address, the 48-bit hardware address of a network interface. In Security+ the abbreviation MAC is overloaded: it also means mandatory access control (an authorization model) and message authentication code (a keyed integrity tag), so read the context. When a host knows a neighbour's IPv4 address, it uses ARP (Address Resolution Protocol) to find the matching MAC address: it broadcasts a request and caches the reply. ARP has no authentication, and many hosts accept unsolicited (gratuitous) replies, so an attacker on the same broadcast domain can send forged replies that map the gateway's IP address to the attacker's MAC address. This ARP spoofing or poisoning places the attacker on-path. Switches learn which MAC address sits behind each port; flooding a switch with fake source addresses can fill that table so that frames are flooded out of every port, and because MAC addresses can be changed in software they are weak identifiers. Switches running Spanning Tree Protocol exchange BPDUs (Bridge Protocol Data Units) to elect a root bridge and block loops; a device that injects BPDUs from a desk port can try to become the root and pull traffic through itself, or cause disruptive topology changes. Typical switch defences are ARP inspection backed by DHCP snooping, port security limits on learned MAC addresses, BPDU guard and root guard, plus 802.1X for real device authentication.",
+   "when_to_use": "Enable ARP inspection and port security on access switches where untrusted devices can plug in, and BPDU guard on every access port that should never connect to another switch.",
+   "distinctions": [
+    "ARP resolves IPv4 addresses to MAC (Media Access Control) addresses inside one broadcast domain; IPv6 uses Neighbor Discovery (ICMPv6) instead, which has similar spoofing risks.",
+    "MAC address (Media Access Control) is a Layer 2 interface address; MAC as mandatory access control is an authorization model; a MAC as message authentication code is a keyed integrity value such as an HMAC.",
+    "BPDU guard disables an access port that receives any BPDU; root guard accepts BPDUs but blocks a port that would make a new device the root bridge.",
+    "Port security limits which or how many MAC addresses a port accepts; it does not stop an allowed device from sending forged ARP replies."
+   ],
+   "misconceptions": [
+    "\"MAC filtering proves a device is trusted.\" MAC addresses can be set in software; treat them as hints, not authentication.",
+    "\"ARP spoofing can be launched from anywhere on the internet.\" ARP is not routed; the attacker needs a foothold on the same local segment or VLAN."
+   ],
+   "sources": [
+    {
+     "citation": "RFC 826 (ARP)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "IEEE 802 (MAC addressing) and IEEE 802.1D/802.1w (Spanning Tree, BPDUs)",
+     "basis": "agent_knowledge"
+    }
+   ],
+   "uncertain": [
+    "IEEE documents use the spelling 'Medium Access Control'; 'Media Access Control' (CompTIA's expansion) is the common industry form.",
+    "Feature names such as dynamic ARP inspection, BPDU guard and root guard are vendor terms (originally Cisco); other vendors use different names for equivalent features."
+   ],
+   "note_id": "AN-37",
+   "assessment_ids": [
+    "Q2295",
+    "Q2296",
+    "Q2297"
+   ],
+   "content_review": {
+    "batch": "acronym-batch-netproto",
+    "status": "independent_agent_reviewed",
+    "independently_verified": false
+   }
+  },
+  {
+   "title": "Packet fundamentals: IP, TCP/IP, UDP, ICMP and MTU",
+   "objective_ids": [
+    "3.2",
+    "4.5"
+   ],
+   "concept_ids": [
+    "3.2-C04",
+    "4.5-C04",
+    "4.5-C29"
+   ],
+   "acronym_ids": [
+    "ACR-123",
+    "ACR-282",
+    "ACR-294",
+    "ACR-111",
+    "ACR-163"
+   ],
+   "explanation": "IP (Internet Protocol) is the network-layer protocol that gives every packet a source and destination address so routers can forward it hop by hop. It is connectionless and best-effort, and on its own it neither authenticates the sender nor encrypts the content, which is why source addresses can be spoofed. TCP/IP (Transmission Control Protocol/Internet Protocol) is the name of the whole internet protocol suite, not just two protocols. Above IP, TCP sets up a connection with a three-way handshake and retransmits lost data to give reliable, ordered delivery. UDP (User Datagram Protocol) simply sends independent datagrams with port numbers and a checksum: no handshake, no retransmission. It suits DNS queries, NTP, SNMP, voice media and VPN transports, but the missing handshake makes spoofed-source requests easy, the basis of reflection and amplification attacks. ICMP (Internet Control Message Protocol) carries IP's error and diagnostic messages: echo request and reply (ping), destination unreachable, time exceeded (used by traceroute) and redirect. It can be abused for reconnaissance, floods, redirects and covert channels, yet blocking all of it breaks things. MTU (Maximum Transmission Unit) is the largest packet a link carries, commonly 1500 bytes on Ethernet. VPN and tunnel headers reduce the usable size, and path MTU discovery depends on ICMP 'fragmentation needed' (IPv4) or 'Packet Too Big' (ICMPv6) messages. If a filter drops them, large packets silently disappear while small ones still work.",
+   "when_to_use": "Filter ICMP by type rather than wholesale: permit the error messages that path MTU discovery and troubleshooting need, and restrict echo and redirects at the edge. Write service rules by transport (TCP or UDP) plus port.",
+   "distinctions": [
+    "TCP: connection-oriented, handshake, reliable delivery. UDP: connectionless, no handshake, lower overhead; any reliability is left to the application.",
+    "IP addresses and routes packets; ICMP reports problems with that delivery and has message types, not ports.",
+    "MTU is a per-link size limit; tunnels that add headers need fragmentation, a smaller MTU or TCP MSS clamping.",
+    "TCP/IP is the suite (the Internet protocol suite); it includes UDP, ICMP and the application protocols that run over them."
+   ],
+   "misconceptions": [
+    "\"Blocking all ICMP has no side effects.\" It can break path MTU discovery, and IPv6 depends on ICMPv6 for basic neighbour functions.",
+    "\"UDP is safe because there are no sessions to hijack.\" The lack of a handshake makes source spoofing easy, enabling reflection and amplification."
+   ],
+   "sources": [
+    {
+     "citation": "RFC 791 (IP)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "RFC 9293 (TCP)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "RFC 768 (UDP)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "RFC 792 (ICMP) and RFC 4443 (ICMPv6)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "RFC 1191 (Path MTU Discovery) and RFC 4890 (ICMPv6 filtering recommendations)",
+     "basis": "agent_knowledge"
+    }
+   ],
+   "uncertain": [
+    "1500 bytes is the usual Ethernet MTU; real links vary (for example 1492 on PPPoE, or jumbo frames)."
+   ],
+   "note_id": "AN-38",
+   "assessment_ids": [
+    "Q2298",
+    "Q2299",
+    "Q2300"
+   ],
+   "content_review": {
+    "batch": "acronym-batch-netproto",
+    "status": "independent_agent_reviewed",
+    "independently_verified": false
+   }
+  },
+  {
+   "title": "Address translation and subnet sizing: DNAT, PAT and VLSM",
+   "objective_ids": [
+    "3.1",
+    "3.2",
+    "4.5"
+   ],
+   "concept_ids": [
+    "3.2-C04",
+    "3.1-C19",
+    "4.5-C02"
+   ],
+   "acronym_ids": [
+    "ACR-066",
+    "ACR-191",
+    "ACR-308"
+   ],
+   "explanation": "Network address translation rewrites addresses as packets cross a router or firewall. DNAT (Destination Network Address Translation) rewrites the destination: traffic arriving at a public address and port is forwarded to a private internal server. This is how port forwarding works and how a server in a screened subnet is published. Each DNAT rule opens an inbound path, so it should be limited to the one required port, paired with a matching firewall rule, and aimed at a host in the DMZ rather than the internal LAN. PAT (Port Address Translation), also called NAT overload, is a form of source NAT in which many internal hosts share one public address; the device tells their flows apart by giving each a distinct source port. Unsolicited inbound packets that match no translation entry are dropped, but that is a side effect of state tracking, not inspection: outbound connections, including malware callbacks, pass freely. PAT also complicates attribution, because an external server's logs show only the shared public address; the internal host is found from the translation logs using the time and source port. VLSM (Variable Length Subnet Masking) divides one address block into subnets of different sizes, such as a /30 for a point-to-point link, a /25 for users and a /27 for servers. Sizing each segment to its need supports segmentation without wasting addresses and keeps ACL ranges precise.",
+   "when_to_use": "Use DNAT to publish one service on one port to a host in a screened subnet; use PAT for outbound internet access from private ranges; use VLSM when planning segments of different sizes from a single block.",
+   "distinctions": [
+    "DNAT changes the destination of inbound traffic; source NAT and PAT change the source of outbound traffic.",
+    "Static one-to-one NAT maps one public address to one private address; PAT maps many private hosts to one public address by port.",
+    "VLSM is an addressing plan (subnet sizes); VLANs separate Layer 2 broadcast domains. They are often used together but are different things."
+   ],
+   "misconceptions": [
+    "\"NAT is a firewall.\" PAT only incidentally drops unsolicited inbound flows; filtering and inspection still need firewall rules.",
+    "\"A small subnet is automatically a secure segment.\" Size alone restricts nothing; ACLs or firewalls between segments do."
+   ],
+   "sources": [
+    {
+     "citation": "RFC 2663 (NAT terminology) and RFC 3022 (Traditional NAT, including NAPT)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "RFC 1878 (variable length subnet table) and RFC 4632 (CIDR)",
+     "basis": "agent_knowledge"
+    }
+   ],
+   "uncertain": [
+    "'Destination NAT', 'port forwarding' and 'PAT/NAT overload' are vendor and textbook terms; RFC 3022 calls the port-based form NAPT."
+   ],
+   "note_id": "AN-39",
+   "assessment_ids": [
+    "Q2301",
+    "Q2302",
+    "Q2303"
+   ],
+   "content_review": {
+    "batch": "acronym-batch-netproto",
+    "status": "independent_agent_reviewed",
+    "independently_verified": false
+   }
+  },
+  {
+   "title": "Authenticating routing and DNS infrastructure: BGP, OSPF and TSIG",
+   "objective_ids": [
+    "4.1",
+    "2.4"
+   ],
+   "concept_ids": [
+    "4.1-C08",
+    "2.4-C16"
+   ],
+   "acronym_ids": [
+    "ACR-020",
+    "ACR-180",
+    "ACR-291"
+   ],
+   "explanation": "Routers learn where to send traffic from routing protocols, and a forged routing or DNS update can redirect traffic for a whole network. OSPF (Open Shortest Path First) is an interior gateway protocol: routers inside one organization's network (one autonomous system) exchange link-state advertisements with their neighbours, and each computes shortest paths. A rogue device that forms an OSPF adjacency can inject false routes, so OSPF neighbours should be authenticated (for example OSPFv2 HMAC-SHA authentication or the OSPFv3 authentication trailer), user-facing interfaces made passive, and only expected neighbours allowed. BGP (Border Gateway Protocol) is the exterior gateway protocol that connects autonomous systems across the internet, over TCP 179. BGP peers largely trust the prefixes their neighbours announce, so a misconfigured or malicious network can announce someone else's prefix (a BGP hijack or route leak) and attract their traffic. Mitigations include prefix filtering, RPKI route origin validation, TCP-AO or MD5 protection of peering sessions, and monitoring of announcements. TSIG (Transaction Signature) protects DNS messages between two parties using a shared secret key and an HMAC, with a timestamp to limit replay. It is typically used to authenticate zone transfers between primary and secondary servers and to authorize dynamic updates. TSIG authenticates the transaction between configured servers; DNSSEC instead signs the records themselves with public-key signatures so any validating resolver can check them.",
+   "when_to_use": "Use TSIG to restrict zone transfers and dynamic DNS updates to authorized servers; authenticate OSPF neighbours inside the network; filter and validate BGP announcements at the internet edge.",
+   "distinctions": [
+    "OSPF: interior, link-state, within one autonomous system. BGP: exterior, path-vector, between autonomous systems.",
+    "TSIG: shared-secret HMAC between two known servers, per transaction. DNSSEC: public-key signatures on records that any validating resolver can verify.",
+    "Peer authentication proves an update came from a configured neighbour; it does not prove the announcement is legitimate. For BGP, RPKI route origin validation checks that the originating AS is authorized for the prefix, but not the rest of the path, so prefix filtering and monitoring are still needed."
+   ],
+   "misconceptions": [
+    "\"TSIG encrypts zone transfers.\" It provides authentication and integrity, not confidentiality.",
+    "\"A BGP hijack requires breaking into the victim's routers.\" The hijacker announces the victim's prefixes from its own network."
+   ],
+   "sources": [
+    {
+     "citation": "RFC 4271 (BGP-4)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "RFC 2328 (OSPFv2), RFC 5709 (OSPFv2 HMAC-SHA), RFC 7166 (OSPFv3 authentication trailer)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "RFC 6811 (BGP prefix origin validation) and RFC 5925 (TCP-AO)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "RFC 8945 (TSIG)",
+     "basis": "agent_knowledge"
+    }
+   ],
+   "uncertain": [],
+   "note_id": "AN-40",
+   "assessment_ids": [
+    "Q2304",
+    "Q2305",
+    "Q2306"
+   ],
+   "content_review": {
+    "batch": "acronym-batch-netproto",
+    "status": "independent_agent_reviewed",
+    "independently_verified": false
+   }
+  },
+  {
+   "title": "Wiring closets and carrier WANs: MDF, IDF and MPLS",
+   "objective_ids": [
+    "3.2"
+   ],
+   "concept_ids": [
+    "3.2-C04",
+    "3.2-C27"
+   ],
+   "acronym_ids": [
+    "ACR-146",
+    "ACR-114",
+    "ACR-155"
+   ],
+   "explanation": "Building networks are wired as a hierarchy. The MDF (Main Distribution Frame) is the central wiring room or rack where carrier circuits enter, core switches, routers and firewalls usually sit, and backbone cabling converges. IDFs (Intermediate Distribution Frames) are the smaller closets on each floor or wing that hold access switches and connect back to the MDF over backbone links. For security, these rooms concentrate access. Anyone inside an IDF can patch a rogue device into a switch, attach a tap, reach a console port or power-cycle the equipment serving that floor, and the MDF holds links the whole site depends on. Both need locked doors with logged entry, cameras, locked racks, power and temperature monitoring, documented cabling, secured console access and disabled unused ports. MPLS (Multi-protocol Label Switching) is a carrier technique that forwards packets by short labels along predetermined paths. Providers sell MPLS VPN services that connect an organization's sites across the provider's backbone with predictable performance and with each customer's traffic kept separate. That separation is logical routing, not cryptography: MPLS does not encrypt traffic, so the customer is trusting the provider and should add IPsec where confidentiality is required. SD-WAN commonly mixes MPLS circuits with broadband and cellular links and applies encryption at its own edge devices.",
+   "when_to_use": "Treat the MDF as critical site infrastructure and every IDF as a controlled space; add IPsec over an MPLS service whenever policy requires encryption across third-party networks.",
+   "distinctions": [
+    "MDF: usually one per site, the core and entry point. IDF: many, local distribution closets linked back to the MDF.",
+    "An MPLS 'VPN' separates routing inside the provider network; an IPsec or TLS VPN encrypts traffic."
+   ],
+   "misconceptions": [
+    "\"Only the server room needs physical security.\" Each IDF gives direct access to the switches for its floor.",
+    "\"MPLS traffic is encrypted because the service is called a VPN.\" It is not encrypted by default."
+   ],
+   "sources": [
+    {
+     "citation": "ANSI/TIA-568 and TIA-569 (structured cabling and telecommunications spaces)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "RFC 3031 (MPLS architecture) and RFC 4364 (BGP/MPLS IP VPNs)",
+     "basis": "agent_knowledge"
+    }
+   ],
+   "uncertain": [
+    "MDF and IDF are industry terms; the TIA standards name the spaces differently (for example equipment room and telecommunications room)."
+   ],
+   "note_id": "AN-41",
+   "assessment_ids": [
+    "Q2307",
+    "Q2308",
+    "Q2309"
+   ],
+   "content_review": {
+    "batch": "acronym-batch-netproto",
+    "status": "independent_agent_reviewed",
+    "independently_verified": false
+   }
+  },
+  {
+   "title": "Remote access and legacy tunnels: RAS, PPTP, L2TP, GRE, SSL VPNs and IKE",
+   "objective_ids": [
+    "3.2"
+   ],
+   "concept_ids": [
+    "3.2-C23",
+    "3.2-C24",
+    "3.2-C26",
+    "3.2-C25"
+   ],
+   "acronym_ids": [
+    "ACR-220",
+    "ACR-210",
+    "ACR-135",
+    "ACR-096",
+    "ACR-276",
+    "ACR-118"
+   ],
+   "explanation": "A RAS (Remote Access Server) is the gateway that accepts connections from remote users (historically dial-up modems, today usually a VPN concentrator) and checks their credentials, often through RADIUS against the central directory, before admitting them. The protocol it terminates decides how well users are protected. PPTP (Point-to-Point Tunneling Protocol) carries PPP inside GRE and relies on MS-CHAPv2 authentication and MPPE encryption; published attacks let captured sessions be cracked, so it is deprecated and should be replaced. L2TP (Layer 2 Tunneling Protocol) also tunnels PPP, over UDP 1701, but has no encryption of its own, so it is deployed as L2TP/IPsec. There, IKE (Internet Key Exchange) authenticates the endpoints and negotiates the IPsec security associations that encrypt the tunnel. GRE (Generic Routing Encapsulation, IP protocol 47) wraps one packet inside another so multicast or routing protocols can cross a network, but likewise adds no confidentiality. Modern remote access uses IPsec with IKEv2, which copes well with clients that change networks, or a TLS-based VPN. TLS VPNs are still widely marketed as SSL VPNs, but SSL (Secure Sockets Layer) itself, versions 2.0 and 3.0, is deprecated and broken; a correctly configured 'SSL VPN' negotiates TLS 1.2 or 1.3 with SSL disabled. Because TLS VPNs typically run over TCP 443 (some also use DTLS over UDP), they pass most firewalls and can offer clientless browser portals.",
+   "when_to_use": "Replace PPTP; use IKEv2/IPsec or a TLS-based VPN on a hardened RAS that authenticates against the central directory; use GRE or L2TP only inside IPsec when their encapsulation features are needed.",
+   "distinctions": [
+    "Encapsulation (GRE, L2TP) is not encryption; IPsec ESP or TLS provides confidentiality.",
+    "'SSL VPN' is a product label; the protocol actually negotiated should be TLS.",
+    "RAS is the gateway role; PPTP, L2TP/IPsec, IKEv2/IPsec and TLS are protocols that it may terminate.",
+    "IKE sets up keys and security associations (UDP 500, or UDP 4500 with NAT traversal); ESP then protects the data (see AN-03)."
+   ],
+   "misconceptions": [
+    "\"PPTP is acceptable because it encrypts.\" Its MS-CHAPv2-based authentication and MPPE are considered broken.",
+    "\"An SSL VPN needs SSL 3.0 enabled.\" Current products should negotiate TLS only."
+   ],
+   "sources": [
+    {
+     "citation": "RFC 2637 (PPTP, informational)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "RFC 2661 (L2TPv2) and RFC 3193 (securing L2TP using IPsec)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "RFC 2784 (GRE)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "RFC 7296 (IKEv2) and RFC 3948 (UDP encapsulation of ESP)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "RFC 6176 (prohibiting SSL 2.0) and RFC 7568 (deprecating SSL 3.0)",
+     "basis": "agent_knowledge"
+    }
+   ],
+   "uncertain": [
+    "CompTIA expands RAS as Remote Access Server; in Microsoft Windows the same abbreviation names the Remote Access Service component.",
+    "The practical cracking of PPTP's MS-CHAPv2 exchange rests on publicly reported attacks recalled from knowledge, not on a source fetched for this note."
+   ],
+   "note_id": "AN-42",
+   "assessment_ids": [
+    "Q2310",
+    "Q2311",
+    "Q2312",
+    "Q2313",
+    "Q2314",
+    "Q2315"
+   ],
+   "content_review": {
+    "batch": "acronym-batch-netproto",
+    "status": "independent_agent_reviewed",
+    "independently_verified": false
+   }
+  },
+  {
+   "title": "Securing voice and video: VoIP, RTP and SRTP",
+   "objective_ids": [
+    "4.5",
+    "3.2"
+   ],
+   "concept_ids": [
+    "4.5-C16",
+    "3.2-C04"
+   ],
+   "acronym_ids": [
+    "ACR-310",
+    "ACR-234",
+    "ACR-273"
+   ],
+   "explanation": "VoIP (Voice over IP) carries telephone calls as data on IP networks. A call has two parts. Signaling sets up, routes and ends the call, most often with SIP (UDP or TCP 5060, or TCP 5061 for SIP over TLS). Media is the audio itself, carried by RTP (Real-time Transport Protocol) over UDP, usually on dynamically chosen high ports. RTP adds sequence numbers and timestamps so the receiver can reorder packets and play them smoothly; late packets are dropped rather than resent. Plain RTP is neither encrypted nor authenticated, so anyone on the path (for example after ARP spoofing on a shared LAN) can record, replay or inject audio. SRTP encrypts the RTP payload, typically with AES, and adds message authentication and replay protection. CompTIA's appendix expands SRTP as 'Secure Real-Time Protocol'; the standard name in RFC 3711 is Secure Real-time Transport Protocol. SRTP does not negotiate its own keys: they come from the signaling layer, for example SDES inside SIP over TLS, or DTLS-SRTP as used by WebRTC. With SDES the keys travel inside the signaling, so encrypting media while leaving signaling in clear exposes them; with DTLS-SRTP the signaling must still be integrity-protected so the certificate fingerprints cannot be swapped. VoIP also has availability needs, since it is sensitive to latency and jitter, so phones are commonly placed on a dedicated voice VLAN with QoS and ACLs that permit only the call servers and media paths.",
+   "when_to_use": "Use SRTP with SIP over TLS (or DTLS-SRTP) whenever calls cross untrusted networks or carry sensitive conversations; separate VoIP endpoints onto a voice VLAN to protect call quality and limit exposure.",
+   "distinctions": [
+    "Signaling (SIP) sets up the call; media (RTP or SRTP) carries the voice. Each needs its own protection.",
+    "SRTP protects the RTP media stream; TLS protects SIP signaling; IPsec could protect both at the network layer.",
+    "RTP provides timing and ordering over UDP; it is neither reliable nor secure on its own."
+   ],
+   "misconceptions": [
+    "\"SIP over TLS encrypts the call audio.\" The audio travels separately in RTP and needs SRTP.",
+    "\"SRTP brings its own key exchange.\" It relies on a separate keying mechanism carried by signaling or DTLS."
+   ],
+   "sources": [
+    {
+     "citation": "RFC 3550 (RTP)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "RFC 3711 (SRTP)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "RFC 3261 (SIP)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "RFC 4568 (SDES) and RFC 5764 (DTLS-SRTP)",
+     "basis": "agent_knowledge"
+    }
+   ],
+   "uncertain": [],
+   "note_id": "AN-43",
+   "assessment_ids": [
+    "Q2316",
+    "Q2317",
+    "Q2318"
+   ],
+   "content_review": {
+    "batch": "acronym-batch-netproto",
+    "status": "independent_agent_reviewed",
+    "independently_verified": false
+   }
+  },
+  {
+   "title": "Using NIPS and WIDS sensors in practice",
+   "objective_ids": [
+    "3.2"
+   ],
+   "concept_ids": [
+    "3.2-C13",
+    "3.2-C10"
+   ],
+   "acronym_ids": [
+    "ACR-170",
+    "ACR-317"
+   ],
+   "explanation": "This note complements AN-06 with placement and operating decisions. A NIPS (Network-based Intrusion Prevention System) is inline, so where it sits decides both what it can stop and what it can break. Placed just inside the perimeter firewall, it inspects only traffic the firewall has already allowed and, after DNAT, sees real internal destination addresses, which makes alerts easier to tie to servers. It can only match payload patterns in traffic it can read, so it is placed after the point where TLS is terminated when encrypted application attacks are the concern, and it does not see traffic between hosts on the same switch segment unless that traffic crosses it. Because a false positive drops legitimate traffic, new signatures are commonly run in detect-only mode and tuned before blocking is enabled, and the fail-open or fail-closed setting is chosen per link. A WIDS (Wireless Intrusion Detection System) uses dedicated radio sensors, or access points in monitor mode, to compare every observed access point, SSID and client against an authorized inventory. It flags rogue and impostor access points, deauthentication floods and clients joining unknown networks. A WIDS only alerts; containment needs a WIPS or a manual response, and it sees nothing of attacks on the wired network.",
+   "when_to_use": "Put a NIPS inline at choke points where blocking known-bad traffic is worth the latency and outage risk; use a WIDS where the threat is in the radio space and alerting plus investigation is acceptable, or where automatic containment is not permitted.",
+   "distinctions": [
+    "NIPS vs NIDS: inline blocking vs a passive copy of traffic (see AN-06).",
+    "WIDS vs WIPS: a WIDS alerts; a WIPS can actively contain rogue devices.",
+    "NIPS vs firewall: the firewall decides by rules on addresses, ports and applications; the NIPS looks for attack patterns inside traffic the rules allowed."
+   ],
+   "misconceptions": [
+    "\"A WIDS will catch a laptop attacking servers over the wired LAN.\" It watches the radio medium only.",
+    "\"Enabling every NIPS signature in block mode on day one is safest.\" Untuned blocking can cause outages; tune in detect mode first."
+   ],
+   "sources": [
+    {
+     "citation": "NIST SP 800-94 (Guide to Intrusion Detection and Prevention Systems)",
+     "basis": "agent_knowledge"
+    }
+   ],
+   "uncertain": [],
+   "note_id": "AN-44",
+   "assessment_ids": [
+    "Q2319",
+    "Q2320"
+   ],
+   "content_review": {
+    "batch": "acronym-batch-netproto",
+    "status": "independent_agent_reviewed",
+    "independently_verified": false
+   }
+  },
+  {
+   "title": "Machine-readable threat and vulnerability content: AIS, STIX, TAXII and OVAL",
+   "objective_ids": [
+    "4.3",
+    "4.4"
+   ],
+   "concept_ids": [
+    "4.3-C07",
+    "4.3-C33",
+    "4.4-C12"
+   ],
+   "acronym_ids": [
+    "ACR-007",
+    "ACR-278",
+    "ACR-281",
+    "ACR-183"
+   ],
+   "explanation": "Sharing intelligence only helps if machines can read it. STIX (Structured Threat Information eXchange in the official SY0-701 list; OASIS names it Structured Threat Information Expression) is the content: an OASIS-maintained language, JSON in version 2.1, that describes threat intelligence as typed objects such as indicators, malware, threat actors, attack patterns and campaigns, plus relationship objects that link them (\"this indicator indicates this malware, used by this actor\"). TAXII (Trusted Automated eXchange of Indicator Information in the official list; OASIS's TAXII 2.x name is Trusted Automated Exchange of Intelligence Information) is the transport: an application protocol over HTTPS with which a client discovers a server's API roots and reads from or adds to collections of STIX objects. Put simply, STIX is what is said and TAXII is how it is delivered. AIS (Automated Indicator Sharing) is a no-cost CISA service, set up under the Cybersecurity Information Sharing Act of 2015, through which the U.S. government and participating private, state, local and international partners exchange cyber threat indicators and defensive measures machine-to-machine over a bidirectional TAXII connection. Participants agree to terms of use and an interconnection agreement before connecting. It complements sector ISACs. OVAL (Open Vulnerability Assessment Language in the official list; the language's own name is Open Vulnerability and Assessment Language) belongs to vulnerability and configuration assessment, not threat-intelligence sharing. It is an XML language, used within SCAP, for writing definitions that tell a scanner exactly how to test a system's state: whether a package version is vulnerable, a patch is installed or a setting has a required value. An XCCDF checklist states the rule; OVAL supplies the test logic that checks it.",
+   "when_to_use": "Use STIX to structure intelligence, TAXII to publish or poll it automatically, and AIS when an organization wants no-cost, two-way indicator exchange with CISA and other participants. Use OVAL when a scanner must check host state against vulnerability or configuration definitions.",
+   "distinctions": [
+    "STIX vs TAXII: STIX is the data format; TAXII is the protocol that moves STIX content between clients and servers.",
+    "AIS vs ISAC: AIS is a CISA machine-to-machine indicator service; an ISAC is a sector membership community that may share through many channels, AIS included.",
+    "OVAL vs XCCDF: XCCDF structures a checklist of rules; OVAL defines how each rule's system state is tested.",
+    "OVAL vs CVE: a CVE ID names a vulnerability; an OVAL definition describes how to detect it on a given system."
+   ],
+   "misconceptions": [
+    "\"TAXII is a threat-intelligence format.\" TAXII carries content; STIX is the format it usually carries.",
+    "\"OVAL is part of STIX.\" OVAL is an SCAP assessment language for checking system state, separate from threat-intelligence sharing.",
+    "\"Joining AIS means indicators are verified threats.\" Shared indicators vary in confidence and still need local evaluation before blocking."
+   ],
+   "sources": [
+    {
+     "citation": "OASIS CTI documentation, Introduction to STIX (oasis-open.github.io/cti-documentation/stix/intro): 'Structured Threat Information Expression', JSON serialization",
+     "basis": "fetched_source"
+    },
+    {
+     "citation": "OASIS CTI documentation, Introduction to TAXII (oasis-open.github.io/cti-documentation/taxii/intro): 'Trusted Automated Exchange of Intelligence Information', HTTPS, API roots, collections, channels",
+     "basis": "fetched_source"
+    },
+    {
+     "citation": "CISA, Automated Indicator Sharing (AIS) web page (cisa.gov/topics/cyber-threats-and-advisories/information-sharing/automated-indicator-sharing-ais), read 2026-11-07: no-cost, bidirectional, TAXII 2.1, Terms of Use and Interconnection Agreement, Federal Bridge PKI certificate, CISA 2015 extension through 30 September 2026 and lapses",
+     "basis": "fetched_source"
+    },
+    {
+     "citation": "Cybersecurity Information Sharing Act of 2015",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "NIST SP 800-126 (SCAP technical specification)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "MITRE OVAL archive site (oval.mitre.org): site in archive status; OVAL transitioned to NIWC Atlantic, github.com/OVAL-Community/OVAL",
+     "basis": "fetched_source"
+    }
+   ],
+   "uncertain": [
+    "The legal protections of the Cybersecurity Information Sharing Act of 2015 that support AIS have lapsed and been renewed by short-term extensions; CISA's page (read 2026-11-07) cites an extension through 30 September 2026. Whether they are in force after that date was not checked.",
+    "MITRE's OVAL site is archived and says OVAL transitioned to NIWC Atlantic (OVAL-Community on GitHub); secondary sources say CIS hosts an OVAL content repository. The current split of roles was not confirmed from CIS or NIWC pages.",
+    "The CISA page specifies TAXII 2.1 but does not state the STIX version AIS uses."
+   ],
+   "note_id": "AN-28",
+   "assessment_ids": [
+    "Q2271",
+    "Q2272",
+    "Q2273",
+    "Q2274"
+   ],
+   "content_review": {
+    "batch": "acronym-batch-threatops",
+    "status": "independent_agent_reviewed",
+    "independently_verified": false
+   }
+  },
+  {
+   "title": "Describing adversary behavior: TTPs and MITRE ATT&CK",
+   "objective_ids": [
+    "4.8"
+   ],
+   "concept_ids": [
+    "4.8-C12"
+   ],
+   "acronym_ids": [
+    "ACR-290",
+    "ACR-015"
+   ],
+   "explanation": "TTP stands for Tactics, Techniques, and Procedures, the standard way to describe how an adversary behaves. A tactic is the goal of a step (for example persistence or lateral movement); a technique is a way of reaching that goal (creating a scheduled task); a procedure is a particular group's specific implementation (the exact command line and tooling it uses). TTPs matter because they are expensive for attackers to change. A group can swap file hashes, IP addresses and domains overnight, but rebuilding how it operates takes much longer, so behavior-based detections and hunts built on TTPs last longer than indicator blocklists. MITRE ATT&CK (Adversarial Tactics, Techniques, and Common Knowledge) is a free knowledge base that catalogs real-world TTPs. Its matrices (Enterprise, Mobile and ICS) arrange tactics as columns and list techniques and sub-techniques under each with IDs such as T1053 (Scheduled Task/Job), along with known groups, software, detections and mitigations. Defenders use ATT&CK as a common vocabulary: to map intelligence reports, measure which techniques their detections cover, choose threat-hunting hypotheses for the gaps and plan purple-team exercises. ATT&CK describes observed behavior; it is not a vulnerability list or a scoring system, and it does not fix anything on its own.",
+   "when_to_use": "Use TTPs when you need detections and hunts that survive indicator churn. Use ATT&CK to map intelligence, measure detection coverage by technique and pick hunting hypotheses.",
+   "distinctions": [
+    "TTPs vs IOCs: IOCs (hashes, IPs, domains) are artifacts that change easily; TTPs describe behavior that changes slowly.",
+    "ATT&CK vs Cyber Kill Chain: the kill chain is a linear sequence of intrusion phases; ATT&CK is a detailed, non-linear catalog of tactics and techniques.",
+    "ATT&CK vs CVE/CVSS: CVE names vulnerabilities and CVSS scores them; ATT&CK describes what attackers do."
+   ],
+   "misconceptions": [
+    "\"ATT&CK is a list of vulnerabilities to patch.\" It catalogs adversary behavior; vulnerabilities are tracked by CVE.",
+    "\"Covering every ATT&CK technique is the goal.\" Coverage should be prioritized by the techniques relevant threat actors actually use."
+   ],
+   "sources": [
+    {
+     "citation": "MITRE ATT&CK technique T1053 Scheduled Task/Job (attack.mitre.org/techniques/T1053/): tactics Execution, Persistence, Privilege Escalation",
+     "basis": "fetched_source"
+    },
+    {
+     "citation": "NIST SP 800-150 (cyber threat information sharing), TTP terminology",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "David Bianco, Pyramid of Pain (industry model)",
+     "basis": "agent_knowledge"
+    }
+   ],
+   "uncertain": [
+    "ATT&CK technique IDs and names can be revised between ATT&CK versions; T1053 was checked on 2026-11-07."
+   ],
+   "note_id": "AN-29",
+   "assessment_ids": [
+    "Q2275",
+    "Q2276"
+   ],
+   "content_review": {
+    "batch": "acronym-batch-threatops",
+    "status": "independent_agent_reviewed",
+    "independently_verified": false
+   }
+  },
+  {
+   "title": "Who responds: CIRT, CERT and MSSP",
+   "objective_ids": [
+    "4.8",
+    "2.2"
+   ],
+   "concept_ids": [
+    "4.8-C01",
+    "2.2-C16"
+   ],
+   "acronym_ids": [
+    "ACR-038",
+    "ACR-033",
+    "ACR-159"
+   ],
+   "explanation": "Preparation includes deciding who will respond and who to call. A CIRT (Computer Incident Response Team, also called a CSIRT) is the organization's own designated team for handling incidents. It is defined in the incident response plan with named members, roles, on-call rotation and decision authority, and usually includes security and IT staff plus legal, communications, HR and business owners as needed. A CERT (Computer Emergency Response Team) is the older name. It began with the CERT Coordination Center at Carnegie Mellon University in 1988, and today it is most often used for national or sector coordination bodies, such as a country's national CERT. These publish advisories, coordinate vulnerability disclosure and help many affected organizations during widespread incidents. Organizations add their national CERT to contact lists, but should not plan on it as their primary hands-on responder; some national teams offer direct assistance, often prioritized for critical or widely affected victims. The terms are often used interchangeably, so read the context. An MSSP (Managed Security Service Provider) is a third party that delivers security operations as a service, such as 24x7 monitoring, managed firewalls or detection and response. An MSSP can extend a small CIRT, but it holds privileged access to customer tools, so its access needs named accounts, MFA, least privilege, logging and contract terms covering incident notification. Accountability for the response stays with the customer.",
+   "when_to_use": "Charter a CIRT in the IR plan for internal decision-making and response. List the national CERT for advisories and coordination. Consider an MSSP when round-the-clock monitoring is beyond in-house capacity, with controls on its access.",
+   "distinctions": [
+    "CIRT vs CERT: a CIRT usually serves one organization; CERT often names a national or sector coordination body, although the terms overlap in practice.",
+    "MSSP vs MSP: an MSP manages general IT; an MSSP specifically provides security services such as monitoring and response.",
+    "CIRT vs SOC: a SOC monitors and triages continuously; the CIRT takes charge once an incident is declared, though small organizations may combine them."
+   ],
+   "misconceptions": [
+    "\"The national CERT will run our incident response.\" National CERTs mainly coordinate and advise; hands-on response is the organization's or its contractors' job.",
+    "\"Hiring an MSSP transfers responsibility for incidents.\" The customer remains accountable and must still decide, notify and recover."
+   ],
+   "sources": [
+    {
+     "citation": "NIST SP 800-61 (incident handling guide)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "Carnegie Mellon SEI CERT Coordination Center history",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "FIRST (Forum of Incident Response and Security Teams) CSIRT terminology",
+     "basis": "agent_knowledge"
+    }
+   ],
+   "uncertain": [
+    "\"CERT\" is a registered mark of Carnegie Mellon University, and its use by other teams is licensed; current licensing practice was not checked.",
+    "The official SY0-701 expansion of CIRT is \"Computer Incident Response Team\"; many sources use \"Cyber\" or \"Computer Security\" Incident Response Team instead."
+   ],
+   "note_id": "AN-30",
+   "assessment_ids": [
+    "Q2277",
+    "Q2278",
+    "Q2294"
+   ],
+   "content_review": {
+    "batch": "acronym-batch-threatops",
+    "status": "independent_agent_reviewed",
+    "independently_verified": false
+   }
+  },
+  {
+   "title": "RTBH: sacrificing one destination to save the network",
+   "objective_ids": [
+    "2.4"
+   ],
+   "concept_ids": [
+    "2.4-C13"
+   ],
+   "acronym_ids": [
+    "ACR-231"
+   ],
+   "explanation": "RTBH (Remotely Triggered Black Hole) filtering is a routing-based DDoS response. A network operator configures its edge routers in advance so that a chosen next-hop address leads to a discard (null) interface. During an attack, one trigger router announces a BGP route for the victim's address, often a single /32 host route, using that next hop or a community such as the well-known BLACKHOLE community defined in RFC 7999. Every participating router, and upstream providers that honor the community, then drops traffic to that destination at the edge. The point is triage: a large flood aimed at one server can saturate shared links and take down everything behind them. Black-holing the victim keeps the attack traffic off the network and protects other services. The cost is that the victim server becomes unreachable to everyone, so RTBH in effect finishes the denial of service for that one address. A source-based variant combines RTBH with unicast reverse-path forwarding (uRPF) to drop traffic from listed source addresses instead, which helps less when a botnet uses many sources. Scrubbing services and CDNs are the alternative when the target must stay online, because they filter attack traffic and pass legitimate requests through.",
+   "when_to_use": "Use destination-based RTBH when a flood against one address threatens shared capacity and losing that address temporarily is acceptable; use scrubbing when the target must stay reachable.",
+   "distinctions": [
+    "RTBH vs scrubbing: RTBH drops all traffic to the target; scrubbing separates attack traffic from legitimate traffic.",
+    "RTBH vs DNS sinkhole: a DNS sinkhole points malicious domain names at a controlled address; RTBH drops IP traffic using routing.",
+    "RTBH vs host firewall: filtering on the victim happens after the flood has already crossed and filled the links."
+   ],
+   "misconceptions": [
+    "\"RTBH keeps the attacked service online.\" It deliberately makes the destination unreachable to protect everything else.",
+    "\"Blocking at the victim server is enough.\" A volumetric flood fills the upstream link before the server can drop anything."
+   ],
+   "sources": [
+    {
+     "citation": "RFC 5635 (Remote Triggered Black Hole Filtering with uRPF)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "RFC 7999 (BLACKHOLE BGP community 65535:666; honoring it is each operator's choice; blackhole prefixes typically /32 or /128)",
+     "basis": "fetched_source"
+    },
+    {
+     "citation": "RFC 3882 (configuring BGP to block DoS attacks)",
+     "basis": "agent_knowledge"
+    }
+   ],
+   "uncertain": [
+    "RFC 7999 leaves honoring the BLACKHOLE community to each operator; whether a specific upstream accepts it, and for which prefix lengths, depends on that provider's agreement and policy."
+   ],
+   "note_id": "AN-31",
+   "assessment_ids": [
+    "Q2279"
+   ],
+   "content_review": {
+    "batch": "acronym-batch-threatops",
+    "status": "independent_agent_reviewed",
+    "independently_verified": false
+   }
+  },
+  {
+   "title": "Unwanted and remote-control software, and chat spam: RAT, PUP and SPIM",
+   "objective_ids": [
+    "2.4",
+    "2.2"
+   ],
+   "concept_ids": [
+    "2.4-C02",
+    "2.4-C05",
+    "2.2-C03"
+   ],
+   "acronym_ids": [
+    "ACR-221",
+    "ACR-213",
+    "ACR-270"
+   ],
+   "explanation": "A RAT (Remote Access Trojan) is a trojan whose hidden payload gives an attacker remote, interactive control of the infected host. Typical capabilities are running commands, transferring files, logging keystrokes, capturing the screen and turning on the webcam or microphone. RATs usually arrive disguised as something useful, typically do not self-replicate, and call out to command-and-control (C2) infrastructure. Regular beaconing, unexpected remote-control sessions and unusual outbound connections are common signs. Legitimate remote-administration tools can do similar things, so the difference is consent and authorization: the same tool can be abused as a RAT. A PUP (Potentially Unwanted Program) is software that is not clearly malicious but that the user probably does not want, often installed with technical consent through bundled installers with pre-checked offers. Adware, browser toolbars, search hijackers and system \"optimizers\" are typical. Security products label PUPs separately from malware and often let administrators choose how to handle them. Bloatware preinstalled by a manufacturer is a closely related case. SPIM (Spam over Internet Messaging) is unsolicited bulk messaging in instant-messaging and chat platforms rather than email. It may advertise scams or carry phishing links and malicious files, and it is reduced by restricting or labeling external contacts, filtering links and files, and reporting tools.",
+   "when_to_use": "Classify software as a RAT when it gives covert remote control, as a PUP when it is unwanted but installed with nominal consent, and chat spam as SPIM; this choice drives whether the response is incident response, software clean-up or messaging-platform controls.",
+   "distinctions": [
+    "RAT vs worm: a RAT needs a user to run it and provides remote control; a worm spreads by itself.",
+    "PUP vs trojan: a PUP's behavior is broadly disclosed and unwanted; a trojan hides a malicious function.",
+    "PUP vs bloatware: bloatware is unwanted software preinstalled by the vendor; PUP is the broader category and includes bundled downloads.",
+    "SPIM vs smishing and SPIT: SPIM is spam over chat or IM, smishing uses SMS, and SPIT is spam over internet telephony."
+   ],
+   "misconceptions": [
+    "\"A PUP is harmless.\" PUPs add attack surface, can collect data and sometimes carry vulnerabilities.",
+    "\"Remote-control capability proves a RAT.\" Authorized remote-administration tools have the same features; authorization and concealment make the difference."
+   ],
+   "sources": [
+    {
+     "citation": "NIST SP 800-83 Rev. 1 (malware incident prevention and handling)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "NIST SP 800-12 Rev. 1 (trojan horse definition)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "Endpoint-security vendor PUP/PUA classification practices",
+     "basis": "agent_knowledge"
+    }
+   ],
+   "uncertain": [
+    "How a PUP is defined and handled varies by security vendor; there is no single standard definition."
+   ],
+   "note_id": "AN-32",
+   "assessment_ids": [
+    "Q2280",
+    "Q2281",
+    "Q2282"
+   ],
+   "content_review": {
+    "batch": "acronym-batch-threatops",
+    "status": "independent_agent_reviewed",
+    "independently_verified": false
+   }
+  },
+  {
+   "title": "Windows memory exploitation terms: DEP, SEH and DLL",
+   "objective_ids": [
+    "2.3"
+   ],
+   "concept_ids": [
+    "2.3-C02",
+    "2.3-C01"
+   ],
+   "acronym_ids": [
+    "ACR-058",
+    "ACR-252",
+    "ACR-063"
+   ],
+   "explanation": "DEP (Data Execution Prevention) is the Windows feature that marks memory regions meant for data, such as the stack and heap, as non-executable, using the processor's NX/XD bit. If an overflow places shellcode on the stack and redirects execution there, the CPU refuses to run it and the process faults instead. DEP does not stop the overflow itself. Attackers answer it with return-oriented programming (ROP), which reuses executable code already loaded, so DEP is paired with ASLR, which makes those code addresses hard to predict. SEH (Structured Exception Handler) is Windows' mechanism for handling errors such as access violations. In 32-bit x86 processes, exception-handler records are stored on the stack, so a stack overflow can overwrite a record with an attacker-chosen address and then trigger an exception to jump there. SafeSEH (a link-time table of valid handlers, built with the /SAFESEH linker option) and SEHOP (run-time validation of the handler chain) are the mitigations. On x64 and ARM, exception handlers are recorded in tables inside the image rather than on the stack, so the classic SEH overwrite is a 32-bit x86 technique and /SAFESEH applies only to x86 builds. A DLL (Dynamic Link Library) is a Windows shared code library that a program loads at run time. DLLs are an attack vehicle in two ways. DLL injection forces a running process to load attacker code, a form of memory injection. DLL hijacking or side-loading plants a malicious DLL where an application searches for a library before it finds the real one.",
+   "when_to_use": "Expect DEP and ASLR as baseline exploit mitigations, SafeSEH/SEHOP for SEH-overwrite exploits on 32-bit code, and full-path loading, protected install folders, signing and application control against DLL hijacking.",
+   "distinctions": [
+    "DEP vs ASLR: DEP stops code running from data pages; ASLR randomizes where code and data are, which hinders ROP and jumps to known addresses.",
+    "DLL injection vs DLL hijacking: injection pushes code into a process that is already running; hijacking tricks a program into loading the wrong library itself.",
+    "SEH overwrite vs return-address overwrite: both corrupt stack control data, but SEH attacks redirect execution through the exception dispatcher."
+   ],
+   "misconceptions": [
+    "\"DEP prevents buffer overflows.\" The overflow still happens; DEP blocks one way of exploiting it.",
+    "\"A signed application cannot load a malicious DLL.\" Signing the executable does not by itself stop it loading an unsigned library from its search path."
+   ],
+   "sources": [
+    {
+     "citation": "Microsoft documentation: Data Execution Prevention",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "Microsoft Learn, /SAFESEH (Image has Safe Exception Handlers): valid only for x86; on x64 and ARM all handlers are noted in PDATA",
+     "basis": "fetched_source"
+    },
+    {
+     "citation": "Microsoft documentation: SEHOP",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "Microsoft documentation: Dynamic-Link Library Search Order",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "MITRE ATT&CK T1574 (Hijack Execution Flow)",
+     "basis": "agent_knowledge"
+    }
+   ],
+   "uncertain": [
+    "SEHOP's default enablement on current Windows client and server versions was not checked."
+   ],
+   "note_id": "AN-33",
+   "assessment_ids": [
+    "Q2283",
+    "Q2284",
+    "Q2285"
+   ],
+   "content_review": {
+    "batch": "acronym-batch-threatops",
+    "status": "independent_agent_reviewed",
+    "independently_verified": false
+   }
+  },
+  {
+   "title": "Boot and firmware: BIOS, UEFI, MBR and OTA updates",
+   "objective_ids": [
+    "2.3",
+    "2.4"
+   ],
+   "concept_ids": [
+    "2.3-C11",
+    "2.4-C09"
+   ],
+   "acronym_ids": [
+    "ACR-022",
+    "ACR-295",
+    "ACR-144",
+    "ACR-182"
+   ],
+   "explanation": "The BIOS (Basic Input/Output System) is the legacy PC firmware. It tests hardware at power-on and then runs whatever boot code it finds in the first sector of the boot disk. That sector is the MBR (Master Boot Record): 512 bytes holding a small boot program and a partition table that allows up to four primary partitions. Because the BIOS runs MBR code without checking it, malware that overwrites the MBR (a bootkit) runs before the operating system and its security tools, which lets it hide or, as some destructive ransomware did, lock the disk. UEFI (Unified Extensible Firmware Interface) is the modern firmware standard that replaces BIOS. It boots from an EFI System Partition, normally on a GPT-partitioned disk, and supports Secure Boot, which checks digital signatures on bootloaders and drivers and refuses unsigned or untrusted ones. Many firmware setup screens are still loosely called the \"BIOS.\" UEFI firmware lives in flash on the motherboard, so a UEFI implant can survive an OS reinstall and even a disk replacement. OTA (Over the Air) updates deliver firmware or software wirelessly to phones, vehicles and IoT devices. They are essential for patching devices nobody plugs in, but they are also a delivery path an attacker would like to use. Safe OTA designs sign images, verify the signature on the device, use protected channels and prevent rollback to older vulnerable versions.",
+   "when_to_use": "Boot in UEFI mode with Secure Boot and a firmware password to resist bootkits. Treat firmware as a place malware can persist when an infection survives reimaging. Require signed, verified, rollback-protected OTA updates for fleets.",
+   "distinctions": [
+    "BIOS vs UEFI: BIOS runs MBR boot code unchecked; UEFI can verify signatures with Secure Boot and normally boots from GPT disks.",
+    "MBR bootkit vs UEFI implant: an MBR bootkit lives on the disk and is removed by rewriting it; a UEFI implant lives in motherboard flash and can survive disk replacement.",
+    "OTA vs manual updates: OTA reaches devices at scale without physical access, which raises the importance of signing and verification."
+   ],
+   "misconceptions": [
+    "\"Reformatting the disk removes all boot-level malware.\" A firmware implant persists outside the disk.",
+    "\"Encrypting the OTA channel is enough.\" TLS protects the transfer, but the device must still verify that the image is authentic and not an older version."
+   ],
+   "sources": [
+    {
+     "citation": "UEFI Specification (UEFI Forum)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "NIST SP 800-147 (BIOS protection guidelines)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "NIST SP 800-193 (platform firmware resiliency)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "ESET research on the LoJax UEFI rootkit (2018)",
+     "basis": "agent_knowledge"
+    }
+   ],
+   "uncertain": [
+    "Legacy BIOS compatibility (CSM) availability varies by vendor and model; many current platforms have removed it."
+   ],
+   "note_id": "AN-34",
+   "assessment_ids": [
+    "Q2286",
+    "Q2287",
+    "Q2288"
+   ],
+   "content_review": {
+    "batch": "acronym-batch-threatops",
+    "status": "independent_agent_reviewed",
+    "independently_verified": false
+   }
+  },
+  {
+   "title": "Code you build or run: VBA, BASH, SOAP and SDKs",
+   "objective_ids": [
+    "2.2",
+    "4.7",
+    "5.1"
+   ],
+   "concept_ids": [
+    "2.2-C05",
+    "4.7-C07",
+    "4.7-C09",
+    "5.1-C08"
+   ],
+   "acronym_ids": [
+    "ACR-304",
+    "ACR-018",
+    "ACR-264",
+    "ACR-246"
+   ],
+   "explanation": "VBA is the macro language embedded in Microsoft Office. The official SY0-701 list expands it as \"Visual Basic\", but VBA is standard shorthand for Visual Basic for Applications. A macro can run when a document opens and can start processes, so macro-enabled files such as .docm and .xlsm are a classic file-based vector: the victim is persuaded to click \"Enable Content\" and the macro downloads a payload. Defenses block macros in files from the internet, allow only signed macros from trusted publishers and use application control. Since 2022, Microsoft 365 Apps on Windows block macros in files carrying the Mark of the Web by default, but older perpetual versions, other platforms and files without that mark behave differently, so organizations still set the policy explicitly. BASH (Bourne Again Shell) is the GNU command shell, the default on many Linux systems, and is widely used to automate tasks such as enabling or disabling services across many servers. Scripts that run as root are powerful. Unquoted variables, eval and input files other users can edit can turn a maintenance script into command injection, so scripts need least privilege, protected inputs and review like other code. SOAP (Simple Object Access Protocol) is an XML messaging protocol for web services. Messages are envelopes with a header and body, services are described by a WSDL file, and WS-Security can sign or encrypt messages. It is common in older enterprise and financial integrations, whereas REST APIs typically exchange JSON using HTTP methods. An SDK (Software Development Kit) is a vendor's bundle of libraries, APIs, tools and documentation for building on a platform. Embedded third-party SDKs become part of your app, so an SDLC policy should require vetting them, tracking versions (for example in an SBOM) and patching them.",
+   "when_to_use": "Use macro controls for VBA, code review and least privilege for BASH automation, SOAP/WSDL tooling for legacy XML web-service integrations, and SDLC dependency governance for every SDK an application embeds.",
+   "distinctions": [
+    "SOAP vs REST: SOAP is a protocol with an XML envelope, WSDL and WS-Security; REST is an architectural style usually using JSON and HTTP methods.",
+    "SDK vs API: an API is the interface; an SDK is the toolkit (libraries, samples, tools) that makes calling it easier.",
+    "VBA macro vs script file: a macro is embedded in an Office document and runs inside the Office application; a script such as a BASH file is run by a shell."
+   ],
+   "misconceptions": [
+    "\"Office documents are just data.\" VBA macros can run code with the user's privileges.",
+    "\"A vendor SDK is the vendor's responsibility.\" Once embedded, its data collection and vulnerabilities are part of your application's risk."
+   ],
+   "sources": [
+    {
+     "citation": "Microsoft Learn, Macros from the internet are blocked by default in Office (learn.microsoft.com/en-us/microsoft-365-apps/security/internet-macros-blocked)",
+     "basis": "fetched_source"
+    },
+    {
+     "citation": "GNU Bash Reference Manual",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "W3C SOAP Version 1.2",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "NIST SP 800-218 (Secure Software Development Framework)",
+     "basis": "agent_knowledge"
+    }
+   ],
+   "uncertain": [
+    "W3C SOAP 1.2 states that SOAP is no longer an acronym; the official SY0-701 list still expands it as Simple Object Access Protocol."
+   ],
+   "note_id": "AN-35",
+   "assessment_ids": [
+    "Q2289",
+    "Q2290",
+    "Q2291",
+    "Q2292"
+   ],
+   "content_review": {
+    "batch": "acronym-batch-threatops",
+    "status": "independent_agent_reviewed",
+    "independently_verified": false
+   }
+  },
+  {
+   "title": "FACL: granting one exception without widening access",
+   "objective_ids": [
+    "2.5"
+   ],
+   "concept_ids": [
+    "2.5-C12"
+   ],
+   "acronym_ids": [
+    "ACR-083"
+   ],
+   "explanation": "A FACL (File System Access Control List; the official expansion, more commonly called a file access control list) attaches a list of entries to a file or directory, each naming a user or group and the permissions it receives. Basic Unix permissions allow only three classes, owner, group and others, so they cannot easily express \"everyone in finance can write, and one auditor can only read.\" POSIX ACLs on Linux add named-user and named-group entries. setfacl adds or removes them, getfacl shows them, a mask entry caps the effective permissions of named entries and the group class, and default ACLs on a directory are inherited by new files created inside it. Windows NTFS uses ACLs natively: each object has a discretionary ACL of allow and deny entries, usually inherited from the parent folder. FACLs let administrators make a narrow, auditable exception, such as temporary read-only access for one account, without adding that account to a group with broader rights or opening the resource to everyone. Because entries do not appear in a basic ls listing (only a '+' marker does), they can be forgotten, so time-limited entries should be tracked and removed, and permissions reviews should include ACL entries.",
+   "when_to_use": "Use a FACL entry when one user or group needs access that differs from the owner/group/other model, especially a temporary or read-only exception, rather than widening group membership or world permissions.",
+   "distinctions": [
+    "FACL vs mode bits: chmod sets only owner, group and others; a FACL adds entries for specific named users and groups.",
+    "File ACL vs network ACL: a file ACL controls access to file system objects; a network ACL filters traffic on routers or firewalls.",
+    "FACL (discretionary) vs SELinux (mandatory): owners can change ACLs; SELinux policy is enforced by the system regardless of owner wishes."
+   ],
+   "misconceptions": [
+    "\"If ls -l shows 750, nobody else has access.\" A '+' after the mode bits means ACL entries may grant more.",
+    "\"Adding a user to the group is the simplest safe option.\" Group membership brings every right the group has, which may include write."
+   ],
+   "sources": [
+    {
+     "citation": "Linux acl(5), setfacl(1), getfacl(1) manual pages",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "POSIX.1e draft standard (withdrawn), ACL model",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "Microsoft documentation: access control lists",
+     "basis": "agent_knowledge"
+    }
+   ],
+   "uncertain": [
+    "\"File System Access Control List\" is the official SY0-701 expansion; FACL is not a formally standardized acronym, and usage varies."
+   ],
+   "note_id": "AN-36",
+   "assessment_ids": [
+    "Q2293"
+   ],
+   "content_review": {
+    "batch": "acronym-batch-threatops",
+    "status": "independent_agent_reviewed",
+    "independently_verified": false
+   }
+  },
+  {
+   "title": "Leadership titles, ISSO, ERP and CAR: who decides, what is at stake, how fixes are tracked",
+   "objective_ids": [
+    "5.1",
+    "5.2",
+    "4.3"
+   ],
+   "concept_ids": [
+    "5.1-C23",
+    "5.1-C24",
+    "5.2-C38",
+    "4.3-C32"
+   ],
+   "acronym_ids": [
+    "ACR-037",
+    "ACR-045",
+    "ACR-051",
+    "ACR-131",
+    "ACR-080",
+    "ACR-028"
+   ],
+   "explanation": "Security+ scenarios name executives to show who has authority, so recognize the titles. The CIO (Chief Information Officer) runs the organization's IT function and usually owns IT budgets and service delivery. The CTO (Chief Technology Officer) typically leads technology strategy or product engineering; in some firms the CIO and CTO roles overlap. The CSO (Chief Security Officer) is a senior executive accountable for security, sometimes covering physical as well as information security; many organizations use CISO for the information-security leader instead. These executives usually report to the CEO or another senior executive, brief the board and often sit on security or risk committees, which is where security risk reaches governance. An ISSO (Information Systems Security Officer), a title common in US government programs, handles day-to-day security of a specific system: maintaining its security documentation, monitoring controls and supporting the system owner, without necessarily being that owner. ERP (Enterprise Resource Planning) is an integrated business suite for finance, HR, procurement and supply chain. Because it concentrates payment, payroll and personal data, an ERP outage or compromise usually ranks near the top of a business impact analysis. A CAR (Corrective Action Report) documents a finding or nonconformity, its root cause, the corrective action, an owner, a due date and how the fix will be verified, turning vulnerability or audit reporting into tracked remediation.",
+   "when_to_use": "Use these titles to identify who has authority or accountability in a governance scenario; treat ERP as a high-impact business system, and use a CAR when a finding needs an owned, verified fix.",
+   "distinctions": [
+    "CSO versus CISO: both are security executives; CSO can be broader (including physical security), while CISO focuses on information security. Exact scope varies by organization.",
+    "ISSO versus system owner: the ISSO supports and operates security for a system; the owner is accountable for it and accepts its risk.",
+    "A CAR versus a vulnerability report: the report states status and findings; the CAR assigns and tracks the fix for a specific finding through verification."
+   ],
+   "misconceptions": [
+    "\"The CIO and CSO are the same job.\" The CIO delivers IT services; the CSO is accountable for security, and separating them avoids one person both running and checking IT.",
+    "\"An ERP system is just back-office software, so it is low risk.\" It typically holds financial, payroll and personal data and drives critical business processes."
+   ],
+   "sources": [
+    {
+     "citation": "NIST SP 800-37 Rev. 2 (Risk Management Framework roles, including system owner and system security officer)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "Common industry usage of executive titles (CIO, CTO, CSO, CISO)",
+     "basis": "agent_knowledge"
+    }
+   ],
+   "uncertain": [
+    "Executive title scope (CIO, CTO, CSO) varies by organization; the descriptions are typical, not fixed definitions.",
+    "The concept anchors (5.1-C23 Boards, 5.1-C24 Committees, 5.2-C38 BIA) are study-context links chosen by the agent; the acronym inventory records that these titles do not map to a specific 5.1 role node.",
+    "NIST SP 800-37 Rev. 2 uses 'system security officer'; ISSO is the common US government title for that role. Not checked against a fetched source in this task."
+   ],
+   "note_id": "AN-08",
+   "assessment_ids": [],
+   "content_review": {
+    "batch": "acronym-batch-vocab",
+    "status": "independent_agent_reviewed",
+    "independently_verified": false
+   }
+  },
+  {
+   "title": "Network links and providers: UTP, CSU, DSL, MAN, ISP and PPP",
+   "objective_ids": [
+    "3.2",
+    "2.3",
+    "4.1"
+   ],
+   "concept_ids": [
+    "3.2-C04",
+    "2.3-C16",
+    "4.1-C27"
+   ],
+   "acronym_ids": [
+    "ACR-303",
+    "ACR-049",
+    "ACR-072",
+    "ACR-143",
+    "ACR-130",
+    "ACR-209"
+   ],
+   "explanation": "These terms describe how sites and users physically and logically connect, which determines where traffic can be intercepted or disrupted. UTP (Unshielded Twisted Pair) is the common copper Ethernet cable; anyone with access to a cable run, patch panel or open wall port can tap or plug into it, so physical access to wiring is part of network security, and fiber is harder to tap without detection. A CSU (Channel Service Unit), usually paired with a DSU as a CSU/DSU, terminates a digital leased line such as a T1 at the customer premises, just on the customer side of the demarcation point between carrier and customer responsibility. DSL (Digital Subscriber Line) delivers broadband over telephone copper and is common for small offices and remote workers, whose consumer-grade routers may be poorly managed. A MAN (Metropolitan Area Network) spans a city, for example linking campus buildings or branch offices, often over carrier links. An ISP (Internet Service Provider) is the upstream provider of internet access, so its outages and security are an inherited dependency; ISPs can also help absorb DDoS traffic upstream. PPP (Point-to-Point Protocol) is a layer 2 protocol for direct links such as dial-up and, as PPPoE, many DSL connections; it can authenticate the link with PAP or CHAP.",
+   "when_to_use": "Recognize these when a scenario describes how a site or user connects, so you can spot the dependency (ISP, carrier circuit) or exposure (accessible cabling, unmanaged remote router).",
+   "distinctions": [
+    "MAN versus LAN and WAN: a LAN covers a building or campus, a MAN a city, a WAN larger regions; size does not decide trust, so links between sites still need encryption.",
+    "PPP versus a VPN: PPP frames and can authenticate a single link; it does not by itself provide end-to-end encryption across the internet."
+   ],
+   "misconceptions": [
+    "\"Traffic on a carrier or ISP link is private because it is a dedicated service.\" The provider and anyone with access to its equipment can see unencrypted traffic, so encrypt sensitive traffic end to end.",
+    "\"Copper cabling inside the building is trusted.\" Accessible UTP runs and live wall ports let an intruder connect or tap; use port security and 802.1X."
+   ],
+   "sources": [
+    {
+     "citation": "RFC 1661 (The Point-to-Point Protocol)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "RFC 2516 (PPP over Ethernet)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "RFC 1334 (PPP authentication protocols: PAP and CHAP)",
+     "basis": "agent_knowledge"
+    }
+   ],
+   "uncertain": [],
+   "note_id": "AN-09",
+   "assessment_ids": [],
+   "content_review": {
+    "batch": "acronym-batch-vocab",
+    "status": "independent_agent_reviewed",
+    "independently_verified": false
+   }
+  },
+  {
+   "title": "Voice, video and messaging channels: POTS, PBX, VTC, MMS and IRC",
+   "objective_ids": [
+    "3.2",
+    "2.2"
+   ],
+   "concept_ids": [
+    "3.2-C04",
+    "2.2-C06",
+    "2.2-C03"
+   ],
+   "acronym_ids": [
+    "ACR-208",
+    "ACR-193",
+    "ACR-313",
+    "ACR-152",
+    "ACR-127"
+   ],
+   "explanation": "Communication systems are easy to overlook in a security review. POTS (Plain Old Telephone Service) is the analog phone line. Some alarm panels, elevator phones, fax machines and out-of-band management modems still use it, and a forgotten modem on a POTS line can provide a path around the firewall. A PBX (Private Branch Exchange) is an organization's own telephone switch, which routes internal extensions and outside lines; modern ones are often IP-based servers. PBX risks include toll fraud (attackers routing expensive calls through the system), weak voicemail or admin PINs and exposed management interfaces. VTC (Video Teleconferencing) covers meeting rooms and conferencing platforms. Its risks include uninvited participants, cameras and microphones in sensitive rooms, unprotected recordings and unpatched room systems. MMS (the official expansion is Multimedia Message Service; Multimedia Messaging Service is more common) extends SMS text messaging with images, audio and video. Media in messages is a parsing attack surface: the 2015 Android Stagefright flaws could be triggered by a crafted MMS. IRC (Internet Relay Chat) is an old text-chat protocol. Early botnets often used IRC channels for command and control, so unexpected outbound IRC traffic from a server can indicate infection.",
+   "when_to_use": "Include telephone lines, phone switches, conferencing systems and messaging channels in asset inventories and threat-vector analysis instead of assuming they sit outside IT security.",
+   "distinctions": [
+    "PBX versus a voice call vector: a voice call (vishing) attacks people through the channel; a PBX is infrastructure that can itself be misconfigured or abused.",
+    "MMS versus SMS: SMS carries short text; MMS adds media, which adds parsing attack surface. Both are weak for one-time codes because of SIM swapping and interception."
+   ],
+   "misconceptions": [
+    "\"Analog phone lines are not a network risk.\" A modem attached to a POTS line can bypass perimeter controls.",
+    "\"IRC is obsolete, so its traffic can be ignored.\" Unexpected IRC from a server is a classic sign of bot command-and-control traffic."
+   ],
+   "sources": [
+    {
+     "citation": "Common industry usage (telephony and messaging terminology)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "CVE-2015-1538 and related Stagefright CVEs (Android libstagefright)",
+     "basis": "agent_knowledge"
+    }
+   ],
+   "uncertain": [
+    "The 2015 Stagefright details (MMS as a delivery path) are from agent knowledge, not a source fetched in this task.",
+    "PBX has no concept link in the acronym inventory; 2.2-C06 Voice call and 3.2-C04 Connectivity are study-context anchors chosen by the agent, and the note keeps PBX (infrastructure) separate from the voice-call vector."
+   ],
+   "note_id": "AN-10",
+   "assessment_ids": [],
+   "content_review": {
+    "batch": "acronym-batch-vocab",
+    "status": "independent_agent_reviewed",
+    "independently_verified": false
+   }
+  },
+  {
+   "title": "Mobile and specialized hardware: SIM, ESN, PED, USB OTG, MFD/MFP, FPGA and UAV",
+   "objective_ids": [
+    "4.1",
+    "2.2",
+    "4.2",
+    "3.1"
+   ],
+   "concept_ids": [
+    "4.1-C21",
+    "4.1-C18",
+    "2.2-C07",
+    "4.2-C04",
+    "3.1-C12"
+   ],
+   "acronym_ids": [
+    "ACR-257",
+    "ACR-081",
+    "ACR-198",
+    "ACR-301",
+    "ACR-149",
+    "ACR-150",
+    "ACR-086",
+    "ACR-293"
+   ],
+   "explanation": "A SIM (Subscriber Identity Module) is the smart card or embedded eSIM that holds the subscriber identity and keys used to authenticate a phone to its carrier. If an attacker persuades the carrier to move a number to their SIM (SIM swapping), they receive the victim's calls and SMS codes. The ESN (Electronic Serial Number) is a legacy identifier for handsets on older CDMA networks, superseded by newer device identifiers. PED (Personal Electronic Device) is a broad term for phones, tablets, watches and similar devices; policies often restrict PEDs in secure areas and govern their use for work, as in BYOD. USB OTG (USB On the Go) lets a phone or tablet act as a USB host, so it can mount flash drives or accept keyboards, a path for moving data or malware that device-control policies should consider. An MFD (Multifunction Device) or MFP (Multifunction Printer) combines print, scan, copy and fax. Many store document images on internal drives and run network services, so they belong in the asset inventory and need patching and sanitization at disposal. An FPGA (Field Programmable Gate Array) is a reconfigurable chip used in embedded and network devices; its configuration file should be protected like firmware. A UAV (Unmanned Aerial Vehicle), or drone, can carry cameras or radio equipment over a facility, and an organization's own UAVs are embedded systems with firmware and control links.",
+   "when_to_use": "Recognize these devices when a scenario involves mobile identity, personal devices in secure areas, office equipment, or specialized and airborne hardware that needs inventory, hardening or a usage policy.",
+   "distinctions": [
+    "SIM versus device identifiers: the SIM identifies the subscriber account; an ESN (or modern IMEI) identifies the handset hardware.",
+    "MFD versus MFP: the official list includes both; MFP emphasizes the printer, MFD the general device. The security concerns are the same."
+   ],
+   "misconceptions": [
+    "\"A printer is not a computer.\" An MFP runs an operating system, network services and often stores scanned documents.",
+    "\"Drones are only a physical-security concern.\" A UAV can also carry wireless attack or surveillance equipment, and company-owned drones have firmware and radio links to secure."
+   ],
+   "sources": [
+    {
+     "citation": "3GPP specifications for SIM/USIM subscriber authentication (common industry usage)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "USB On-The-Go supplement to the USB 2.0 specification (USB-IF)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "NIST SP 800-88 Rev. 1 (media sanitization, applies to device storage)",
+     "basis": "agent_knowledge"
+    }
+   ],
+   "uncertain": [
+    "UAV has no concept link in the acronym inventory, which notes that the v5.0 objectives name no drone topic; 3.1-C12 Embedded systems is a study-context anchor chosen by the agent.",
+    "ESN details (CDMA-era identifier, replaced by newer identifiers) are from agent knowledge and were not checked against a fetched source in this task."
+   ],
+   "note_id": "AN-11",
+   "assessment_ids": [],
+   "content_review": {
+    "batch": "acronym-batch-vocab",
+    "status": "independent_agent_reviewed",
+    "independently_verified": false
+   }
+  },
+  {
+   "title": "Web vocabulary: HTML, URI, and SHTTP (not HTTPS)",
+   "objective_ids": [
+    "2.3",
+    "4.5"
+   ],
+   "concept_ids": [
+    "2.3-C10",
+    "4.5-C10",
+    "4.5-C01"
+   ],
+   "acronym_ids": [
+    "ACR-104",
+    "ACR-298",
+    "ACR-255"
+   ],
+   "explanation": "HTML (Hypertext Markup Language) is the markup language that structures web pages. Browsers treat certain HTML elements and attributes as places to run script, which is why cross-site scripting works: if an application inserts untrusted input into a page without encoding it for that HTML context, the browser runs it as code. A URI (Uniform Resource Identifier) is the general syntax for naming or locating a resource, such as https://example.com/login?next=/admin. A URL is a URI that gives a resource's location. URL scanning and web filtering analyze the parts of a URI (scheme, host, path and query) because attackers hide tricks there, such as look-alike hosts, misleading user-info text before an @ sign, or encoded payloads in parameters. SHTTP (Secure Hypertext Transfer Protocol, also written S-HTTP) is a separate, obsolete protocol, not HTTPS. Defined in RFC 2660 as an experimental protocol, it protected individual HTTP messages at the application layer, with per-message encryption and signatures. It was never widely deployed. HTTPS instead runs ordinary HTTP inside a TLS-protected connection and is the current standard. If a question mentions SHTTP, do not treat it as another name for HTTPS.",
+   "when_to_use": "Use HTML and URI vocabulary when analyzing injection flaws and suspicious links; recognize SHTTP only as a historical, distinct protocol when it appears in an acronym list.",
+   "distinctions": [
+    "SHTTP versus HTTPS: SHTTP secures individual messages within HTTP; HTTPS secures the whole connection with TLS. Only HTTPS is in current use.",
+    "URI versus URL: URI is the umbrella term; a URL is a URI that gives the resource's location."
+   ],
+   "misconceptions": [
+    "\"SHTTP is just another way to write HTTPS.\" They are different protocols; SHTTP (RFC 2660) is obsolete and HTTPS (HTTP over TLS) replaced it in practice.",
+    "\"A link is safe if the domain name appears somewhere in it.\" The trusted name may be in the path, query or user-info part of the URI rather than the host."
+   ],
+   "sources": [
+    {
+     "citation": "RFC 3986 (Uniform Resource Identifier: Generic Syntax)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "RFC 2660 (The Secure HyperText Transfer Protocol)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "RFC 2818 (HTTP Over TLS)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "WHATWG HTML Living Standard",
+     "basis": "agent_knowledge"
+    }
+   ],
+   "uncertain": [
+    "SHTTP has no concept link in the acronym inventory, which avoided 4.5-C01 to prevent conflation. 4.5-C01 is used here only as the contrast anchor, and the note states that the two protocols are distinct.",
+    "The repository acronym inventory records that the RFC Editor now lists RFC 2660 as Historic; this agent did not re-fetch that status in this task.",
+    "The 4.5-C10 concept keywords expand URL as 'Universal Resource Locator'; the standard expansion is Uniform Resource Locator (RFC 3986 terminology). This note does not expand URL to avoid a conflict; reviewers may wish to check that keyword."
+   ],
+   "note_id": "AN-12",
+   "assessment_ids": [],
+   "content_review": {
+    "batch": "acronym-batch-vocab",
+    "status": "independent_agent_reviewed",
+    "independently_verified": false
+   }
+  },
+  {
+   "title": "Development and service models: RAD, SDLM, UAT, P2P and MaaS",
+   "objective_ids": [
+    "5.1",
+    "1.3",
+    "3.1",
+    "4.4"
+   ],
+   "concept_ids": [
+    "5.1-C08",
+    "1.3-C05",
+    "3.1-C06",
+    "4.4-C03"
+   ],
+   "acronym_ids": [
+    "ACR-217",
+    "ACR-248",
+    "ACR-292",
+    "ACR-185",
+    "ACR-139"
+   ],
+   "explanation": "An SDLM (Software Development Lifecycle Methodology; SDLC methodology is the more common phrase) is the process model a team follows to build software, such as waterfall, agile or RAD. An SDLC policy applies security to whichever methodology is used. RAD (Rapid Application Development) builds software through quick prototypes and frequent user feedback rather than long up-front design. Its speed is useful, but security reviews and testing must be built into each iteration rather than skipped. UAT (User Acceptance Testing) is the stage where business users confirm a system meets their requirements before go-live. It produces useful test results, but it checks fitness for purpose, not security, so it does not replace security testing. UAT environments should also avoid unmasked production data. P2P (Peer to Peer) networks have nodes that communicate directly instead of through a central server. P2P file sharing can leak data and spread malware, and some botnets use P2P command and control, which has no single server to take down. MaaS (Monitoring as a Service) is a provider-run service that monitors infrastructure and applications. It adds visibility without in-house tooling, but the provider receives telemetry and often privileged access, so it is also a third-party dependency.",
+   "when_to_use": "Recognize these when a scenario describes how software is built and accepted, a decentralized network, or outsourced monitoring.",
+   "distinctions": [
+    "UAT versus security testing: UAT asks whether users accept the functionality; security testing asks whether controls hold against misuse.",
+    "MaaS acronym ambiguity: in other contexts MaaS can mean Malware as a Service or Mobility as a Service; the SY0-701 list expands it as Monitoring as a Service."
+   ],
+   "misconceptions": [
+    "\"If users signed off in UAT, the release is secure.\" Acceptance testing does not test for vulnerabilities.",
+    "\"P2P has no central server, so it is harder to monitor and therefore safe.\" Decentralization removes a single point of failure for both legitimate users and attackers; it does not make content trustworthy."
+   ],
+   "sources": [
+    {
+     "citation": "NIST SP 800-218 (Secure Software Development Framework)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "Common industry usage (RAD, UAT, P2P, MaaS)",
+     "basis": "agent_knowledge"
+    }
+   ],
+   "uncertain": [
+    "SDLM is an uncommon abbreviation; the official expansion is used as given."
+   ],
+   "note_id": "AN-13",
+   "assessment_ids": [],
+   "content_review": {
+    "batch": "acronym-batch-vocab",
+    "status": "independent_agent_reviewed",
+    "independently_verified": false
+   }
+  },
+  {
+   "title": "AI and ML in security, and RACE behind RIPEMD",
+   "objective_ids": [
+    "4.5",
+    "2.2",
+    "1.4"
+   ],
+   "concept_ids": [
+    "4.5-C28",
+    "2.2-C06",
+    "1.4-C23"
+   ],
+   "acronym_ids": [
+    "ACR-006",
+    "ACR-151",
+    "ACR-216"
+   ],
+   "explanation": "AI (Artificial Intelligence) is the broad field of systems that perform tasks associated with human judgment, such as classifying, predicting or generating content. ML (Machine Learning) is a subset of AI in which a model learns patterns from training data instead of following hand-written rules. Defenders use ML in tools such as user behavior analytics, spam filtering and endpoint detection to flag activity that deviates from learned baselines. These detections are probabilistic: they produce false positives and false negatives and need tuning and analyst review. Attackers also use AI, for example to write convincing phishing text or to clone a known person's voice for a vishing call, so verification through an independent channel matters more than how authentic a message sounds. AI systems are also targets, including through poisoned training data and prompt injection against language-model applications. RACE (Research and Development in Advanced Communications Technologies in Europe) was a European Community research program of the late 1980s and early 1990s. Its RIPE project produced the RIPEMD hash family (RACE Integrity Primitives Evaluation Message Digest), which explains why RACE appears in the acronym list. RIPEMD-160 is a 160-bit hash function, less widely used today than SHA-2.",
+   "when_to_use": "Recognize AI and ML when a scenario describes adaptive or learned detection, or AI-generated social engineering; recognize RACE only as the origin of the RIPEMD name.",
+   "distinctions": [
+    "ML versus rule-based detection: rules match patterns someone wrote; ML flags deviations from learned behavior, so it can catch novel activity but needs a baseline and tuning.",
+    "AI versus ML: ML is one approach within AI, not a synonym for it."
+   ],
+   "misconceptions": [
+    "\"An AI-based security tool removes the need for analysts.\" ML detections can be wrong and still need validation and tuning.",
+    "\"RACE is a cryptographic algorithm.\" It is the research program; RIPEMD is the hash function."
+   ],
+   "sources": [
+    {
+     "citation": "NIST AI 100-2 E2023 (Adversarial Machine Learning: A Taxonomy and Terminology)",
+     "basis": "agent_knowledge"
+    },
+    {
+     "citation": "RIPEMD-160 design paper, Dobbertin, Bosselaers and Preneel (1996)",
+     "basis": "agent_knowledge"
+    }
+   ],
+   "uncertain": [
+    "AI and ML have no concept link in the acronym inventory, which found no AI/ML topic in the v5.0 objective body; 4.5-C28 UBA and 2.2-C06 Voice call are study-context anchors chosen by the agent, and analytics methods are vendor-specific.",
+    "The NIST AI 100-2 edition identifier is from agent knowledge and was not fetched in this task."
+   ],
+   "note_id": "AN-14",
+   "assessment_ids": [],
+   "content_review": {
+    "batch": "acronym-batch-vocab",
+    "status": "independent_agent_reviewed",
+    "independently_verified": false
+   }
+  }
+ ],
+ "question_targets": {
+  "Q2230": [
+   "ACR-046",
+   "ACR-186"
+  ],
+  "Q2231": [
+   "ACR-311"
+  ],
+  "Q2232": [
+   "ACR-279"
+  ],
+  "Q2233": [
+   "ACR-306",
+   "ACR-305"
+  ],
+  "Q2234": [
+   "ACR-266"
+  ],
+  "Q2235": [
+   "ACR-181"
+  ],
+  "Q2236": [
+   "ACR-196"
+  ],
+  "Q2237": [
+   "ACR-107"
+  ],
+  "Q2238": [
+   "ACR-019"
+  ],
+  "Q2239": [
+   "ACR-070"
+  ],
+  "Q2240": [
+   "ACR-040"
+  ],
+  "Q2241": [
+   "ACR-042"
+  ],
+  "Q2242": [
+   "ACR-161"
+  ],
+  "Q2243": [
+   "ACR-228"
+  ],
+  "Q2244": [
+   "ACR-203"
+  ],
+  "Q2245": [
+   "ACR-202"
+  ],
+  "Q2246": [
+   "ACR-069"
+  ],
+  "Q2247": [
+   "ACR-036"
+  ],
+  "Q2321": [
+   "ACR-059"
+  ],
+  "Q2322": [
+   "ACR-059"
+  ],
+  "Q2323": [
+   "ACR-113"
+  ],
+  "Q2324": [
+   "ACR-325",
+   "ACR-050"
+  ],
+  "Q2325": [
+   "ACR-325"
+  ],
+  "Q2326": [
+   "ACR-034"
+  ],
+  "Q2327": [
+   "ACR-050"
+  ],
+  "Q2328": [
+   "ACR-132"
+  ],
+  "Q2329": [
+   "ACR-075"
+  ],
+  "Q2330": [
+   "ACR-077"
+  ],
+  "Q2331": [
+   "ACR-071"
+  ],
+  "Q2332": [
+   "ACR-142"
+  ],
+  "Q2333": [
+   "ACR-142"
+  ],
+  "Q2334": [
+   "ACR-043"
+  ],
+  "Q2335": [
+   "ACR-227"
+  ],
+  "Q2336": [
+   "ACR-215"
+  ],
+  "Q2337": [
+   "ACR-214",
+   "ACR-079"
+  ],
+  "Q2338": [
+   "ACR-244"
+  ],
+  "Q2339": [
+   "ACR-244"
+  ],
+  "Q2340": [
+   "ACR-079"
+  ],
+  "Q2341": [
+   "ACR-251"
+  ],
+  "Q2342": [
+   "ACR-134"
+  ],
+  "Q2343": [
+   "ACR-177"
+  ],
+  "Q2344": [
+   "ACR-184",
+   "ACR-205"
+  ],
+  "Q2345": [
+   "ACR-205"
+  ],
+  "Q2346": [
+   "ACR-199"
+  ],
+  "Q2347": [
+   "ACR-235"
+  ],
+  "Q2348": [
+   "ACR-235"
+  ],
+  "Q2349": [
+   "ACR-201"
+  ],
+  "Q2350": [
+   "ACR-092"
+  ],
+  "Q2248": [
+   "ACR-102"
+  ],
+  "Q2249": [
+   "ACR-287"
+  ],
+  "Q2250": [
+   "ACR-102",
+   "ACR-287"
+  ],
+  "Q2251": [
+   "ACR-027"
+  ],
+  "Q2252": [
+   "ACR-027"
+  ],
+  "Q2253": [
+   "ACR-173"
+  ],
+  "Q2254": [
+   "ACR-138"
+  ],
+  "Q2255": [
+   "ACR-189"
+  ],
+  "Q2256": [
+   "ACR-189"
+  ],
+  "Q2257": [
+   "ACR-321"
+  ],
+  "Q2258": [
+   "ACR-315"
+  ],
+  "Q2259": [
+   "ACR-322"
+  ],
+  "Q2260": [
+   "ACR-167"
+  ],
+  "Q2261": [
+   "ACR-204"
+  ],
+  "Q2262": [
+   "ACR-032"
+  ],
+  "Q2263": [
+   "ACR-261",
+   "ACR-262"
+  ],
+  "Q2264": [
+   "ACR-261"
+  ],
+  "Q2265": [
+   "ACR-207",
+   "ACR-120"
+  ],
+  "Q2266": [
+   "ACR-120"
+  ],
+  "Q2267": [
+   "ACR-093"
+  ],
+  "Q2268": [
+   "ACR-093"
+  ],
+  "Q2269": [
+   "ACR-187"
+  ],
+  "Q2270": [
+   "ACR-296"
+  ],
+  "Q2295": [
+   "ACR-013"
+  ],
+  "Q2296": [
+   "ACR-141"
+  ],
+  "Q2297": [
+   "ACR-024"
+  ],
+  "Q2298": [
+   "ACR-111",
+   "ACR-163"
+  ],
+  "Q2299": [
+   "ACR-294",
+   "ACR-123"
+  ],
+  "Q2300": [
+   "ACR-282"
+  ],
+  "Q2301": [
+   "ACR-066"
+  ],
+  "Q2302": [
+   "ACR-191"
+  ],
+  "Q2303": [
+   "ACR-308"
+  ],
+  "Q2304": [
+   "ACR-291"
+  ],
+  "Q2305": [
+   "ACR-020"
+  ],
+  "Q2306": [
+   "ACR-180"
+  ],
+  "Q2307": [
+   "ACR-114"
+  ],
+  "Q2308": [
+   "ACR-146"
+  ],
+  "Q2309": [
+   "ACR-155"
+  ],
+  "Q2310": [
+   "ACR-210"
+  ],
+  "Q2311": [
+   "ACR-135"
+  ],
+  "Q2312": [
+   "ACR-096"
+  ],
+  "Q2313": [
+   "ACR-220"
+  ],
+  "Q2314": [
+   "ACR-276"
+  ],
+  "Q2315": [
+   "ACR-118"
+  ],
+  "Q2316": [
+   "ACR-273"
+  ],
+  "Q2317": [
+   "ACR-234"
+  ],
+  "Q2318": [
+   "ACR-310"
+  ],
+  "Q2319": [
+   "ACR-170"
+  ],
+  "Q2320": [
+   "ACR-317"
+  ],
+  "Q2271": [
+   "ACR-007"
+  ],
+  "Q2272": [
+   "ACR-278"
+  ],
+  "Q2273": [
+   "ACR-281"
+  ],
+  "Q2274": [
+   "ACR-183"
+  ],
+  "Q2275": [
+   "ACR-015"
+  ],
+  "Q2276": [
+   "ACR-290"
+  ],
+  "Q2277": [
+   "ACR-033"
+  ],
+  "Q2278": [
+   "ACR-038"
+  ],
+  "Q2279": [
+   "ACR-231"
+  ],
+  "Q2280": [
+   "ACR-221"
+  ],
+  "Q2281": [
+   "ACR-213"
+  ],
+  "Q2282": [
+   "ACR-270"
+  ],
+  "Q2283": [
+   "ACR-058"
+  ],
+  "Q2284": [
+   "ACR-252"
+  ],
+  "Q2285": [
+   "ACR-063"
+  ],
+  "Q2286": [
+   "ACR-144"
+  ],
+  "Q2287": [
+   "ACR-022",
+   "ACR-295"
+  ],
+  "Q2288": [
+   "ACR-182"
+  ],
+  "Q2289": [
+   "ACR-304"
+  ],
+  "Q2290": [
+   "ACR-018"
+  ],
+  "Q2291": [
+   "ACR-264"
+  ],
+  "Q2292": [
+   "ACR-246"
+  ],
+  "Q2293": [
+   "ACR-083"
+  ],
+  "Q2294": [
+   "ACR-159"
+  ]
+ }
+}

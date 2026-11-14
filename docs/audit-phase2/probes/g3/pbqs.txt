@@ -1,0 +1,1541 @@
+============================== PBQ-0001 Screened subnet firewall rule base
+{
+"scenario": "A retailer is rebuilding the rule base on the firewall that separates the internet, a screened subnet (web_server, mail_relay) and the internal network (user_lan, mgmt_lan, mail_server, db_server). Each internal subnet and server sits on its own firewall interface, so traffic between any two of them also passes through this firewall. The firewall is stateful: return traffic for permitted connections is allowed automatically, and rules are evaluated top to bottom with the first match applied. Anything that matches no rule is denied.",
+"constraints": [
+"Internet users must reach the public web site on web_server using HTTPS only.",
+"Inbound internet mail must be delivered to mail_relay, which forwards it to the internal mail_server. The internet must never reach mail_server directly.",
+"Employees on user_lan may browse internet web sites over HTTPS.",
+"Administrators on mgmt_lan, and only they, manage web_server and mail_relay over SSH. Internal servers are managed through a separate out-of-band network.",
+"Outbound internet mail is sent by a cloud email service and is out of scope for this firewall.",
+"Name resolution is provided by a resolver outside this firewall's scope, so no DNS rule is needed.",
+"web_server reads order data from db_server using its SQL database service.",
+"No other connection is required. Apply least privilege: anything not required must be blocked."
+],
+"exhibits": [
+{
+"title": "Current rule base (under review)",
+"type": "table",
+"columns": [
+"#",
+"Action",
+"Source",
+"Destination",
+"Service"
+],
+"rows": [
+[
+"R1",
+"allow",
+"any",
+"web_server",
+"any"
+],
+[
+"R2",
+"allow",
+"internet",
+"mail_relay",
+"smtp"
+],
+[
+"R3",
+"allow",
+"user_lan",
+"any",
+"any"
+],
+[
+"R4",
+"deny",
+"internet",
+"any",
+"any"
+],
+[
+"R5",
+"allow",
+"mgmt_lan",
+"mail_relay",
+"ssh"
+]
+]
+}
+],
+"tasks": [
+{
+"task_id": "T1",
+"kind": "multi_select",
+"points": 2,
+"select_count": 2,
+"prompt": "Review the current rule base. Select the TWO rules that most clearly violate the stated requirements by allowing far more than is needed.",
+"choices": [
+{
+"id": "R1",
+"label": "R1 allow any -> web_server any"
+},
+{
+"id": "R2",
+"label": "R2 allow internet -> mail_relay smtp"
+},
+{
+"id": "R3",
+"label": "R3 allow user_lan -> any any"
+},
+{
+"id": "R4",
+"label": "R4 deny internet -> any any"
+},
+{
+"id": "R5",
+"label": "R5 allow mgmt_lan -> mail_relay ssh"
+}
+],
+"solution": [
+"R1",
+"R3"
+],
+"explanations": {
+"R1": "Violates least privilege: any source, including the internet, can reach every service on web_server (SSH, HTTP, RDP), not just HTTPS.",
+"R2": "Matches a requirement: inbound mail is delivered to the relay only.",
+"R3": "Violates least privilege: employees can reach every internal server and every internet service on any port, not just HTTPS browsing.",
+"R4": "A broad deny for internet sources is consistent with default-deny; it does not grant access. (It is redundant with the implicit deny but not a violation.)",
+"R5": "Matches a requirement: SSH management of the relay from the management subnet."
+}
+},
+{
+"task_id": "T2",
+"kind": "rule_table",
+"points": 8,
+"max_rules": 8,
+"default_action": "deny",
+"prompt": "Build a replacement rule base (up to 8 rules, evaluated top to bottom) that meets every requirement. Use 'any' only where it does not open more than is needed. Unmatched traffic is denied.",
+"columns": {
+"action": [
+"allow",
+"deny"
+],
+"source": [
+"any",
+"internet",
+"web_server",
+"mail_relay",
+"user_lan",
+"mgmt_lan",
+"mail_server",
+"db_server"
+],
+"destination": [
+"any",
+"internet",
+"web_server",
+"mail_relay",
+"user_lan",
+"mgmt_lan",
+"mail_server",
+"db_server"
+],
+"service": [
+"any",
+"https",
+"http",
+"smtp",
+"ssh",
+"sql",
+"rdp",
+"dns"
+]
+},
+"reference_solution": [
+{
+"action": "allow",
+"source": "internet",
+"destination": "web_server",
+"service": "https"
+},
+{
+"action": "allow",
+"source": "internet",
+"destination": "mail_relay",
+"service": "smtp"
+},
+{
+"action": "allow",
+"source": "mail_relay",
+"destination": "mail_server",
+"service": "smtp"
+},
+{
+"action": "allow",
+"source": "user_lan",
+"destination": "internet",
+"service": "https"
+},
+{
+"action": "allow",
+"source": "mgmt_lan",
+"destination": "web_server",
+"service": "ssh"
+},
+{
+"action": "allow",
+"source": "mgmt_lan",
+"destination": "mail_relay",
+"service": "ssh"
+},
+{
+"action": "allow",
+"source": "web_server",
+"destination": "db_server",
+"service": "sql"
+}
+],
+"test_flows": [
+{
+"id": "F01",
+"source": "internet",
+"destination": "web_server",
+"service": "https",
+"expected": "allow",
+"explanation": "Required: public HTTPS to the web site."
+},
+{
+"id": "F02",
+"source": "internet",
+"destination": "mail_relay",
+"service": "smtp",
+"expected": "allow",
+"explanation": "Required: inbound mail goes to the relay in the screened subnet."
+},
+{
+"id": "F03",
+"source": "mail_relay",
+"destination": "mail_server",
+"service": "smtp",
+"expected": "allow",
+"explanation": "Required: the relay forwards mail inward."
+},
+{
+"id": "F04",
+"source": "user_lan",
+"destination": "internet",
+"service": "https",
+"expected": "allow",
+"explanation": "Required: employee HTTPS browsing."
+},
+{
+"id": "F05",
+"source": "mgmt_lan",
+"destination": "web_server",
+"service": "ssh",
+"expected": "allow",
+"explanation": "Required: administrators manage the web server."
+},
+{
+"id": "F06",
+"source": "mgmt_lan",
+"destination": "mail_relay",
+"service": "ssh",
+"expected": "allow",
+"explanation": "Required: administrators manage the relay."
+},
+{
+"id": "F07",
+"source": "web_server",
+"destination": "db_server",
+"service": "sql",
+"expected": "allow",
+"explanation": "Required: the web tier reads order data."
+},
+{
+"id": "F08",
+"source": "internet",
+"destination": "web_server",
+"service": "http",
+"expected": "deny",
+"explanation": "HTTPS only: cleartext HTTP to the web site is not required."
+},
+{
+"id": "F09",
+"source": "internet",
+"destination": "web_server",
+"service": "ssh",
+"expected": "deny",
+"explanation": "Management from the internet is not allowed; only mgmt_lan uses SSH."
+},
+{
+"id": "F10",
+"source": "internet",
+"destination": "mail_server",
+"service": "smtp",
+"expected": "deny",
+"explanation": "The internet must never reach the internal mail server directly."
+},
+{
+"id": "F11",
+"source": "internet",
+"destination": "db_server",
+"service": "sql",
+"expected": "deny",
+"explanation": "The database is reachable only from the web tier."
+},
+{
+"id": "F12",
+"source": "user_lan",
+"destination": "web_server",
+"service": "ssh",
+"expected": "deny",
+"explanation": "Only administrators on mgmt_lan may use SSH to screened-subnet hosts."
+},
+{
+"id": "F13",
+"source": "user_lan",
+"destination": "db_server",
+"service": "sql",
+"expected": "deny",
+"explanation": "Employees have no requirement to query the database directly."
+},
+{
+"id": "F14",
+"source": "user_lan",
+"destination": "internet",
+"service": "rdp",
+"expected": "deny",
+"explanation": "Browsing is HTTPS only; outbound RDP is not required."
+},
+{
+"id": "F15",
+"source": "web_server",
+"destination": "user_lan",
+"service": "rdp",
+"expected": "deny",
+"explanation": "A screened-subnet host must not initiate connections into the user network."
+},
+{
+"id": "F16",
+"source": "mail_relay",
+"destination": "db_server",
+"service": "sql",
+"expected": "deny",
+"explanation": "Only the web server needs the database."
+},
+{
+"id": "F17",
+"source": "web_server",
+"destination": "internet",
+"service": "https",
+"expected": "deny",
+"explanation": "Outbound connections from the web server are not required, so least privilege blocks them."
+},
+{
+"id": "F18",
+"source": "mgmt_lan",
+"destination": "db_server",
+"service": "rdp",
+"expected": "deny",
+"explanation": "Management access was required only for the screened-subnet hosts, over SSH."
+},
+{
+"id": "F19",
+"source": "internet",
+"destination": "mail_relay",
+"service": "https",
+"expected": "deny",
+"explanation": "The relay offers only SMTP to the internet; HTTPS is for the web server alone."
+},
+{
+"id": "F20",
+"source": "internet",
+"destination": "mail_relay",
+"service": "ssh",
+"expected": "deny",
+"explanation": "SSH management of the relay is allowed only from mgmt_lan."
+},
+{
+"id": "F21",
+"source": "mail_relay",
+"destination": "internet",
+"service": "smtp",
+"expected": "deny",
+"explanation": "Outbound mail is out of scope (handled by a cloud service), so the relay needs no outbound SMTP."
+},
+{
+"id": "F22",
+"source": "mail_relay",
+"destination": "mail_server",
+"service": "ssh",
+"expected": "deny",
+"explanation": "The relay may only hand mail to the internal server, not open management sessions."
+},
+{
+"id": "F23",
+"source": "user_lan",
+"destination": "mgmt_lan",
+"service": "https",
+"expected": "deny",
+"explanation": "Employees' HTTPS is for internet sites, not lateral access to the management network."
+},
+{
+"id": "F24",
+"source": "mgmt_lan",
+"destination": "db_server",
+"service": "ssh",
+"expected": "deny",
+"explanation": "SSH management was required only for the screened-subnet hosts."
+},
+{
+"id": "F25",
+"source": "mgmt_lan",
+"destination": "web_server",
+"service": "rdp",
+"expected": "deny",
+"explanation": "Management uses SSH only."
+},
+{
+"id": "F26",
+"source": "mgmt_lan",
+"destination": "mail_relay",
+"service": "rdp",
+"expected": "deny",
+"explanation": "Management uses SSH only."
+},
+{
+"id": "F27",
+"source": "web_server",
+"destination": "mail_server",
+"service": "sql",
+"expected": "deny",
+"explanation": "The web tier needs the database server only."
+},
+{
+"id": "F28",
+"source": "web_server",
+"destination": "db_server",
+"service": "ssh",
+"expected": "deny",
+"explanation": "The web tier needs only the database service, not shell access to the database host."
+},
+{
+"id": "F29",
+"source": "user_lan",
+"destination": "db_server",
+"service": "https",
+"expected": "deny",
+"explanation": "Employee HTTPS is for internet sites; it must not reach internal servers."
+},
+{
+"id": "F30",
+"source": "user_lan",
+"destination": "mail_server",
+"service": "https",
+"expected": "deny",
+"explanation": "Employee HTTPS is for internet sites; it must not reach internal servers."
+},
+{
+"id": "F31",
+"source": "user_lan",
+"destination": "internet",
+"service": "http",
+"expected": "deny",
+"explanation": "Browsing is HTTPS only."
+},
+{
+"id": "F32",
+"source": "mail_server",
+"destination": "mail_relay",
+"service": "smtp",
+"expected": "deny",
+"explanation": "Outbound mail is out of scope, so the internal server does not send to the relay."
+},
+{
+"id": "F33",
+"source": "mgmt_lan",
+"destination": "internet",
+"service": "https",
+"expected": "deny",
+"explanation": "Only user_lan was granted internet browsing."
+},
+{
+"id": "F34",
+"source": "db_server",
+"destination": "web_server",
+"service": "sql",
+"expected": "deny",
+"explanation": "The web server initiates database connections; replies are handled statefully, so the reverse direction is not needed."
+},
+{
+"id": "F35",
+"source": "user_lan",
+"destination": "mail_server",
+"service": "smtp",
+"expected": "deny",
+"explanation": "No requirement gives employees direct SMTP to the mail server; only the relay delivers inbound mail to it."
+}
+],
+"permitted_generalizations": [
+{
+"rule": 1,
+"field": "source"
+},
+{
+"rule": 2,
+"field": "source"
+}
+],
+"permitted_generalizations_rationale": "Allowing any source (including internal users) to reach the public web site over HTTPS, or to submit mail to the relay, exposes nothing beyond the public service itself, so those generalizations are not graded as errors."
+}
+],
+"debrief": "A sound design places only the exposed services in the screened subnet and writes one narrow allow rule per requirement (source, destination and service all specific), relying on default deny for everything else. Stateful inspection means you do not write rules for return traffic. Common mistakes: 'any' as the service on the web server (exposes management ports), letting the internet reach the internal mail server instead of the relay, and broad user rules that allow lateral access to servers. Grading simulates hidden test connections, so any rule set that behaves correctly earns credit."
+}
+============================== PBQ-0002 VPN authentication log investigation
+{
+"scenario": "A SIEM alert fired overnight for the company VPN. You are the on-call analyst and have the authentication excerpt below. Company passwords expire every 90 days; the help desk says a seasonal password pattern such as 'Spring2026!' is common. jlee is a finance clerk who normally works 08:00-17:00 from 198.51.100.0/24 and was due to enroll in MFA last week. mgarcia's normal address is 198.51.100.7. svc_backup runs a nightly job from the backup server at 10.0.5.20.",
+"constraints": [
+"Times are UTC on the same day.",
+"Treat the excerpt as complete for this time window."
+],
+"exhibits": [
+{
+"title": "Authentication log excerpt",
+"type": "log",
+"lines": [
+{
+"id": "L00",
+"text": "01:00:00 auth backup: Login SUCCESS user=svc_backup src=10.0.5.20 (scheduled job)"
+},
+{
+"id": "L01",
+"text": "02:01:12 auth sshd: Failed password for invalid user admin from 203.0.113.45"
+},
+{
+"id": "L02",
+"text": "02:01:15 auth vpn: Login FAILED user=akhan src=203.0.113.45 reason=bad_password"
+},
+{
+"id": "L03",
+"text": "02:01:19 auth vpn: Login FAILED user=bsmith src=203.0.113.45 reason=bad_password"
+},
+{
+"id": "L04",
+"text": "02:01:22 auth vpn: Login FAILED user=cnguyen src=203.0.113.45 reason=bad_password"
+},
+{
+"id": "L05",
+"text": "02:01:26 auth vpn: Login FAILED user=dpatel src=203.0.113.45 reason=bad_password"
+},
+{
+"id": "L06",
+"text": "02:01:31 auth vpn: Login SUCCESS user=jlee src=203.0.113.45 mfa=not_enrolled"
+},
+{
+"id": "L07",
+"text": "02:03:40 auth vpn: Session jlee src=203.0.113.45 accessed \\\\files\\finance\\payroll"
+},
+{
+"id": "L08",
+"text": "07:58:02 auth vpn: Login FAILED user=mgarcia src=198.51.100.7 reason=bad_password"
+},
+{
+"id": "L09",
+"text": "07:58:20 auth vpn: Login SUCCESS user=mgarcia src=198.51.100.7 mfa=push_approved"
+}
+]
+}
+],
+"tasks": [
+{
+"task_id": "T1",
+"kind": "multi_select",
+"points": 4,
+"prompt": "Select EVERY log line that is evidence of the malicious activity.",
+"choices": [
+{
+"id": "L00",
+"label": "L00: 01:00:00 auth backup: Login SUCCESS user=svc_backup src=10.0.5.20 (scheduled job)"
+},
+{
+"id": "L01",
+"label": "L01: 02:01:12 auth sshd: Failed password for invalid user admin from 203.0.113.45"
+},
+{
+"id": "L02",
+"label": "L02: 02:01:15 auth vpn: Login FAILED user=akhan src=203.0.113.45 reason=bad_password"
+},
+{
+"id": "L03",
+"label": "L03: 02:01:19 auth vpn: Login FAILED user=bsmith src=203.0.113.45 reason=bad_password"
+},
+{
+"id": "L04",
+"label": "L04: 02:01:22 auth vpn: Login FAILED user=cnguyen src=203.0.113.45 reason=bad_password"
+},
+{
+"id": "L05",
+"label": "L05: 02:01:26 auth vpn: Login FAILED user=dpatel src=203.0.113.45 reason=bad_password"
+},
+{
+"id": "L06",
+"label": "L06: 02:01:31 auth vpn: Login SUCCESS user=jlee src=203.0.113.45 mfa=not_enrolled"
+},
+{
+"id": "L07",
+"label": "L07: 02:03:40 auth vpn: Session jlee src=203.0.113.45 accessed \\\\files\\finance\\payroll"
+},
+{
+"id": "L08",
+"label": "L08: 07:58:02 auth vpn: Login FAILED user=mgarcia src=198.51.100.7 reason=bad_password"
+},
+{
+"id": "L09",
+"label": "L09: 07:58:20 auth vpn: Login SUCCESS user=mgarcia src=198.51.100.7 mfa=push_approved"
+}
+],
+"solution": [
+"L01",
+"L02",
+"L03",
+"L04",
+"L05",
+"L06",
+"L07"
+],
+"explanations": {
+"L01": "Same source address, seconds before the VPN attempts, guessing a generic account name: part of the attacker's sweep.",
+"L02": "One failed attempt for this user from the attacking address, seconds after the others: spraying pattern.",
+"L03": "Another different user, one attempt, same source: spraying pattern.",
+"L04": "Another different user, one attempt, same source: spraying pattern.",
+"L05": "Another different user, one attempt, same source: spraying pattern.",
+"L06": "A success from the attacking address, at 02:01 for a user who works days, on an account with no MFA: very likely a compromised account.",
+"L07": "Post-compromise activity: the attacker's session immediately reaches sensitive finance data.",
+"L08": "A single failure from the user's normal address at the start of the working day, followed by an MFA-approved success: a typo, not an attack.",
+"L09": "Normal login from the user's usual address with MFA approval.",
+"L00": "Expected scheduled service activity from the known backup server."
+}
+},
+{
+"task_id": "T2",
+"kind": "match",
+"points": 3,
+"prompt": "Classify each activity.",
+"items": [
+{
+"id": "A1",
+"label": "Lines L01-L05 from 203.0.113.45"
+},
+{
+"id": "A2",
+"label": "Lines L06-L07 for jlee"
+},
+{
+"id": "A3",
+"label": "Lines L08-L09 for mgarcia"
+}
+],
+"choices": [
+{
+"id": "spray",
+"label": "Password spraying"
+},
+{
+"id": "brute",
+"label": "Brute force against a single account"
+},
+{
+"id": "compromise",
+"label": "Likely compromised account"
+},
+{
+"id": "benign",
+"label": "Benign / no action needed"
+},
+{
+"id": "travel",
+"label": "Impossible travel"
+}
+],
+"solution": {
+"A1": "spray",
+"A2": "compromise",
+"A3": "benign"
+},
+"explanations": {
+"A1": "One or two guesses per account across many accounts from one source avoids lockout thresholds: that is password spraying, not brute force (many guesses against one account).",
+"A2": "The successful login comes from the spraying source, off-hours, without MFA, followed by access to payroll data. Impossible travel needs two distant logins too close in time; here the issue is the source itself.",
+"A3": "One failure then an MFA-approved success from the usual address is ordinary user error."
+}
+},
+{
+"task_id": "T3",
+"kind": "order",
+"points": 3,
+"prompt": "Put the response actions in the order they should occur.",
+"items": [
+{
+"id": "S1",
+"label": "Confirm the alert is a true positive and identify the affected account and attacking source"
+},
+{
+"id": "S2",
+"label": "Disable jlee's account, revoke active VPN sessions and block 203.0.113.45"
+},
+{
+"id": "S3",
+"label": "Remove anything the attacker created (mail forwarding rules, new tokens) and reset the credential"
+},
+{
+"id": "S4",
+"label": "Restore jlee's access with MFA enforced and monitor the account closely"
+},
+{
+"id": "S5",
+"label": "Hold a review: require MFA for every VPN user and add a spraying detection rule"
+}
+],
+"solution": [
+"S1",
+"S2",
+"S3",
+"S4",
+"S5"
+],
+"explanation": "Analysis (confirm it is real and identify the account and source), then containment (stop the active session and source), eradication (remove attacker artifacts and the compromised credential), recovery (return to service safely), and lessons learned (fix the root cause: missing MFA). In a live incident a quick containment step may overlap analysis, but you need enough analysis to scope what to contain."
+}
+],
+"debrief": "Password spraying tries one common password against many accounts to stay under lockout limits; the giveaway is many different usernames from one source with one attempt each. The critical line is the success from the same source on an account without MFA, followed by access to sensitive data. Do not over-read single failures from a user's normal location. The response follows the incident response sequence, and the lessons-learned fix is MFA plus detection of many-user failures from one source."
+}
+============================== PBQ-0003 Secure protocol migration
+{
+"scenario": "An audit of a manufacturing company found several management and data services still using cleartext protocols. You must choose a secure replacement for each, then tell the firewall team which inbound ports on the internal firewall can be closed once every migration is finished.",
+"constraints": [
+"The file-transfer partner has stated it will accept only an SSH-based transfer through a single port.",
+"The admin web console will be HTTPS-only after migration (no redirect listener).",
+"Use the standard port for each replacement protocol."
+],
+"exhibits": [
+{
+"title": "Services found by the audit",
+"type": "table",
+"columns": [
+"Service",
+"Current protocol",
+"Port"
+],
+"rows": [
+[
+"Switch CLI administration",
+"Telnet",
+"TCP 23"
+],
+[
+"Partner file transfer",
+"FTP",
+"TCP 21"
+],
+[
+"Admin web console",
+"HTTP",
+"TCP 80"
+],
+[
+"Network device monitoring",
+"SNMPv2c (community strings)",
+"UDP 161"
+],
+[
+"Application directory binds",
+"LDAP simple bind",
+"TCP 389"
+],
+[
+"Mail retrieval by clients",
+"POP3",
+"TCP 110"
+]
+]
+}
+],
+"tasks": [
+{
+"task_id": "T1",
+"kind": "match",
+"points": 6,
+"prompt": "Select the secure replacement for each service. A choice may be used more than once or not at all.",
+"items": [
+{
+"id": "telnet",
+"label": "Switch CLI administration (Telnet)"
+},
+{
+"id": "ftp",
+"label": "Partner file transfer (FTP)"
+},
+{
+"id": "http",
+"label": "Admin web console (HTTP)"
+},
+{
+"id": "snmp",
+"label": "Network device monitoring (SNMPv2c)"
+},
+{
+"id": "ldap",
+"label": "Application directory binds (LDAP)"
+},
+{
+"id": "pop3",
+"label": "Mail retrieval (POP3)"
+}
+],
+"choices": [
+{
+"id": "ssh",
+"label": "SSH (TCP 22)"
+},
+{
+"id": "sftp",
+"label": "SFTP (TCP 22)"
+},
+{
+"id": "ftps",
+"label": "FTPS (TCP 990)"
+},
+{
+"id": "https",
+"label": "HTTPS (TCP 443)"
+},
+{
+"id": "snmpv3",
+"label": "SNMPv3 (UDP 161)"
+},
+{
+"id": "ldaps",
+"label": "LDAPS (TCP 636)"
+},
+{
+"id": "pop3s",
+"label": "POP3S (TCP 995)"
+},
+{
+"id": "imaps",
+"label": "IMAPS (TCP 993)"
+},
+{
+"id": "smtps",
+"label": "SMTPS (TCP 465)"
+}
+],
+"solution": {
+"telnet": "ssh",
+"ftp": "sftp",
+"http": "https",
+"snmp": "snmpv3",
+"ldap": "ldaps",
+"pop3": "pop3s"
+},
+"explanations": {
+"telnet": "SSH replaces Telnet for encrypted, authenticated remote command-line sessions.",
+"ftp": "SFTP is file transfer over SSH on one port, which matches the partner's requirement. FTPS is FTP over TLS, not SSH-based, and uses separate control and data connections.",
+"http": "HTTPS (HTTP over TLS) encrypts the console session and authenticates the server.",
+"snmp": "SNMPv3 adds user-based authentication and encryption (authPriv). It still uses UDP 161 for polling.",
+"ldap": "LDAPS wraps LDAP in TLS on TCP 636 so bind credentials are not sent in clear text. (StartTLS on 389 is another valid approach, but it is not offered here.)",
+"pop3": "POP3S is POP3 over TLS on TCP 995. IMAPS is a different retrieval protocol; switching protocols was not requested."
+}
+},
+{
+"task_id": "T2",
+"kind": "multi_select",
+"points": 4,
+"prompt": "After all migrations are complete, which inbound ports on the internal firewall can be CLOSED? Select every port that is no longer needed.",
+"choices": [
+{
+"id": "t23",
+"label": "TCP 23"
+},
+{
+"id": "t21",
+"label": "TCP 21"
+},
+{
+"id": "t80",
+"label": "TCP 80"
+},
+{
+"id": "u161",
+"label": "UDP 161"
+},
+{
+"id": "t389",
+"label": "TCP 389"
+},
+{
+"id": "t110",
+"label": "TCP 110"
+},
+{
+"id": "t22",
+"label": "TCP 22"
+},
+{
+"id": "t443",
+"label": "TCP 443"
+},
+{
+"id": "t636",
+"label": "TCP 636"
+}
+],
+"solution": [
+"t23",
+"t21",
+"t80",
+"t389",
+"t110"
+],
+"explanations": {
+"t23": "Telnet is replaced by SSH.",
+"t21": "FTP is replaced by SFTP on 22.",
+"t80": "The console is HTTPS-only with no redirect listener.",
+"u161": "Must remain open: SNMPv3 polling still uses UDP 161. The security gain comes from authentication and encryption, not a new port.",
+"t389": "Directory binds now use LDAPS on 636.",
+"t110": "POP3 is replaced by POP3S on 995.",
+"t22": "Must remain open: SSH and SFTP both use TCP 22.",
+"t443": "Must remain open: HTTPS for the console.",
+"t636": "Must remain open: LDAPS."
+}
+}
+],
+"debrief": "Secure protocol selection means choosing the protocol that adds encryption and authentication for the same job, then cutting the old listener. Watch the traps: SFTP (SSH-based) and FTPS (FTP over TLS) are different protocols; SNMPv3 keeps port 161; and SSH and SFTP share port 22."
+}
+============================== PBQ-0004 Wireless and AAA configuration
+{
+"scenario": "A clinic is replacing its wireless network and tightening administrator access to network equipment. Staff must authenticate individually so that a departing employee's access can be revoked without changing anything for others. Visitors in the waiting room receive a passphrase printed on a card that changes daily. All access points and controllers support WPA3.",
+"constraints": [
+"Do not choose any option that relies on a deprecated or broken protocol."
+],
+"exhibits": [],
+"tasks": [
+{
+"task_id": "T1",
+"kind": "match",
+"points": 2,
+"prompt": "Select the wireless security configuration for each SSID.",
+"items": [
+{
+"id": "staff",
+"label": "CLINIC-STAFF (employees)"
+},
+{
+"id": "guest",
+"label": "CLINIC-GUEST (visitors)"
+}
+],
+"choices": [
+{
+"id": "wpa3e",
+"label": "WPA3-Enterprise (802.1X/EAP)"
+},
+{
+"id": "wpa3p",
+"label": "WPA3-Personal (SAE passphrase)"
+},
+{
+"id": "wpa2tkip",
+"label": "WPA2-Personal with TKIP"
+},
+{
+"id": "wep",
+"label": "WEP with a 128-bit key"
+},
+{
+"id": "open",
+"label": "Open network, no encryption"
+}
+],
+"solution": {
+"staff": "wpa3e",
+"guest": "wpa3p"
+},
+"explanations": {
+"staff": "Per-user credentials checked by RADIUS through 802.1X let you disable one person without touching anyone else.",
+"guest": "A shared, daily passphrase fits WPA3-Personal; SAE also resists offline guessing of that passphrase. WPA2 with TKIP and WEP are deprecated or broken; an open network gives no encryption."
+}
+},
+{
+"task_id": "T2",
+"kind": "match",
+"points": 3,
+"prompt": "Select the protocol that BEST meets each access requirement.",
+"items": [
+{
+"id": "netadmin",
+"label": "Engineers log in to switches and routers; every command must be authorized and logged, and the whole AAA payload must be encrypted"
+},
+{
+"id": "wifi",
+"label": "The wireless controller checks staff credentials during 802.1X authentication"
+},
+{
+"id": "dir",
+"label": "The clinic's scheduling application looks up a user's group membership in the directory over an encrypted connection"
+}
+],
+"choices": [
+{
+"id": "tacacs",
+"label": "TACACS+"
+},
+{
+"id": "radius",
+"label": "RADIUS"
+},
+{
+"id": "ldaps",
+"label": "LDAPS"
+},
+{
+"id": "pap",
+"label": "PAP"
+},
+{
+"id": "snmp",
+"label": "SNMPv3"
+}
+],
+"solution": {
+"netadmin": "tacacs",
+"wifi": "radius",
+"dir": "ldaps"
+},
+"explanations": {
+"netadmin": "TACACS+ (TCP 49) separates authentication, authorization and accounting, supports per-command authorization and protects (obfuscates) the entire packet body. RADIUS protects only the password attribute.",
+"wifi": "RADIUS is the standard 802.1X authentication server for wireless and VPN network access.",
+"dir": "LDAP over TLS queries directory attributes such as group membership. PAP sends passwords in the clear and is not a directory protocol."
+}
+},
+{
+"task_id": "T3",
+"kind": "multi_select",
+"points": 3,
+"prompt": "Select every additional setting that should be applied.",
+"choices": [
+{
+"id": "wps",
+"label": "Disable Wi-Fi Protected Setup (WPS)"
+},
+{
+"id": "pmf",
+"label": "Set protected management frames (802.11w) to Required, not Optional, on every SSID"
+},
+{
+"id": "vlan",
+"label": "Place CLINIC-GUEST on its own VLAN with internet-only access"
+},
+{
+"id": "hide",
+"label": "Hide the staff SSID so outsiders cannot find the network"
+},
+{
+"id": "macf",
+"label": "Rely on MAC address filtering to admit staff devices"
+},
+{
+"id": "tkip",
+"label": "Allow TKIP as a fallback for older devices"
+}
+],
+"solution": [
+"wps",
+"pmf",
+"vlan"
+],
+"explanations": {
+"wps": "WPS PIN setup has well-known brute-force weaknesses and is not needed.",
+"pmf": "Protected management frames resist forged deauthentication frames. WPA3 requires them, but transition-mode SSIDs often leave PMF optional; setting Required closes that gap.",
+"vlan": "Segmenting guests keeps visitor devices away from clinical systems.",
+"hide": "Hidden SSIDs are still discoverable from probe traffic; this is obscurity, not access control.",
+"macf": "MAC addresses are easily spoofed; MAC filtering cannot replace per-user authentication.",
+"tkip": "TKIP is deprecated; allowing it weakens the network for everyone."
+}
+}
+],
+"debrief": "Use enterprise (802.1X with RADIUS) when users need individual credentials and revocation, and personal (SAE) for shared passphrases. TACACS+ suits device administration (per-command authorization, full-body encryption), RADIUS suits network access, and LDAPS suits directory lookups. Hardening means removing weak setup and fallback features (WPS, TKIP), requiring PMF and segmenting guests. Hiding SSIDs and MAC filtering are not real controls."
+}
+============================== PBQ-0005 Certificate and PKI decisions
+{
+"scenario": "You manage certificates for a company that runs www.example.com, api.example.com and a separate brand site, shop.example.net, plus several internal tools and a mobile app.",
+"constraints": [],
+"exhibits": [],
+"tasks": [
+{
+"task_id": "T1",
+"kind": "match",
+"points": 6,
+"prompt": "Select the certificate type or PKI mechanism that BEST meets each requirement.",
+"items": [
+{
+"id": "multi",
+"label": "One certificate must cover www.example.com, api.example.com and shop.example.net"
+},
+{
+"id": "wild",
+"label": "One certificate must cover any single-level subdomain of example.com, including names not yet created"
+},
+{
+"id": "staple",
+"label": "Clients should get fresh revocation status during the TLS handshake without each client contacting the CA"
+},
+{
+"id": "pin",
+"label": "The mobile app must reject a certificate for its API even if a trusted CA was tricked into issuing it"
+},
+{
+"id": "csr",
+"label": "The web server needs a new certificate from a public CA while its private key never leaves the server"
+},
+{
+"id": "self",
+"label": "A disconnected lab appliance used by one engineer for a week; the engineer will trust the certificate manually"
+}
+],
+"choices": [
+{
+"id": "san",
+"label": "Certificate with several subject alternative names (SAN)"
+},
+{
+"id": "wildcard",
+"label": "Wildcard certificate (*.example.com)"
+},
+{
+"id": "ocspstaple",
+"label": "OCSP stapling"
+},
+{
+"id": "crl",
+"label": "Clients download the CA's CRL"
+},
+{
+"id": "pinning",
+"label": "Certificate pinning"
+},
+{
+"id": "csrc",
+"label": "Certificate signing request (CSR)"
+},
+{
+"id": "selfsigned",
+"label": "Self-signed certificate"
+},
+{
+"id": "escrow",
+"label": "Key escrow"
+}
+],
+"solution": {
+"multi": "san",
+"wild": "wildcard",
+"staple": "ocspstaple",
+"pin": "pinning",
+"csr": "csrc",
+"self": "selfsigned"
+},
+"explanations": {
+"multi": "SAN entries can list different domains. A wildcard for *.example.com cannot cover example.net.",
+"wild": "A wildcard matches any one label at that position, including future names. It does not match deeper names such as a.b.example.com, or the bare domain example.com.",
+"staple": "With stapling, the server attaches a CA-signed OCSP response, so clients do not each query the CA. A CRL download is larger and less current.",
+"pin": "Pinning makes the app accept only an expected certificate or public key, defeating misissued but otherwise valid certificates.",
+"csr": "The server generates the key pair and sends a CSR containing only the public key and identity details. Key escrow would hand a copy of the private key to a third party.",
+"self": "No public trust is needed and the single user trusts it manually. For anything shared or longer-lived, use an internal or public CA."
+}
+},
+{
+"task_id": "T2",
+"kind": "order",
+"points": 3,
+"prompt": "Put the steps for obtaining and deploying a public TLS certificate in order, using traditional CA enrollment (the CSR is submitted with the order). Automated ACME enrollment validates the domain before the CSR is finalized.",
+"items": [
+{
+"id": "k",
+"label": "Generate a key pair on the server"
+},
+{
+"id": "r",
+"label": "Create a CSR with the public key and the names"
+},
+{
+"id": "v",
+"label": "The CA validates control of the domain"
+},
+{
+"id": "i",
+"label": "The CA issues the signed certificate"
+},
+{
+"id": "d",
+"label": "Install the certificate with its intermediate chain"
+},
+{
+"id": "m",
+"label": "Monitor expiration and renew before it lapses"
+}
+],
+"solution": [
+"k",
+"r",
+"v",
+"i",
+"d",
+"m"
+],
+"explanation": "The key pair comes first because the CSR carries the public key. The CA validates before it signs. Deployment must include the intermediate certificates so clients can build the chain to a trusted root, and expiry monitoring prevents outages."
+}
+],
+"debrief": "Match the certificate to its coverage (SAN for a named list across domains, wildcard for one level of one domain), the revocation method to performance and privacy (stapling), and pinning to the misissued-certificate threat. A CSR moves only the public key; escrow is about recovering private keys. Self-signed certificates are fine only where no one else needs to trust them."
+}
+============================== PBQ-0006 Risk calculation and recovery design
+{
+"scenario": "An online retailer is reviewing ransomware risk to its order-processing platform and redesigning recovery for three systems. The platform is valued at $400,000. Analysts estimate that a successful ransomware attack would destroy 30% of that value, and they expect one such attack every two years. A managed detection service costing $45,000 per year would cut the expected rate to once every ten years.",
+"constraints": [
+"Enter whole-dollar amounts. Commas and a $ sign are accepted."
+],
+"exhibits": [],
+"tasks": [
+{
+"task_id": "T1",
+"kind": "numeric",
+"points": 4,
+"prompt": "Calculate the following values.",
+"fields": [
+{
+"id": "sle",
+"label": "Single loss expectancy (SLE)",
+"unit": "$",
+"answer": 120000,
+"tolerance": 0,
+"explanation": "SLE = asset value x exposure factor = $400,000 x 0.30 = $120,000."
+},
+{
+"id": "ale",
+"label": "Annualized loss expectancy (ALE) today",
+"unit": "$",
+"answer": 60000,
+"tolerance": 0,
+"explanation": "ARO = 1 / 2 years = 0.5. ALE = SLE x ARO = $120,000 x 0.5 = $60,000."
+},
+{
+"id": "ale2",
+"label": "ALE with the managed detection service",
+"unit": "$",
+"answer": 12000,
+"tolerance": 0,
+"explanation": "New ARO = 1 / 10 = 0.1. ALE = $120,000 x 0.1 = $12,000."
+},
+{
+"id": "net",
+"label": "Net annual benefit of the service (ALE reduction minus annual cost)",
+"unit": "$",
+"answer": 3000,
+"tolerance": 0,
+"explanation": "($60,000 - $12,000) - $45,000 = $3,000 per year, a small positive return. Qualitative factors (reputation, recovery effort) may still matter."
+}
+]
+},
+{
+"task_id": "T2",
+"kind": "match",
+"points": 3,
+"prompt": "Select the recovery site that BEST balances cost and each system's recovery time objective (RTO).",
+"items": [
+{
+"id": "pay",
+"label": "Payment processing: RTO 15 minutes, RPO near zero"
+},
+{
+"id": "rep",
+"label": "Sales reporting: RTO 48 hours"
+},
+{
+"id": "wiki",
+"label": "Internal wiki: RTO 2 weeks"
+}
+],
+"choices": [
+{
+"id": "hot",
+"label": "Hot site"
+},
+{
+"id": "warm",
+"label": "Warm site"
+},
+{
+"id": "cold",
+"label": "Cold site"
+}
+],
+"solution": {
+"pay": "hot",
+"rep": "warm",
+"wiki": "cold"
+},
+"explanations": {
+"pay": "Minutes of downtime and almost no data loss need a running, continuously replicated hot site.",
+"rep": "A day or two allows a warm site with hardware in place and recent backups, at far lower cost than hot.",
+"wiki": "A two-week RTO tolerates provisioning equipment into a cold site; paying for more is wasteful."
+}
+},
+{
+"task_id": "T3",
+"kind": "match",
+"points": 4,
+"prompt": "Select the RAID level that BEST meets each storage requirement.",
+"items": [
+{
+"id": "cap",
+"label": "Four-drive file server: survive any single drive failure while keeping the most usable capacity"
+},
+{
+"id": "two",
+"label": "Archive array: must survive any two simultaneous drive failures"
+},
+{
+"id": "boot",
+"label": "Two-drive boot volume: an exact copy on the second drive"
+},
+{
+"id": "scratch",
+"label": "Temporary render cache: maximum speed and capacity; data loss is acceptable"
+}
+],
+"choices": [
+{
+"id": "r0",
+"label": "RAID 0 (striping)"
+},
+{
+"id": "r1",
+"label": "RAID 1 (mirroring)"
+},
+{
+"id": "r5",
+"label": "RAID 5 (striping with single parity)"
+},
+{
+"id": "r6",
+"label": "RAID 6 (striping with double parity)"
+},
+{
+"id": "r10",
+"label": "RAID 10 (striped mirrors)"
+}
+],
+"solution": {
+"cap": "r5",
+"two": "r6",
+"boot": "r1",
+"scratch": "r0"
+},
+"explanations": {
+"cap": "With four drives, RAID 5 gives three drives of capacity and tolerates one failure. RAID 6 and RAID 10 give only two drives of capacity.",
+"two": "Double parity tolerates any two failures. RAID 10 survives two failures only if they are in different mirror pairs.",
+"boot": "Mirroring keeps an identical copy, so either drive can boot the system.",
+"scratch": "Striping without parity is fastest and uses all capacity, but one failure loses everything. That is acceptable only for disposable data."
+}
+},
+{
+"task_id": "T4",
+"kind": "match",
+"points": 2,
+"prompt": "Select the power component for each need.",
+"items": [
+{
+"id": "bridge",
+"label": "Keep servers running through a 20-second outage and until on-site generation takes over"
+},
+{
+"id": "long",
+"label": "Run the data center through a three-day utility outage"
+}
+],
+"choices": [
+{
+"id": "ups",
+"label": "Uninterruptible power supply (UPS)"
+},
+{
+"id": "gen",
+"label": "Generator"
+},
+{
+"id": "pdu",
+"label": "Power distribution unit (PDU)"
+}
+],
+"solution": {
+"bridge": "ups",
+"long": "gen"
+},
+"explanations": {
+"bridge": "A UPS supplies battery power instantly, covering short outages and the generator's start-up time.",
+"long": "Only a fueled generator sustains power for days. A PDU distributes power to equipment but does not generate or store it."
+}
+}
+],
+"debrief": "Quantitative risk: SLE = AV x EF; ARO is events per year (once every two years = 0.5); ALE = SLE x ARO. A control is cost-justified when the ALE reduction exceeds its annual cost. Recovery design matches cost to RTO and RPO: hot for minutes, warm for hours to days, cold for weeks. RAID trades capacity for fault tolerance and is not a backup. A UPS bridges power gaps; a generator sustains power."
+}
+============================== PBQ-0007 Vulnerability triage and response
+{
+"scenario": "The monthly scan report has five findings. You must assign each a response and then decide how to confirm that remediation worked. Policy: a finding is an emergency (fix within 48 hours) if it is internet-facing with a known or public exploit, or is listed in the CISA Known Exploited Vulnerabilities catalog. Everything else that can be patched is fixed in the monthly cycle.",
+"constraints": [],
+"exhibits": [
+{
+"title": "Scan findings",
+"type": "table",
+"columns": [
+"ID",
+"Asset",
+"CVSS base",
+"Exploitation",
+"Fix status"
+],
+"rows": [
+[
+"V1",
+"VPN appliance (internet-facing)",
+"9.8",
+"Yes - listed in CISA Known Exploited Vulnerabilities",
+"Vendor patch available"
+],
+[
+"V2",
+"Legacy imaging device (clinical VLAN)",
+"8.8",
+"No public exploit",
+"Vendor end-of-life; no patch will be released"
+],
+[
+"V3",
+"Customer portal (internet-facing)",
+"7.5 (SQL injection)",
+"Public exploit code",
+"Code fix available"
+],
+[
+"V4",
+"Intranet wiki (internal)",
+"5.3 (information disclosure)",
+"No",
+"Patch in next release"
+],
+[
+"V5",
+"Test server (decommissioned last month)",
+"9.0",
+"No",
+"Result carried over from an old scan; the host is gone and its IP address is confirmed unassigned"
+]
+]
+}
+],
+"tasks": [
+{
+"task_id": "T1",
+"kind": "match",
+"points": 5,
+"prompt": "Select the BEST response for each finding.",
+"items": [
+{
+"id": "V1",
+"label": "V1: VPN appliance (internet-facing)"
+},
+{
+"id": "V2",
+"label": "V2: Legacy imaging device (clinical VLAN)"
+},
+{
+"id": "V3",
+"label": "V3: Customer portal (internet-facing)"
+},
+{
+"id": "V4",
+"label": "V4: Intranet wiki (internal)"
+},
+{
+"id": "V5",
+"label": "V5: Test server (decommissioned last month)"
+}
+],
+"choices": [
+{
+"id": "emerg",
+"label": "Emergency patch or fix (within 48 hours)"
+},
+{
+"id": "cycle",
+"label": "Remediate in the normal monthly cycle"
+},
+{
+"id": "comp",
+"label": "Compensating controls (isolate and monitor) with a documented exception"
+},
+{
+"id": "fp",
+"label": "Invalid / stale finding: close it and correct the asset inventory"
+}
+],
+"solution": {
+"V1": "emerg",
+"V2": "comp",
+"V3": "emerg",
+"V4": "cycle",
+"V5": "fp"
+},
+"explanations": {
+"V1": "Critical severity, internet-exposed and known to be exploited in the wild: the highest priority.",
+"V2": "No patch will ever exist, so reduce exposure (tight segmentation, allow only required traffic, monitoring) and record a formal exception with an owner and a review date.",
+"V3": "A lower CVSS score than V2, but internet-facing with public exploit code: real-world exploitability and exposure raise its priority above the base score.",
+"V4": "Moderate, internal, no exploitation: the normal cycle is appropriate.",
+"V5": "The host is gone and its address unassigned, so the result is stale, not a live risk (strictly this is not a false positive). Close it and fix the inventory and scan data that carried it forward. If the IP had been reused, the finding would need re-validation instead."
+}
+},
+{
+"task_id": "T2",
+"kind": "multi_select",
+"points": 3,
+"prompt": "Which actions validly confirm that V3 has been remediated? Select every valid action.",
+"choices": [
+{
+"id": "rescan",
+"label": "Rescan the portal with the same checks that found V3"
+},
+{
+"id": "retest",
+"label": "Have a tester retry the SQL injection against the fixed parameter"
+},
+{
+"id": "ticket",
+"label": "Close the finding when the developer marks the ticket resolved"
+},
+{
+"id": "cvss",
+"label": "Recalculate the CVSS base score after the fix"
+},
+{
+"id": "waf",
+"label": "Confirm that a WAF rule blocking the injection payload was deployed"
+}
+],
+"solution": [
+"rescan",
+"retest"
+],
+"explanations": {
+"rescan": "Rescanning verifies that the finding no longer appears.",
+"retest": "A targeted retest proves the exploit path is actually closed.",
+"ticket": "A ticket status is a claim, not verification.",
+"cvss": "The base score describes the vulnerability itself; it does not show whether your fix works.",
+"waf": "A WAF rule may be a useful compensating control, but without testing you have not verified the application fix."
+}
+}
+],
+"debrief": "Prioritize with context, not base score alone: exploitation in the wild, internet exposure and asset value can move a 7.5 above an 8.8. When you cannot patch, use compensating controls and a documented exception. Validate findings (stale asset data produces invalid findings) and verify fixes by rescanning or retesting, not by trusting ticket status."
+}

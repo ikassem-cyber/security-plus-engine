@@ -1,0 +1,530 @@
+{"batch": "d1", "questions": [
+{"draft_id": "d1-1", "objective_id": "1.1", "concept_id": "1.1-C09", "difficulty": "hard",
+ "prompt": "A payment-card assessment requires multi-factor authentication for all administrative access to systems in the cardholder data environment. A legacy mainframe console in that environment supports username and password sign-in alone, and its replacement is funded for 18 months from now. The assessor will accept an alternative only if it meets the intent of the requirement. Which measure BEST serves as a compensating control until the replacement?",
+ "options": [
+  "Record a formal risk acceptance signed by the CIO and revisit it at each annual assessment",
+  "Restrict console access to a jump server that enforces MFA, with firewall rules blocking other paths",
+  "Send each console logon event to the SIEM and alert analysts on logons outside business hours",
+  "Require administrators to rotate the console password at 30-day intervals and use 16-character passwords"
+ ],
+ "correct_answer": 2,
+ "explanation": "The requirement's intent is that a stolen password alone must not give administrative access. Forcing every console session through an MFA-protected jump server, and blocking any other network path, delivers that protection one layer earlier even though the console itself cannot do MFA. That makes it a compensating control: an alternative that meets the original control's intent when the original is not feasible.",
+ "option_explanations": [
+  "Risk acceptance is a managerial decision, not a control. It leaves a stolen password fully usable and does not meet the requirement's intent.",
+  "Correct. An MFA-enforcing jump server plus firewall rules that block direct paths means a stolen console password alone cannot be used, which matches the intent of the MFA requirement.",
+  "Logging and alerting is a useful detective control, but it only reports a stolen-password logon after it happens and does not stop it.",
+  "Longer, rotated passwords are still a single factor. A phished or reused password still grants access, so the MFA intent is not met."
+ ],
+ "selection_explanation": "Several options improve security, but the deciding constraint is that the assessor accepts only a measure that meets the intent of MFA. Only the jump server adds a second factor in the access path; logging is detective, password rules remain one factor and risk acceptance adds no control.",
+ "hard_criteria": [
+  {"code": "H1", "why": "SIEM alerting and stronger passwords are real controls that would help, but they lose on the stated 'meet the intent' constraint."},
+  {"code": "H3", "why": "The learner must weigh an unfixable legacy system and an 18-month budget against a mandatory requirement."}
+ ],
+ "sources": ["agent knowledge"]},
+
+{"draft_id": "d1-2", "objective_id": "1.1", "concept_id": "1.1-C07", "difficulty": "hard",
+ "prompt": "An audit finds three privileged directory accounts created without change tickets. Administrators had used the directory console directly, bypassing the approval workflow. Leadership refuses to remove that console access because it is needed for out-of-hours emergency recovery, but wants any unapproved privileged account identified within 24 hours. Which control BEST meets this requirement?",
+ "options": [
+  "Revoke console rights from administrators and route privileged account creation through the approval workflow",
+  "Publish a policy stating that privileged accounts created without a ticket will lead to discipline",
+  "Run a daily automated comparison of privileged group members against approved tickets and alert on mismatches",
+  "Display a logon banner on the directory console warning administrators that their actions are recorded and reviewed by auditors"
+ ],
+ "correct_answer": 3,
+ "explanation": "Leadership has ruled out preventing the behaviour, so the remaining need is to find unapproved accounts quickly. A daily automated reconciliation of privileged group membership against approved tickets is a technical detective control that meets the 24-hour target while leaving emergency console access in place.",
+ "option_explanations": [
+  "This preventive control would stop the problem, but it removes the emergency console access that leadership explicitly refused to remove.",
+  "A policy is a directive control. It tells administrators what to do but would not identify an unapproved account within 24 hours.",
+  "Correct. A daily reconciliation that alerts on mismatches is a detective control that finds unapproved privileged accounts within a day without blocking emergency work.",
+  "A warning banner is a deterrent control. It may discourage misuse but does not identify any account that was created anyway."
+ ],
+ "selection_explanation": "Removing console rights is the strongest control in general, but the stated constraint rules out prevention. Among the remaining types, only a detective control satisfies the requirement to identify accounts within 24 hours; directive and deterrent controls influence behaviour without finding anything.",
+ "hard_criteria": [
+  {"code": "H1", "why": "The preventive option would be right without the emergency-access constraint, and the directive and deterrent options are legitimate controls."},
+  {"code": "H3", "why": "Operational need for emergency access is in tension with the desire to prevent unapproved changes."}
+ ],
+ "sources": ["agent knowledge"]},
+
+{"draft_id": "d1-3", "objective_id": "1.2", "concept_id": "1.2-C14", "difficulty": "hard",
+ "prompt": "A zero trust deployment grants a user access to the HR application at 08:00 after MFA on a managed, compliant laptop. At 13:30 the endpoint agent reports that the laptop's disk encryption has been turned off and that EDR has stopped reporting. The user's session token remains valid until 18:00. Under policy-driven access control, what should happen NEXT?",
+ "options": [
+  "The policy engine re-evaluates and the enforcement point suspends the session until posture is restored",
+  "The session continues until 18:00 because the user and device were verified when access began",
+  "The user is prompted for MFA again and keeps access to the HR application after succeeding",
+  "The user's directory account is disabled across the organization until the security team interviews the user"
+ ],
+ "correct_answer": 1,
+ "explanation": "In zero trust, access decisions are not made once and then trusted; policy is evaluated continuously against current signals. The device has fallen out of compliance, so the policy engine should change its decision and the enforcement point should suspend or restrict the session until the device posture is compliant again.",
+ "option_explanations": [
+  "Correct. A new device-posture signal triggers re-evaluation, and the policy engine's changed decision is carried out at the enforcement point until compliance returns.",
+  "Trusting the session until the token expires is implicit trust based on an earlier check, which zero trust rejects.",
+  "Step-up MFA re-verifies the user, but the failing signal is the device. A successful MFA prompt does not fix disabled encryption or a silent EDR agent.",
+  "Disabling the account treats a device problem as an identity compromise and blocks the user everywhere, which is disproportionate to the signal."
+ ],
+ "selection_explanation": "Step-up MFA is a sound response to identity risk, and account disablement is a valid response to confirmed compromise. The deciding detail is that the changed signal concerns the device, so the proportionate policy action is to suspend this session based on posture rather than re-verify the user or lock the account.",
+ "hard_criteria": [
+  {"code": "H1", "why": "Step-up MFA and account disablement are both real zero trust responses in other situations."},
+  {"code": "H2", "why": "The learner must recognise that the failing signal is device posture, not identity, before choosing the action."}
+ ],
+ "sources": ["agent knowledge"]},
+
+{"draft_id": "d1-4", "objective_id": "1.2", "concept_id": "1.2-C15", "difficulty": "hard",
+ "prompt": "A company placed a zero trust gateway in front of its finance application. Gateway logs show requests from an unmanaged contractor laptop being denied. However, the application server's own logs show that laptop's IP address connecting successfully to the application port from the internal user VLAN. The gateway and the policy engine are working as designed. What is the MOST likely root cause?",
+ "options": [
+  "The policy engine's rules are too permissive and still allow unmanaged contractor devices to reach finance data",
+  "The contractor stole a managed employee's session token and replayed it from the unmanaged laptop",
+  "The policy administrator failed to instruct the gateway to end the contractor's existing approved sessions",
+  "The server still accepts internal network connections that bypass the gateway, leaving an implicit trust zone"
+ ],
+ "correct_answer": 4,
+ "explanation": "The gateway denies the laptop, yet the server records direct connections from the user VLAN, so the traffic is not passing through the enforcement point at all. The application server still trusts anything on the internal network, which is an implicit trust zone. The fix is to make the server accept connections only from the gateway.",
+ "option_explanations": [
+  "The gateway logs show denials, so the policy engine is reaching the right decision. Permissive rules would produce allows, not denials.",
+  "A replayed token would arrive through the gateway and show as an allowed session. The logs instead show direct connections that the gateway never saw.",
+  "A failure to end sessions would leave sessions open through the gateway. Here the connections bypass the gateway, so the policy administrator is not involved.",
+  "Correct. Direct connections from the user VLAN reach the server without passing the enforcement point, so the internal network is still implicitly trusted."
+ ],
+ "selection_explanation": "Each distractor describes a real zero trust failure, but each would show up in the gateway path. The deciding evidence is that the gateway denies the laptop while the server logs direct connections, which points to a path around the enforcement point.",
+ "hard_criteria": [
+  {"code": "H4", "why": "The answer must be diagnosed by comparing gateway logs with application server logs."},
+  {"code": "H2", "why": "The learner must infer a bypass path before identifying it as an implicit trust zone."}
+ ],
+ "sources": ["agent knowledge"]},
+
+{"draft_id": "d1-5", "objective_id": "1.2", "concept_id": "1.2-C04", "difficulty": "hard",
+ "prompt": "A contract portal applies digital signatures for users. Each user's private key is generated and stored on the portal's server, and the portal signs a document when the user clicks Approve after a password-and-MFA login. In a dispute, a customer claims a portal administrator approved a contract in her name. The signature verifies correctly. What MOST weakens the company's non-repudiation claim?",
+ "options": [
+  "Its public verification key is published openly, so anyone could check or reuse the signature",
+  "Its signing keys are held by the portal, so administrators could have used her key",
+  "Its approval logs record the account and time but not the source IP address of each approval",
+  "Its documents are hashed before signing instead of being encrypted with a shared symmetric key"
+ ],
+ "correct_answer": 2,
+ "explanation": "Non-repudiation depends on the signing private key being under the signer's sole control. Because the portal generates and stores every user's private key, a valid signature proves only that the portal's systems used the key, not that the customer did. An administrator with access to the server could have produced the same signature.",
+ "option_explanations": [
+  "Publishing the public key is normal and necessary for verification. A public key cannot create a signature.",
+  "Correct. When the service holds users' private keys, a valid signature does not prove the user acted, because people who run the service could have used the key.",
+  "Missing source IP addresses make the supporting evidence weaker, but this is a minor logging gap compared with the signer not having sole control of the key.",
+  "Hashing before signing is how digital signatures normally work. A shared symmetric key would remove non-repudiation, because both parties would hold it."
+ ],
+ "selection_explanation": "The logging gap is a real weakness in the evidence, but the deciding fact is key custody: the private key sits on the portal's server. That undermines the signature itself, which matters more than any missing log field.",
+ "hard_criteria": [
+  {"code": "H2", "why": "The learner must infer that key custody, not the cryptography, decides whether a valid signature proves who acted."},
+  {"code": "H1", "why": "The logging-gap option is partly right as an evidence weakness but is not the MOST significant one."}
+ ],
+ "sources": ["agent knowledge"]},
+
+{"draft_id": "d1-6", "objective_id": "1.2", "concept_id": "1.2-C33", "difficulty": "hard",
+ "prompt": "A three-person security team wants early, high-confidence warning when an attacker who has already compromised a workstation begins scanning internal servers. The team cannot spend time triaging internet background noise or studying attacker tools in depth. Which deception deployment BEST fits these goals?",
+ "options": [
+  "A high-interaction honeypot exposed to the internet that records full attacker sessions for later analysis",
+  "A honeynet of several real servers built to observe attacker techniques and lateral movement in detail",
+  "Low-interaction decoy hosts on internal server subnets that no legitimate system has reason to contact",
+  "Honeyfiles placed on the public website that alert when downloaded by search engines or visitors"
+ ],
+ "correct_answer": 3,
+ "explanation": "The goal is detecting internal reconnaissance with high-confidence alerts and little staff effort. Low-interaction decoys inside the internal server subnets fit: legitimate systems have no reason to contact them, so almost any connection is suspicious, and they need far less containment and analysis work than real systems.",
+ "option_explanations": [
+  "An internet-facing honeypot collects constant background scanning, which the team cannot triage, and it does not detect an attacker already inside.",
+  "A honeynet gives rich detail on attacker behaviour, but building, containing and analysing it needs the in-depth effort the team has ruled out.",
+  "Correct. Internal low-interaction decoys produce high-confidence alerts on internal scanning and are light to run.",
+  "Public honeyfiles would trigger on ordinary visitors and crawlers, producing noise, and they say nothing about internal scanning."
+ ],
+ "selection_explanation": "A honeynet would detect lateral movement and would be right for a research-focused team. The deciding constraints are the small staff, no time for deep analysis and the need for high-confidence internal alerts, which favour simple internal decoys.",
+ "hard_criteria": [
+  {"code": "H1", "why": "The honeynet and the high-interaction honeypot are valid deception tools that would fit other goals."},
+  {"code": "H3", "why": "Detection value must be weighed against limited staff time and alert noise."}
+ ],
+ "sources": ["agent knowledge"]},
+
+{"draft_id": "d1-7", "objective_id": "1.2", "concept_id": "1.2-C12", "difficulty": "hard",
+ "prompt": "Sales staff complain about MFA prompts at every sign-in, and an executive asks to remove MFA for the sales team. The security team must reduce friction without weakening protection against stolen passwords used from attacker infrastructure. Most sales sign-ins come from managed laptops, but staff travel frequently. Which approach BEST meets both goals?",
+ "options": [
+  "Exempt sign-ins from the office IP range from MFA and keep MFA prompts for remote locations",
+  "Extend session lifetime to 30 days so that users authenticate with MFA about once a month",
+  "Remove MFA for the sales team and require 20-character passwords that are rotated at 60-day intervals",
+  "Apply risk-based rules that use managed-device trust and step up verification on unusual signals"
+ ],
+ "correct_answer": 4,
+ "explanation": "Adaptive identity adjusts verification to the risk of each request. A sign-in from a known managed device with normal behaviour can proceed with little friction, while an unknown device, unusual location or impossible travel triggers step-up verification. An attacker using a stolen password from their own infrastructure would not have the managed device and would be challenged.",
+ "option_explanations": [
+  "Trusting the office network is an implicit trust zone, and because staff travel often, most sign-ins would still prompt, so friction barely falls.",
+  "Long sessions cut prompts, but a stolen session token stays useful for a month, which weakens protection.",
+  "Removing MFA leaves a stolen password sufficient on its own, which the stated requirement rules out regardless of password length.",
+  "Correct. Risk-based policy keeps friction low for normal managed-device use and challenges the unusual sign-ins that stolen passwords produce."
+ ],
+ "selection_explanation": "The office IP exemption and longer sessions both reduce prompts, but the deciding facts are frequent travel and the requirement to keep stopping stolen passwords. Only risk-based step-up reduces friction wherever staff work while still challenging an attacker's sign-in.",
+ "hard_criteria": [
+  {"code": "H1", "why": "Network-location exemption and longer sessions are common real-world friction reducers that partly meet the goal."},
+  {"code": "H3", "why": "User friction and executive pressure are in tension with protection against stolen passwords."}
+ ],
+ "sources": ["agent knowledge"]},
+
+{"draft_id": "d1-8", "objective_id": "1.3", "concept_id": "1.3-C06", "difficulty": "hard",
+ "prompt": "A change will upgrade the firmware on a pair of high-availability firewalls during a four-hour window. The backout plan reads: 'If traffic fails, downgrade both units to the previous firmware.' The vendor's release notes state that this firmware enables anti-rollback protection, which prevents installing older versions after the upgrade. What is the BEST revision to the plan before the CAB approves it?",
+ "options": [
+  "Upgrade one unit first, keeping its peer on the old firmware as fallback until validation passes",
+  "Keep the plan as written because the vendor's support team can override anti-rollback during an outage",
+  "Take full configuration backups of both firewalls so they can be restored if the upgrade fails",
+  "Extend the maintenance window to eight hours so that engineers have more time to troubleshoot problems"
+ ],
+ "correct_answer": 1,
+ "explanation": "Anti-rollback means the documented backout step, a firmware downgrade, cannot be carried out, so the plan has no working reversal path. Upgrading one unit and leaving its peer on the known-good firmware keeps a real fallback: if validation fails, traffic returns to the untouched unit. The second unit is upgraded only after the first passes validation.",
+ "option_explanations": [
+  "Correct. A staged upgrade keeps an unchanged peer as a working backout path that does not depend on a downgrade.",
+  "This assumes a vendor override that the release notes do not mention. A backout plan must rest on steps known to work.",
+  "Configuration backups are worth taking, but restoring configuration does not return the firmware to the old version, so this does not fix the backout plan.",
+  "More time to troubleshoot is not a way to reverse the change. If the new firmware fails, there is still no way back."
+ ],
+ "selection_explanation": "Configuration backups are part of a good backout plan, which makes that option attractive. The deciding detail is that anti-rollback blocks the downgrade itself; only keeping one unit on the old firmware gives a fallback that works.",
+ "hard_criteria": [
+  {"code": "H2", "why": "The learner must infer from the release notes that the written backout step is impossible."},
+  {"code": "H1", "why": "Configuration backups are a valid backout element but do not solve this specific failure."}
+ ],
+ "sources": ["agent knowledge"]},
+
+{"draft_id": "d1-9", "objective_id": "1.3", "concept_id": "1.3-C09", "difficulty": "hard",
+ "prompt": "Finance workstations use application allow listing. A tax application that the vendor updates weekly is allowed by file hash, and each update is blocked until the help desk adds the new hash, causing repeated outages. The vendor signs its releases with its code-signing certificate. The application installs to a user-writable profile folder. Which allow-list rule change BEST balances security and availability?",
+ "options": [
+  "Allow executables that run from the application's install folder inside the user profile directory",
+  "Allow executables signed by the vendor's code-signing certificate for that product name",
+  "Keep the hash rules and require the help desk to add new hashes within one business day",
+  "Switch these workstations to a deny list of known malicious tax-software files and installers"
+ ],
+ "correct_answer": 2,
+ "explanation": "A publisher (signature) rule trusts any release signed by the vendor's certificate, so weekly updates run without manual hash changes. Unsigned or differently signed code is still blocked. This keeps allow listing in force while removing the cause of the outages.",
+ "option_explanations": [
+  "A path rule on a user-writable folder lets a user or malware drop any program there and run it, which defeats the allow list.",
+  "Correct. A publisher rule follows the vendor's signed updates automatically while still blocking code the vendor did not sign.",
+  "Hash rules are the strictest option, but a one-day target still leaves an outage after each weekly update.",
+  "A deny list blocks only known bad files, so new or unknown malware would run, giving up the main benefit of allow listing."
+ ],
+ "selection_explanation": "Hash rules are the most precise and the path rule removes outages, so both are partly right. The deciding details are the user-writable install folder, which makes path rules unsafe, and the signed releases, which make a publisher rule both safe and low-maintenance.",
+ "hard_criteria": [
+  {"code": "H1", "why": "Hash rules and path rules each meet one of the two goals."},
+  {"code": "H3", "why": "Availability (weekly updates) must be weighed against how easily each rule type can be bypassed."}
+ ],
+ "sources": ["agent knowledge"]},
+
+{"draft_id": "d1-10", "objective_id": "1.3", "concept_id": "1.3-C05", "difficulty": "hard",
+ "prompt": "A change request to enable stricter HTTP security headers on the customer portal includes passing test results from the staging environment. In production, traffic passes through a reverse proxy and a web application firewall that rewrite headers, but staging connects test users straight to the web servers. The CAB must decide whether the test evidence is sufficient. What is the MOST significant weakness in it?",
+ "options": [
+  "The tests were run by the implementing team rather than by an independent quality assurance group",
+  "The test results do not state how long the staging environment took to apply the change",
+  "Staging omits the proxy and firewall that alter headers, so results may not reflect production behavior",
+  "The tests checked header behavior but did not include a vulnerability scan of the customer portal"
+ ],
+ "correct_answer": 3,
+ "explanation": "Test results are only useful if the test environment matches production in the ways that affect the change. Here the change is about HTTP headers, and production has two components that rewrite headers which staging lacks. A pass in staging therefore says little about what customers will actually receive.",
+ "option_explanations": [
+  "Independent testing is good practice, but who ran the tests matters less than whether the tests could show production behaviour at all.",
+  "How long the change took in staging may help with scheduling, but it has no bearing on whether the headers will work in production.",
+  "Correct. The components that change headers in production are missing from staging, so the evidence does not cover the behaviour being changed.",
+  "A vulnerability scan is a reasonable extra check, but it does not fix the mismatch between the environments that undermines the existing results."
+ ],
+ "selection_explanation": "Independent testing and an extra scan are both reasonable CAB requests. The deciding detail is that the change concerns headers and production has header-rewriting components that staging lacks, so the environment gap is what makes the evidence unreliable.",
+ "hard_criteria": [
+  {"code": "H2", "why": "The learner must connect the type of change (headers) with the missing header-rewriting components."},
+  {"code": "H1", "why": "Independent testing and a vulnerability scan are both partly reasonable improvements."}
+ ],
+ "sources": ["agent knowledge"]},
+
+{"draft_id": "d1-11", "objective_id": "1.3", "concept_id": "1.3-C08", "difficulty": "hard",
+ "prompt": "Each week, the operations team submits the same low-risk change to the CAB: renewing expiring TLS certificates on internal load balancers using identical steps. CAB review adds three days of delay, and twice certificates expired while waiting. An engineer proposes skipping change management for this task. Which improvement BEST reduces delay while keeping control?",
+ "options": [
+  "Allow engineers to perform the renewals without change records, since the steps are well understood",
+  "Submit each renewal as an emergency change so that it bypasses the normal CAB review schedule",
+  "Batch a year of renewals into one CAB request that is approved each January",
+  "Define the task as a pre-approved standard change carried out by a documented SOP with records"
+ ],
+ "correct_answer": 4,
+ "explanation": "Repetitive, low-risk changes with identical steps are good candidates for pre-approval as standard changes. A documented SOP makes each renewal consistent, and each execution is still recorded, so the organization keeps traceability without waiting for CAB review each week.",
+ "option_explanations": [
+  "Skipping change records removes traceability and review evidence, so a mistake could not be traced back to a specific change.",
+  "Emergency changes are for urgent, unplanned work. Using them for routine renewals misuses the process and hides real emergencies.",
+  "A yearly batch approval is partly right, but it approves future work without per-renewal records or a defined procedure, and plans made in January may not match later certificates.",
+  "Correct. A pre-approved standard change with an SOP removes the CAB delay while keeping a consistent procedure and a record of each change."
+ ],
+ "selection_explanation": "The yearly batch also reduces delay, which makes it tempting. The deciding requirement is to keep control: a standard change backed by an SOP keeps documented steps and records for each renewal, while the alternatives drop records or misuse other change types.",
+ "hard_criteria": [
+  {"code": "H1", "why": "Batch approval and emergency changes both reduce delay but lose on the control requirement."},
+  {"code": "H3", "why": "Operational delay and outage risk are weighed against change-control discipline."}
+ ],
+ "sources": ["agent knowledge"]},
+
+{"draft_id": "d1-12", "objective_id": "1.3", "concept_id": "1.3-C10", "difficulty": "hard",
+ "prompt": "During an approved change to move an application to new servers, the implementer finds that the application also needs an inbound firewall rule that was not in the change scope. One hour remains in the maintenance window. The old servers are still intact, and the change record restricts implementers to the listed systems. What should the implementer do NEXT?",
+ "options": [
+  "Request emergency approval for the rule from the change authority, and execute the backout if it is refused",
+  "Add the firewall rule now to finish within the window, then document it in the change record afterward",
+  "Leave the application on the new servers without the rule and raise a new change for tomorrow",
+  "Extend the maintenance window by two hours so the network team can review the rule informally"
+ ],
+ "correct_answer": 1,
+ "explanation": "The firewall rule is a restricted activity because it is outside the approved scope, so the implementer may not simply make it. The correct path is to ask the change authority for an approved scope change; if approval is not given in time, the intact old servers make backing out safe and quick.",
+ "option_explanations": [
+  "Correct. It respects the scope restriction, gives the change authority the decision, and keeps a safe backout because the old servers are intact.",
+  "Making an unapproved firewall change, even with later documentation, is exactly the out-of-scope activity the change record forbids.",
+  "Leaving the application on servers that cannot receive the traffic it needs causes an outage and leaves the change half finished.",
+  "Extending the window and reviewing informally still skips the approval, and it lengthens the disruption without a decision."
+ ],
+ "selection_explanation": "Raising a new change is the right process for the rule, but leaving production broken overnight is not. The deciding facts are the scope restriction and the intact old servers: seek approval now, and if it is refused, back out rather than leave a partial change.",
+ "hard_criteria": [
+  {"code": "H5", "why": "The order matters: seek approval first, back out if refused, rather than act and document later."},
+  {"code": "H1", "why": "Raising a new change is partly right but leaves an outage; acting now meets the deadline but breaks scope."}
+ ],
+ "sources": ["agent knowledge"]},
+
+{"draft_id": "d1-13", "objective_id": "1.4", "concept_id": "1.4-C23", "difficulty": "hard",
+ "prompt": "Two hospitals must count patients who appear in both of their datasets for a research study. Neither may disclose raw national ID numbers, which are nine digits long, to the other hospital or to the researchers, and nobody needs to recover the original IDs. The hospitals can share one secret value through a secure channel. Which technique BEST protects the IDs while still allowing matching?",
+ "options": [
+  "Each hospital replaces IDs with an unsalted SHA-256 hash and sends the hashes to researchers",
+  "Each hospital computes an HMAC of each ID with the shared secret and sends the results",
+  "Each hospital hashes each ID with its own random per-record salt and sends the salted hashes",
+  "Each hospital tokenizes IDs through its own token vault and sends the resulting tokens to researchers"
+ ],
+ "correct_answer": 2,
+ "explanation": "Matching requires that the same ID always produces the same output at both hospitals, and protection requires that outsiders cannot reverse it. A nine-digit ID has only a billion possible values, so an unkeyed hash can be reversed by hashing every possible ID. A keyed hash (HMAC) with a shared secret is deterministic for matching, while the researchers, who lack the key, cannot run that search.",
+ "option_explanations": [
+  "Plain hashes match across hospitals, but with only a billion possible IDs anyone can hash them all and look up the originals.",
+  "Correct. An HMAC with a shared secret gives the same output for the same ID at both hospitals, and without the key the values cannot be brute-forced.",
+  "Random per-record salts make each hash unique, so the same patient produces different values and the datasets can no longer be matched.",
+  "Separate vaults produce unrelated tokens for the same ID, so the tokens cannot be matched across hospitals."
+ ],
+ "selection_explanation": "Plain hashing allows matching and salting is the usual answer for protecting hashes, so both are tempting. The deciding facts are the small nine-digit ID space, which makes unkeyed hashes reversible, and the need to match, which rules out random salts and separate vaults.",
+ "hard_criteria": [
+  {"code": "H2", "why": "The learner must infer that a small input space makes plain hashes reversible."},
+  {"code": "H1", "why": "Plain hashing, salting and tokenization are each correct protections in other situations."}
+ ],
+ "sources": ["agent knowledge"]},
+
+{"draft_id": "d1-14", "objective_id": "1.4", "concept_id": "1.4-C31", "difficulty": "hard",
+ "prompt": "Remote staff authenticate to the VPN with client certificates from the internal CA. The VPN gateway checks each certificate with the CA's single OCSP responder and rejects logins when no answer arrives. Last night the responder failed and no one could connect for six hours. Revocation must still be enforced for terminated employees. Which change BEST addresses this?",
+ "options": [
+  "Configure the gateway to accept certificates whenever the OCSP responder cannot be reached",
+  "Turn off revocation checking and rely on certificate expiry dates to end access for staff who leave",
+  "Deploy redundant OCSP responders and let the gateway fall back to a cached, current CRL",
+  "Move the gateway to OCSP stapling so remote clients provide their own status responses"
+ ],
+ "correct_answer": 3,
+ "explanation": "The outage came from a single point of failure in revocation checking, not from checking itself. Redundant responders remove that single point, and a cached, current CRL lets the gateway still reject revoked certificates if every responder is unreachable, so terminated employees stay blocked.",
+ "option_explanations": [
+  "Accepting certificates when the responder is down (soft-fail) restores access but lets a terminated employee in during any outage.",
+  "Expiry can be a year or more away, so a terminated employee could keep VPN access long after leaving.",
+  "Correct. Redundancy keeps OCSP available, and a cached CRL provides a fallback that still enforces revocation.",
+  "OCSP stapling is designed for servers presenting their own status to clients; it does not remove the gateway's dependence on checking client certificates."
+ ],
+ "selection_explanation": "Soft-fail is a common real-world fix for responder outages and stapling is a known OCSP improvement. The deciding requirement is that revocation must still be enforced, which soft-fail and disabling checks break, while stapling does not fit client-certificate checking.",
+ "hard_criteria": [
+  {"code": "H3", "why": "Availability of remote access is in tension with enforcing revocation."},
+  {"code": "H1", "why": "Soft-fail and stapling are real OCSP techniques that partly address availability."}
+ ],
+ "sources": ["agent knowledge"]},
+
+{"draft_id": "d1-15", "objective_id": "1.4", "concept_id": "1.4-C39", "difficulty": "hard",
+ "prompt": "A company deploys a TLS inspection proxy and installs its root certificate on all managed phones. Afterwards, browsers on those phones load a banking partner's website normally, but the partner's mobile app fails each connection with a certificate error. The partner confirms its app uses certificate pinning. Which action BEST restores the app while keeping inspection for other traffic?",
+ "options": [
+  "Exclude the partner app's API domains from TLS inspection so it receives the partner's real certificate",
+  "Install the proxy's root certificate again on the phones, because the app cannot find the trusted root",
+  "Ask the partner to remove pinning from its app, since the managed phones already trust the proxy root",
+  "Replace the proxy's root certificate with one issued by a public CA that phone vendors trust"
+ ],
+ "correct_answer": 1,
+ "explanation": "Browsers accept the proxy's certificates because the proxy root is in the phones' trust store, but a pinned app accepts only the partner's expected key. The proxy substitutes its own certificate, so the pin check fails. Excluding the partner's API domains from inspection lets the app see the real certificate, while other traffic is still inspected.",
+ "option_explanations": [
+  "Correct. Bypassing inspection for the pinned domains lets the app receive the certificate it pins, and inspection continues elsewhere.",
+  "The root is already installed, which is why browsers work. Pinning ignores the trust store, so reinstalling the root changes nothing.",
+  "Removing pinning would weaken the partner's protection against rogue certificates, and the company cannot require it of a third party.",
+  "A different root still produces certificates that do not match the partner's pinned key, and public CAs do not issue roots for interception."
+ ],
+ "selection_explanation": "Asking the partner to drop pinning would also make the app work, which makes it tempting. The deciding facts are that pinning intentionally rejects substituted certificates and that the company controls only its own proxy, so a targeted inspection bypass is the right fix.",
+ "hard_criteria": [
+  {"code": "H4", "why": "The learner must diagnose why browsers work while the app fails after the proxy is deployed."},
+  {"code": "H2", "why": "The learner must infer that pinning ignores the trust store before choosing a fix."}
+ ],
+ "sources": ["agent knowledge"]},
+
+{"draft_id": "d1-16", "objective_id": "1.4", "concept_id": "1.4-C18", "difficulty": "hard",
+ "prompt": "A SaaS provider must delete a departing customer's data within 30 days of contract end. Its backups are written to immutable storage with a one-year retention lock, so individual backup files cannot be altered or removed early. Each customer's data is encrypted with a per-customer key held in the provider's KMS. Which action BEST meets the deletion requirement?",
+ "options": [
+  "Restore each backup to a staging system, delete the customer's records and write new backup copies",
+  "Delete the customer's live data now and let the backups expire under the one-year retention lock",
+  "Ask the storage vendor to remove the retention lock so the customer's backup files can be deleted",
+  "Delete live data and destroy the customer's key in the KMS so remaining backup copies become unreadable"
+ ],
+ "correct_answer": 4,
+ "explanation": "Because each customer's data is encrypted under its own key, destroying that key in the KMS (crypto-shredding) makes every copy of the data unreadable, including copies in backups that cannot be deleted. This meets the 30-day requirement without breaking the immutability that protects other customers' backups. Any backup copies of that key must also be destroyed.",
+ "option_explanations": [
+  "New cleaned backups do not remove the original immutable copies, which still hold the customer's data for up to a year.",
+  "Waiting for the one-year retention to expire breaks the 30-day deletion requirement.",
+  "Removing the lock defeats the purpose of immutable backups, such as ransomware protection, and may not be possible during the retention period.",
+  "Correct. Destroying the per-customer key makes the data in every remaining copy unreadable within the deadline while the backups stay immutable."
+ ],
+ "selection_explanation": "Several options delete the live data, but the deciding constraint is that backups cannot be changed for a year. Only destroying the per-customer key reaches the data inside those locked copies within 30 days.",
+ "hard_criteria": [
+  {"code": "H2", "why": "The learner must infer that per-customer encryption keys make key destruction equivalent to deletion."},
+  {"code": "H3", "why": "A legal deletion deadline is in tension with immutable backup retention."}
+ ],
+ "sources": ["agent knowledge"]},
+
+{"draft_id": "d1-17", "objective_id": "1.4", "concept_id": "1.4-C26", "difficulty": "hard",
+ "prompt": "After the team raises the bcrypt cost factor for stored passwords, the login API's CPU usage reaches 100% during a credential-stuffing attack, slowing sign-ins for legitimate users. A developer proposes reverting to a lower cost or switching to fast SHA-256. A recent breach elsewhere showed stolen hashes being cracked offline. Which response BEST addresses the problem?",
+ "options": [
+  "Revert to the earlier lower cost factor so that each login request uses less processing time",
+  "Keep the higher cost and rate-limit failed attempts before they reach the hashing step",
+  "Switch to salted SHA-256, which is much faster to compute while still protecting each password",
+  "Cache each user's computed bcrypt hash in memory so repeated login attempts skip the calculation"
+ ],
+ "correct_answer": 2,
+ "explanation": "The high cost factor is doing its job against offline cracking; the CPU problem comes from attackers forcing the server to hash huge numbers of guesses. Rate limiting and similar throttling stop most attack attempts before the expensive hash is computed, so legitimate users are served while stolen hashes stay slow to crack.",
+ "option_explanations": [
+  "A lower cost reduces CPU load but makes stolen hashes faster to crack offline, which the recent breach shows is a real threat.",
+  "Correct. Throttling attack traffic before hashing removes the CPU load while keeping strong key stretching for stored hashes.",
+  "Fast hashes are exactly what attackers want offline; salting stops precomputed tables but not fast guessing.",
+  "Each guess is a different password, so caching a previous result does not avoid hashing a new guess, and keeping hashes in memory adds risk."
+ ],
+ "selection_explanation": "Lowering the cost directly fixes the CPU symptom, so it is tempting. The deciding fact is the offline cracking threat, which makes weaker hashing unacceptable; the load must be reduced by stopping attack attempts rather than by making hashes cheaper.",
+ "hard_criteria": [
+  {"code": "H4", "why": "The learner must diagnose that CPU exhaustion comes from attacker request volume, not from the cost setting being wrong."},
+  {"code": "H3", "why": "Login availability is weighed against resistance to offline cracking."}
+ ],
+ "sources": ["agent knowledge"]},
+
+{"draft_id": "d1-18", "objective_id": "1.4", "concept_id": "1.4-C06", "difficulty": "hard",
+ "prompt": "A law firm stores client case files in a cloud file-sync service used from laptops and phones. A client contract requires that the cloud provider's staff be unable to read the files even with full access to the provider's storage. The provider already encrypts its disks and uses TLS for each connection. Which control BEST meets the contract requirement?",
+ "options": [
+  "Enable full-disk encryption on each firm laptop and phone that synchronizes case files with the service",
+  "Ask the provider to enable volume encryption of the firm's storage area using keys the provider manages",
+  "Encrypt each file on firm devices before upload, using keys the firm holds and the provider lacks",
+  "Require a newer TLS version with stronger ciphers for each connection between devices and the service"
+ ],
+ "correct_answer": 3,
+ "explanation": "The threat is the provider's own staff, who can reach the storage and any keys the provider manages. Encrypting files on the firm's devices before upload, with keys the provider never receives, means the provider stores only ciphertext it cannot decrypt.",
+ "option_explanations": [
+  "Full-disk encryption protects lost or stolen devices, but files reach the cloud decrypted, so the provider can still read them.",
+  "Volume encryption with provider-managed keys protects against stolen disks, but the provider's staff control the keys and can read the data.",
+  "Correct. Client-side file encryption with firm-held keys leaves the provider with ciphertext only.",
+  "TLS protects files in transit; the provider decrypts them on arrival and can read them at rest."
+ ],
+ "selection_explanation": "Provider-side volume encryption is real encryption at rest and sounds like it meets the need. The deciding constraint is that the provider's staff themselves must be unable to read the files, which rules out any option where the provider holds the keys or receives plaintext.",
+ "hard_criteria": [
+  {"code": "H1", "why": "Volume encryption and full-disk encryption are both correct at-rest controls against other threats."},
+  {"code": "H2", "why": "The learner must identify that the threat is the key holder, then pick where encryption and keys must sit."}
+ ],
+ "sources": ["agent knowledge"]},
+
+{"draft_id": "d1-19", "objective_id": "1.4", "concept_id": "1.4-C29", "difficulty": "hard",
+ "prompt": "An internal PKI has an offline root CA and one online issuing CA. Investigators confirm that an attacker obtained the issuing CA's private key and has already issued a certificate for the internal single sign-on server. About 2,000 legitimate certificates came from the same CA. Leadership accepts a short outage to stop the attacker. What should the PKI team do FIRST?",
+ "options": [
+  "Revoke the attacker's certificate and continue issuing new certificates from the same issuing CA",
+  "Reissue the 2,000 legitimate certificates from the existing CA so that services keep running during cleanup",
+  "Build a new issuing CA and replace the 2,000 certificates, then revoke the old CA when replacement is complete",
+  "Use the offline root to revoke the issuing CA's certificate and publish an updated CRL"
+ ],
+ "correct_answer": 4,
+ "explanation": "With the issuing CA's private key stolen, the attacker can sign any certificate, so revoking individual certificates is not enough. Revoking the issuing CA's certificate from the root, and publishing the updated CRL, makes clients reject everything that CA signed, including the attacker's SSO certificate. A new issuing CA can then reissue legitimate certificates.",
+ "option_explanations": [
+  "The attacker still holds the CA key and can issue more certificates, so revoking one certificate does not stop the compromise.",
+  "Certificates reissued from the compromised CA are signed by a key the attacker also holds, so they cannot be trusted.",
+  "This is the right overall recovery, but in this order the attacker's SSO certificate stays trusted for as long as replacement takes.",
+  "Correct. Revoking the issuing CA at the root cuts trust in every certificate the attacker can create, which leadership has accepted despite the outage."
+ ],
+ "selection_explanation": "Replacing certificates before revoking the CA avoids an outage and would be reasonable if no attack were under way. The deciding facts are the stolen key, an attacker certificate already in use for SSO and leadership's acceptance of an outage, which make revoking the CA the first step.",
+ "hard_criteria": [
+  {"code": "H5", "why": "The sequence (revoke CA first, then rebuild) follows from an active attacker certificate and accepted outage."},
+  {"code": "H3", "why": "Service availability for 2,000 certificates is weighed against stopping impersonation of SSO."}
+ ],
+ "sources": ["agent knowledge"]},
+
+{"draft_id": "d1-20", "objective_id": "1.4", "concept_id": "1.4-C22", "difficulty": "hard",
+ "prompt": "A support portal shows agents the last four digits of customers' account numbers. During a penetration test, the tester opens the browser's developer tools and sees full account numbers in the JSON responses that the portal's API returns to the agent's browser. The page itself still displays masked values. What is the BEST fix?",
+ "options": [
+  "Apply masking on the server so the API returns partial account numbers to agent sessions",
+  "Disable browser developer tools on agents' workstations through a group policy setting",
+  "Encrypt the API responses with TLS so that account numbers cannot be read in transit",
+  "Obfuscate the portal's JavaScript so agents cannot easily find the code that hides the digits"
+ ],
+ "correct_answer": 1,
+ "explanation": "The masking happens in the browser, so the full value has already been sent to the agent's machine before it is hidden. Masking must happen on the server, before data leaves it, so the API returns the partial number to any client used by an agent.",
+ "option_explanations": [
+  "Correct. Server-side masking means full account numbers never reach the agent's browser, whatever tool is used to view the response.",
+  "Blocking developer tools hides the symptom, but the full data still reaches the workstation and can be captured by other tools or a proxy.",
+  "TLS protects data in transit from outsiders, but the browser decrypts it, so the agent still receives the full number.",
+  "Obfuscating the code does not change what the API sends; the full numbers remain in the responses."
+ ],
+ "selection_explanation": "Disabling developer tools does stop the tester's specific method, which makes it tempting. The deciding fact is that the full value is already delivered to the client, so the fix must stop sending it rather than hide the ways of seeing it.",
+ "hard_criteria": [
+  {"code": "H4", "why": "The flaw must be diagnosed from what the tester observes in API responses versus the page."},
+  {"code": "H2", "why": "The learner must infer that masking is applied client-side before choosing where to apply it."}
+ ],
+ "sources": ["agent knowledge"]},
+
+{"draft_id": "d1-21", "objective_id": "1.4", "concept_id": "1.4-C10", "difficulty": "hard",
+ "prompt": "An online store terminates TLS at its load balancer, where a web application firewall inspects requests, then forwards plaintext HTTP to back-end servers over a network segment shared with other tenants in a colocation facility. A new requirement says cardholder data must be encrypted on each network segment, and WAF inspection must continue. Which design BEST meets both requirements?",
+ "options": [
+  "Switch the load balancer to TLS passthrough so traffic stays encrypted from the browser to back-end servers",
+  "Keep TLS termination for inspection, then re-encrypt traffic with TLS from the load balancer to the servers",
+  "Encrypt the cardholder database at rest on the back-end servers using transparent database encryption",
+  "Place the back-end servers on a separate VLAN so other tenants cannot see the plaintext traffic"
+ ],
+ "correct_answer": 2,
+ "explanation": "Terminating TLS at the load balancer lets the WAF see decrypted requests, and starting a new TLS session to the back-end servers keeps the data encrypted on the shared segment. This is sometimes called TLS bridging or re-encryption, and it is the only option that satisfies both stated requirements.",
+ "option_explanations": [
+  "Passthrough keeps traffic encrypted end to end, but the load balancer never sees plaintext, so the WAF can no longer inspect requests.",
+  "Correct. Decrypting for inspection and re-encrypting to the servers meets both the encryption and the inspection requirements.",
+  "Database encryption protects stored data, not data travelling across the shared network segment.",
+  "Separating traffic onto a VLAN reduces exposure, but the traffic is still unencrypted, which the requirement forbids."
+ ],
+ "selection_explanation": "Passthrough is the strongest encryption choice and a separate VLAN reduces exposure, so both are partly right. The deciding constraint is that WAF inspection must continue and that data must be encrypted, not just separated, on each segment.",
+ "hard_criteria": [
+  {"code": "H1", "why": "Passthrough and VLAN separation each meet part of the requirement."},
+  {"code": "H3", "why": "The need for inspection is in tension with end-to-end encryption."}
+ ],
+ "sources": ["agent knowledge"]},
+
+{"draft_id": "d1-22", "objective_id": "1.4", "concept_id": "1.4-C17", "difficulty": "hard",
+ "prompt": "A company's code-signing private key was generated in a single HSM and marked non-exportable, as policy requires. A risk review notes that if the HSM fails, the company could never sign updates with that key again, and customers' devices accept updates signed by that key alone. Which approach BEST addresses this risk without weakening key protection?",
+ "options": [
+  "Export the key in plaintext to an encrypted USB drive kept in the CEO's office safe",
+  "Generate a new signing key on the HSM whenever the device fails and notify customers",
+  "Add a second HSM in a cluster that replicates the key in wrapped form between HSMs",
+  "Move the signing key into a software keystore on the build server, which is backed up nightly"
+ ],
+ "correct_answer": 3,
+ "explanation": "The risk is losing the key, not exposing it. HSMs can replicate or back up keys to other HSMs in the same security domain, moving them only in encrypted (wrapped) form, so the key never appears in plaintext outside hardware. A clustered second HSM removes the single point of failure while keeping the key protected.",
+ "option_explanations": [
+  "A plaintext export, even to an encrypted drive, takes the key outside the HSM's protection and breaks the non-exportable policy.",
+  "Customers' devices accept only the existing key, so a new key could not sign updates they would install.",
+  "Correct. Wrapped replication to a second HSM gives resilience while the key stays inside protected hardware.",
+  "A software keystore is far easier to steal from than an HSM, which weakens key protection even though backups solve availability."
+ ],
+ "selection_explanation": "The software keystore and the USB export both solve the availability problem, which makes them tempting. The deciding constraint is not weakening key protection, which only HSM-to-HSM wrapped replication satisfies.",
+ "hard_criteria": [
+  {"code": "H3", "why": "Availability of a critical key must be balanced against keeping it non-exportable."},
+  {"code": "H1", "why": "Two distractors fully solve availability but lose on the protection constraint."}
+ ],
+ "sources": ["agent knowledge"]},
+
+{"draft_id": "d1-23", "objective_id": "1.4", "concept_id": "1.4-C30", "difficulty": "hard",
+ "prompt": "On Monday morning, internal HTTPS sites start failing certificate validation on managed laptops. The server certificates are in date and chain to the internal root. Client logs show a failed revocation check on the issuing CA's certificate because the CRL published by the offline root CA has passed its next-update time. What should the PKI team do to restore service correctly?",
+ "options": [
+  "Reissue each server certificate from the issuing CA with a new validity period and redeploy them",
+  "Disable revocation checking on managed laptops through policy until the root CA can be reviewed",
+  "Replace the internal root certificate on each laptop with a newly generated root CA certificate",
+  "Bring the offline root online briefly to sign and publish a new CRL, then schedule renewals"
+ ],
+ "correct_answer": 4,
+ "explanation": "Clients will not trust a CRL after its next-update time, so they cannot confirm that the issuing CA certificate is unrevoked and the whole chain fails. The fix is for the root CA, the only one that can sign its CRL, to issue a fresh CRL. Scheduling regular CRL publication before the next-update time prevents a repeat.",
+ "option_explanations": [
+  "The server certificates are not the problem; new ones would chain through the same issuing CA and fail the same check.",
+  "Disabling revocation checking restores access but removes protection against revoked certificates across the organization.",
+  "A new root would require re-signing the issuing CA and redistributing trust, a large change that does not address the missed CRL publication.",
+  "Correct. A freshly signed root CRL lets clients complete the revocation check, and a publication schedule stops the CRL expiring again."
+ ],
+ "selection_explanation": "Disabling revocation checks would also restore service quickly, which makes it tempting. The deciding facts are that the failure is an expired root CRL and that service must be restored correctly, so the root must publish a new CRL rather than weaken validation.",
+ "hard_criteria": [
+  {"code": "H4", "why": "The cause must be diagnosed from validation logs while certificates themselves look healthy."},
+  {"code": "H2", "why": "The learner must infer that an offline root's CRL has a lifetime that needs scheduled renewal."}
+ ],
+ "sources": ["agent knowledge"]}
+]}

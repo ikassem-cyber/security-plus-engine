@@ -12,7 +12,8 @@ Status meanings (per objective):
   complete_reviewed  complete-scope lesson module at independent AI review (L3) or higher, every official item
                      taught and assessed, every concept with a lesson section, >=1 knowledge check and >=2 assessment
                      questions, and every question for the objective carrying an independent review record
-  complete_unreviewed  as above, but the module or some of its questions are only agent_draft
+  complete_unreviewed  as above, but the module or some of its questions are only agent_draft or carry no review
+                     record at all ("not_recorded" is not reviewed; Phase 3 B6)
   partial            a lesson module or questions exist, but not everything above holds
   missing            no lesson module and no questions
 Automated status is structural evidence only. It does not prove factual accuracy, and "reviewed" means
@@ -107,7 +108,9 @@ def _status(e):
         and e["concepts_with_2plus_assessment"] == n)
     if not structurally_complete:
         return "partial"
-    reviewed = e["lesson_module"]["module_status"] in REVIEWED and set(e["question_review"]) <= REVIEWED | {"not_recorded"}
+    # "not_recorded" is NOT reviewed (Phase 2 audit): items without a content_review record keep an objective at
+    # complete_unreviewed until a genuine review record exists.
+    reviewed = e["lesson_module"]["module_status"] in REVIEWED and set(e["question_review"]) <= REVIEWED
     return "complete_reviewed" if reviewed else "complete_unreviewed"
 
 

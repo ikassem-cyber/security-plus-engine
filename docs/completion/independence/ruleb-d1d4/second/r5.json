@@ -1,0 +1,1037 @@
+{
+ "judge": "S5 (screener, AI)",
+ "chunk": 5,
+ "full_text_read": true,
+ "concepts": {
+  "4.3-C13": {
+   "fingerprints": {
+    "Q0662": "Scanner reports critical RCE on server; asks first action: confirm the finding.",
+    "Q0663": "Asks which activity confirms a scanner finding: check installed version against advisory.",
+    "Q3126": "Path-traversal finding on HR app, no version exposed; least-risk confirmation via staging replay.",
+    "Q3625": "Asks why findings are confirmed before remediation: avoid effort on unreal findings.",
+    "Q6222": "SSH flaw version match, advisory needs non-default option; confirm by checking configuration.",
+    "Q6223": "Intermittent flaw behind load balancer VIP, two teams; check each back-end server directly."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q0662",
+      "Q3625"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q0662 keys 'confirm first' and its explanation says rebuilding first wastes effort on false positives, which is Q3625's keyed reason; near paraphrase of one point."
+    },
+    {
+     "pair": [
+      "Q0662",
+      "Q0663"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q0662's key explanation names 'checking versions' as confirmation, directly giving Q0663's keyed example; definition item leaks the application key."
+    },
+    {
+     "pair": [
+      "Q0663",
+      "Q6222"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Both hinge on checking the host against the advisory; Q0663's key (version vs advisory) points to Q6222's key, though Q6222 adds the configuration condition."
+    }
+   ],
+   "independent_note": "Q3126 staging replay and Q6223 load-balancer attribution are distinct scenarios needing distinct reasoning; remaining pairs share only the confirmation concept."
+  },
+  "4.3-C14": {
+   "fingerprints": {
+    "Q0664": "Scanner says Linux server lacks Windows update; classify result as false positive.",
+    "Q0665": "Scanner produces many false positives; why not ignore whole finding type: validate first.",
+    "Q2491": "Version-string finding but vendor backported fix; document host-specific false positive with evidence.",
+    "Q3626": "Asks why high false-positive volume harms program: wasted time, real findings ignored.",
+    "Q5452": "Devs call time-based SQLi finding false positive; retest manually in staging first.",
+    "Q5453": "EDR quarantines validated signed in-house tool; add narrow hash/publisher exclusion.",
+    "Q6224": "Reverse proxy causes 30 hostname findings, servers patched; reattribute to proxy and fix."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q0665",
+      "Q3626"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Both rest on the same point: noisy false positives risk hiding or ignoring real findings; Q0665's explanation of blanket suppression nearly answers Q3626."
+    },
+    {
+     "pair": [
+      "Q0665",
+      "Q5452"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q5452's key (validate before classing as false positive) restates Q0665's key 'some may be real, so validate first' in a new scenario; genuine doubt."
+    }
+   ],
+   "independent_note": "Other pairs use different scenarios (backport, EDR exclusion, proxy attribution, platform mismatch) requiring distinct reasoning beyond the false-positive definition."
+  },
+  "4.3-C15": {
+   "fingerprints": {
+    "Q0666": "Exploited service on server weekly scan called clean; identify false negative.",
+    "Q0667": "Asks change most reducing scan false negatives: credentialed scans with current plugins.",
+    "Q2495": "Clean unauthenticated scan predates new detection check; update checks and rescan credentialed.",
+    "Q5454": "New cloud subnet outside original scan ranges; sync scope with inventory.",
+    "Q5455": "Remote laptops offline during office scans; use agent-based scanning.",
+    "Q6225": "SNMPv2c missed because policy skips UDP in four-hour window; add common UDP checks."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q0667",
+      "Q2495"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q2495's key 'update the checks and rescan with credentials' is Q0667's key 'credentialed scans with up-to-date plugins'; recalling Q0667 largely answers Q2495."
+    }
+   ],
+   "independent_note": "Remaining pairs address different false-negative causes (scope, offline laptops, UDP policy) or a definition vs distinct scenarios."
+  },
+  "4.3-C16": {
+   "fingerprints": {
+    "Q0668": "1,200 vulnerabilities, capacity 100; rank by severity, exposure and asset value.",
+    "Q0669": "Equal CVSS: internet-facing with exploit vs isolated lab; fix internet-facing first.",
+    "Q2490": "Three findings: 9.8 isolated lab, 8.8 HR auth, 7.5 exploited VPN; patch VPN.",
+    "Q3627": "Which prioritization factor is business context: asset criticality.",
+    "Q4503": "WAF blocks exploit of 8.1 flaw; why priority drops without base change.",
+    "Q6226": "Cluster management, WAF-blocked DMZ site, retiring server; fix cluster management first."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q0669",
+      "Q2490"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Both contrast an isolated lab machine with an internet-facing system having known/public exploitation; recalling Q0669's answer strongly cues Q2490 despite its higher lab score."
+    }
+   ],
+   "independent_note": "Other pairs use different factors (business context, compensating WAF, retirement, cluster reach) or generic ranking; scenarios and reasoning differ."
+  },
+  "4.3-C17": {
+   "fingerprints": {
+    "Q0670": "Advisory scores flaw 9.8 by attack vector and impact; name system: CVSS.",
+    "Q0671": "Analyst says base 9.1 means biggest risk; respond base shows severity, not risk.",
+    "Q3628": "CVSS qualitative rating for 9.0-10.0: Critical.",
+    "Q4504": "CVSS v4.0: which is a base metric: attack vector.",
+    "Q5500": "7.4 AV:N VPN vs 7.6 AV:P locked servers; patch network-reachable A.",
+    "Q5501": "Policy in CVSS 3.1 bands, export mixes 2.0 scores; rescore to 3.1.",
+    "Q6513": "Equal 8.8: PR:L with self-registration portal vs AV:A isolated printers; patch portal.",
+    "Q6514": "Hypervisor S:C with contractor shells vs availability-only AV:N; patch hypervisor."
+   },
+   "linked": [],
+   "independent_note": "Vector-reading items use different findings, metrics and environments; definition items (name, band, base metric, severity vs risk) test separate facts."
+  },
+  "4.3-C18": {
+   "fingerprints": {
+    "Q0672": "Asks what identifier CVE-2024-12345 provides: unique common name.",
+    "Q0673": "Why scanners, advisories, patch notes reference CVE: match same flaw across sources.",
+    "Q3127": "Scanner plugin vs vendor bulletin wording differs; compare CVE identifiers first.",
+    "Q3128": "In-house expense app flaw has no CVE; keep open under internal ID.",
+    "Q4505": "CVE entry lacks urgency; severity comes from CVSS, e.g., NVD."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q0673",
+      "Q3127"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q0673's explanation says CVEs link a scanner finding, vendor advisory and patch; Q3127 asks exactly that matching task, answerable by recalling Q0673's key."
+    },
+    {
+     "pair": [
+      "Q0672",
+      "Q0673"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Both ask what CVE identifiers provide; Q0672's explanation 'so everyone can refer to the same flaw' paraphrases Q0673's key."
+    },
+    {
+     "pair": [
+      "Q0672",
+      "Q4505"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q0672's distractor explanation 'severity scores come from CVSS' is Q4505's key; Q4505 is the inverse of Q0672's distinction."
+    }
+   ],
+   "independent_note": "Q3128 (internal flaw lacking CVE) needs distinct reasoning; Q3127 vs Q4505 and Q3128 pairs test different points."
+  },
+  "4.3-C19": {
+   "fingerprints": {
+    "Q0674": "Grouping findings as injection, misconfiguration etc. to see recurrence: vulnerability classification.",
+    "Q0675": "Most critical findings are injection flaws; fix root cause with secure coding.",
+    "Q3129": "Findings all sent to patch team; group by weakness category and route.",
+    "Q3629": "Taxonomy classifying vulnerabilities by weakness type: CWE.",
+    "Q4506": "How classification differs from severity scoring: kind of weakness vs seriousness."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q0674",
+      "Q3629"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q0674's key explanation says classification uses 'CWE categories', directly supplying Q3629's key."
+    },
+    {
+     "pair": [
+      "Q0674",
+      "Q4506"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q4506's key 'classification names the kind of weakness' restates Q0674's tested definition; mainly recall of the same definition."
+    },
+    {
+     "pair": [
+      "Q3629",
+      "Q4506"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q4506's explanation says classification is 'often with CWE' and scoring is CVSS, mirroring Q3629's key and distractors."
+    }
+   ],
+   "independent_note": "Q0675 secure-coding and Q3129 routing are distinct applied scenarios requiring different reasoning from the definition items."
+  },
+  "4.3-C20": {
+   "fingerprints": {
+    "Q0676": "Asset $200,000 loses $50,000; compute exposure factor 25%.",
+    "Q0677": "Why exposure factor matters in prioritization: share of asset value at stake.",
+    "Q3130": "Compare SLE: $400k file server 60% loss vs $900k web 10%.",
+    "Q3630": "Meaning of exposure factor 100%: single incident destroys full value.",
+    "Q4507": "Distinguish EF from ARO: share lost per incident vs incidents per year."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q3630",
+      "Q4507"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q3630's explanation 'EF is how much value one incident destroys; frequency is ARO' is essentially Q4507's keyed answer."
+    }
+   ],
+   "independent_note": "Calculations use different figures; Q0677 purpose and others test separate aspects of exposure factor."
+  },
+  "4.3-C21": {
+   "fingerprints": {
+    "Q0678": "Critical flaw, service disabled, only management VLAN reach; factor: environmental variables.",
+    "Q0679": "Same CVE on internet payment server vs firewalled test box; rate payment higher.",
+    "Q3233": "Portal RCE, WAF in monitoring mode; keep critical and patch this week.",
+    "Q3631": "CVSS metric group for organization's own conditions: environmental.",
+    "Q4508": "Why base score constant across organizations but environmental differs.",
+    "Q5502": "CI/CD server with production deployment credentials; raise priority.",
+    "Q6515": "Internal HR app soon internet-published, three-week fix; re-rate for planned exposure."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q0678",
+      "Q3631"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q0678's explanation cites 'CVSS environmental metrics'; Q3631 asks which CVSS group adjusts for local conditions, answerable by recalling Q0678's key."
+    },
+    {
+     "pair": [
+      "Q3631",
+      "Q4508"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q3631's option explanations state base metrics are constant across environments and environmental metrics adjust locally, which is Q4508's keyed answer."
+    },
+    {
+     "pair": [
+      "Q0679",
+      "Q4508"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q0679 'same vulnerability, different environments, different priority' and Q4508's key express the same reasoning; near paraphrase."
+    },
+    {
+     "pair": [
+      "Q0678",
+      "Q4508"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q0678's explanation 'environmental variables adjust severity to local conditions' substantially gives Q4508's key; genuine doubt."
+    }
+   ],
+   "independent_note": "Q3233, Q5502 and Q6515 are distinct scenarios (monitoring-mode WAF, credential pivot, planned exposure) needing their own reasoning."
+  },
+  "4.3-C22": {
+   "fingerprints": {
+    "Q0680": "Hospital surgery bookings halted by flaw; factor: industry/organizational impact.",
+    "Q0681": "Same flaw at payment processor vs design studio; regulatory/financial impact higher.",
+    "Q3131": "Pharma batch-recording system; ask business how long recording can stop.",
+    "Q5503": "Tax firm in filing season, equal CVSS; fix e-filing service first.",
+    "Q6231": "Retailer checkout patch needs downtime; patch now before peak and freeze.",
+    "Q6516": "University: 9.1 public course server vs 7.8 defence research share; fix share."
+   },
+   "linked": [],
+   "independent_note": "Each item uses a different organization and decision (which question, which first, when to patch); shared concept only."
+  },
+  "4.3-C23": {
+   "fingerprints": {
+    "Q0682": "Leadership sets 90-day low / 7-day critical limits; these express risk tolerance.",
+    "Q0683": "Fix costs exceed loss and risk within tolerance; accept and record.",
+    "Q3132": "Deadline table 15/30/90 days; escalate high finding open 35 days.",
+    "Q4509": "Two companies 14 vs 90 days for same flaw; different risk tolerance.",
+    "Q6232": "Tier-3 server now processes payments; reclassify tier 1, escalate overdue.",
+    "Q6233": "WAF reduces residual risk to medium approved; track to 90-day deadline."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q0682",
+      "Q4509"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Both key 'remediation deadlines express risk tolerance'; Q4509 is largely answerable by recalling Q0682's answer."
+    },
+    {
+     "pair": [
+      "Q0682",
+      "Q3132"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Pattern P: Q3132's stem restates Q0682's setup (severity deadlines) and names its key (risk tolerance) while testing deadline arithmetic."
+    },
+    {
+     "pair": [
+      "Q0682",
+      "Q6232"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Pattern P: Q6232's stem states 'risk tolerance sets fix deadlines', Q0682's setup and key, while testing tier reclassification."
+    },
+    {
+     "pair": [
+      "Q0682",
+      "Q6233"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Pattern P: Q6233's stem names deadlines 'under the company's risk tolerance', restating Q0682's setup and key while testing residual-risk handling."
+    },
+    {
+     "pair": [
+      "Q3132",
+      "Q4509"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Pattern P: Q3132's stem names Q4509's key (risk tolerance as deadlines) while testing a different point."
+    },
+    {
+     "pair": [
+      "Q4509",
+      "Q6232"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Pattern P: Q6232's stem restates Q4509's key (risk tolerance expressed as deadlines)."
+    },
+    {
+     "pair": [
+      "Q4509",
+      "Q6233"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Pattern P: Q6233's stem restates Q4509's key (deadlines under risk tolerance)."
+    }
+   ],
+   "independent_note": "Applied items Q3132, Q6232, Q6233, Q0683 use different facts and decisions; their mutual pairs need distinct reasoning."
+  },
+  "4.3-C24": {
+   "fingerprints": {
+    "Q0684": "Vendor fixes critical VPN appliance flaw; standard remediation: test and deploy patch.",
+    "Q0685": "Critical patch needs reboot unavailable until weekend; compensating controls meanwhile.",
+    "Q3632": "NIST patch management step after installing: verification.",
+    "Q4510": "Why patch a representative test group first: patches can break things.",
+    "Q4511": "Why accurate software inventory matters: shows which patches apply.",
+    "Q5504": "Out-of-band patch for exploited browser flaw; emergency change with quick pilot.",
+    "Q6234": "Patch breaks 120 pathology workstations; deploy to 4,800, controls on 120.",
+    "Q6235": "Critical DB patch, no-downtime three-node cluster; rolling one-node patching."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q3632",
+      "Q4510"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q4510's explanation and option 4 state verification after deployment is a separate later step, which is Q3632's keyed answer; genuine doubt."
+    }
+   ],
+   "independent_note": "Applied items (exploited browser, broken lab app, cluster) use distinct scenarios and constraints; definitional items test different steps."
+  },
+  "4.3-C25": {
+   "fingerprints": {
+    "Q0686": "Cyber insurance covering breach costs relates to VM: transfers risk, fixes nothing.",
+    "Q0687": "Insurer requires MFA, patching, backups proof; insurers limit risk by requiring controls.",
+    "Q3133": "CFO proposes higher insurance limit instead of patching; patch and keep policy.",
+    "Q3232": "Ransomware, policy requires 48-hour notice and panel firm; notify and engage panel.",
+    "Q5505": "Renewal form asks MFA on remote access, RDP gateway lacks it; disclose gap."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q0686",
+      "Q3133"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q3133 applies Q0686's key directly: insurance transfers financial risk but does not fix the flaw, so patch; answerable mainly by recalling Q0686."
+    },
+    {
+     "pair": [
+      "Q0686",
+      "Q0687"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q0686's key explanation says 'insurers often require evidence of good practices', closely giving Q0687's keyed answer."
+    }
+   ],
+   "independent_note": "Q3232 policy terms and Q5505 honest disclosure are distinct scenarios; Q0687/Q5505 share MFA terminology but test different points."
+  },
+  "4.3-C26": {
+   "fingerprints": {
+    "Q0688": "Unpatchable legacy controller moved to isolated zone via jump host: segmentation.",
+    "Q0689": "Why segment fully patched systems: limits lateral movement.",
+    "Q3134": "Instruments on own VLAN but routed without rules; add inter-VLAN filtering.",
+    "Q3135": "Smart displays with unpatched flaw need internet; isolated network blocking internal routes.",
+    "Q3633": "Unpatchable controller for three months; reduce exploitation by limiting network access."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q0688",
+      "Q3633"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Same setup (unpatchable vulnerable controller) and Q3633's key is the action Q0688 describes (restrict reachability); inverse Pattern P, answerable by recall."
+    }
+   ],
+   "independent_note": "Q3134 and Q3135 are distinct scenarios (missing inter-VLAN ACLs, internet-only devices); Q0689 tests lateral movement purpose."
+  },
+  "4.3-C27": {
+   "fingerprints": {
+    "Q0690": "WAF rule blocks attack until vendor update; this is a compensating control.",
+    "Q0691": "Most accurate statement about compensating controls: document and review them.",
+    "Q2492": "Imaging device SMB flaw, cannot patch; restrict SMB to archive and monitor.",
+    "Q5506": "Kiosk locked image cannot run antivirus; allowlisting plus integrity monitoring.",
+    "Q5838": "Legacy HMI shared login breaks traceability; badge entry, shift log, camera.",
+    "Q6517": "Kiosk allowlisting found audit-only, executables ran; tune, enforce, verify, update exception."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q5506",
+      "Q6517"
+     ],
+     "verdict": "SAME_FAMILY",
+     "reason": "Same concrete scenario reused: payment kiosk on locked vendor image without antivirus, allowlisting as compensating control; Q6517's stem states Q5506's key."
+    }
+   ],
+   "independent_note": "Other items use different systems (WAF, imaging device, HMI) or generic statements; distinct reasoning."
+  },
+  "4.3-C28": {
+   "fingerprints": {
+    "Q0692": "Signed time-bound risk acceptance with controls and review date: documented exception.",
+    "Q0693": "Old exceptions lack expiry and rationale; require owners and expiry dates.",
+    "Q3136": "Exception renewal but required allowlist removed; restore and reassess.",
+    "Q3634": "Who signs off accepting deferred remediation risk: risk owner.",
+    "Q4512": "Exemption vs exception distinction: removal from requirement vs time-limited deviation.",
+    "Q5508": "Exception expiring, upgrade now available, team busy; decline, plan remediation."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q0692",
+      "Q3634"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q0692's explanation lists the owner in the exception record and Q3634's explanation restates that definition; risk-owner key partly recallable."
+    },
+    {
+     "pair": [
+      "Q3136",
+      "Q5508"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Both: exception renewal where the approval basis changed; same reasoning (reassess, don't renew as written), parallel distractors; genuine doubt."
+    }
+   ],
+   "independent_note": "Q4512 terminology and Q0693 governance test different points; other pairs share only the exception concept."
+  },
+  "4.3-C29": {
+   "fingerprints": {
+    "Q0694": "After patching 50 servers, confirm fix by rescanning.",
+    "Q0695": "Rescan still flags 3 of 50; check patch failure or pending reboot.",
+    "Q3137": "Rescan clears CVE but finds re-enabled console; validate, log separately.",
+    "Q3236": "15 servers still flagged with pending reboot; reboot Saturday, rescan, then close.",
+    "Q4513": "Why validation rescan uses same scan type and credentials.",
+    "Q4514": "Clean rescan after exploitation doesn't show attacker persistence."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q0695",
+      "Q3236"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Pattern P: Q3236 restates Q0695's setup (rescan still flags subset after patching) and its key (pending reboot) while testing closure handling."
+    },
+    {
+     "pair": [
+      "Q0694",
+      "Q4513"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q0694's explanation says rescans re-test 'with the same checks', which cues Q4513's keyed reason; genuine doubt."
+    }
+   ],
+   "independent_note": "Q3137 and Q4514 test distinct points (new finding, persistence); remaining pairs share only rescanning."
+  },
+  "4.3-C30": {
+   "fingerprints": {
+    "Q0696": "Auditor samples tickets months later to check fixes: audit of remediation.",
+    "Q0697": "Why use independent auditor: independence reduces bias.",
+    "Q3138": "Audit finds tickets closed 'patched' without evidence; require validation evidence.",
+    "Q3139": "Re-ticketing restarts 30-day clock; rate overstated, measure from detection.",
+    "Q3635": "What audit shows that a rescan cannot: deadlines and process followed.",
+    "Q5509": "Team offers its own representative ticket list; sample full export.",
+    "Q5510": "Sampled tickets fine but 40 servers never scanned; report qualified result."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q0696",
+      "Q3635"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q0696's explanation (audits review tickets and records against policy) closely gives Q3635's key (whether fixes met deadlines and process)."
+    },
+    {
+     "pair": [
+      "Q0697",
+      "Q5509"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q5509's key rests on Q0697's keyed principle (independence reduces bias); recalling it largely selects the answer; genuine doubt."
+    }
+   ],
+   "independent_note": "Q3138, Q3139 and Q5510 present distinct audit findings requiring different conclusions."
+  },
+  "4.3-C31": {
+   "fingerprints": {
+    "Q0698": "Tester retries attack after compensating firewall rule, blocked: verification of remediation.",
+    "Q0699": "Patch installed but config flag needed; lesson: installing isn't verifying.",
+    "Q2493": "WAF blocks public exploit but internal scanner still sees flaw; keep open mitigated.",
+    "Q5511": "TLS 1.0/1.1 disabled, file saved only; verify with handshake tests.",
+    "Q5512": "Finding vanished but 12 credentialed logins failed; verify 38, rescan 12."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q0698",
+      "Q2493"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q2493's stem restates Q0698's setup: compensating firewall/WAF rule, tester retries exploit and is blocked; shared scenario while testing finding status."
+    }
+   ],
+   "independent_note": "Q5511 and Q5512 are distinct verification scenarios; Q0699 lesson is applied differently elsewhere."
+  },
+  "4.3-C32": {
+   "fingerprints": {
+    "Q0700": "Executives want monthly open criticals, remediation time, expiring exceptions: vulnerability reporting.",
+    "Q0701": "Metric showing remediation pace with policy: share fixed within deadline.",
+    "Q3636": "Report content for system owners vs executives: own findings with due dates.",
+    "Q5513": "Report counts exceptions as closed; show exceptions separately with owners, expiry.",
+    "Q5514": "CISO funding for legacy replacement; root-cause breakdown of overdue findings."
+   },
+   "linked": [],
+   "independent_note": "Each item tests a different reporting aspect (activity, metric, audience, exceptions, root cause) in distinct scenarios."
+  },
+  "4.3-C33": {
+   "fingerprints": {
+    "Q0644": "SOC wants continuous IOC stream for SIEM/firewalls: threat feed.",
+    "Q0645": "Five free feeds blocked legitimate sites; curate and age out indicators.",
+    "Q2272": "Share phishing indicators with malware/actor relationships automatically: STIX bundle.",
+    "Q2273": "STIX objects to be fetched over HTTPS by members: TAXII server.",
+    "Q4515": "How threat feeds aid vulnerability prioritization: flag exploited-in-wild flaws.",
+    "Q4516": "What processing adds over raw threat data: decision context."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q2272",
+      "Q2273"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Pattern P: Q2273's stem gives STIX, Q2272's keyed answer, as the setup for sharing intelligence while testing the transport (TAXII)."
+    },
+    {
+     "pair": [
+      "Q2273",
+      "Q4516"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q4516's distractor explanation names 'TLS used by TAXII' for transport, cueing Q2273's key; genuine doubt."
+    }
+   ],
+   "independent_note": "Other pairs test different aspects (feed definition, quality, prioritization, intelligence context) in distinct scenarios."
+  },
+  "4.4-C01": {
+   "fingerprints": {
+    "Q0479": "Disk space, stopped service, new local admin alerts: systems monitoring.",
+    "Q0480": "Server CPU 100% nightly without batch jobs; investigate processes, possible cryptomining.",
+    "Q3200": "Attacker persisted via new Windows service, health normal; alert on new services.",
+    "Q3637": "Why per-server baselines rather than one threshold: normal differs."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q0480",
+      "Q3637"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q3637's explanation uses the nightly high-CPU, batch-vs-file-server example, echoing Q0480's scenario and reasoning; genuine doubt."
+    }
+   ],
+   "independent_note": "Q0479 definition and Q3200 persistence scenario require distinct reasoning from the others."
+  },
+  "4.4-C02": {
+   "fingerprints": {
+    "Q0481": "Detect broken online checkout while servers healthy: application monitoring with synthetic checks.",
+    "Q0482": "Login-page HTTP 401 surge from 20 to 5,000 hourly: credential stuffing.",
+    "Q3638": "HTTP 500 surge after release, hosts normal; look at release code.",
+    "Q4517": "Why app logs reveal misuse network tools miss: in-app actions.",
+    "Q4518": "Why application monitoring is designed per application: different critical functions."
+   },
+   "linked": [],
+   "independent_note": "Items use different signals and questions (synthetic checks, 401 vs 500 errors, in-app logs, per-app design); shared concept only."
+  },
+  "4.4-C03": {
+   "fingerprints": {
+    "Q0483": "Example of infrastructure monitoring: switch, router, firewall health and links.",
+    "Q0484": "Unrelated apps slow together, hosts normal; check shared infrastructure first.",
+    "Q3201": "HA firewall secondary failed unseen, VIP ping fine; poll each member's HA state.",
+    "Q4519": "Why unexpected firewall/router config changes are security events.",
+    "Q4520": "Why virtualization host monitoring is infrastructure: many VMs depend on it."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q0484",
+      "Q4520"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q0484's key names the hypervisor as shared infrastructure behind many services; Q4520's key (VMs depend on it together) follows from that recall; genuine doubt."
+    }
+   ],
+   "independent_note": "Q3201 HA scenario and Q4519 config-change reasoning are distinct; Q0483 lists examples only."
+  },
+  "4.4-C04": {
+   "fingerprints": {
+    "Q0485": "Box-by-box log reading, attackers clearing logs; centralize via SIEM aggregation.",
+    "Q0486": "Aggregated events appear out of order; unsynchronized clocks or time zones.",
+    "Q2503": "Domain controller silent six hours hid admin creation; alert on silent sources.",
+    "Q3241": "200 stores UDP syslog over flaky WAN; local store-and-forward forwarder.",
+    "Q3639": "Protocol forwarding network device logs to central collector: syslog.",
+    "Q4521": "Why normalize aggregated log fields: one search matches across sources.",
+    "Q4522": "Why protect log forwarding, e.g., syslog over TLS: confidentiality and integrity."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q3639",
+      "Q4522"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Pattern P: Q4522's stem restates Q3639's setup (forwarding device logs to a central collector) and names its key (syslog) while testing TLS protection."
+    },
+    {
+     "pair": [
+      "Q3241",
+      "Q3639"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Pattern P: Q3241's stem states logs are forwarded to the central SIEM over syslog, Q3639's key, while testing outage resilience; genuine doubt."
+    },
+    {
+     "pair": [
+      "Q0486",
+      "Q4522"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q4522's distractor explanation says ordering problems come from unsynchronized clocks and time zones, which is Q0486's keyed answer."
+    },
+    {
+     "pair": [
+      "Q2503",
+      "Q4522"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q4522's distractor explanation says a silent source should still be monitored, which is Q2503's keyed answer."
+    }
+   ],
+   "independent_note": "Remaining pairs test different problems (centralization, normalization, store-and-forward) in distinct scenarios."
+  },
+  "4.4-C05": {
+   "fingerprints": {
+    "Q0487": "Page on-call when account added to domain admins: alerting.",
+    "Q0488": "3,000 daily alerts ignored, critical missed; alert fatigue, tune and prioritize.",
+    "Q3238": "900 nightly alerts to inbox, one on-call; page only high-severity, high-fidelity.",
+    "Q3640": "More than 20 failed logins in five minutes: threshold-based alert.",
+    "Q5515": "Domain-admin change page unanswered, phone dead; escalate unacknowledged pages."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q0487",
+      "Q5515"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Pattern P: Q5515's stem restates Q0487's setup (domain-admin group change pages on-call) and its key (alerting) while testing escalation."
+    },
+    {
+     "pair": [
+      "Q0488",
+      "Q3238"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Both resolve alert floods by severity-based prioritization so critical alerts surface; Q3238 largely answerable by recalling Q0488's key; genuine doubt."
+    }
+   ],
+   "independent_note": "Q3640 threshold classification is distinct; other pairs share only the alerting concept."
+  },
+  "4.4-C06": {
+   "fingerprints": {
+    "Q0489": "Weekly discovery scans compared with inventory: find unknown devices, new weaknesses.",
+    "Q0490": "Need accurate missing patches and local settings: credentialed scanning.",
+    "Q3641": "Scan type checking settings against baseline: configuration compliance scan.",
+    "Q4523": "What non-credentialed scans add: attacker's external network view.",
+    "Q5516": "Short-lived auto-scaling instances; scan images and use agents/launch scans."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q0490",
+      "Q4523"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Both share the explanation 'credentialed scans see inside hosts; non-credentialed scans show the external view'; Q0490's distractor explanation gives Q4523's key."
+    }
+   ],
+   "independent_note": "Q0489, Q3641 and Q5516 test different scan purposes or environments; shared terminology only."
+  },
+  "4.4-C07": {
+   "fingerprints": {
+    "Q0491": "CISO monthly patch, vulnerability, incident summary for leadership: reporting.",
+    "Q0492": "Auditor wants last year's scan/patch evidence: retained historical reports.",
+    "Q3866": "Failed VPN sign-ins jump after new log source; separate, note coverage change.",
+    "Q4525": "Zero branch criticals reported; check scan coverage first.",
+    "Q5517": "Detailed vulnerable-host report to company list; tailor detail to owners.",
+    "Q5919": "Why state policy target beside measured patch compliance figure."
+   },
+   "linked": [],
+   "independent_note": "Q3866 and Q4525 share 'reports only as good as inputs' but opposite scenarios needing distinct reasoning; others test separate reporting aspects."
+  },
+  "4.4-C08": {
+   "fingerprints": {
+    "Q0493": "Seven-year log retention, rarely searched after 90 days; archive to cheaper protected storage.",
+    "Q0494": "Archived logs for court; add immutable storage and recorded hashes.",
+    "Q3642": "Why rarely searched archives must stay retrievable: investigations, audits, legal.",
+    "Q3865": "Seven-year immutable retention, 13-month one-hour search, 30-day hot budget; tiered design.",
+    "Q4526": "Why archive policy defines deletion: cost, privacy, legal exposure."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q0493",
+      "Q3642"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q3642 restates Q0493's setup (logs rarely searched but retained) and its explanation's retrievability point; largely answerable by recalling Q0493."
+    },
+    {
+     "pair": [
+      "Q0493",
+      "Q3865"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Pattern P: Q3865 reuses Q0493's seven-year retention with archiving to cheaper storage as setup while testing tier design; genuine doubt."
+    }
+   ],
+   "independent_note": "Q0494 integrity and Q4526 deletion test distinct points; Q3865 vs those requires different reasoning."
+  },
+  "4.4-C09": {
+   "fingerprints": {
+    "Q0495": "Workstation contacted known malicious domain; first validate via logs and host.",
+    "Q0496": "Web server patched after scan finding; validate by rescanning.",
+    "Q3643": "Correct alert-handling sequence: triage/validate, respond, confirm fix.",
+    "Q3864": "DB-07 40 GB to shared cloud ranges near backup time; check job and process logs.",
+    "Q4527": "Auto-closing a noisy rule's alerts risks missing true positives; tune instead.",
+    "Q4528": "Why triage checks host criticality: severity and response speed.",
+    "Q6237": "AV quarantined malware but persistence and contacts continue; keep open, contain, remediate."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q0495",
+      "Q3864"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Both ask the FIRST step for a network alert; Q0495's key 'validate by checking logs and host' largely selects Q3864's key; genuine doubt."
+    }
+   ],
+   "independent_note": "Other pairs test separate aspects (rescan validation, sequence, auto-closing, criticality, failed remediation) in distinct scenarios."
+  },
+  "4.4-C10": {
+   "fingerprints": {
+    "Q0497": "AV moves attachment to protected area for analysis/restore: quarantine.",
+    "Q0498": "EDR sees active C2; stop traffic, keep running: isolate host.",
+    "Q3237": "New heuristic quarantines finance workbook; keep quarantined, analyze, restore by hash.",
+    "Q4529": "NAC quarantine VLAN vs EDR isolation difference.",
+    "Q5518": "User asks release of quarantined invoice email; analyst checks, verifies supplier.",
+    "Q5920": "Why quarantine confirmed malware rather than delete: analyse for indicators."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q0498",
+      "Q4529"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q0498's explanation says EDR isolation cuts the host off except the management console, which is half of Q4529's key."
+    },
+    {
+     "pair": [
+      "Q0497",
+      "Q3237"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q3237's explanation restates Q0497's definition (cannot run but can be analyzed or restored if false positive), which drives Q3237's key."
+    },
+    {
+     "pair": [
+      "Q0497",
+      "Q5518"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q5518's key (analyze before release) follows from Q0497's definition of quarantine as preserved for analysis or restoration; genuine doubt."
+    },
+    {
+     "pair": [
+      "Q0497",
+      "Q5920"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q5920's key (kept sample can be analysed) follows directly from Q0497's definition 'can still be analyzed'; genuine doubt."
+    },
+    {
+     "pair": [
+      "Q3237",
+      "Q5518"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Both: quarantined item possibly false positive, pressure to release; same reasoning (analyze in quarantine before restoring); genuine doubt."
+    }
+   ],
+   "independent_note": "Remaining pairs differ in object and reasoning (host isolation, NAC, confirmed malware evidence value)."
+  },
+  "4.4-C11": {
+   "fingerprints": {
+    "Q0499": "Nightly backup job triggers mass-file-read rule; narrowly exclude backup account.",
+    "Q0500": "90% alert cut then missed intrusion: over-tuning created false negatives.",
+    "Q0501": "Ensure rule changes don't hide attacks: document and test tuning.",
+    "Q2498": "Impossible-travel noise from company VPN egress; trust own exit addresses.",
+    "Q3202": "Same medium severity for kiosk and DC quarantines; enrich with asset criticality.",
+    "Q4531": "How correlating weak signals improves accuracy: combination rare in benign activity.",
+    "Q6238": "1 GB upload rule noisy for servers, 500 MB insider case; per-group baselines."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q0500",
+      "Q0501"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q0500's explanation says tuning changes should be narrow, documented and reviewed, essentially Q0501's key 'document and test each tuning change'."
+    },
+    {
+     "pair": [
+      "Q0499",
+      "Q2498"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Both resolve noise by narrowly excluding a known benign source while keeping the rule; Q2498 largely answerable by recalling Q0499's key; genuine doubt."
+    }
+   ],
+   "independent_note": "Q6238 rejects exclusion (baselines), Q3202 enrichment and Q4531 correlation require distinct reasoning; nightly-backup overlap with Q0499 misleads rather than cues."
+  },
+  "4.4-C12": {
+   "fingerprints": {
+    "Q0502": "Prove server configs via machine-readable checklists across tools: SCAP.",
+    "Q0503": "Why SCAP over custom scripts: consistent automated results from standard content.",
+    "Q2274": "XCCDF rule needs test instructions for sshd: OVAL definitions.",
+    "Q2500": "SCAP scan passes but manual check fails after OS upgrade; outdated content.",
+    "Q3644": "SCAP component naming products and platforms: CPE.",
+    "Q5519": "Combine two vendors' scan results without custom parsers: SCAP result formats.",
+    "Q5520": "SCAP-compatible marketing vs NIST-validated listing; choose validated product.",
+    "Q6712": "Find affected package versions on 600 servers: OVAL with credentialed scans."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q0502",
+      "Q0503"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q0502's stem states tools read checklists and report consistently, which is Q0503's keyed advantage; near paraphrase of SCAP's purpose."
+    },
+    {
+     "pair": [
+      "Q0502",
+      "Q5519"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q0502's setup (different compliant tools reporting consistently) cues Q5519's key (use SCAP formats to combine vendors); genuine doubt."
+    },
+    {
+     "pair": [
+      "Q0503",
+      "Q5519"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q0503's explanation says SCAP results are portable and comparable across tools, closely giving Q5519's keyed reasoning."
+    }
+   ],
+   "independent_note": "Component items (OVAL, CPE), content mismatch, validation program and credentialed OVAL scan test distinct points."
+  },
+  "4.4-C13": {
+   "fingerprints": {
+    "Q0504": "Consensus secure configuration recommendations for Windows servers: CIS Benchmark.",
+    "Q0505": "Benchmark setting breaks legacy app; documented exception with compensating controls.",
+    "Q3645": "Organization publishing DoD STIGs: DISA.",
+    "Q4532": "CIS Level 1 vs Level 2 profile difference.",
+    "Q4533": "How SCAP formats help benchmarks: machine-readable automated checks.",
+    "Q5521": "Servers noncompliant weeks after deployment; hardened golden image then scan."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q0504",
+      "Q3645"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q0504's key explanation names 'DISA STIGs' alongside CIS Benchmarks, directly supplying Q3645's key."
+    }
+   ],
+   "independent_note": "Other pairs test different benchmark aspects (exceptions, profiles, SCAP automation, golden image) in distinct scenarios."
+  },
+  "4.4-C14": {
+   "fingerprints": {
+    "Q0506": "Roaming laptops need detailed offline process/file telemetry: agents.",
+    "Q0507": "200 appliances forbid software; agentless via APIs/remote, less depth.",
+    "Q2499": "VMs live under 30 minutes need process data; agent in base image.",
+    "Q3646": "Drawback of agent-based vs agentless: install and maintain software.",
+    "Q5921": "Firewall built-in syslog to SIEM is agentless: no installed monitoring software.",
+    "Q6240": "SaaS email admin events, no server access, remote TLS users; provider API connector.",
+    "Q6518": "Agentless domain-admin collector compromised, need process events; deploy agents."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q0507",
+      "Q5921"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q0507's explanation says agentless collection reads data over syslog, SSH, WMI or APIs without installing software, which is Q5921's keyed answer."
+    },
+    {
+     "pair": [
+      "Q0507",
+      "Q3646"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Inverse recall: Q0507's key reasoning (agentless avoids installing software) directly gives Q3646's keyed agent drawback."
+    },
+    {
+     "pair": [
+      "Q0507",
+      "Q6240"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q0507's key 'agentless collection via APIs' when software install is not possible cues Q6240's key; distinct SaaS constraints though; genuine doubt."
+    }
+   ],
+   "independent_note": "Q2499, Q6518 and Q0506 favour agents for different reasons (ephemerality, credential risk, offline); scenarios differ."
+  },
+  "4.4-C15": {
+   "fingerprints": {
+    "Q0510": "One platform collecting, normalizing, correlating logs and alerting: SIEM.",
+    "Q0511": "VPN login, mailbox rule, large download linked: correlation across sources.",
+    "Q0512": "Same event looks different per device, unreliable searches: normalization.",
+    "Q3239": "50 GB license, stolen-credential use case; onboard DC, VPN, IdP logs first.",
+    "Q3647": "SIEM capability for monthly privileged-login review evidence: scheduled compliance reports.",
+    "Q5522": "VPN logs local time, file servers UTC break correlation; NTP and UTC normalization.",
+    "Q5839": "Authorized scanner triggers port-scan alerts weekly; exclude scanner addresses and window.",
+    "Q6519": "DC stopped logging unnoticed; per-source silence thresholds from normal rates."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q0510",
+      "Q0511"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q0510's stem lists 'correlates events across sources' as a SIEM function, naming Q0511's key; mostly terminology, flagged for doubt."
+    },
+    {
+     "pair": [
+      "Q0510",
+      "Q0512"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Q0510's stem lists 'normalizes them' as a SIEM function, naming Q0512's key; mostly terminology, flagged for doubt."
+    }
+   ],
+   "independent_note": "Applied items (licensing, time zones, scanner exclusion, silence detection, reports) use distinct scenarios and reasoning."
+  },
+  "4.4-C16": {
+   "fingerprints": {
+    "Q0513": "Signature antivirus missed brand-new ransomware strain: no signature yet.",
+    "Q0514": "Server antivirus definitions 45 days old; will miss recent malware.",
+    "Q5524": "DB team wants whole data drive excluded; narrow vendor-recommended exclusions.",
+    "Q5525": "Script disabled real-time AV before ransomware; tamper protection and alert."
+   },
+   "linked": [
+    {
+     "pair": [
+      "Q0513",
+      "Q0514"
+     ],
+     "verdict": "FLAGGED",
+     "reason": "Same reasoning: signature AV misses malware lacking current signatures; Q0514's key paraphrases Q0513's key and explanation."
+    }
+   ],
+   "independent_note": "Q5524 exclusions and Q5525 tamper protection are distinct scenarios requiring separate reasoning."
+  },
+  "4.4-C17": {
+   "fingerprints": {
+    "Q0515": "Hospital staff emailing patient numbers to personal accounts: DLP.",
+    "Q0516": "Network DLP misses USB and app-encrypted uploads; deploy endpoint DLP.",
+    "Q2502": "16-digit order IDs trigger card rule; checksum and issuer-prefix validation.",
+    "Q3648": "DLP scans file shares for national IDs: data at rest.",
+    "Q4535": "DLP fingerprinting vs pattern matching difference."
+   },
+   "linked": [],
+   "independent_note": "Items test different DLP aspects (tool choice, placement, precision, data state, detection method); shared terminology only."
+  }
+ }
+}
