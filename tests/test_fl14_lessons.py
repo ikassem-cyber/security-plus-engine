@@ -224,6 +224,94 @@ class AdvFl14CorrectionTests(unittest.TestCase):
         self.assertIn("3.1-EX03#5", staged["key_changes"], "the one exercise key change is documented")
 
 
+class AdvFl14RCorrectionTests(unittest.TestCase):
+    """Regression checks for the independent re-review advisory-fl14r3-20261115 (ADVFL14R-01..10, -13..-16; the tool
+    findings -11, -12, -17 are covered by ToolTests). Each flagged claim is checked in EVERY field type of the module
+    (definitions, explanations, examples, misconceptions, exam cues, comparisons, summaries, worked examples, exercise
+    items). Wording-level guards; accuracy is judged by the independent re-review."""
+
+    def absent(self, oid, *phrases):
+        text = _all_text(oid) + "\n" + "\n".join(c["definition"] for c in curriculum.load_module(oid)["concepts"])
+        for p in phrases:
+            self.assertNotIn(p, text, f"{oid}: flagged wording returned: {p!r}")
+
+    def test_r01_cloud_is_not_only_rented(self):
+        self.assertIn("private cloud", _concept("3.1", "3.1-C01")["definition"])
+        self.absent("3.1", "over the internet from a provider", "servers you rent rather than own",
+                    "on-demand rented resources", "Cloud: rented, elastic", "cloud (rented, elastic")
+
+    def test_r02_rtos_resource_limits_are_not_inherent(self):
+        self.assertIn("not inherent to every RTOS", _concept("3.1", "3.1-C11")["explanation"])
+        self.absent("3.1", "an RTOS is small and runs on limited hardware")
+
+    def test_r03_out_of_band_responses_everywhere(self):
+        self.absent("3.2", "Only inline can enforce", "an IDS cannot disrupt it", "which requires it to be inline.",
+                    "a passive IDS cannot.", "yet cannot stop it")
+
+    def test_r04_ipsec_confidentiality_is_conditional(self):
+        self.absent("3.2", "Both encrypt data in transit", "IPsec: network-layer encryption/authentication")
+
+    def test_r05_tokenization_is_not_only_vault_based(self):
+        self.absent("3.3", "Only the secure vault can map it back", "mapped back only in a vault", "real value in a vault",
+                    "it is not an algorithmic cipher")
+
+    def test_r06_regulated_includes_binding_industry_rules(self):
+        self.absent("3.3", "specifically required by law", "Regulated: handling required by law",
+                    "regulated (handling required by law)")
+
+    def test_r07_location_and_residency_are_not_decisive(self):
+        self.absent("3.3", "Location determines the governing laws", "picks the governing rules",
+                    "subject to the laws of wherever it is stored")
+        self.absent("5.4", "still bound when it serves EU residents")
+
+    def test_r08_moa_title_does_not_decide_enforceability(self):
+        self.assertIn("not on its title", _concept("5.3", "5.3-C09")["definition"])
+        self.absent("5.3", "more binding than an MOU", "into binding commitments")
+
+    def test_r09_examinations_include_commissioned_engagements(self):
+        self.absent("5.5", "in-depth external authority inspections", "examinations are authority-driven;")
+
+    def test_r10_metrics_do_not_presuppose_value(self):
+        self.absent("5.6", "the investment in awareness is worthwhile", "to prove the effort works",
+                    "click rate trending down")
+
+    def test_r13_kris_can_be_leading_or_lagging(self):
+        c18 = _concept("5.2", "5.2-C18")["explanation"]
+        self.assertIn("leading indicators", c18)
+        self.assertIn("lagging indicators", c18)
+
+    def test_r14_processor_can_become_controller(self):
+        self.assertIn("treated as a controller", _concept("5.1", "5.1-C29")["explanation"])
+
+    def test_r15_course_classification_convention(self):
+        self.assertIn("most specific", _concept("3.3", "3.3-C07")["explanation"])
+        self.assertIn("labeled private", _concept("3.3", "3.3-C08")["explanation"])
+        self.absent("3.3", "Personal details, internal financial reports", "contracts, employee records")
+
+    def test_r16_playbooks_are_tested(self):
+        self.assertIn("exercised or tested periodically", _concept("5.1", "5.1-C16")["explanation"])
+
+    def test_definitions_are_locked_except_recorded_finding_named_changes(self):
+        """Owner rule (r4): every definition equals its pre-FL-14 text except the recorded ADVFL14R changes."""
+        rows = json.loads(RECORD.read_text(encoding="utf-8"))["applied"]
+        recorded = {(d["concept_id"]): d for r in rows for d in r.get("definition_changes", [])}
+        self.assertEqual(set(recorded), {"3.1-C01", "5.3-C09"})
+        for d in recorded.values():
+            self.assertTrue(all(isinstance(d[f], str) and d[f].strip() for f in tool.DEFINITION_CHANGE_FIELDS))
+            self.assertIn((d["concept_id"], d["finding_id"]), tool.DEFINITION_EDITS_APPROVED)
+        for oid in FL14:
+            old = json.loads((ROOT / "docs/completion/fl14/pre-fl14-reference"
+                              / f"objective_{oid.replace('.', '_')}.json").read_text(encoding="utf-8"))
+            old_defs = {c["concept_id"]: c["definition"] for c in old["concepts"]}
+            for c in curriculum.load_module(oid)["concepts"]:
+                with self.subTest(concept=c["concept_id"]):
+                    if c["concept_id"] in recorded:
+                        self.assertEqual(old_defs[c["concept_id"]], recorded[c["concept_id"]]["original"])
+                        self.assertEqual(c["definition"], recorded[c["concept_id"]]["replacement"])
+                    else:
+                        self.assertEqual(c["definition"], old_defs[c["concept_id"]])
+
+
 class RecordTests(unittest.TestCase):
     def test_every_fl14_module_matches_its_latest_recorded_write(self):
         rows = json.loads(RECORD.read_text(encoding="utf-8"))["applied"]
@@ -436,6 +524,109 @@ class ToolTests(unittest.TestCase):
                     {"comparison_points_replace": {"99": {"0": "x"}}}, {"summary_replace": {"0": " "}}):
             with self.assertRaises(ValueError):
                 tool.build(self.module, dict(staged, **bad))
+
+    # ---- r4 (Codex advisory-fl14r3-20261115): ADVFL14R-11 recovery, -12 record rows, -17 review notes; definitions
+    def test_recover_after_an_interrupted_cleanup_keeps_the_committed_batch(self):
+        """ADVFL14R-11: a crash during cleanup of a COMMITTED batch must not roll back part of it."""
+        a = self.write_staged(self.staged_for("3.1"), "a.json")
+        b = self.write_staged(self.staged_for("3.2"), "b.json")
+        record = self.tmp / "applied.json"
+        def crash_after_first_backup(journal, journal_path):
+            Path(journal["entries"][0]["backup"]).unlink()
+            raise KeyboardInterrupt("simulated crash during cleanup")
+        with unittest.mock.patch.object(tool, "_cleanup", crash_after_first_backup), \
+                self.assertRaises(KeyboardInterrupt):
+            tool.apply([a, b], self.cur, record, QUESTIONS)
+        lessons = lambda: {k: v for k, v in self.curriculum_bytes().items() if k.endswith(".json")}  # noqa: E731
+        committed = lessons()
+        self.assertTrue(tool.recover(self.cur, record))
+        self.assertEqual(lessons(), committed, "the committed batch stays applied")
+        self.assertFalse([n for n in self.curriculum_bytes() if n.endswith((".fl14bak", ".tmp"))], "cleanup finished")
+        rows = json.loads(record.read_text(encoding="utf-8"))["applied"]
+        self.assertEqual([r["objective_id"] for r in rows], ["3.1", "3.2"], "and stays recorded")
+        self.assertFalse((self.tmp / tool.JOURNAL_NAME).exists())
+
+    def test_recover_refuses_to_roll_back_when_a_backup_is_missing(self):
+        a = self.write_staged(self.staged_for("3.1"), "a.json")
+        b = self.write_staged(self.staged_for("3.2"), "b.json")
+        record = self.tmp / "applied.json"
+        real = os.replace
+
+        def crash(src, dst):
+            if str(dst).endswith("objective_3_2.json"):
+                raise KeyboardInterrupt("simulated crash")
+            return real(src, dst)
+        with unittest.mock.patch.object(tool.os, "replace", crash), \
+                unittest.mock.patch.object(tool, "_abort", lambda *a, **k: None), self.assertRaises(KeyboardInterrupt):
+            tool.apply([a, b], self.cur, record, QUESTIONS)
+        journal = json.loads((self.tmp / tool.JOURNAL_NAME).read_text(encoding="utf-8"))
+        Path(journal["entries"][0]["backup"]).unlink()
+        with self.assertRaisesRegex(RuntimeError, "backup"):
+            tool.recover(self.cur, record)
+        self.assertTrue((self.tmp / tool.JOURNAL_NAME).exists(), "recovery material is kept")
+
+    def test_malformed_record_rows_and_broken_continuity_are_refused(self):
+        """ADVFL14R-12: every existing row is validated, and the target's latest row must match its current bytes."""
+        a = self.write_staged(self.staged_for("3.1"), "a.json")
+        record, before = self.tmp / "applied.json", self.curriculum_bytes()
+        good = tool.apply([a], self.cur, record, QUESTIONS)[0]
+        before, good_record = self.curriculum_bytes(), record.read_text(encoding="utf-8")
+        bad_rows = [None, {}, dict(good, sha256_after="xyz"), dict(good, objective_id=3),
+                    dict(good, applied_on="yesterday"), {k: v for k, v in good.items() if k != "staged_sha256"}]
+        b = self.write_staged(self.staged_for("3.1"), "b.json")
+        for row in bad_rows:
+            record.write_text(json.dumps({"applied": [row]}), encoding="utf-8")
+            with self.subTest(row=row), self.assertRaises(ValueError):
+                tool.apply([b], self.cur, record, QUESTIONS)
+            self.assertEqual(self.curriculum_bytes(), before)
+        stale = dict(good, sha256_after="0" * 64)  # the file changed without a recorded write
+        record.write_text(json.dumps({"applied": [stale]}), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "continuity"):
+            tool.apply([b], self.cur, record, QUESTIONS)
+        self.assertEqual(self.curriculum_bytes(), before)
+        record.write_text(good_record, encoding="utf-8")
+        tool.apply([b], self.cur, record, QUESTIONS)  # a well-formed, continuous record is accepted
+
+    def test_review_notes_list_what_actually_changed(self):
+        """ADVFL14R-17: the generated self-review note is derived from the operations performed."""
+        cid = self.module["concepts"][0]["concept_id"]
+        ex = self.module["exercises"][0]
+        plain = tool.build(self.module, self.staged_for("3.1"))["review"]["reviews"][-1]["outcome"]
+        self.assertIn("Definitions and source references were preserved", plain)
+        self.assertNotIn("misconceptions", plain.split("Definitions")[0].lower())
+        staged = dict(self.staged_for("3.1"), concept_items_replace={cid: {"misconceptions": {"0": "Fixed."}}},
+                      exercise_items_replace={ex["id"]: {"0": {"prompt": "New."}}})
+        note = tool.build(self.module, staged)["review"]["reviews"][-1]["outcome"]
+        self.assertIn("1 misconceptions item", note)
+        self.assertIn("1 exercise item", note)
+        self.assertNotIn("all questions unchanged", note)
+
+    def definition_change(self, **over):
+        c = next(c for c in self.module["concepts"] if c["concept_id"] == "3.1-C01")
+        change = {"objective_id": "3.1", "concept_id": "3.1-C01", "finding_id": "ADVFL14R-01",
+                  "original": c["definition"], "replacement": "A new definition.", "reason": "R-01.",
+                  "source": "NIST SP 800-145", "verification_status": "AI-written; awaiting independent re-review"}
+        change.update(over)
+        return change
+
+    def test_only_finding_named_definitions_may_change_with_a_full_record(self):
+        ok = tool.build(self.module, dict(self.staged_for("3.1"), definition_changes=[self.definition_change()]))
+        self.assertEqual(ok["concepts"][0]["definition"], "A new definition.")
+        self.assertIn("1 definition (3.1-C01, ADVFL14R-01)", ok["review"]["reviews"][-1]["outcome"])
+        for bad in (dict(finding_id="ADVFL14R-02"), dict(finding_id="ADVFL14-01"), dict(concept_id="3.1-C02"),
+                    dict(original="not the current text"), dict(source=""), dict(verification_status=" "),
+                    dict(objective_id="3.2")):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                tool.build(self.module, dict(self.staged_for("3.1"), definition_changes=[self.definition_change(**bad)]))
+        missing = self.definition_change()
+        missing.pop("reason")
+        with self.assertRaises(ValueError):
+            tool.build(self.module, dict(self.staged_for("3.1"), definition_changes=[missing]))
+
+    def test_definition_changes_are_written_to_the_record(self):
+        a = self.write_staged(dict(self.staged_for("3.1"), definition_changes=[self.definition_change()]), "a.json")
+        row = tool.apply([a], self.cur, self.tmp / "applied.json", QUESTIONS)[0]
+        self.assertEqual(row["definition_changes"], [self.definition_change()])
 
     def test_tool_is_registered_as_lessons_only(self):
         from security_plus_engine import content_versions as cv

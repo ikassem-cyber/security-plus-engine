@@ -44,8 +44,15 @@ CAVEAT = ("FL-14 (2026-11-14): the concept explanations, the added examples, wor
           "here, and anything a source does not support should be treated as explanatory, not authoritative.")
 ALLOWED = {"objective_id", "explanations", "examples_add", "comparisons_add", "worked_examples_add", "exercises_add",
            "estimated_minutes", "notes", "revision_note", "worked_examples_replace", "exercise_items_replace",
-           "key_changes", "concept_items_replace", "comparison_points_replace", "summary_replace"}
-CONCEPT_LISTS = ("examples", "misconceptions", "exam_cues")  # definitions are never edited here (source-checked)
+           "key_changes", "concept_items_replace", "comparison_points_replace", "summary_replace",
+           "definition_changes"}
+CONCEPT_LISTS = ("examples", "misconceptions", "exam_cues")
+# Definitions are locked. Owner authorisation (FL-14 r4, 2026-11-15) allows a definition change ONLY where an ADVFL14R
+# finding of advisory-fl14r3-20261115 names that concept's definition, with a full machine-readable record:
+DEFINITION_EDITS_APPROVED = {("3.1-C01", "ADVFL14R-01"), ("5.3-C09", "ADVFL14R-08")}
+DEFINITION_CHANGE_FIELDS = ("objective_id", "concept_id", "finding_id", "original", "replacement", "reason", "source",
+                            "verification_status")
+ROW_FIELDS = ("objective_id", "file", "staged", "sha256_before", "sha256_after", "staged_sha256", "applied_on")
 JOURNAL_NAME = "apply_lesson_depth.journal.json"  # ADVFL14-21: present only while a batch is being committed
 
 
@@ -125,6 +132,20 @@ def build(module: dict, staged: dict) -> dict:
                     and not str(key_changes.get(f"{eid}#{i}", "")).strip():
                 raise ValueError(f"{oid}: {eid} item {i}: an accepted-answer change needs a key_changes reason")
             item.update(copy.deepcopy(fields))
+    definition_changes = staged.get("definition_changes") or []
+    if not isinstance(definition_changes, list):
+        raise ValueError(f"{oid}: definition_changes must be a list")
+    for change in definition_changes:
+        if not isinstance(change, dict) or set(change) != set(DEFINITION_CHANGE_FIELDS) or not all(
+                isinstance(change[f], str) and change[f].strip() for f in DEFINITION_CHANGE_FIELDS):
+            raise ValueError(f"{oid}: a definition change needs exactly the nonempty fields {DEFINITION_CHANGE_FIELDS}")
+        cid = change["concept_id"]
+        if change["objective_id"] != oid or (cid, change["finding_id"]) not in DEFINITION_EDITS_APPROVED:
+            raise ValueError(f"{oid}: definition change for {cid} under {change['finding_id']} is not authorised "
+                             "(only finding-named definitions may change)")
+        if cid not in concepts or concepts[cid]["definition"] != change["original"]:
+            raise ValueError(f"{oid}: definition change for {cid}: 'original' does not match the current definition")
+        concepts[cid]["definition"] = change["replacement"].strip()
     minutes = staged.get("estimated_minutes")
     if type(minutes) is not int or minutes < module["estimated_minutes"]:
         raise ValueError(f"{oid}: estimated_minutes must be an int not lower than {module['estimated_minutes']}")
@@ -134,16 +155,47 @@ def build(module: dict, staged: dict) -> dict:
         out["caveats"] = out["caveats"] + [CAVEAT]
     out["review"]["reviews"] = out["review"]["reviews"] + [{
         "type": "agent_self_review", "reviewer": "Claude Code author agent (FL-14)", "date": date.today().isoformat(),
-        "outcome": (f"{staged['revision_note']} " if staged.get("revision_note") else "") + (
-                    f"FL-14 lesson deepening of objective {oid}: every concept explanation rewritten to teach a "
-                    f"beginner (what it is, how it works, why it matters, how it relates to neighbouring concepts), "
-                    f"{len(worked)} worked example(s) and {len(staged.get('exercises_add') or [])} exercise(s) added. "
-                    "Definitions, misconceptions, exam cues, source references and all questions unchanged. "
-                    "Checked by the author only against the official objective and the module's listed sources; "
-                    "awaiting independent review (module set to agent_draft)."),
+        "outcome": (f"{staged['revision_note']} " if staged.get("revision_note") else "") + _operations_note(
+            oid, module, out, staged),
         "findings": [{"summary": "New explanatory text is AI-written and not yet independently reviewed.",
                       "resolution": "retained_as_caveat"}]}]
     return out
+
+
+def _operations_note(oid, before, after, staged):
+    """ADVFL14R-17: the self-review note states exactly which operations this revision performed."""
+    ops = []
+    changed = sum(a["explanation"] != b["explanation"] for a, b in zip(before["concepts"], after["concepts"]))
+    if changed:
+        ops.append(f"{changed} concept explanation(s) rewritten")
+    count = lambda key: len(staged.get(key) or [])  # noqa: E731
+    adds = [("examples_add", "example(s) added", sum(len(v) for v in (staged.get("examples_add") or {}).values())),
+            ("worked_examples_add", "worked example(s) added", count("worked_examples_add")),
+            ("exercises_add", "exercise(s) added", count("exercises_add")),
+            ("comparisons_add", "comparison(s) added", count("comparisons_add")),
+            ("worked_examples_replace", "worked example(s) replaced", count("worked_examples_replace")),
+            ("summary_replace", "summary item(s) edited", count("summary_replace")),
+            ("comparison_points_replace", "comparison point(s) edited",
+             sum(len(v) for v in (staged.get("comparison_points_replace") or {}).values())),
+            ("exercise_items_replace", "exercise item(s) edited",
+             sum(len(v) for v in (staged.get("exercise_items_replace") or {}).values()))]
+    ops += [f"{n} {label}" for _, label, n in adds if n]
+    per_field = {}
+    for lists in (staged.get("concept_items_replace") or {}).values():
+        for field, edits in lists.items():
+            per_field[field] = per_field.get(field, 0) + len(edits)
+    ops += [f"{n} {field} item(s) edited" for field, n in sorted(per_field.items())]
+    if staged.get("key_changes"):
+        ops.append(f"{len(staged['key_changes'])} exercise answer-key change(s), each with a recorded reason "
+                   f"({', '.join(sorted(staged['key_changes']))})")
+    defs = staged.get("definition_changes") or []
+    for d in defs:
+        ops.append(f"1 definition ({d['concept_id']}, {d['finding_id']}) changed under owner authorisation")
+    preserved = ("Definitions and source references were preserved" if not defs else
+                 "Other definitions and all source references were preserved")
+    return (f"FL-14 revision of objective {oid}: " + ("; ".join(ops) or "no content change") + ". " + preserved +
+            "; graded question-bank items are not affected. Checked by the author only against the official "
+            "objective and the module's listed sources; awaiting independent review (module set to agent_draft).")
 
 
 def _load_record(record):
@@ -157,44 +209,100 @@ def _load_record(record):
         raise ValueError(f"existing record {record} is unreadable ({type(exc).__name__}); nothing was written") from exc
     if not isinstance(data, dict) or not isinstance(data.get("applied"), list):
         raise ValueError(f"existing record {record} is malformed; nothing was written")
+    for n, row in enumerate(data["applied"]):  # ADVFL14R-12: every existing row, not only the envelope
+        problem = _row_problem(row)
+        if problem:
+            raise ValueError(f"existing record {record} row {n} is malformed ({problem}); nothing was written")
     return data
 
 
+def _row_problem(row):
+    if not isinstance(row, dict):
+        return "not an object"
+    missing = [f for f in ROW_FIELDS if f not in row]
+    if missing:
+        return f"missing {missing}"
+    if not all(isinstance(row[f], str) and row[f] for f in ("objective_id", "file", "staged")):
+        return "objective_id, file and staged must be nonempty text"
+    for f in ("sha256_before", "sha256_after", "staged_sha256"):
+        v = row[f]
+        if not (isinstance(v, str) and len(v) == 64 and all(ch in "0123456789abcdef" for ch in v)):
+            return f"{f} is not a sha256 hex digest"
+    try:
+        date.fromisoformat(row["applied_on"])
+    except (TypeError, ValueError):
+        return "applied_on is not an ISO date"
+    if "definition_changes" in row and not isinstance(row["definition_changes"], list):
+        return "definition_changes must be a list"
+    return None
+
+
+def _write_journal(journal, journal_path):
+    """Persist the journal atomically (write a temporary file, then replace)."""
+    tmp = Path(str(journal_path) + ".tmp")
+    tmp.write_text(json.dumps(journal, indent=1), encoding="utf-8")
+    os.replace(tmp, journal_path)
+
+
 def _rollback(journal):
-    """Restore every target (and the record) from the journal's backups, byte for byte."""
-    for entry in journal["entries"]:
-        backup = Path(entry["backup"])
-        if backup.exists():
-            Path(entry["target"]).write_bytes(backup.read_bytes())
+    """Restore every target (and the record) from the journal's backups, byte for byte. ADVFL14R-11: every backup a
+    rollback needs is verified FIRST; a missing one raises and nothing is restored (recovery material is kept)."""
+    missing = [e["backup"] for e in journal["entries"] if not Path(e["backup"]).exists()]
     rec = journal["record"]
-    if rec["backup"] is not None and Path(rec["backup"]).exists():
+    if rec["backup"] is not None and not Path(rec["backup"]).exists():
+        missing.append(rec["backup"])
+    if missing:
+        raise RuntimeError(f"cannot roll back: backup file(s) missing {missing}; recovery material kept, nothing "
+                           "restored")
+    for entry in journal["entries"]:
+        Path(entry["target"]).write_bytes(Path(entry["backup"]).read_bytes())
+    if rec["backup"] is not None:
         Path(rec["path"]).write_bytes(Path(rec["backup"]).read_bytes())
-    elif rec["backup"] is None and Path(rec["path"]).exists() and rec.get("written"):
+    elif Path(rec["path"]).exists() and rec.get("written"):
         Path(rec["path"]).unlink()
 
 
 def _cleanup(journal, journal_path):
+    """Remove temporaries and backups, the journal LAST (so a crash here leaves a journal recover() can finish)."""
     for entry in journal["entries"]:
         for key in ("tmp", "backup"):
             Path(entry[key]).unlink(missing_ok=True)
     for key in ("tmp", "backup"):
         if journal["record"].get(key):
             Path(journal["record"][key]).unlink(missing_ok=True)
+    Path(str(journal_path) + ".tmp").unlink(missing_ok=True)
     Path(journal_path).unlink(missing_ok=True)
 
 
 def recover(curriculum_dir=curriculum.CURRICULUM_DIRECTORY, record=RECORD):
-    """Undo an interrupted batch (process crash between the first lesson replacement and the journal's removal):
-    restore every lesson and the record from the journal's backups, then remove the journal. Returns True if a
-    journal was found."""
+    """Finish an interrupted batch according to the journal's state (ADVFL14R-11):
+      committed    every lesson and the record were replaced: keep them, finish the cleanup;
+      rolled_back  the rollback completed: finish the cleanup;
+      prepared     the crash came before the commit completed: verify every backup, restore every lesson and the
+                   record byte for byte, then clean up (a missing backup raises and keeps all recovery material).
+    Returns True if a journal was found."""
     journal_path = Path(record).parent / JOURNAL_NAME
     if not journal_path.exists():
         return False
     journal = json.loads(journal_path.read_text(encoding="utf-8"))
-    journal["record"]["written"] = True  # the crash may have happened after the record was committed
-    _rollback(journal)
+    state = journal.get("state")
+    if state == "prepared":
+        journal["record"]["written"] = True  # the crash may have happened after the record replacement
+        _rollback(journal)
+        journal["state"] = "rolled_back"
+        _write_journal(journal, journal_path)
+    elif state not in ("committed", "rolled_back"):
+        raise RuntimeError(f"journal {journal_path} has unknown state {state!r}; recovery material kept")
     _cleanup(journal, journal_path)
     return True
+
+
+def _check_continuity(rows, oid, before):
+    """ADVFL14R-12: the target's latest recorded write must end at its current bytes (no unrecorded edit)."""
+    mine = [r for r in rows if r["objective_id"] == oid]
+    if mine and mine[-1]["sha256_after"] != hashlib.sha256(before).hexdigest():
+        raise ValueError(f"record continuity broken for {oid}: its latest recorded write does not match the current "
+                         "file; nothing was written")
 
 
 def apply(paths, curriculum_dir=curriculum.CURRICULUM_DIRECTORY, record=RECORD, questions=None):
@@ -235,16 +343,25 @@ def apply(paths, curriculum_dir=curriculum.CURRICULUM_DIRECTORY, record=RECORD, 
         if errors:
             raise ValueError(f"{oid}: revised module does not validate: {errors[:5]}")
         before = target.read_bytes()
+        _check_continuity(existing["applied"], oid, before)
         after = (json.dumps(revised, indent=2, ensure_ascii=True) + "\n").encode("utf-8")  # the modules' format
-        plans.append((target, before, after, oid, str(p), hashlib.sha256(raw).hexdigest()))
-    rows = [{"objective_id": oid, "file": str(t.relative_to(ROOT)) if t.is_relative_to(ROOT) else str(t),
-             "staged": sp, "sha256_before": hashlib.sha256(b).hexdigest(), "sha256_after": hashlib.sha256(a).hexdigest(),
-             "staged_sha256": sh, "applied_on": date.today().isoformat()} for t, b, a, oid, sp, sh in plans]
+        plans.append((target, before, after, oid, str(p), hashlib.sha256(raw).hexdigest(),
+                      staged.get("definition_changes") or []))
+    rows = []
+    for t, b, a, oid, sp, sh, defs in plans:
+        row = {"objective_id": oid, "file": str(t.relative_to(ROOT)) if t.is_relative_to(ROOT) else str(t),
+               "staged": sp, "sha256_before": hashlib.sha256(b).hexdigest(),
+               "sha256_after": hashlib.sha256(a).hexdigest(), "staged_sha256": sh,
+               "applied_on": date.today().isoformat()}
+        if defs:
+            row["definition_changes"] = defs
+        rows.append(row)
     new_record = dict(existing, applied=existing["applied"] + rows)
-    journal = {"entries": [], "record": {"path": str(record), "tmp": str(record.with_name(record.name + ".tmp")),
-                                         "backup": None, "written": False}}
+    journal = {"state": "prepared", "entries": [],
+               "record": {"path": str(record), "tmp": str(record.with_name(record.name + ".tmp")), "backup": None,
+                          "written": False}}
     try:
-        for target, before, after, *_ in plans:
+        for target, before, after, *_rest in plans:
             tmp, backup = target.with_name(target.name + ".tmp"), target.with_name(target.name + ".fl14bak")
             tmp.write_bytes(after)
             backup.write_bytes(before)
@@ -255,7 +372,7 @@ def apply(paths, curriculum_dir=curriculum.CURRICULUM_DIRECTORY, record=RECORD, 
             rb.write_bytes(record.read_bytes())
             journal["record"]["backup"] = str(rb)
         Path(journal["record"]["tmp"]).write_text(json.dumps(new_record, indent=1) + "\n", encoding="utf-8")
-        journal_path.write_text(json.dumps(journal, indent=1), encoding="utf-8")
+        _write_journal(journal, journal_path)
     except BaseException:
         _cleanup(journal, journal_path)
         raise
@@ -264,6 +381,8 @@ def apply(paths, curriculum_dir=curriculum.CURRICULUM_DIRECTORY, record=RECORD, 
             os.replace(entry["tmp"], entry["target"])
         os.replace(journal["record"]["tmp"], record)
         journal["record"]["written"] = True
+        journal["state"] = "committed"
+        _write_journal(journal, journal_path)
     except BaseException:
         _abort(journal, journal_path)
         raise
@@ -275,6 +394,8 @@ def _abort(journal, journal_path):
     """In-process failure during the commit: restore every file, then remove temporaries, backups and the journal.
     (A real crash never reaches this; the journal then stays and recover() finishes the job.)"""
     _rollback(journal)
+    journal["state"] = "rolled_back"
+    _write_journal(journal, journal_path)
     _cleanup(journal, journal_path)
 
 

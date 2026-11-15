@@ -1,0 +1,121 @@
+# Frozen audit snapshot snap-advfl14r4-20261115
+- created: 2026-11-15T15:32:49
+- HEAD: f03bcdb672f17cc5215e9b1ff4a81f872e23a86c (working tree uncommitted — porcelain below)
+- copy: /tmp/claude-1000/-home-kassemi-projects-security-plus-engine/1a3c9bed-3e34-42d6-bf58-2645480502c5/scratchpad/snapshots/snap-advfl14r4-20261115
+- files: 1928; MANIFEST sha256: 13e63fce326fdc17bdf40070d7158bfd81a25795a029d0f2289aa3f7f77eb432
+- excluded: .git, data/user, .venv*, __pycache__, .claude, docs/references/*.pdf
+```
+ M docs/acronym-coverage.json
+ M docs/completion/FINISH-LINE-TRACKER.md
+ M docs/completion/browser/01-first-launch-dashboard.png
+ M docs/completion/browser/01-first-launch-today.png
+ M docs/completion/browser/02-page-01-dashboard.png
+ M docs/completion/browser/02-page-02-today.png
+ M docs/completion/browser/02-page-03-objective-mastery.png
+ M docs/completion/browser/02-page-04-study.png
+ M docs/completion/browser/02-page-05-adaptive-session.png
+ M docs/completion/browser/02-page-06-adaptive-quiz.png
+ M docs/completion/browser/02-page-07-spaced-review.png
+ M docs/completion/browser/02-page-08-pbq-practice.png
+ M docs/completion/browser/02-page-09-mock-exam.png
+ M docs/completion/browser/02-page-10-readiness.png
+ M docs/completion/browser/02-page-11-progress-analytics.png
+ M docs/completion/browser/03-adaptive-before-submit.png
+ M docs/completion/browser/05-confidence-required-warning.png
+ M docs/completion/browser/06-correct-answer-explanations.png
+ M docs/completion/browser/07-incorrect-answer-explanations.png
+ M docs/completion/browser/08-difficulty-up.png
+ M docs/completion/browser/09-difficulty-down.png
+ M docs/completion/browser/10-difficulty-stable.png
+ M docs/completion/browser/11-pbq-filled.png
+ M docs/completion/browser/11-pbq-graded-full.png
+ M docs/completion/browser/12-pbq-partial-credit.png
+ M docs/completion/browser/12-wa01-blank-confirmation.png
+ M docs/completion/browser/12-wa02-malformed-rules.png
+ M docs/completion/browser/13-mock-countdown-start.png
+ M docs/completion/browser/13-mock-last-minutes-warning.png
+ M docs/completion/browser/13-mock-time-expired.png
+ M docs/completion/browser/14-dashboard-after-answers.png
+ M docs/completion/browser/14-progress-after-answers.png
+ M docs/completion/browser/15-dashboard-review-due.png
+ M docs/completion/browser/15-spaced-review-due-item.png
+ M docs/completion/browser/16-after-refresh.png
+ M docs/completion/browser/16-mock-after-refresh.png
+ M docs/completion/browser/17-mock-resumed-after-restart.png
+ M docs/completion/browser/17-objective-mastery-unreachable.png
+ M docs/completion/browser/18-edge-inputs.png
+ M docs/completion/browser/18-edge-number-out-of-range.png
+ M docs/completion/browser/18-malformed-history-empty-file.png
+ M docs/completion/browser/18-malformed-history-list-of-non-objects.png
+ M docs/completion/browser/18-malformed-history-not-JSON.png
+ M docs/completion/browser/18-malformed-history-not-a-list.png
+ M docs/completion/browser/18-malformed-mock-progress.png
+ M docs/completion/browser/19-keyboard-focus.png
+ D docs/completion/browser/logs/LearningModes-50295.log
+ D docs/completion/browser/logs/MalformedAndEdgeInputs-42641.log
+ D docs/completion/browser/logs/ReadinessTrackerPage-48973.log
+ D docs/completion/browser/logs/SpacedReviewSeeded-41795.log
+ D docs/completion/browser/logs/StudyPlannerPage-41213.log
+ D docs/completion/browser/logs/StudyReleaseLearner-45871.log
+ D docs/completion/browser/logs/StudyReleaseOff-60265.log
+ D docs/completion/browser/logs/TimedMockExam-36261.log
+ D docs/completion/browser/logs/TimedMockExam-restart-39525.log
+ D docs/completion/browser/logs/run_e2e-server-54945.log
+ M docs/completion/browser/logs/unittest.log
+ M docs/completion/browser/modes-01-pages.png
+ M docs/completion/browser/modes-02-objective-test-feedback.png
+ M docs/completion/browser/modes-02-objective-test-results.png
+ M docs/completion/browser/modes-04-end-review.png
+ M docs/completion/browser/modes-05-sequential.png
+ M docs/completion/browser/planner-15-minutes.png
+ M docs/completion/browser/planner-default.png
+ M docs/completion/browser/sr-01-sidebar-and-dashboard-banner.png
+ M docs/completion/browser/sr-02-study-knowledge-check.png
+ M docs/completion/browser/sr-02b-study-exercises-prompts.png
+ M docs/completion/browser/sr-03-custom-quiz-result.png
+ M docs/completion/browser/sr-04-pbq-graded.png
+ M docs/completion/browser/sr-05-short-mock-result.png
+ M docs/completion/browser/sr-off-mock-exam.png
+ M docs/completion/browser/tracker-benchmark.png
+ M docs/completion/browser/tracker-default.png
+ M docs/completion/fast-suite/verified-baseline.json
+ M docs/completion/fl14/applied.json
+ M src/security_plus_engine/data/curriculum/objective_3_1.json
+ M src/security_plus_engine/data/curriculum/objective_3_2.json
+ M src/security_plus_engine/data/curriculum/objective_3_3.json
+ M src/security_plus_engine/data/curriculum/objective_5_1.json
+ M src/security_plus_engine/data/curriculum/objective_5_2.json
+ M src/security_plus_engine/data/curriculum/objective_5_3.json
+ M src/security_plus_engine/data/curriculum/objective_5_4.json
+ M src/security_plus_engine/data/curriculum/objective_5_5.json
+ M src/security_plus_engine/data/curriculum/objective_5_6.json
+ M tests/test_fl14_lessons.py
+ M tools/apply_lesson_depth.py
+?? br02.png
+?? docs/completion/browser/logs/LearningModes-43703.log
+?? docs/completion/browser/logs/MalformedAndEdgeInputs-53121.log
+?? docs/completion/browser/logs/ReadinessTrackerPage-34881.log
+?? docs/completion/browser/logs/SpacedReviewSeeded-53147.log
+?? docs/completion/browser/logs/StudyPlannerPage-37691.log
+?? docs/completion/browser/logs/StudyReleaseLearner-60011.log
+?? docs/completion/browser/logs/StudyReleaseOff-48353.log
+?? docs/completion/browser/logs/TimedMockExam-39181.log
+?? docs/completion/browser/logs/TimedMockExam-restart-54997.log
+?? docs/completion/browser/logs/run_e2e-server-57841.log
+?? docs/completion/browser/sr-02b-study-exercises.png
+?? docs/completion/codex/prompt-advisory-fl14r4-20261115.md
+?? docs/completion/codex/snap-advfl14r4-20261115.MANIFEST.sha256
+?? docs/completion/fl14/corrections-r4.md
+?? docs/completion/fl14/definition-changes-r4.json
+?? docs/completion/fl14/gate-logs-r4/
+?? docs/completion/fl14/r4-progress.json
+?? docs/completion/fl14/staged/objective_3_1-r4.json
+?? docs/completion/fl14/staged/objective_3_2-r4.json
+?? docs/completion/fl14/staged/objective_3_3-r4.json
+?? docs/completion/fl14/staged/objective_5_1-r4.json
+?? docs/completion/fl14/staged/objective_5_2-r4.json
+?? docs/completion/fl14/staged/objective_5_3-r4.json
+?? docs/completion/fl14/staged/objective_5_4-r4.json
+?? docs/completion/fl14/staged/objective_5_5-r4.json
+?? docs/completion/fl14/staged/objective_5_6-r4.json
+```
