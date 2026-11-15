@@ -43,7 +43,7 @@
     {
       "concept_id": "3.3-C01",
       "name": "Regulated",
-      "definition": "Data whose handling is governed by laws or regulations, such as personal, health or cardholder data, requiring specific protections.",
+      "definition": "Data whose handling is governed by applicable law, regulation or binding industry requirements, such as personal, health or cardholder data, requiring specific protections.",
       "definition_basis": "official_term_only",
       "explanation": "Regulated data is data whose handling is controlled by law, regulation or binding industry rules. Common examples are personal data (covered by privacy laws such as the EU GDPR), health records (in the US, covered by HIPAA) and payment card data (covered by the industry standard PCI DSS). These rules can dictate who may access the data, how it must be protected (for example encrypted), how long it is kept, where it may be stored and when a breach must be reported. Mishandling it can bring fines, sanctions and lawsuits on top of the harm to the people involved, so regulated data usually gets the strictest classification and controls.",
       "examples": [
@@ -490,7 +490,7 @@
       "name": "Masking",
       "definition": "Hiding parts of data, such as showing only the last four digits, so sensitive values are not fully exposed.",
       "definition_basis": "primary_source",
-      "explanation": "Masking hides part or all of a sensitive value while keeping its format, so people and systems see only what they need. A receipt that prints only the last four digits of a card number, a support screen showing an identity number as ***-**-1234, or a test database where real names are replaced by realistic fake ones are all masking. Static masking permanently changes a copy of the data (useful for testing and training); dynamic masking hides values on the fly depending on who is looking. Masking reduces exposure but, unlike tokenization or encryption, a masked value is generally not meant to be reversed.",
+      "explanation": "Masking hides part or all of a sensitive value while keeping its format, so people and systems see only what they need. A receipt that prints only the last four digits of a card number, a support screen showing an identity number as ***-**-1234, or a test database where real names are replaced by realistic fake ones are all masking. Static masking permanently changes a copy of the data (useful for testing and training); dynamic masking hides values on the fly depending on who is looking. Masking reduces exposure but, unlike encryption or reversible tokenization, a masked value is generally not meant to be reversed.",
       "examples": [
         "A slip prints only the final four digits of a card.",
         "A support screen hides most of a Social Security number.",
@@ -511,20 +511,20 @@
     {
       "concept_id": "3.3-C22",
       "name": "Tokenization",
-      "definition": "Replacing sensitive data with a non-sensitive token that maps back to the original only through a secure tokenization system (for example, a token vault).",
+      "definition": "Replacing sensitive data with a non-sensitive surrogate token; a reversible token maps back to the original only through a protected tokenization system (for example, a token vault or a protected cryptographic key), while an irreversible token cannot be mapped back.",
       "definition_basis": "official_term_only",
-      "explanation": "Tokenization replaces a sensitive value, such as a card number, with a random substitute called a token that has no meaning on its own. In the common vault-based approach, the real value is stored in a secure tokenization system (often called a token vault), and only that system can map the token back; other implementations generate tokens cryptographically. Applications that store or pass only the token, such as an online shop's order system, do not hold the real card number, so a breach of those systems exposes only useless tokens. This can reduce the number of systems in scope for strict rules such as PCI DSS, depending on how tokens are generated, who can turn them back into real values and how the systems are connected. With vault-based tokenization the token is random rather than mathematically derived from the original, so there is no key that decrypts it; cryptographic tokenization does use keys, which must be protected like encryption keys.",
+      "explanation": "Tokenization replaces a sensitive value, such as a card number, with a substitute called a token that has no meaning on its own. In the common vault-based approach, the real value is stored in a secure tokenization system (often called a token vault), and only that system can map the token back; other implementations generate tokens cryptographically. Applications that store or pass only the token, such as an online shop's order system, do not hold the real card number, so a breach of those systems exposes only useless tokens. This can reduce the number of systems in scope for strict rules such as PCI DSS, depending on how tokens are generated, who can turn them back into real values and how the systems are connected. With vault-based tokenization the token is random rather than mathematically derived from the original, so there is no key that decrypts it; cryptographic tokenization does use keys, which must be protected like encryption keys. Some tokens are irreversible: they can never be mapped back to the original, which suits uses that only need a consistent stand-in, such as analytics.",
       "examples": [
         "A PAN gives way to a placeholder with no value.",
         "The true number lives solely in a guarded store.",
         "Apps handle stand-ins while the real data stays away."
       ],
       "misconceptions": [
-        "\"A token can be reversed by anyone.\" Only the authorized tokenization system can map it back: a protected vault mapping, or a protected key in cryptographic tokenization.",
-        "\"Tokenization and encryption are identical.\" Tokenization substitutes a surrogate value that is used in place of the original; some products generate tokens cryptographically, but the token, not an encrypted copy, is what systems handle."
+        "\"A token can be reversed by anyone.\" A reversible token can be mapped back only through the authorized tokenization system (a protected vault mapping or a protected cryptographic key); an irreversible token cannot be mapped back at all.",
+        "\"Tokenization and encryption are identical.\" Tokenization substitutes a surrogate value that systems use in place of the original; encryption is one way to implement reversible tokenization, but tokenization can also use a vault mapping or produce irreversible tokens."
       ],
       "exam_cues": [
-        "Tokenization: swap sensitive data for a surrogate token; only the authorized tokenization system can map it back."
+        "Tokenization: swap sensitive data for a surrogate token; a reversible token maps back only through the authorized tokenization system."
       ],
       "source_refs": [
         "comptia-sy0-701-v5"
@@ -643,7 +643,7 @@
       ],
       "points": [
         "Masking: hide part of a value for display (e.g. ****1234).",
-        "Tokenization: replace the value with a surrogate token; recovery only through the authorized tokenization system (commonly a vault).",
+        "Tokenization: replace the value with a surrogate token; for reversible tokens, recovery only through the authorized tokenization system (commonly a vault).",
         "Encryption: algorithmically scramble, reversible with a key."
       ]
     },
@@ -1094,6 +1094,30 @@
         "reviewer": "Claude Code author agent (FL-14)",
         "date": "2026-11-15",
         "outcome": "FL-14 correction r4 (2026-11-15) for the independent re-review advisory-fl14r3-20261115, findings ADVFL14R-05, ADVFL14R-06, ADVFL14R-07, ADVFL14R-15: each claim swept across every field type of the module and corrected against the cited sources; text remains AI-written and awaits independent re-review. FL-14 revision of objective 3.3: 3 concept explanation(s) rewritten; 1 worked example(s) replaced; 1 summary item(s) edited; 1 comparison point(s) edited; 2 exam_cues item(s) edited; 1 examples item(s) edited; 4 misconceptions item(s) edited. Definitions and source references were preserved; graded question-bank items are not affected. Checked by the author only against the official objective and the module's listed sources; awaiting independent review (module set to agent_draft).",
+        "findings": [
+          {
+            "summary": "New explanatory text is AI-written and not yet independently reviewed.",
+            "resolution": "retained_as_caveat"
+          }
+        ]
+      },
+      {
+        "type": "agent_self_review",
+        "reviewer": "Claude Code author agent (FL-14 correction of earlier notes)",
+        "date": "2026-11-15",
+        "outcome": "Correction (2026-11-15) of the generated self-review note dated 2026-11-15 for FL-14 correction r3 (advisory-fl14-20261115). That note said 'every concept explanation rewritten' and 'Definitions, misconceptions, exam cues, source references and all questions unchanged.' The r3 revision actually made: 5 concept explanation(s) rewritten; 1 summary item(s) edited; 1 worked example(s) replaced; 1 exercise item(s) edited. Graded question-bank items were unchanged. The original notes are preserved above; details: docs/completion/fl14/review-note-corrections-20261115.md.",
+        "findings": [
+          {
+            "summary": "An earlier generated self-review note misdescribed its revision; the earlier note is preserved and corrected here.",
+            "resolution": "fixed"
+          }
+        ]
+      },
+      {
+        "type": "agent_self_review",
+        "reviewer": "Claude Code author agent (FL-14)",
+        "date": "2026-11-15",
+        "outcome": "FL-14 correction r5 (2026-11-15) for the independent re-review advisory-fl14r4-20261115, findings ADVFL14S-02, ADVFL14S-03, ADVFL14S-07 (note correction); text remains AI-written and awaits independent re-review. FL-14 revision of objective 3.3: 2 concept explanation(s) rewritten; 1 definition (3.3-C01, ADVFL14S-02) changed under owner authorisation; 1 definition (3.3-C22, ADVFL14S-03) changed under owner authorisation; 2 misconceptions item(s) edited; 1 exam_cues item(s) edited; 1 comparison point(s) edited. Other definitions and all source references were preserved; graded question-bank items are not affected. Checked by the author only against the official objective and the module's listed sources; awaiting independent review (module set to agent_draft).",
         "findings": [
           {
             "summary": "New explanatory text is AI-written and not yet independently reviewed.",

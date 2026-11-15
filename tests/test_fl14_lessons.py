@@ -11,6 +11,7 @@
                   change, fail-closed validation, all-or-nothing writes.
 Structural guards; they cannot prove accuracy (that is the independent review's job)."""
 import sys as _sys; from pathlib import Path as _Path; _sys.path.insert(0, str(_Path(__file__).resolve().parents[1] / "src"))  # noqa: E702
+import contextlib
 import copy
 import hashlib
 import json
@@ -295,7 +296,8 @@ class AdvFl14RCorrectionTests(unittest.TestCase):
         """Owner rule (r4): every definition equals its pre-FL-14 text except the recorded ADVFL14R changes."""
         rows = json.loads(RECORD.read_text(encoding="utf-8"))["applied"]
         recorded = {(d["concept_id"]): d for r in rows for d in r.get("definition_changes", [])}
-        self.assertEqual(set(recorded), {"3.1-C01", "5.3-C09"})
+        self.assertEqual(set(recorded), {"3.1-C01", "5.3-C09", "3.2-C09", "3.2-C10", "3.3-C01", "3.3-C22"},
+                         "only the owner-authorised, finding-named definitions (r4: R-01, R-08; r5: S-01..S-03)")
         for d in recorded.values():
             self.assertTrue(all(isinstance(d[f], str) and d[f].strip() for f in tool.DEFINITION_CHANGE_FIELDS))
             self.assertIn((d["concept_id"], d["finding_id"]), tool.DEFINITION_EDITS_APPROVED)
@@ -310,6 +312,45 @@ class AdvFl14RCorrectionTests(unittest.TestCase):
                         self.assertEqual(c["definition"], recorded[c["concept_id"]]["replacement"])
                     else:
                         self.assertEqual(c["definition"], old_defs[c["concept_id"]])
+
+
+class AdvFl14SCorrectionTests(unittest.TestCase):
+    """Regression checks for advisory-fl14r4-20261115 content findings ADVFL14S-01..03 (every field type of the affected
+    concepts) and the S-07 note corrections. Tool findings S-04..S-07 are covered by ToolTests (test_s0*)."""
+
+    def absent(self, oid, *phrases):
+        AdvFl14RCorrectionTests.absent(self, oid, *phrases)
+
+    def test_s01_passive_and_tap_definitions_and_aids_allow_indirect_responses(self):
+        for cid in ("3.2-C09", "3.2-C10"):
+            self.assertIn("request blocking", _concept("3.2", cid)["definition"])
+        self.absent("3.2", "at most it can attempt to reset sessions", "observes only", "(observe only)",
+                    "the other only watches", "and only alerts", "passive/tap devices only observe",
+                    "detects and alerts only", "that it cannot act on")
+
+    def test_s02_regulated_definition_includes_binding_industry_requirements(self):
+        self.assertIn("binding industry requirements", _concept("3.3", "3.3-C01")["definition"])
+        self.absent("3.3", "governed by laws or regulations,")
+
+    def test_s03_tokenization_reversible_and_irreversible(self):
+        c22 = _concept("3.3", "3.3-C22")
+        self.assertIn("irreversible", c22["definition"])
+        self.assertIn("irreversible", c22["explanation"])
+        self.absent("3.3", "not an encrypted copy", "with a random substitute", "unlike tokenization or encryption")
+
+    def test_s07_inaccurate_earlier_notes_are_corrected_and_preserved(self):
+        data = json.loads((ROOT / "docs/completion/fl14/review-note-corrections-20261115.json").read_text(encoding="utf-8"))
+        self.assertEqual(sorted({r["objective_id"] for r in data["corrections"]}), sorted(FL14))
+        for oid in FL14:
+            reviews = curriculum.load_module(oid)["review"]["reviews"]
+            with self.subTest(objective=oid):
+                originals = [r for r in reviews if "every concept explanation rewritten" in r["outcome"]
+                             and not r["outcome"].startswith("Correction (")]
+                self.assertTrue(originals, "the original inaccurate notes are preserved")
+                fixes = [r for r in reviews if r["outcome"].startswith("Correction (2026-11-15)")]
+                self.assertEqual(len(fixes), 1)
+                self.assertIn("review-note-corrections-20261115.md", fixes[0]["outcome"])
+                self.assertGreater(reviews.index(fixes[0]), reviews.index(originals[-1]), "correction follows the note")
 
 
 class RecordTests(unittest.TestCase):
@@ -627,6 +668,175 @@ class ToolTests(unittest.TestCase):
         a = self.write_staged(dict(self.staged_for("3.1"), definition_changes=[self.definition_change()]), "a.json")
         row = tool.apply([a], self.cur, self.tmp / "applied.json", QUESTIONS)[0]
         self.assertEqual(row["definition_changes"], [self.definition_change()])
+
+    # ---- r5 (Codex advisory-fl14r4-20261115): S-04 lock, S-05 interruption windows, S-06 records, S-07 key changes
+    CHILD = """
+import sys, time, json
+from pathlib import Path
+sys.path[:0] = [sys.argv[1] + "/src", sys.argv[1] + "/tools"]
+import apply_lesson_depth as tool
+real_build = tool.build
+def slow_build(*a, **k):
+    Path(sys.argv[5]).write_text("holding")
+    time.sleep(float(sys.argv[6]))
+    return real_build(*a, **k)
+tool.build = slow_build
+rows = tool.apply([sys.argv[2]], Path(sys.argv[3]), Path(sys.argv[4]))
+print(json.dumps([r["objective_id"] for r in rows]))
+"""
+
+    def start_child(self, staged, marker, seconds=4):
+        import subprocess
+        script = self.tmp / "child.py"
+        script.write_text(self.CHILD, encoding="utf-8")
+        proc = subprocess.Popen([_sys.executable, str(script), str(ROOT), str(staged), str(self.cur),
+                                 str(self.tmp / "applied.json"), str(marker), str(seconds)],
+                                stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        import time
+        deadline = time.time() + 60
+        while not marker.exists():
+            self.assertIsNone(proc.poll(), proc.stderr.read() if proc.poll() is not None else "")
+            self.assertLess(time.time(), deadline, "child never started")
+            time.sleep(0.05)
+        return proc
+
+    def test_s04_competing_processes_are_excluded_by_the_transaction_lock(self):
+        a = self.write_staged(self.staged_for("3.1"), "a.json")
+        b = self.write_staged(self.staged_for("3.2"), "b.json")
+        record = self.tmp / "applied.json"
+        child = self.start_child(a, self.tmp / "holding")  # process A holds the lock while planning
+        with self.assertRaisesRegex(RuntimeError, "another apply or recover"):
+            tool.apply([b], self.cur, record, QUESTIONS)  # process B: refused, nothing read or written
+        with self.assertRaisesRegex(RuntimeError, "another apply or recover"):
+            tool.recover(self.cur, record)
+        out, err = child.communicate(timeout=120)
+        self.assertEqual(child.returncode, 0, err)
+        self.assertEqual(json.loads(out), ["3.1"])
+        tool.apply([b], self.cur, record, QUESTIONS)  # after A: B succeeds and both writes are recorded
+        rows = json.loads(record.read_text(encoding="utf-8"))["applied"]
+        self.assertEqual([r["objective_id"] for r in rows], ["3.1", "3.2"])
+        tool._load_record(record)  # the resulting ledger validates (identity, chain)
+
+    def _interrupt_after_record(self, record, abort=True):
+        a = self.write_staged(self.staged_for("3.1"), "a.json")
+        b = self.write_staged(self.staged_for("3.2"), "b.json")
+        real = os.replace
+
+        def replace_then_interrupt(src, dst):
+            real(src, dst)
+            if Path(dst) == record:
+                raise KeyboardInterrupt("interrupt right after the record replacement")
+        patches = [unittest.mock.patch.object(tool.os, "replace", replace_then_interrupt)]
+        if not abort:
+            patches.append(unittest.mock.patch.object(tool, "_abort", lambda *x, **k: None))
+        with patches[0], (patches[1] if len(patches) > 1 else contextlib.nullcontext()), \
+                self.assertRaises(KeyboardInterrupt):
+            tool.apply([a, b], self.cur, record, QUESTIONS)
+
+    def test_s05_interrupt_after_record_replacement_never_leaves_a_false_ledger(self):
+        for prior in (False, True):
+            for abort in (True, False):
+                with self.subTest(prior_record=prior, in_process_abort=abort):
+                    self.setUp()
+                    record = self.tmp / "applied.json"
+                    if prior:
+                        tool.apply([self.write_staged(self.staged_for("5.6"), "p.json")], self.cur, record, QUESTIONS)
+                    before, old_record = self.curriculum_bytes(), (record.read_bytes() if prior else None)
+                    self._interrupt_after_record(record, abort)
+                    if not abort:
+                        self.assertTrue(tool.recover(self.cur, record))
+                    self.assertEqual(self.curriculum_bytes(), before, "all lessons back to their original bytes")
+                    if prior:
+                        self.assertEqual(record.read_bytes(), old_record, "the previous ledger is restored exactly")
+                    else:
+                        self.assertFalse(record.exists(), "a ledger created by the aborted batch is removed")
+                    self.assertFalse((self.tmp / tool.JOURNAL_NAME).exists())
+
+    def test_s05_recovery_verifies_hashes_and_stops_rather_than_guessing(self):
+        a = self.write_staged(self.staged_for("3.1"), "a.json")
+        record = self.tmp / "applied.json"
+        real = os.replace
+
+        def crash(src, dst):
+            if Path(dst) == record:
+                raise KeyboardInterrupt("crash before the record")
+            return real(src, dst)
+        with unittest.mock.patch.object(tool.os, "replace", crash), \
+                unittest.mock.patch.object(tool, "_abort", lambda *x, **k: None), self.assertRaises(KeyboardInterrupt):
+            tool.apply([a], self.cur, record, QUESTIONS)
+        journal = json.loads((self.tmp / tool.JOURNAL_NAME).read_text(encoding="utf-8"))
+        backup = Path(journal["entries"][0]["backup"])
+        good = backup.read_bytes()
+        backup.write_bytes(b"tampered backup")
+        with self.assertRaisesRegex(RuntimeError, "hash"):
+            tool.recover(self.cur, record)
+        self.assertTrue((self.tmp / tool.JOURNAL_NAME).exists(), "evidence preserved")
+        backup.write_bytes(good)
+        self.assertTrue(tool.recover(self.cur, record))
+
+    def test_s05_a_committed_journal_whose_files_do_not_match_is_not_cleaned_up(self):
+        a = self.write_staged(self.staged_for("3.1"), "a.json")
+        record = self.tmp / "applied.json"
+        with unittest.mock.patch.object(tool, "_cleanup", lambda *x, **k: (_ for _ in ()).throw(KeyboardInterrupt())), \
+                self.assertRaises(KeyboardInterrupt):
+            tool.apply([a], self.cur, record, QUESTIONS)
+        (self.cur / "objective_3_1.json").write_text("{}", encoding="utf-8")  # changed after the commit
+        with self.assertRaisesRegex(RuntimeError, "does not match"):
+            tool.recover(self.cur, record)
+        self.assertTrue((self.tmp / tool.JOURNAL_NAME).exists(), "evidence preserved")
+
+    def test_s06_nested_identity_and_chain_validation(self):
+        a = self.write_staged(self.staged_for("3.1"), "a.json")
+        record = self.tmp / "applied.json"
+        good = tool.apply([a], self.cur, record, QUESTIONS)[0]
+        current = self.curriculum_bytes()
+        b = self.write_staged(self.staged_for("3.1"), "b.json")
+        dc = {"objective_id": "3.1", "concept_id": "3.1-C01", "finding_id": "ADVFL14R-01", "original": "o",
+              "replacement": "r", "reason": "x", "source": "s", "verification_status": "v"}
+        bad_records = [
+            [dict(good, definition_changes=[None])],
+            [dict(good, definition_changes=[dict(dc, finding_id="ADVFL14R-02")])],
+            [dict(good, definition_changes=[dict(dc, objective_id="3.2")])],
+            [dict(good, definition_changes=[{k: v for k, v in dc.items() if k != "source"}])],
+            [dict(good, objective_id="9.9")],
+            [dict(good, file="src/unrelated.json")],
+            [dict(good, sha256_after="1" * 64), good],  # chain: row 2 does not start where row 1 ended
+        ]
+        for rows in bad_records:
+            record.write_text(json.dumps({"applied": rows}), encoding="utf-8")
+            with self.subTest(rows=str(rows)[:80]), self.assertRaises(ValueError):
+                tool.apply([b], self.cur, record, QUESTIONS)
+            self.assertEqual(self.curriculum_bytes(), current)
+
+    def test_s06_the_production_ledger_validates(self):
+        data = tool._load_record(RECORD)
+        self.assertGreaterEqual(len(data["applied"]), 30)
+
+    def test_s07_key_change_declarations_must_match_actual_changes(self):
+        ex = next(e for e in self.module["exercises"] if e["id"] == "3.1-EX03")
+        other = [["3.1-C18"]] if ex["items"][5]["accepted"] != [["3.1-C18"]] else [["3.1-C17"]]
+        base = self.staged_for("3.1")
+        cases = [
+            dict(base, exercise_items_replace={"3.1-EX03": {"5": {"accepted": other}}}, key_changes={"3.1-EX03#5": None}),
+            dict(base, key_changes={"nonexistent#99": "reason"}),
+            dict(base, exercise_items_replace={"3.1-EX03": {"0": {"prompt": "P."}}}, key_changes={"3.1-EX03#0": "no key changed"}),
+        ]
+        for staged in cases:
+            with self.subTest(staged=str(staged.get("key_changes"))), self.assertRaises(ValueError):
+                tool.build(self.module, staged)
+        ok = tool.build(self.module, dict(base, exercise_items_replace={"3.1-EX03": {"5": {"accepted": other}}},
+                                          key_changes={"3.1-EX03#5": "documented"}))
+        self.assertIn("1 exercise answer-key change(s) (3.1-EX03#5)", ok["review"]["reviews"][-1]["outcome"])
+
+    def test_s07_notes_are_derived_from_the_actual_diff(self):
+        cid = self.module["concepts"][0]["concept_id"]
+        same = self.module["concepts"][0]["misconceptions"][0]
+        staged = dict(self.staged_for("3.1"), concept_items_replace={cid: {"misconceptions": {"0": same}}})
+        note = tool.build(self.module, staged)["review"]["reviews"][-1]["outcome"]
+        self.assertNotIn("misconceptions", note, "a no-op edit is not reported as a change")
+        unchanged = {"objective_id": "3.1", "estimated_minutes": self.module["estimated_minutes"],
+                     "explanations": {c["concept_id"]: c["explanation"] for c in self.module["concepts"]}}
+        self.assertIn("no content change", tool.build(self.module, unchanged)["review"]["reviews"][-1]["outcome"])
 
     def test_tool_is_registered_as_lessons_only(self):
         from security_plus_engine import content_versions as cv

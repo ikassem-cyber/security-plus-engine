@@ -220,20 +220,20 @@
     {
       "concept_id": "3.2-C09",
       "name": "Active vs. passive",
-      "definition": "An active device sits in the traffic path and can act on it; a passive device observes a copy of traffic and is not in the forwarding path (at most it can attempt to reset sessions).",
+      "definition": "An active device sits in the traffic path and can act on it directly; a passive device observes a copy of traffic and is not in the forwarding path, so it cannot drop packets itself, although some products can initiate session resets or request blocking through other devices.",
       "definition_basis": "official_term_only",
-      "explanation": "An active device sits in the traffic path and can change what happens to traffic: drop it, block it, modify it or redirect it. Firewalls and intrusion prevention systems are active. A passive device only observes, usually through a copy of the traffic, and cannot remove anything from the link as it passes; it can raise an alert and, in some products, trigger a response such as resetting a session or asking an inline device to block a source. An intrusion detection system on a monitor port is passive. Active devices can prevent attacks but add a point that can slow or break traffic; passive devices do not slow or break the traffic path but cannot drop packets in it directly. This pairs closely with inline versus tap.",
+      "explanation": "An active device sits in the traffic path and can change what happens to traffic: drop it, block it, modify it or redirect it. Firewalls and intrusion prevention systems are active. A passive device observes, usually through a copy of the traffic, and cannot remove anything from the link as it passes; it can raise an alert and, in some products, trigger a response such as resetting a session or asking an inline device to block a source. An intrusion detection system on a monitor port is passive. Active devices can prevent attacks but add a point that can slow or break traffic; passive devices do not slow or break the traffic path but cannot drop packets in it directly. This pairs closely with inline versus tap.",
       "examples": [
         "An in-line engine discards a bad packet as it passes.",
-        "A passive sensor watches a copied feed and only alerts.",
-        "A passive device cannot itself stop an attack."
+        "A passive sensor watches a copied feed and raises alerts; it cannot drop packets itself.",
+        "A passive device cannot itself drop an attack's packets from the link."
       ],
       "misconceptions": [
         "\"A passive device drops attack packets itself.\" It only sees a copy, so it cannot drop packets in the path; at most it can trigger resets or ask an inline device to block.",
-        "\"Active and passive are interchangeable.\" One acts on traffic; the other only watches."
+        "\"Active and passive are interchangeable.\" One acts on the traffic directly; the other watches a copy and can at most respond indirectly."
       ],
       "exam_cues": [
-        "Active: in-path, can act; passive: observes only."
+        "Active: in-path, can act directly; passive: observes a copy and cannot drop packets itself (some can trigger indirect responses)."
       ],
       "source_refs": [
         "comptia-sy0-701-v5"
@@ -242,7 +242,7 @@
     {
       "concept_id": "3.2-C10",
       "name": "Inline vs. tap/monitor",
-      "definition": "Inline placement puts a device directly in the traffic path (so it can block); a tap or monitor port feeds it a copy, so it cannot block traffic in the path (at most it can attempt to reset sessions).",
+      "definition": "Inline placement puts a device directly in the traffic path (so it can drop or block traffic); a tap or monitor port feeds it a copy, so it cannot drop traffic in the path itself, although some sensors can initiate session resets or request blocking or quarantine through other devices.",
       "definition_basis": "official_term_only",
       "explanation": "Inline means a device is placed directly in the path traffic takes, so every packet must pass through it; it can therefore block or modify traffic. A tap (a hardware device that copies traffic on a link) or a monitor port (a switch port configured to mirror traffic, often called a SPAN port) gives a device a copy instead, so it sees the traffic but is not in its path and cannot drop packets directly (some sensors can still trigger resets or firewall rules). Inline placement enables prevention but adds latency and a possible point of failure; tap or monitor placement is safe for availability but limited to detection and indirect responses. An IPS is normally inline, an IDS normally on a tap or monitor port.",
       "examples": [
@@ -255,7 +255,7 @@
         "\"Inline and tap deployment are equivalent.\" Only an inline device can drop traffic on the live path itself; an out-of-band sensor can at most trigger resets or ask other devices to block."
       ],
       "exam_cues": [
-        "Inline: in the live path (can block); tap/monitor: a copy (observe only)."
+        "Inline: in the live path (can drop packets); tap/monitor: a copy (cannot drop packets itself; some sensors can trigger indirect responses)."
       ],
       "source_refs": [
         "comptia-sy0-701-v5"
@@ -751,7 +751,7 @@
         "3.2-C13"
       ],
       "points": [
-        "IDS: detects and alerts only (often passive).",
+        "IDS: detects and alerts (often passive); some can trigger resets or request blocks through other devices.",
         "IPS: blocks inline in real time.",
         "An inline IPS can drop packets in the flow; an IDS does not sit in the flow, though some can trigger resets or request blocks through other devices."
       ]
@@ -826,7 +826,7 @@
           "explanation": "Blocking on failure is fail-closed."
         },
         {
-          "prompt": "A watcher given a duplicate stream that it cannot act on.",
+          "prompt": "A watcher given a duplicate stream, so it cannot drop packets from the live link.",
           "accepted": [
             [
               "3.2-C10"
@@ -1087,7 +1087,7 @@
   ],
   "summary": [
     "Design: place devices where the relevant traffic flows, divide the network into trust zones (e.g. DMZ), and reduce the attack surface.",
-    "Failure and deployment: fail-open passes traffic (availability), fail-closed blocks it (security); active/inline devices can block but are a failure point, passive/tap devices only observe.",
+    "Failure and deployment: fail-open passes traffic (availability), fail-closed blocks it (security); active/inline devices can block but are a failure point, passive/tap devices observe a copy and cannot drop packets themselves, though some can trigger indirect responses.",
     "Appliances: jump server (hardened admin gateway), proxy (forwards/filters), IPS (blocks inline) vs IDS (alerts), load balancer (spreads traffic), sensors (collect data).",
     "Access and firewalls: 802.1X with EAP authenticates at the port, port security restricts devices per port; WAF protects web apps (Layer 7), NGFW adds app awareness and IPS, UTM bundles functions; Layer 4 filters ports, Layer 7 inspects content.",
     "Secure communication: VPNs tunnel encrypted traffic over untrusted networks (IPsec at the network layer, TLS for sessions); SD-WAN manages WAN links in software and SASE delivers networking plus security from the cloud edge; always select controls that fit the real risk."
@@ -1311,6 +1311,30 @@
         "reviewer": "Claude Code author agent (FL-14)",
         "date": "2026-11-15",
         "outcome": "FL-14 correction r4 (2026-11-15) for the independent re-review advisory-fl14r3-20261115, findings ADVFL14R-03, ADVFL14R-04: each claim swept across every field type of the module and corrected against the cited sources; text remains AI-written and awaits independent re-review. FL-14 revision of objective 3.2: 2 concept explanation(s) rewritten; 3 comparison point(s) edited; 1 exam_cues item(s) edited; 2 examples item(s) edited; 1 misconceptions item(s) edited. Definitions and source references were preserved; graded question-bank items are not affected. Checked by the author only against the official objective and the module's listed sources; awaiting independent review (module set to agent_draft).",
+        "findings": [
+          {
+            "summary": "New explanatory text is AI-written and not yet independently reviewed.",
+            "resolution": "retained_as_caveat"
+          }
+        ]
+      },
+      {
+        "type": "agent_self_review",
+        "reviewer": "Claude Code author agent (FL-14 correction of earlier notes)",
+        "date": "2026-11-15",
+        "outcome": "Correction (2026-11-15) of the generated self-review note dated 2026-11-15 for FL-14 correction r3 (advisory-fl14-20261115). That note said 'every concept explanation rewritten' and 'Definitions, misconceptions, exam cues, source references and all questions unchanged.' The r3 revision actually made: 5 concept explanation(s) rewritten; 3 misconceptions item(s) edited; 1 comparison point(s) edited; 1 worked example(s) replaced. Graded question-bank items were unchanged. The original notes are preserved above; details: docs/completion/fl14/review-note-corrections-20261115.md.",
+        "findings": [
+          {
+            "summary": "An earlier generated self-review note misdescribed its revision; the earlier note is preserved and corrected here.",
+            "resolution": "fixed"
+          }
+        ]
+      },
+      {
+        "type": "agent_self_review",
+        "reviewer": "Claude Code author agent (FL-14)",
+        "date": "2026-11-15",
+        "outcome": "FL-14 correction r5 (2026-11-15) for the independent re-review advisory-fl14r4-20261115, findings ADVFL14S-01, ADVFL14S-07 (note correction); text remains AI-written and awaits independent re-review. FL-14 revision of objective 3.2: 1 concept explanation(s) rewritten; 1 definition (3.2-C09, ADVFL14S-01) changed under owner authorisation; 1 definition (3.2-C10, ADVFL14S-01) changed under owner authorisation; 2 examples item(s) edited; 1 misconceptions item(s) edited; 2 exam_cues item(s) edited; 1 comparison point(s) edited; 1 summary item(s) edited; 1 exercise item(s) edited. Other definitions and all source references were preserved; graded question-bank items are not affected. Checked by the author only against the official objective and the module's listed sources; awaiting independent review (module set to agent_draft).",
         "findings": [
           {
             "summary": "New explanatory text is AI-written and not yet independently reviewed.",

@@ -34,7 +34,7 @@ TODO · BLOCKED-OWNER (needs a decision listed in §B) · DEFERRED (out of finis
 | FL-11 | Content quality continuation | FL-08 writer (DONE-LOCAL) | P2 | further sampled passes, lesson-definition source checks, duplicate/contradiction scan, PBQ grading re-check; each change via the recording tool; AI vs source vs human clearly labelled | TODO | today: 260 items sampled, 0 wrong keys |
 | FL-12 | Student experience checks (Phase 4 list) | FL-01 | P2 | each Phase-4 requirement mapped to a passing test or a documented limitation | TODO | |
 | FL-13 | Final acceptance gates + student-readiness report | all | P0 at end | directive Phase 6 list | TODO | |
-| FL-14 | Structured lesson completeness (owner-approved 2026-11-14; gap check `gap-check-20261114.md` L-1..L-3) | FL-11 | P1 | Domains 3 and 5 (3.1–3.4, 5.1–5.6) deepened to at least the instructional depth of Domains 1/2/4: beginner explanations, concrete scenarios, accurate CompTIA terms, worked examples, comprehension exercises, concept relationships; official topics still fully covered; new/revised content mapped to source evidence and labelled AI-reviewed; lesson exercises shown in the web lesson UI; Study page note no longer points to experimental pages; practice/selection/remediation preserved; regression tests; full gates; one independent read-only Codex advisory review | BLOCKED (r4 re-review FAIL 2026-11-15: 6 medium, 1 low OPEN; converging 22→17→7, material 20→12→6, no reopened findings; 8/10 lessons ACCEPT, 3.2 and 3.3 REVISE; modules stay agent_draft; r5 needs owner authorisation incl. 4 locked definitions) | §C #18–#25; `codex/advisory-fl14r4-20261115-result.md` |
+| FL-14 | Structured lesson completeness (owner-approved 2026-11-14; gap check `gap-check-20261114.md` L-1..L-3) | FL-11 | P1 | Domains 3 and 5 (3.1–3.4, 5.1–5.6) deepened to at least the instructional depth of Domains 1/2/4: beginner explanations, concrete scenarios, accurate CompTIA terms, worked examples, comprehension exercises, concept relationships; official topics still fully covered; new/revised content mapped to source evidence and labelled AI-reviewed; lesson exercises shown in the web lesson UI; Study page note no longer points to experimental pages; practice/selection/remediation preserved; regression tests; full gates; one independent read-only Codex advisory review | BLOCKED (r5 re-review FAIL 2026-11-15: 4 medium OPEN, 0 low; converging 22→17→7→4, material 20→12→6→4, all 23 previously resolved retained; 9/10 lessons ACCEPT, 3.2 REVISE (diagram); 3 tool-integrity findings; modules stay agent_draft; S4 NOT started; r6 needs owner authorisation) | §C #18–#27; `codex/advisory-fl14r5-20261115-result.md` |
 | FL-14-F1 | FL-14 follow-up: **Web exercise feedback through a properly designed, scanner-approved rendering path — design proposal required; not implemented.** | FL-14 | P2 | a design proposal (how exercise feedback is produced and rendered without weakening the reveal-gate scanner) approved by the owner before any implementation | TODO (deferred by owner decision 2026-11-14) | §C #19 |
 
 ## B. Owner-pending decisions (genuine blockers; work continues around them)
@@ -364,7 +364,30 @@ corrections leaving conflicting definitions/revision aids; generalising one impl
 transaction/provenance checks covering selected cases rather than the full invariant. WIP checkpoint commit follows;
 no r5 started.
 
+**#26 FL-14 correction cycle r5 (2026-11-15, owner-authorised; S4 conditional on an independent PASS).** Verified
+before editing: HEAD `92828b9`, r4 fingerprint 71b18a0f7f7c18b0 reproduced with the original treehash command, r4
+snapshot copy and manifest (13e63fce…) verified, review artifacts intact, learner hashes unchanged. ADVFL14S-01..07
+addressed (dispositions `docs/completion/fl14/corrections-r5.md`, FIXED BY IMPLEMENTER, NOT CLOSED): four authorised
+definition changes (3.2-C09, 3.2-C10, 3.3-C01, 3.3-C22) with eight-field records; tool transaction lock, hash-verified
+rollback/recovery, full ledger and chain validation, diff-derived key changes and notes; dated correction of the 11
+inaccurate earlier notes (`review-note-corrections-20261115.md`). Regression evidence: checks fail on `92828b9` / the
+r4 tool and pass now. Targeted validation passed. Resume state: `docs/completion/fl14/r5-progress.json`.
+
+**#27 FL-14 r5 gates green; independent re-review FAIL; S4 not started (2026-11-15).** Full gates 21:47:16Z–23:45:50Z
+on tree aa244062f934728f (unchanged): core Ran 1845 OK (skipped 93, expected failures 2), web Ran 110 OK, browser
+Ran 35 OK; logs `docs/completion/fl14/gate-logs-r5/`; learner hashes unchanged; baseline tree 033a45663cdcc59a.
+Snapshots: `snap-advfl14r5-20261115` and `-r5b-` superseded (they captured the empty gitignored tool lock file, then two
+untracked unrelated images; documented in their snapshot records); review ran on `snap-advfl14r5c-20261115` (1,955
+entries verified, manifest sha256 d322d46b…, no learner data or artifacts). Re-review `advisory-fl14r5-20261115`:
+**critical 0, high 0, medium 4, low 0; FAIL.** ADVFL14S: 02, 03, 07 RESOLVED; 01, 04, 05, 06 PARTIAL. All 23 previously
+resolved findings retained; six definition changes and records PASS; 255 other definitions unchanged; 40 ledger
+applications reproduce; note corrections accurate; exercise keys unchanged. Open: T-01 (a) 3.2 diagram and its
+accessibility text "OBSERVE only; cannot block" (diagram fields were outside my sweep); T-02 (b) lock scoped to the
+record directory, not the shared curriculum; T-03 (b) an interrupted abort after the persisted commit marker leaves a
+mixed state recovery refuses; T-04 (b) newly generated definition records are not validated/normalised before commit.
+FL-14 r5 PASS condition not met: Phase B (S4) not authorised; WIP checkpoint; no r6 started.
+
 ## D. Next executable task
-1. Owner decision on FL-14 r5: content S-01..S-03 need definition edits for 3.2-C09, 3.2-C10, 3.3-C01, 3.3-C22 (locked,
-   named by ADVFL14S findings); tool S-04..S-07 (transaction lock, abort window, full record/hash-chain validation,
-   key-change validation + dated correction of the inaccurate r3 notes). Then gates and independent re-review. S4 queued.
+1. Owner decision on FL-14 r6 (T-01..T-04): sweep diagrams, text alternatives, overview, outcomes and sections too; a
+   curriculum-scoped lock; a persisted rollback-intent state before any restore; validate and normalise new definition
+   records once and validate new rows and the combined chain before mutation. S4 stays queued behind an FL-14 PASS.
