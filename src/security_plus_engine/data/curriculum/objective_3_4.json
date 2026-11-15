@@ -2,12 +2,12 @@
   "schema_version": 1,
   "objective_id": "3.4",
   "title": "Explain the importance of resilience and recovery in security architecture",
-  "module_status": "independent_agent_reviewed",
+  "module_status": "agent_draft",
   "scope": {
     "status": "complete"
   },
   "independently_verified": false,
-  "estimated_minutes": 150,
+  "estimated_minutes": 190,
   "learning_outcomes": [
     "Explain availability and continuity techniques, including high availability, dispersion, diversity and multi-cloud.",
     "Compare hot, warm and cold recovery sites by cost and recovery time.",
@@ -45,7 +45,7 @@
       "name": "Load balancing vs. clustering",
       "definition": "Load balancing distributes traffic across multiple servers; clustering groups servers to act as one system with failover.",
       "definition_basis": "primary_source",
-      "explanation": "Both raise availability but differently: a load balancer spreads requests so no server is overwhelmed, while a cluster lets grouped servers cover for one another if one fails. They are often used together.",
+      "explanation": "Load balancing and clustering both use several servers to keep a service available, but they work differently. A load balancer sits in front of a group of independent servers and spreads incoming requests among them; if one server stops responding, the load balancer simply stops sending it work. It improves both performance and availability, and works best when any server can handle any request, as with web servers. A cluster is a group of servers that work together and present themselves as one system, sharing data or state; if the active node fails, another node takes over its work (failover). Clustering suits services such as databases, where one consistent system must continue.",
       "examples": [
         "A dispatcher splits hits among many app nodes.",
         "A grouped node steps in when its partner dies.",
@@ -69,7 +69,7 @@
       "name": "Geographic dispersion",
       "definition": "Spreading systems or data across physically distant locations so a single-site disaster does not take everything down.",
       "definition_basis": "official_term_only",
-      "explanation": "By placing copies in separate regions, a fire, flood or outage at one site cannot destroy everything. Distance is key: sites too close together can share the same disaster.",
+      "explanation": "Geographic dispersion means placing systems, data or backups in locations far enough apart that one local disaster cannot affect all of them. A fire, flood, earthquake or regional power failure can destroy a whole building or city's infrastructure; a second data center or cloud region in another area keeps the service running. How far apart depends on the risks: two buildings on one campus protect against a fire but not a regional flood. Dispersion raises cost and adds work to keep the copies synchronized, and data sovereignty must be considered if the second location is in another country.",
       "examples": [
         "Duplicates live in halls far apart on the map.",
         "A regional outage leaves another region running.",
@@ -91,7 +91,7 @@
       "name": "Platform diversity",
       "definition": "Using different platforms, vendors or technologies so a single flaw or vendor failure does not affect everything.",
       "definition_basis": "official_term_only",
-      "explanation": "If everything runs on one platform, one vulnerability or vendor outage can take it all down. Diversity spreads that risk, though it adds complexity to manage.",
+      "explanation": "Platform diversity means deliberately using different vendors, operating systems or technologies for the same function so that a single flaw does not take everything down at once. If every firewall comes from one vendor, one vulnerability or one faulty update affects them all; with two vendors in different layers, an attacker must defeat both. The same idea applies to operating systems, cloud providers and even cryptographic products. Diversity improves resilience and supports defense in depth, but it costs more in licenses, staff skills and management, so it is used where a common failure would be most damaging.",
       "examples": [
         "Key apps are split across two unlike OS platforms.",
         "One vendor's bug cannot sink the whole estate.",
@@ -113,7 +113,7 @@
       "name": "Multi-cloud systems",
       "definition": "Using more than one cloud provider so reliance on a single provider's availability or failure is reduced.",
       "definition_basis": "official_term_only",
-      "explanation": "A multi-cloud design spreads workloads across providers, so one provider's outage or problem does not take everything down, at the cost of added complexity and skills to manage several platforms.",
+      "explanation": "A multi-cloud system uses services from more than one cloud provider, for example running the main application with one provider and keeping a standby copy or backups with another. If one provider suffers a major outage, a security incident or a business failure, the organization is not completely dependent on it. Multi-cloud also reduces vendor lock-in. The cost is complexity: each provider has different tools, security settings and responsibility models, so keeping identity, logging, encryption and policy consistent across them takes more skill and effort.",
       "examples": [
         "Jobs are spread over a pair of rival clouds.",
         "A single cloud going dark leaves the rest running.",
@@ -135,7 +135,7 @@
       "name": "Continuity of operations",
       "definition": "Planning and capabilities (a continuity-of-operations plan) that keep essential functions running during and after a disruption.",
       "definition_basis": "primary_source",
-      "explanation": "Continuity of operations (COOP) ensures the organization can keep its essential functions going when normal operations are disrupted, through alternate processes, sites and resources arranged in advance.",
+      "explanation": "Continuity of operations (COOP) is the planning and capability to keep an organization's essential functions running during and after a disruption, whether that is a cyberattack, a disaster, a pandemic or a supplier failure. It starts by identifying which functions are essential and how long each can be interrupted (from a business impact analysis), then arranges how they will continue: alternate sites, backup systems, manual workarounds, succession of key staff and communication plans. Disaster recovery restores IT systems; continuity planning is broader and keeps the business itself going while that happens.",
       "examples": [
         "Core duties carry on while the main site is down.",
         "Alternate processes are arranged before a disruption.",
@@ -158,7 +158,7 @@
       "name": "Hot site",
       "definition": "A fully equipped, ready alternate site that can take over operations almost immediately; fastest recovery, highest cost.",
       "definition_basis": "official_term_only",
-      "explanation": "A hot site mirrors production with running systems and current data, so failover is near-immediate. It gives the shortest recovery time but is the most expensive to maintain.",
+      "explanation": "A hot site is an alternate location that is fully equipped and ready to take over almost immediately: hardware, network connections and up-to-date copies of data are already in place, often kept current by replication. It gives the fastest recovery (minutes to hours) and the smallest data loss, which suits functions that can hardly stop, such as payment processing or emergency services. It is also the most expensive option, because the organization pays for a second working environment that mostly sits ready. Many organizations now use cloud regions to provide hot-site capability.",
       "examples": [
         "A fully ready standby twin assumes the load in moments.",
         "The standby hall mirrors production moment to moment.",
@@ -180,7 +180,7 @@
       "name": "Cold site",
       "definition": "A basic alternate site with space and utilities but no ready systems; cheapest, slowest to bring online.",
       "definition_basis": "primary_source",
-      "explanation": "A cold site provides only the facility (power, space, cooling); equipment and data must be brought in and set up before it can run. It is the cheapest to keep but the slowest to recover.",
+      "explanation": "A cold site is an alternate location that provides only the basics: building space, power, cooling and perhaps network connectivity, but no installed systems or current data. To use it after a disaster, the organization must bring in or buy equipment, install software and restore data from backups, which can take days or weeks. It is the cheapest alternate site and suits functions that can tolerate a long interruption. In comparisons, remember the ladder: cold is cheapest and slowest, hot is fastest and most expensive.",
       "examples": [
         "A hollow hall offers utilities but no machines.",
         "Equipment must be installed before it can run.",
@@ -204,7 +204,7 @@
       "name": "Warm site",
       "definition": "A partially equipped alternate site between hot and cold, with some systems ready; moderate cost and recovery time.",
       "definition_basis": "official_term_only",
-      "explanation": "A warm site has some equipment and connectivity in place but not fully current systems, so it needs some setup and data loading before use. It balances cost and recovery time between hot and cold.",
+      "explanation": "A warm site sits between hot and cold. It has some equipment and connectivity in place, but systems may need final configuration and data must be restored from recent backups before operations resume. Recovery typically takes hours to days, and the cost is moderate. A warm site is a common compromise for important functions that can tolerate some downtime but not weeks. Choosing between hot, warm and cold sites is driven by the recovery time objective (how quickly each function must return) and by budget.",
       "examples": [
         "Some servers and connectivity are pre-installed.",
         "Data must be loaded before full operation.",
@@ -226,7 +226,7 @@
       "name": "People",
       "definition": "Capacity planning for the staff needed to operate and recover systems, including their availability and skills.",
       "definition_basis": "official_term_only",
-      "explanation": "Recovery depends on having enough trained people available. Capacity planning for people ensures the right skills and numbers are on hand, including during off-hours or a crisis, not just the technology.",
+      "explanation": "In capacity planning, people means making sure there are enough staff with the right skills available to run and recover systems, including during a crisis. Questions to plan for: who is on call outside working hours, what happens if key administrators are sick, on leave or have left, whether more than one person knows each critical system (avoiding single points of failure in knowledge), and whether staff are trained on the recovery procedures. Documentation, cross-training and succession plans are the main tools. Technology and infrastructure are useless in a disaster if nobody available knows how to use them.",
       "examples": [
         "Enough trained staff are on call to recover systems.",
         "Critical know-how is shared, not trapped with one staffer.",
@@ -248,7 +248,7 @@
       "name": "Technology",
       "definition": "Capacity planning for the computing resources, such as servers, storage and bandwidth, needed to meet demand and recover.",
       "definition_basis": "official_term_only",
-      "explanation": "Technology capacity planning ensures enough compute, storage and network capacity for normal peaks and for recovery, so systems are not starved when demand rises or when failing over to alternates. For shared storage such as a storage area network (SAN), this includes enough free space for growth, snapshots and replicas, at the primary site and at the recovery site.",
+      "explanation": "In capacity planning, technology means having enough computing resources (servers, storage, network bandwidth, licenses) to handle normal demand, peak demand and recovery. Recovery often needs extra capacity: restoring from backups uses bandwidth and storage, and a failover site must be able to carry the full load, not just part of it. For shared storage such as a storage area network (SAN), plan enough free space for growth, snapshots and replicas at both the primary and the recovery site. Planning uses measurements of current use and expected growth. Cloud services make technology capacity easier to add quickly, but cost and limits still need monitoring, because running out of capacity causes an availability failure even without any attack.",
       "examples": [
         "Ample compute and disk are readied for busy spells.",
         "Spare capacity supports failover without slowdown.",
@@ -270,7 +270,7 @@
       "name": "Infrastructure",
       "definition": "Capacity planning for the facilities and physical resources, such as power, space, cooling and network, that support operations.",
       "definition_basis": "official_term_only",
-      "explanation": "Infrastructure capacity covers the physical foundation: adequate power, cooling, rack space and network so systems can run and scale. Shortfalls here (for example, insufficient cooling or power) limit everything built on top.",
+      "explanation": "In capacity planning, infrastructure means the physical foundations that systems depend on: building space, power supply, cooling, network cabling and connections to the outside world. Adding servers is pointless if the data center has no power or cooling left for them, and a recovery site needs enough of each to run the full workload. Infrastructure planning also covers redundancy, such as two power feeds and network connections from different providers. This is the physical layer that the people and technology parts of capacity planning rely on.",
       "examples": [
         "The racks get all the power and cooling they need.",
         "Facility space allows for growth and failover gear.",
@@ -292,7 +292,7 @@
       "name": "Tabletop exercises",
       "definition": "A discussion-based exercise where participants talk through their response to a scenario, without touching live systems.",
       "definition_basis": "primary_source",
-      "explanation": "A tabletop is a low-cost, low-risk way to validate and improve a plan: participants discuss how they would respond to a scenario, surfacing gaps in roles, communication and decisions without affecting production.",
+      "explanation": "A tabletop exercise is a discussion-based rehearsal: the people involved in a response sit together while a facilitator walks them through a scenario, such as a ransomware attack, and they explain what they would do at each step. No live systems are touched, so it is cheap, low-risk and easy to run often. It reveals gaps in plans and communication: unclear roles, missing contact details, decisions nobody has authority to make. Its limit is that it tests the plan on paper, not whether systems and procedures actually work, which is why it is followed by more practical tests.",
       "examples": [
         "Staff debate how they would handle a mock attack around a table.",
         "Weak spots in who-does-what emerge as people talk.",
@@ -315,7 +315,7 @@
       "name": "Failover testing",
       "definition": "Testing that systems actually fail over to their backups or alternate sites as designed.",
       "definition_basis": "official_term_only",
-      "explanation": "Failover testing verifies the recovery design really works by actually switching to backups or an alternate site, revealing problems a paper plan would miss. It is more disruptive and realistic than a tabletop.",
+      "explanation": "Failover testing checks that a system really does switch to its backup component, server or site when the primary fails, and that the switch happens as quickly and completely as designed. It might involve deliberately shutting down a primary database to confirm the replica takes over, or moving production to a secondary site. Redundancy that has never been tested may not work: configurations drift, licenses expire, replication silently stops. Failover tests carry some risk of disruption, so they are planned carefully, often during maintenance windows, and their results are documented and used to fix problems.",
       "examples": [
         "A drill pushes live flow onto the backup hall.",
         "The failover reveals a misconfiguration to fix.",
@@ -337,7 +337,7 @@
       "name": "Simulation",
       "definition": "A realistic exercise that mimics an incident to test the response, more hands-on than a tabletop.",
       "definition_basis": "official_term_only",
-      "explanation": "A simulation injects a realistic scenario and has teams respond with real actions, testing detection, decisions and coordination more thoroughly than a discussion, while staying controlled.",
+      "explanation": "A simulation is a realistic, hands-on exercise that imitates an incident so the response can be practised under conditions close to the real thing. Participants actually perform their tasks, for example analysts responding to simulated alerts, or staff receiving a simulated phishing email, rather than only talking through them as in a tabletop. Simulations test people, procedures and tools together and show how long actions really take. They require more preparation than a tabletop and are usually designed so they do not damage production systems.",
       "examples": [
         "A simulated phishing-driven breach tests the response.",
         "Staff actually act out a staged incident, safely contained.",
@@ -359,7 +359,7 @@
       "name": "Parallel processing",
       "definition": "Running a recovery system alongside production to verify it works without disrupting the live system.",
       "definition_basis": "official_term_only",
-      "explanation": "Parallel processing runs the recovery or backup system in parallel with production and compares results, confirming the alternate can handle the work before relying on it, without taking production down.",
+      "explanation": "Parallel processing, as a recovery test, means running the recovery system alongside the production system, processing the same real work, and comparing the results. Because production keeps running normally, the test does not interrupt the business, yet it proves that the recovery site or system can actually do the job with real data and volumes. It is more thorough than a tabletop or a simple failover check but costs more, since two environments must run at once. It is often used before relying on a new recovery site or after major changes.",
       "examples": [
         "A spare runs in parallel with the live one to compare.",
         "Results are checked without affecting the live system.",
@@ -382,7 +382,7 @@
       "name": "Onsite/offsite",
       "definition": "Keeping backups both on site for fast recovery and off site to stay safe from a local disaster.",
       "definition_basis": "official_term_only",
-      "explanation": "Onsite backups restore quickly but share the site's risks; offsite backups survive a local disaster but take longer to retrieve. Keeping both balances recovery speed against disaster safety.",
+      "explanation": "Backups should exist both onsite and offsite. Onsite copies, kept in the same building, allow fast restores of deleted files or failed servers. Offsite copies, kept at another location or in the cloud, survive a disaster that destroys the main site, such as a fire, flood or ransomware spreading through the local network. A well-known guideline is the 3-2-1 rule: at least three copies of data, on two different types of media, with one copy offsite. Offsite copies must be protected too, because they travel or are stored outside the organization's direct control, which is why backups are encrypted.",
       "examples": [
         "A local copy restores a file quickly.",
         "An offsite copy survives a building fire.",
@@ -404,7 +404,7 @@
       "name": "Frequency",
       "definition": "How often backups are taken, which determines how much data could be lost, tied to the recovery point objective.",
       "definition_basis": "primary_source",
-      "explanation": "Backup frequency sets the gap between backups and so the maximum data that could be lost (the RPO). More frequent backups lose less data but cost more in resources; the frequency is chosen to meet the RPO.",
+      "explanation": "Backup frequency is how often backups are taken: every few minutes, hourly, nightly or weekly. It sets how much data could be lost, because anything created since the last backup is gone if the data is destroyed. That maximum acceptable loss is the recovery point objective (RPO): if the business can lose at most one hour of orders, backups (or replication) must happen at least hourly. More frequent backups reduce possible loss but use more storage, bandwidth and processing. Combining full backups with frequent incremental backups, journaling or replication is a common way to meet short RPOs.",
       "examples": [
         "Hourly backups limit data loss to about an hour.",
         "A tighter RPO demands more frequent backups.",
@@ -427,7 +427,7 @@
       "name": "Encryption",
       "definition": "Encrypting backups so that lost or stolen backup media cannot be read.",
       "definition_basis": "primary_source",
-      "explanation": "Backups contain the same sensitive data as production, so they must be encrypted too. Encryption ensures a lost tape or stolen backup file is unreadable without the key.",
+      "explanation": "Encrypting backups means that if a backup tape, disk or cloud copy is lost, stolen or accessed by the wrong person, the data on it cannot be read. Backups often contain a complete copy of an organization's most sensitive data, and they travel to offsite storage or sit with a third party, so they are attractive targets. The encryption keys must be managed carefully: they must be kept separately from the backups and remain available during a disaster, because an encrypted backup whose key is lost cannot be restored at all.",
       "examples": [
         "Archive cartridges are scrambled before they ship out.",
         "A stolen backup file is unreadable without the key.",
@@ -450,7 +450,7 @@
       "name": "Snapshots",
       "definition": "Point-in-time copies of a system or data that allow quick restoration to that captured moment.",
       "definition_basis": "official_term_only",
-      "explanation": "A snapshot captures the exact state at a moment, so you can roll back to it quickly after a bad change or incident. Snapshots are fast but are not a full substitute for separate, offsite backups.",
+      "explanation": "A snapshot captures the state of a system, virtual machine or storage volume at a specific moment, so it can be rolled back to that point quickly. Snapshots are fast to create and are widely used before risky changes, such as installing a patch, and as frequent restore points. Many snapshots store only the changes since the previous one and depend on the original storage, so if that storage is destroyed the snapshots may be lost with it. For that reason snapshots complement, but do not replace, separate backups kept on other media or offsite.",
       "examples": [
         "A system state is saved just ahead of a dicey patch.",
         "A box is reverted to its saved state after a crash.",
@@ -472,7 +472,7 @@
       "name": "Recovery",
       "definition": "Restoring systems and data from backups or replicas to resume operations after a failure.",
       "definition_basis": "official_term_only",
-      "explanation": "Recovery is the act of bringing systems and data back after loss or an incident, using backups, snapshots or replicas. Its success is measured against recovery objectives (how fast and how much data loss).",
+      "explanation": "Recovery is the process of restoring systems and data from backups, snapshots or replicas and getting operations back to normal after a failure or incident. Good recovery follows a documented, tested procedure, restores the most important systems first (as set by business impact analysis), and checks that restored data is complete and not infected, for example by restoring from a backup taken before ransomware arrived. Recovery is measured against the recovery time objective (how quickly) and the recovery point objective (how much data loss). A backup is only proven when it has been successfully restored in a test.",
       "examples": [
         "Systems are restored from backup after a crash.",
         "Service resumes by pulling from the standby copy.",
@@ -494,7 +494,7 @@
       "name": "Replication",
       "definition": "Copying data to another system or location, synchronously or asynchronously, so that a current or near-current copy is available.",
       "definition_basis": "official_term_only",
-      "explanation": "Replication keeps a near-current copy elsewhere, enabling fast failover with little data loss. Unlike periodic backups, it is continuous, but it can also copy corruption or deletions, so it is not a substitute for backups. Replication is often handled by the storage itself, for example a storage area network (SAN): a dedicated network, such as iSCSI or Fibre Channel, that gives servers shared, block-level access to central storage arrays. A SAN can replicate its volumes to a second array at another site and take snapshots for quick rollback, but snapshots kept on the same array are lost if that array fails. Storage and replication traffic should be kept on its own segmented network so ordinary user devices cannot reach it.",
+      "explanation": "Replication continuously copies data from one system or location to another so a current or near-current copy is always available. Synchronous replication writes each change to both locations before confirming it, so no data is lost, but it needs fast links and short distances. Asynchronous replication sends changes shortly afterwards, which works over long distances but can lose the most recent changes if the primary fails. Replication supports hot sites and very short recovery point objectives. Because it copies everything, including accidental deletions and ransomware encryption, it does not replace backups that keep older versions. Replication is often done by the storage itself, for example a storage area network (SAN): a dedicated network, such as iSCSI or Fibre Channel, that gives servers shared, block-level access to central storage arrays. A SAN can replicate its volumes to a second array at another site; storage and replication traffic should be kept on its own segmented network.",
       "examples": [
         "Changes stream almost instantly to a sister site.",
         "Failover uses the up-to-date replica.",
@@ -516,7 +516,7 @@
       "name": "Journaling",
       "definition": "Recording changes in a log so data can be replayed and recovered to a consistent, recent state.",
       "definition_basis": "official_term_only",
-      "explanation": "Journaling logs each change so that, after a failure, the system can replay the log to reach a consistent and recent state, reducing data loss and corruption compared with restoring an older backup alone.",
+      "explanation": "Journaling records every change in a log (journal) before or as it is applied to the data. If a system crashes in the middle of an update, the journal is replayed to bring the data back to a consistent state, and it can also be used to roll forward to a specific moment. File systems and databases use journaling to avoid corruption, and some backup and replication products use change journals to restore data to a point very close to a failure. Journaling therefore helps meet short recovery point objectives and protects data integrity.",
       "examples": [
         "A change log is replayed to restore recent transactions.",
         "Afterward the data lands in a clean, recent form.",
@@ -538,7 +538,7 @@
       "name": "Generators",
       "definition": "Backup generators that supply power during a longer outage to keep systems running.",
       "definition_basis": "primary_source",
-      "explanation": "Generators provide sustained power during an extended outage, taking over after short-term battery backup runs low. They need fuel and maintenance but can keep critical systems running for hours or days.",
+      "explanation": "Generators produce electricity from fuel (such as diesel or natural gas) and power a site during a long outage, for hours or days as long as fuel lasts. They take some seconds or minutes to start and stabilize, so they are paired with a UPS that carries the load during that gap. Generators need regular testing under load, fuel supply arrangements and maintenance; an untested generator that fails to start provides no resilience. They are part of the infrastructure side of capacity planning and continuity of operations.",
       "examples": [
         "A fuel unit keeps the hall lit through a lengthy blackout.",
         "It takes over once the battery backup is depleted.",
@@ -561,7 +561,7 @@
       "name": "UPS",
       "definition": "An uninterruptible power supply that provides immediate short-term battery power to ride through brief outages and allow graceful shutdown.",
       "definition_basis": "official_term_only",
-      "explanation": "A UPS supplies instant battery power the moment utility power fails, covering brief outages and bridging the gap until a generator starts or systems shut down cleanly. It protects against short interruptions and sags.",
+      "explanation": "An uninterruptible power supply (UPS) uses batteries to provide power instantly when the main supply fails, so equipment keeps running without even a momentary interruption. It also smooths out power problems such as surges, sags and brownouts. A UPS usually lasts minutes rather than hours: long enough to ride out brief outages, to let a generator start, or to shut systems down gracefully so data is not corrupted. Sizing the UPS for the real load and replacing batteries on schedule are part of keeping it effective.",
       "examples": [
         "The battery holds the gear up through a quick dip.",
         "It holds power until the fuel unit spins up.",
@@ -585,7 +585,7 @@
       "name": "High availability",
       "definition": "Designing systems with redundancy and failover so downtime is minimized even when components fail.",
       "definition_basis": "primary_source",
-      "explanation": "High availability (HA) combines redundancy, clustering and failover so a single failure does not cause an outage. It is a core resilience goal, achieved with the techniques in this objective, and it adds cost and complexity.",
+      "explanation": "High availability (HA) is designing systems so they stay available, with minimal downtime, even when individual components fail. It relies on redundancy (duplicate servers, power supplies, network links, storage), automatic failover, load balancing or clustering, and removing single points of failure. Availability targets are often expressed as a percentage of uptime: 99.9 % allows under nine hours of downtime a year, 99.99 % under an hour. HA handles component failures within a site; protecting against losing the whole site needs geographic dispersion and recovery sites as well.",
       "examples": [
         "Redundant components fail over to keep a service up.",
         "One dead part never drops the service.",
@@ -609,7 +609,7 @@
       "name": "Capacity planning",
       "definition": "Ensuring enough people, technology and infrastructure to meet demand and support recovery.",
       "definition_basis": "official_term_only",
-      "explanation": "Capacity planning makes sure the organization has adequate staff, computing resources and facilities for normal demand, growth and recovery, so it is not caught short when load rises or when recovering from an incident.",
+      "explanation": "Capacity planning makes sure an organization has enough people, technology and infrastructure to meet demand, both in normal operation and when recovering from disruption. It uses measurements of current usage, growth forecasts and the requirements of continuity plans, and asks, for example: can the recovery site carry the full load, are there enough trained staff on call, is there enough power and bandwidth? Poor capacity planning turns an otherwise survivable event into an outage. The three areas it covers are the people, technology and infrastructure concepts in this objective.",
       "examples": [
         "Staff, systems and facilities are sized for demand and recovery.",
         "Growth is planned so capacity is not outrun.",
@@ -633,7 +633,7 @@
       "name": "Backups",
       "definition": "Copies of data kept so it can be restored after loss, corruption or an incident.",
       "definition_basis": "primary_source",
-      "explanation": "Backups are the foundation of recovery: separate copies of data that let you restore after deletion, corruption, ransomware or disaster. Their value depends on frequency, where they are kept, encryption and, crucially, being tested.",
+      "explanation": "Backups are copies of data and system configurations kept so they can be restored after deletion, corruption, hardware failure, ransomware or disaster. A sound backup strategy decides what to back up, how often (frequency, linked to the recovery point objective), what type (full, incremental, differential, snapshots), where copies are kept (onsite and offsite, ideally including an offline or immutable copy that ransomware cannot alter), how they are protected (encryption, access control) and how long they are kept. Above all, backups must be tested by restoring them; an untested backup may fail exactly when it is needed.",
       "examples": [
         "A nightly backup lets files be restored after ransomware.",
         "A corrupted database is rebuilt from backup.",
@@ -723,6 +723,10 @@
     {
       "scenario": "A business wants to limit how much data it could lose to ransomware and to keep power through outages of different lengths.",
       "analysis": "Data loss is limited by backups taken at a frequency matching the recovery point objective, kept both onsite (fast restore) and offsite (safe from a local disaster) and encrypted so stolen media is unreadable; snapshots allow quick rollback and journaling or replication reduce loss further, but restores must be tested because untested backups often fail. For power, a UPS supplies instant battery power to ride through brief outages and bridge the moment utility power fails, while a generator starts up to sustain power through a longer outage of hours or days. Capacity planning ensures enough people, technology and infrastructure for all of this."
+    },
+    {
+      "scenario": "A logistics company's order system must be back within four hours of a disaster and may lose at most fifteen minutes of orders. The company currently takes nightly backups to disks in the same server room and has never tested a restore.",
+      "analysis": "A recovery point objective of fifteen minutes cannot be met by nightly backups: the company needs replication (asynchronous replication to a second location is common over distance) or very frequent incremental backups with journaling. Keeping the only copies in the same room fails the offsite requirement, because one fire or ransomware attack could destroy both the system and its backups; an encrypted offsite or cloud copy, ideally immutable, is needed. A four-hour recovery time suggests a warm or hot site, or a cloud region kept ready, rather than a cold site. Finally, the plan must be tested: a tabletop exercise to check roles, then failover testing or parallel processing to prove that the recovery environment and restores actually work."
     }
   ],
   "exercises": [
@@ -875,6 +879,81 @@
           "explanation": "Instant short-term battery power is a UPS."
         }
       ]
+    },
+    {
+      "id": "3.4-EX03",
+      "type": "classification",
+      "title": "Which resilience design or recovery test?",
+      "instructions": "Choose the option that MOST directly fits each description.",
+      "axes": [
+        {
+          "name": "Option",
+          "options": [
+            "3.4-C01",
+            "3.4-C04",
+            "3.4-C08",
+            "3.4-C14",
+            "3.4-C15",
+            "3.4-C16"
+          ]
+        }
+      ],
+      "items": [
+        {
+          "prompt": "The recovery data center processes the same live transactions as production so its results can be compared, without production stopping.",
+          "accepted": [
+            [
+              "3.4-C15"
+            ]
+          ],
+          "explanation": "Running the recovery system alongside production on real work is parallel processing."
+        },
+        {
+          "prompt": "Staff respond hands-on to a staged incident, using their real tools, instead of only discussing it.",
+          "accepted": [
+            [
+              "3.4-C14"
+            ]
+          ],
+          "explanation": "A realistic, hands-on rehearsal is a simulation."
+        },
+        {
+          "prompt": "A standby location already has some hardware and network links, but recent data must still be restored before use.",
+          "accepted": [
+            [
+              "3.4-C08"
+            ]
+          ],
+          "explanation": "Partly equipped and needing a restore is a warm site."
+        },
+        {
+          "prompt": "The application runs on one provider and keeps a standby deployment with a second provider.",
+          "accepted": [
+            [
+              "3.4-C04"
+            ]
+          ],
+          "explanation": "Using more than one cloud provider is a multi-cloud system."
+        },
+        {
+          "prompt": "One copy of the backups is kept in the server room for quick restores and another at a vault across town.",
+          "accepted": [
+            [
+              "3.4-C16"
+            ]
+          ],
+          "explanation": "Keeping copies both locally and at another location is onsite/offsite backup."
+        },
+        {
+          "prompt": "Two database nodes share storage and present one service name; if the active node stops, the other takes over its work.",
+          "accepted": [
+            [
+              "3.4-C01"
+            ]
+          ],
+          "explanation": "Servers acting as one system with failover is clustering, contrasted with load balancing in this concept."
+        }
+      ]
     }
   ],
   "check_questions": [
@@ -944,7 +1023,8 @@
     "All 27 concept definitions in this module are written by an AI agent from common resilience and recovery usage; no primary definitional source was fetched. They are marked accordingly and named here: load balancing vs. clustering, geographic dispersion, platform diversity, multi-cloud systems, continuity of operations, hot site, cold site, warm site, people, technology, infrastructure, tabletop exercises, failover testing, simulation, parallel processing, onsite/offsite, frequency, encryption, snapshots, recovery, replication, journaling, generators, ups, high availability, capacity planning, backups. They summarize widely accepted meanings but are not verified against a primary source.",
     "Recovery-site tiers (hot, warm, cold) describe a spectrum; real sites vary in exactly how ready they are, and the cost/time tradeoff is the general one.",
     "Replication, snapshots and journaling complement rather than replace traditional backups; the module stresses that backups must be tested, kept offsite and encrypted.",
-    "Questions and examples are original and illustrate common practice; they are not specific product or design recommendations."
+    "Questions and examples are original and illustrate common practice; they are not specific product or design recommendations.",
+    "FL-14 (2026-11-14): the concept explanations, the added examples, worked examples and exercises of this lesson were expanded by an AI agent (Claude Code) to teach beginners. They are AI-written, NOT yet independently reviewed and NOT human-verified; they follow the official objective and the sources listed here, and anything a source does not support should be treated as explanatory, not authoritative."
   ],
   "sources": [
     {
@@ -1085,6 +1165,30 @@
           {
             "summary": "Reviewer noted the pool-wide medium/foundational difficulty convention and a harmless duplicate concept id on the combined load-balancing/clustering comparison; both are intentional and consistent across modules.",
             "resolution": "rejected_with_reason"
+          }
+        ]
+      },
+      {
+        "type": "agent_self_review",
+        "reviewer": "Claude Code author agent (FL-14)",
+        "date": "2026-11-14",
+        "outcome": "FL-14 lesson deepening of objective 3.4: every concept explanation rewritten to teach a beginner (what it is, how it works, why it matters, how it relates to neighbouring concepts), 1 worked example(s) and 1 exercise(s) added. Definitions, misconceptions, exam cues, source references and all questions unchanged. Checked by the author only against the official objective and the module's listed sources; awaiting independent review (module set to agent_draft).",
+        "findings": [
+          {
+            "summary": "New explanatory text is AI-written and not yet independently reviewed.",
+            "resolution": "retained_as_caveat"
+          }
+        ]
+      },
+      {
+        "type": "agent_self_review",
+        "reviewer": "Claude Code author agent (FL-14)",
+        "date": "2026-11-14",
+        "outcome": "FL-14 lesson deepening of objective 3.4: every concept explanation rewritten to teach a beginner (what it is, how it works, why it matters, how it relates to neighbouring concepts), 0 worked example(s) and 0 exercise(s) added. Definitions, misconceptions, exam cues, source references and all questions unchanged. Checked by the author only against the official objective and the module's listed sources; awaiting independent review (module set to agent_draft).",
+        "findings": [
+          {
+            "summary": "New explanatory text is AI-written and not yet independently reviewed.",
+            "resolution": "retained_as_caveat"
           }
         ]
       }

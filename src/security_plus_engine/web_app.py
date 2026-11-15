@@ -334,6 +334,22 @@ def render_lesson(module):
                                             for s in module["sources"]))
 
 
+def render_exercises(module):
+    """FL-14 (owner decision 2026-11-14): a READ-ONLY, prompt-only reference of the lesson's exercises. No answers,
+    explanations, feedback, correctness marks or answer inputs are shown: web exercise feedback is deferred until a
+    scanner-approved rendering path is designed (tracker FL-14 follow-up). The CLI --exercise mode is unchanged."""
+    st.info("Practice prompts for self-study (read-only). Answers, explanations and feedback are **not shown** on the "
+            "web yet. The command line can check the first exercise of this objective: "
+            f"`python -m security_plus_engine.main --exercise {module['objective_id']}`.")
+    names = {c["concept_id"]: c["name"] for c in module["concepts"]}
+    for exercise in module["exercises"]:
+        with st.expander(f"Exercise: {exercise['title']} ({len(exercise['items'])} prompts)"):
+            st.markdown(exercise["instructions"])
+            for axis in exercise["axes"]:
+                st.markdown(f"**{axis['name']} choices:** " + "; ".join(names.get(c, c) for c in axis["options"]))
+            st.markdown("\n".join(f"{n}. {item['prompt']}" for n, item in enumerate(exercise["items"], start=1)))
+
+
 def page_study():
     st.header("Study")
     blueprint = curriculum.load_blueprint()
@@ -354,12 +370,16 @@ def page_study():
     except (ValueError, OSError) as exc:
         st.error(str(exc))
         return
-    lesson_tab, checks_tab = st.tabs(["Lesson", "Knowledge checks"])
+    lesson_tab, exercises_tab, checks_tab = st.tabs(["Lesson", "Exercises", "Knowledge checks"])
     with lesson_tab:
         render_lesson(module)
+    with exercises_tab:
+        render_exercises(module)
     with checks_tab:
+        # FL-14 (L-3): point to the reliable Study Release pages, not the experimental Adaptive Quiz / Spaced Review
         st.info("Knowledge-check practice here is **not saved** and does not count toward quiz evidence or the "
-                "CLI's guided --study progress. Saved, scored practice is in Adaptive Quiz and Spaced Review.")
+                "CLI's guided --study progress. Saved, scored practice for this objective is in Sequential Learning "
+                "and Objective Test (also Domain Test, Mixed Practice and Custom Quiz).")
         for section, questions in ws.knowledge_checks(module):
             with st.expander(f"{section['title']} ({len(questions)} checks)"):
                 for question in questions:

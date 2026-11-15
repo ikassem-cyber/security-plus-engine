@@ -34,6 +34,8 @@ TODO · BLOCKED-OWNER (needs a decision listed in §B) · DEFERRED (out of finis
 | FL-11 | Content quality continuation | FL-08 writer (DONE-LOCAL) | P2 | further sampled passes, lesson-definition source checks, duplicate/contradiction scan, PBQ grading re-check; each change via the recording tool; AI vs source vs human clearly labelled | TODO | today: 260 items sampled, 0 wrong keys |
 | FL-12 | Student experience checks (Phase 4 list) | FL-01 | P2 | each Phase-4 requirement mapped to a passing test or a documented limitation | TODO | |
 | FL-13 | Final acceptance gates + student-readiness report | all | P0 at end | directive Phase 6 list | TODO | |
+| FL-14 | Structured lesson completeness (owner-approved 2026-11-14; gap check `gap-check-20261114.md` L-1..L-3) | FL-11 | P1 | Domains 3 and 5 (3.1–3.4, 5.1–5.6) deepened to at least the instructional depth of Domains 1/2/4: beginner explanations, concrete scenarios, accurate CompTIA terms, worked examples, comprehension exercises, concept relationships; official topics still fully covered; new/revised content mapped to source evidence and labelled AI-reviewed; lesson exercises shown in the web lesson UI; Study page note no longer points to experimental pages; practice/selection/remediation preserved; regression tests; full gates; one independent read-only Codex advisory review | DONE-LOCAL (gates green 2026-11-15; prompt-only web exercises by owner decision; Codex FL-14 review pending; modules agent_draft until an independent review is recorded) | §C #18–#20 |
+| FL-14-F1 | FL-14 follow-up: **Web exercise feedback through a properly designed, scanner-approved rendering path — design proposal required; not implemented.** | FL-14 | P2 | a design proposal (how exercise feedback is produced and rendered without weakening the reveal-gate scanner) approved by the owner before any implementation | TODO (deferred by owner decision 2026-11-14) | §C #19 |
 
 ## B. Owner-pending decisions (genuine blockers; work continues around them)
 
@@ -51,6 +53,7 @@ TODO · BLOCKED-OWNER (needs a decision listed in §B) · DEFERRED (out of finis
 | P-10 | Legacy PBQ rows without responses: keep `legacy_derived` or exposure only | design §6.3 | FL-04 legacy role |
 | P-11 | Q5124/Q5233 objective remap (moves mastery attribution) | content-fixes/README | FL-11 |
 | P-12 | Commit / push authorisation | — | delivery |
+| P-14 | **DECIDED (owner, 2026-11-14): human SME verification is NOT required for the owner's personal study release.** Conditions: every educational item stays labelled "AI-reviewed, not human-verified"; documented independent AI content review, authoritative source checks, official SY0-701 objective alignment, and resolution or clear disclosure of material factual uncertainties are required; unsupported or unverifiable claims are never marked verified; independent external practice exams add readiness evidence but do not replace content accuracy checks. Does NOT waive software acceptance gates, independent code reviews or release-blocking content defects, and is not permission to skip accuracy verification. | owner directive 2026-11-14 | — (decided) |
 | P-13 | ADVS3-07 (2026-11-13): may a ledger reveal of UNKNOWN context (`LEGACY_UNKNOWN`) that names an attempt count as that attempt's own showing (exempting it)? Design §2.3 says no (unowned); production and the shadow say yes today. Interim: today's behaviour kept in both paths; contract §1.6. | owner / design decision | interim = today |
 
 ## E. Phase 4 (student experience) requirement map (FL-12)
@@ -267,6 +270,38 @@ from the shadow, every shadow verdict = production; CYC14-02 by construction; wh
 production import of shadow modules). 7 mutants killed (1 survivor fixed with a new test). Production helpers NOT
 rewired to wrappers: deferred to S5 with reason (contract §1.7). S2 22 / S3 36 / S4 9 OK. Fast suite: two real
 failures found and fixed (tool registry; source guard). Stage-exit full gates running via `tools/fast_suite.py gates`.
+
+**#18 Checkpoint commit + P-14 + FL-14 implemented (2026-11-14).** Local checkpoint commit `22ac353` (S4 shadow state;
+gates passed; Codex S4 FAIL, 6 open; not approved, not student-ready). P-14 recorded as DECIDED. FL-14: all 261
+concept explanations of 3.1–3.4 and 5.1–5.6 rewritten for beginners (median 77–98 words, minimum 67; was 30–42),
++1 worked example and +1 exercise per objective (now 3 and 3), via the new recording tool
+`tools/apply_lesson_depth.py` (lessons_only; staged files and before/after hashes in `docs/completion/fl14/`).
+Definitions, misconceptions, exam cues, sources, sections and all questions unchanged; lessons carry no answer
+evidence, so no learner history or mastery figure changes. The 10 modules are now `agent_draft` (UI: "draft
+(agent-written, not independently reviewed)"; content-status 18 complete_reviewed / 10 complete_unreviewed) until an
+independent review is recorded. The acronym gate caught one regression (SAN dropped from 3.4); fixed by recorded
+corrective revision r2. Web: Study page Exercises tab (`render_exercises`, `curriculum.exercise_feedback`, unsaved);
+Study note now names Sequential Learning / Objective Test. Tests: `tests/test_fl14_lessons.py`, curriculum and web
+AppTests, browser `test_study_release.test_02b`.
+
+**#19 FL-14 gate failure, owner decision and re-scope (2026-11-14).** The first FL-14 core gate (21:19:56Z–22:50:21Z,
+tree 41d9bcdca709da69) FAILED, 2 failures: `test_reveal_gate.GateScanTests.test_web_app_obtains_feedback_only_through_the_gate`
+and `test_round11_workflows.Modes1002ScannerFormsTests.test_forms_are_caught_and_live_page_is_clean`, both reporting
+"render_exercises names the key field 'explanation' outside the renderers". Root cause: the new web exercise grader
+rendered exercise explanations outside the four approved renderers, which accept only reveal-gate payloads; the
+targeted pre-gate selection had not included these scanner tests. No existing approved renderer fits exercise
+feedback without changing the scanner or evading it, so development stopped and options were proposed. **Owner
+decision (2026-11-14): FL-14's current scope is prompt-only web exercises; web exercise feedback is DEFERRED**
+(FL-14-F1). `render_exercises` now shows prompts and choices read-only (no answers, explanations, verdicts, inputs or
+buttons); `curriculum.exercise_feedback` removed; CLI `--exercise` unchanged (it checks an objective's first exercise
+only, so EX02/EX03 have no answer-checking path until F1). Scanner and its tests unchanged. Targeted validation passed:
+reveal-gate and round-11 scanner tests, lesson/content tests, web AppTests, browser Study Release 8/8.
+
+**#20 FL-14 gates green (2026-11-15).** After the re-scope (#19): full gates 04:17:26Z–06:26:17Z on tree
+892e9884652d733b, unchanged before and after; core Ran 1783 OK (skipped 93, expected failures 2), web Ran 110 OK
+(skipped 1), browser Ran 35 OK; learner hashes unchanged (5bc5c31d / aa06d385); verified baseline updated (541 files,
+tree 0cdff520614f57de). Original failure, root cause and fix: #19. Next: local checkpoint commit, then the independent
+read-only Codex FL-14 review.
 
 ## D. Next executable task
 1. Collect the S4 stage-exit gates (core, web, browser; baseline recorded only if all pass on an unchanged tree).

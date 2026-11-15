@@ -46,6 +46,7 @@ CONTENT_TOOLS = {
     "apply_hard_review": "staging_only",     # writes tools/hard_batches/ (not live content)
     "integrate_acronym_batch": "staging_only",  # writes tools/acronym_supplement_batches/
     "apply_c1_batch": "lessons_only",        # lesson definitions; no answer evidence attaches to them
+    "apply_lesson_depth": "lessons_only",    # FL-14 lesson explanations/examples/exercises; no answer evidence
     # Historical one-off tools, RETIRED: they rewrite existing live items WITHOUT recording versions (and the two
     # *_source generators would overwrite later revisions). Running one is refused (retired_tool_guard);
     # tests/test_round13.RevisionIntegrityTests stays the backstop.

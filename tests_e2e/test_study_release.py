@@ -97,6 +97,28 @@ class StudyReleaseLearner(_ReleaseCase):
         self.shot("sr-02-study-knowledge-check")
         self.assert_clean()
 
+    def test_02b_study_lesson_exercises(self):
+        """FL-14 (owner decision 2026-11-14): exercise prompts are shown read-only on the web Study page; no answer
+        inputs, grading button, verdicts or explanations; nothing saved."""
+        self.go("Study")
+        self.main.get_by_role("tab", name="Exercises").click()
+        self.wait_idle()
+        expect(self.main.get_by_text(re.compile(r"^Practice prompts for self-study \(read-only\)"))).to_be_visible()
+        summary = self.main.locator('[data-testid="stExpander"] summary').filter(
+            has_text=re.compile(r"Exercise: .*\(\d+ prompts\)")).first
+        summary.click()
+        self.wait_idle()
+        panel = self.main.get_by_role("tabpanel", name="Exercises")
+        expect(panel.get_by_text(re.compile(r"choices:"))).not_to_have_count(0)
+        expect(panel.get_by_role("radiogroup")).to_have_count(0)
+        expect(panel.get_by_role("button", name="Check answers")).to_have_count(0)
+        for verdict in ("Fully correct items", "Not the best fit", "Why:"):
+            expect(panel.get_by_text(verdict)).to_have_count(0)
+        expect(self.tags()).to_have_count(0)
+        self.assertIsNone(self.read("study_history.json"), "nothing is saved")
+        self.shot("sr-02b-study-exercises-prompts")
+        self.assert_clean()
+
     def test_03_custom_quiz_to_result(self):
         from security_plus_engine import curriculum
         self.go("Custom Quiz")

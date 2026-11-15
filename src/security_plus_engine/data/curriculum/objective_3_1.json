@@ -2,12 +2,12 @@
   "schema_version": 1,
   "objective_id": "3.1",
   "title": "Compare and contrast security implications of different architecture models",
-  "module_status": "independent_agent_reviewed",
+  "module_status": "agent_draft",
   "scope": {
     "status": "complete"
   },
   "independently_verified": false,
-  "estimated_minutes": 170,
+  "estimated_minutes": 210,
   "learning_outcomes": [
     "Compare the main compute models and their security implications (cloud, serverless, microservices, on-premises, containers, virtualization).",
     "Explain specialized systems (IoT, ICS/SCADA, RTOS, embedded) and why they are hard to secure and patch.",
@@ -43,7 +43,7 @@
       "name": "Cloud",
       "definition": "Delivering computing resources, such as servers, storage and applications, over the internet from a provider, on demand.",
       "definition_basis": "official_term_only",
-      "explanation": "Cloud shifts infrastructure to a provider you rent from, trading capital cost and control for flexibility and scale. Security becomes shared: the provider secures the underlying platform while the customer secures its own data and configuration.",
+      "explanation": "Cloud computing means renting computing resources (servers, storage, databases, whole applications) from a provider and using them over the network, paying for what you use. Instead of buying hardware, you request capacity and the provider delivers it in minutes. For security the big change is shared responsibility: the provider protects the data centers, hardware and core platform, while you still protect your own accounts, data and settings. Most cloud breaches come from the customer side, such as a storage bucket left open to the public or a stolen administrator password. Compare cloud with on-premises (you own everything) and see the responsibility matrix for who secures what.",
       "examples": [
         "A company runs its web app on rented cloud virtual machines.",
         "Capacity grows with a slider, not a purchase order.",
@@ -65,7 +65,7 @@
       "name": "IaC",
       "definition": "Infrastructure as code: defining and provisioning infrastructure through machine-readable configuration files rather than manual setup.",
       "definition_basis": "primary_source",
-      "explanation": "IaC describes servers, networks and policies in version-controlled code, so environments are repeatable, reviewable and consistent. Security benefits from consistency and auditability, but a mistake in the code propagates everywhere it is applied.",
+      "explanation": "Infrastructure as code (IaC) means writing your servers, networks, firewall rules and other settings as text files (templates) that a tool reads to build the environment automatically. Because the template is code, it can be stored in version control, reviewed by a colleague before use and run again to produce an identical environment. That consistency is a security win: no forgotten manual step, and every change leaves an audit trail. The risk is the other side of the same coin: a mistake in one template, such as a firewall rule that allows any source, is copied into every environment built from it. IaC therefore needs code review and automated checks before deployment.",
       "examples": [
         "One recipe file stamps out matching setups repeatedly.",
         "Infrastructure changes go through code review like software.",
@@ -88,7 +88,7 @@
       "name": "Serverless",
       "definition": "A cloud model where the provider fully manages the servers and runs code on demand, so the customer manages no servers.",
       "definition_basis": "official_term_only",
-      "explanation": "In serverless, you deploy functions that run only when triggered; the provider handles scaling and the underlying servers. It reduces operational burden and attack surface you manage, but you depend heavily on the provider and have less visibility into the platform.",
+      "explanation": "Serverless (often called function as a service) lets you upload small pieces of code that the cloud provider runs only when an event triggers them, such as a file upload or a web request. You never see, patch or scale the servers underneath; the provider does. That removes a large part of the attack surface you manage, because there is no operating system for you to harden. What remains is still yours: the function's code, its permissions and the secrets it uses. A function given broad permissions can be abused if its code is vulnerable, so least privilege matters. You also depend heavily on the provider and see less of the platform for monitoring.",
       "examples": [
         "A function runs only when an event triggers it, then stops.",
         "No servers are patched or scaled by the customer.",
@@ -111,7 +111,7 @@
       "name": "Microservices",
       "definition": "An architecture that builds an application as many small, independent services that communicate over the network.",
       "definition_basis": "primary_source",
-      "explanation": "Microservices split an app into small services that can be developed, scaled and deployed independently. This improves agility and isolation, but adds many network connections and interfaces to secure and more complexity to manage.",
+      "explanation": "A microservices architecture builds one application from many small services, each doing one job (login, payments, product catalog) and talking to the others over the network, usually through APIs. Teams can update or scale one service without touching the rest, and a failure in one service can be contained. The security cost is that every service-to-service conversation is now network traffic that needs authentication, encryption and monitoring; there are many more interfaces to protect than in a single monolithic application. Microservices are often packaged in containers and deployed with IaC, so they combine the strengths and risks of those concepts.",
       "examples": [
         "An app's payment, catalog and login run as separate services.",
         "One service is updated without redeploying the whole app.",
@@ -135,7 +135,7 @@
       "name": "On-premises",
       "definition": "Hosting and running systems in the organization's own facilities, under its direct control.",
       "definition_basis": "official_term_only",
-      "explanation": "On-premises keeps hardware and data in your own data center, giving maximum control and (potentially) meeting strict data-residency needs, but you bear all the cost, maintenance and physical security, and scaling is slower.",
+      "explanation": "On-premises means the organization runs its systems on hardware it owns, in buildings it controls. It offers the most direct control: you decide where data physically lives, which can help meet strict data-residency or regulatory rules, and you can isolate systems completely. In exchange you carry everything yourself: buying and replacing equipment, power and cooling, physical security, patching and staffing. Growth is slow because new capacity must be purchased and installed. On-premises is the opposite end of the scale from cloud; many organizations mix the two in a hybrid design.",
       "examples": [
         "A hospital runs its core records on hardware it owns.",
         "The firm alone owns and guards the physical kit.",
@@ -157,7 +157,7 @@
       "name": "Centralized vs. decentralized",
       "definition": "Centralized concentrates control and resources in one place; decentralized spreads them across many independent locations or nodes.",
       "definition_basis": "official_term_only",
-      "explanation": "Centralized architectures are simpler to manage and secure uniformly but create a single point of failure and a high-value target. Decentralized architectures remove that single point and can be more resilient, but are harder to govern and keep consistent.",
+      "explanation": "This concept compares where control sits. A centralized design keeps decisions and resources in one place, such as one directory server that authorizes every login or one data center that runs everything. It is easy to manage and to apply one consistent policy, but that single place becomes a single point of failure and an attractive target: if it goes down or is compromised, everything is affected. A decentralized design spreads control across many independent nodes or sites, so no single failure stops everything, which improves resilience. The price is harder governance: keeping policies, patches and logs consistent across many places takes more effort.",
       "examples": [
         "One hub authorizes everyone to keep things simple.",
         "Spreading authority across peers so none is a linchpin.",
@@ -179,7 +179,7 @@
       "name": "Containerization",
       "definition": "Packaging an application with its dependencies into a lightweight container that shares the host operating-system kernel.",
       "definition_basis": "primary_source",
-      "explanation": "Containers are portable and efficient because they share the host kernel rather than running a full OS each. They isolate applications from one another, but because they share a kernel, a kernel-level escape can be more impactful than with full virtualization.",
+      "explanation": "Containerization packages an application together with everything it needs (libraries, settings) into a container image that runs the same way on any host. Containers share the host computer's operating-system kernel instead of each running a full operating system, so they are small and start in seconds. Each container is isolated from the others, which limits the damage one compromised application can do. Because they share one kernel, though, the isolation is weaker than full virtualization: a flaw that lets code escape a container can reach the host and every other container on it. Securing containers means using trusted, scanned images, running them with minimal privileges and keeping the host patched.",
       "examples": [
         "An app and its libraries ship as one portable container.",
         "Many containers run on one host, sharing its kernel.",
@@ -203,7 +203,7 @@
       "name": "Virtualization",
       "definition": "Running multiple virtual machines, each with its own full operating system, on one physical host via a hypervisor.",
       "definition_basis": "primary_source",
-      "explanation": "Virtualization lets one physical server host several isolated VMs, improving utilization and isolation (each VM has its own OS). The hypervisor becomes a critical component: compromising it could affect every VM on the host.",
+      "explanation": "Virtualization uses software called a hypervisor to divide one physical server into several virtual machines (VMs). Each VM runs its own complete operating system and behaves like a separate computer. This improves hardware use and gives strong isolation, because each VM has its own kernel. The hypervisor, however, controls all the VMs: if an attacker escapes a VM and compromises the hypervisor (VM escape), every VM on that host is at risk. Other risks are VM sprawl (forgotten, unpatched VMs) and resource reuse between VMs. Compared with containers, VMs are heavier but more strongly isolated.",
       "examples": [
         "One physical server runs several isolated virtual machines.",
         "A standalone copy of the OS runs in each slice.",
@@ -227,7 +227,7 @@
       "name": "IoT",
       "definition": "Internet of Things: everyday physical devices with network connectivity and computing, such as sensors and smart devices.",
       "definition_basis": "official_term_only",
-      "explanation": "IoT devices add many small, often weakly secured endpoints to a network. They frequently ship with default credentials, limited update support and little built-in security, expanding the attack surface and needing segmentation.",
+      "explanation": "The Internet of Things (IoT) covers everyday devices with network connections: smart cameras, thermostats, door locks, sensors and wearables. They are numerous, cheap and often designed for convenience first, so many ship with default passwords, little or no encryption and short or missing update support. Each one adds an entry point to the network, and a compromised device can be used to spy, to attack other systems or to join a botnet. Common defenses are changing default credentials, placing IoT devices on their own network segment away from critical systems, and buying devices whose vendor provides security updates.",
       "examples": [
         "Networked gadgets and meters join the company LAN.",
         "A device ships with a default password rarely changed.",
@@ -249,7 +249,7 @@
       "name": "ICS/SCADA",
       "definition": "Industrial control systems and supervisory control and data acquisition systems that monitor and control physical processes and equipment.",
       "definition_basis": "primary_source",
-      "explanation": "ICS/SCADA run critical infrastructure and factories, where availability and safety dominate. They are often old, fragile and hard to patch, so they are typically isolated or segmented rather than exposed, and changes are made cautiously.",
+      "explanation": "Industrial control systems (ICS) control physical processes in factories, power plants, water treatment and pipelines; SCADA (supervisory control and data acquisition) systems monitor and manage them across large areas. Here safety and availability matter most: stopping a process can cause physical damage or harm, so these systems cannot simply be rebooted to install a patch. Many run old software and protocols designed without security. They are therefore protected mainly by separating them from office and internet networks (segmentation or air gaps), tightly controlling remote access, and monitoring for unusual commands, with changes planned carefully during maintenance windows.",
       "examples": [
         "A plant floor's valves are run by an industrial controller.",
         "An old controller cannot be patched without downtime.",
@@ -273,7 +273,7 @@
       "name": "RTOS",
       "definition": "A real-time operating system designed to process inputs within strict, guaranteed timing constraints.",
       "definition_basis": "official_term_only",
-      "explanation": "An RTOS is used where timing is critical, such as medical devices or vehicle controls, because it guarantees predictable response times. Its constraints and specialized nature can make adding security features difficult.",
+      "explanation": "A real-time operating system (RTOS) guarantees that tasks finish within strict, predictable time limits. That matters where a late response is a failure, such as an airbag controller, a pacemaker, a car's braking system or factory robotics. To keep timing predictable, an RTOS is small and runs on limited hardware, which leaves little room for extra security software such as antivirus or heavy encryption. Security features that add delay can break the timing guarantee, so protection is often designed into the overall system: isolating the device's network, validating inputs and restricting who can send it commands. RTOS devices are a common type of embedded system.",
       "examples": [
         "A flight controller relies on strict, timed responses.",
         "A vehicle control unit must respond within strict deadlines.",
@@ -295,7 +295,7 @@
       "name": "Embedded systems",
       "definition": "Special-purpose computers built into a larger device to perform a dedicated function.",
       "definition_basis": "official_term_only",
-      "explanation": "Embedded systems (in appliances, cars, medical gear) are purpose-built and often resource-limited, long-lived and hard to update, so vulnerabilities can persist for years. They are secured through hardening, segmentation and careful lifecycle management.",
+      "explanation": "An embedded system is a small computer built into a larger product to do one specific job: the controller in a washing machine, a car's engine unit, a medical pump or a network printer. Its software (firmware) is often fixed at the factory, and the device may stay in service for ten or more years. Updating it can be difficult or impossible, so a vulnerability discovered later may never be fixed. Embedded systems are secured by hardening them before deployment (disabling unused features, changing defaults), segmenting them from other networks, and choosing vendors that support firmware updates. IoT devices and RTOS-based controllers are common examples.",
       "examples": [
         "A chip inside an appliance runs one baked-in program.",
         "An embedded unit in a car handles one dedicated task.",
@@ -317,7 +317,7 @@
       "name": "High availability",
       "definition": "Designing a system so it keeps operating with minimal downtime, even when components fail.",
       "definition_basis": "official_term_only",
-      "explanation": "High availability (HA) uses redundancy and failover so that a single failure does not take the service down. In architecture comparisons, HA is a key goal but adds cost and complexity, which must be weighed against other needs.",
+      "explanation": "High availability (HA) means designing a system to keep working with very little downtime even when parts fail. It relies on redundancy (two or more of each critical component), failover (a standby takes over automatically) and removing single points of failure. Availability targets are often written as a percentage of uptime, such as 99.99 %. HA protects the availability part of the CIA triad, but every extra server, link and data center adds cost and complexity that must be managed and secured. When comparing architectures, ask how each one achieves HA: cloud providers offer multiple availability zones, while on-premises HA means buying duplicate equipment.",
       "examples": [
         "A spare instance takes over instantly when one dies.",
         "One part dying never knocks the service offline.",
@@ -339,7 +339,7 @@
       "name": "Responsibility matrix",
       "definition": "A shared-responsibility matrix that defines which security duties belong to the cloud provider and which to the customer.",
       "definition_basis": "official_term_only",
-      "explanation": "In cloud, responsibility is split and the split depends on the service model: the provider always secures the underlying infrastructure, while the customer secures more (OS, apps, data) the closer to infrastructure-as-a-service they are. The matrix makes this explicit so nothing is assumed and left unsecured.",
+      "explanation": "The responsibility matrix (shared responsibility model) is a table that states which security tasks the cloud provider performs and which the customer performs. The split depends on the service model. In infrastructure as a service (IaaS) the provider secures the physical data center and virtualization layer, but the customer patches the operating system and secures applications and data. In platform as a service (PaaS) the provider also manages the operating system and runtime. In software as a service (SaaS) the provider runs almost everything. In every model the customer remains responsible for its data, user accounts and access settings. The matrix prevents the dangerous assumption that the other party is handling a task.",
       "examples": [
         "A matrix shows the provider secures hardware; the customer secures data.",
         "Who-does-what moves as the service tier changes.",
@@ -361,7 +361,7 @@
       "name": "Hybrid considerations",
       "definition": "Security considerations of running a mix of on-premises and cloud (or multiple environments) together.",
       "definition_basis": "official_term_only",
-      "explanation": "A hybrid model combines on-premises and cloud, which brings flexibility but also two environments to secure and connect. Consistent policy, secure connectivity between them and clear data flows are the main concerns.",
+      "explanation": "A hybrid architecture combines on-premises systems with one or more cloud environments, for example keeping a sensitive database in-house while hosting the public website in the cloud. It offers flexibility, but you now have two (or more) environments with different tools, settings and responsibilities. The main security considerations are keeping one consistent policy across both (identity, logging, patching), securing the connection between them (usually an encrypted VPN or a dedicated link), and knowing exactly which data flows where so regulated data does not end up in the wrong place. Hybrid designs also make the responsibility matrix more complex.",
       "examples": [
         "Private records stay in-house as public apps sit off-site.",
         "An encrypted tunnel joins the two environments.",
@@ -383,7 +383,7 @@
       "name": "Third-party vendors",
       "definition": "Reliance on outside providers (such as cloud and SaaS vendors) whose security affects your own.",
       "definition_basis": "official_term_only",
-      "explanation": "Using third-party vendors means inheriting their risk: their outages, breaches or weak controls can affect you. Architecture decisions must account for vendor trust, contractual assurances and the loss of some direct control.",
+      "explanation": "Most modern architectures depend on third-party vendors: cloud and SaaS providers, managed service providers, software suppliers. Their security becomes part of yours. If a vendor is breached, suffers an outage or has weak controls, your data or services can be affected even though your own systems were never touched. Architecture decisions therefore include vendor risk: assessing a vendor before choosing it, writing security requirements and notification duties into contracts, limiting what access and data the vendor gets, and planning what you will do if the vendor fails. Using a vendor shifts work to them, but accountability for your data stays with you.",
       "examples": [
         "A SaaS vendor's breach could expose the customer's data.",
         "A provider outage takes a dependent service down.",
@@ -405,7 +405,7 @@
       "name": "Physical isolation",
       "definition": "Separating systems by physical means so they share no common connection or hardware.",
       "definition_basis": "primary_source",
-      "explanation": "Physical isolation keeps a system on entirely separate hardware and cabling, preventing network-based attacks from reaching it. It is strong but costly and inconvenient, used for the most sensitive or critical systems.",
+      "explanation": "Physical isolation means a system runs on its own hardware and cabling, with no shared network equipment, so there is no physical path for network traffic from other systems to reach it. It is one of the strongest forms of separation and is used for very sensitive or critical systems, such as classified networks or safety controllers. The drawbacks are cost (duplicate equipment), inconvenience (data cannot simply be copied across) and administration effort. An air gap is the best-known form of physical isolation. Compare it with logical segmentation, which separates networks with configuration on shared hardware.",
       "examples": [
         "A classified network uses entirely separate equipment.",
         "No shared cabling links the isolated system to others.",
@@ -428,7 +428,7 @@
       "name": "Air-gapped",
       "definition": "A system kept physically disconnected from unsecured networks, especially the internet.",
       "definition_basis": "primary_source",
-      "explanation": "An air gap is a form of physical isolation where a system has no network connection to the outside, used for highly sensitive or critical systems. It is not absolute, data can still cross via removable media, so it must be paired with strict media controls.",
+      "explanation": "An air-gapped system has no network connection at all to unsecured networks such as the internet or the office LAN; there is literally a gap of air where a cable would be. That stops remote network attacks. It is not perfect: data and malware can still cross the gap on removable media such as USB drives, through an insider, or through rarely used wireless interfaces. The well-known Stuxnet attack reached air-gapped industrial systems this way. Air gaps are therefore paired with strict controls on removable media, scanning anything that is carried across, and physical security around the isolated systems.",
       "examples": [
         "The device sits with every network cable unplugged.",
         "Files reach it solely on carefully vetted drives.",
@@ -451,7 +451,7 @@
       "name": "Logical segmentation",
       "definition": "Dividing a network into separate segments using configuration (such as VLANs or subnets) rather than separate hardware.",
       "definition_basis": "primary_source",
-      "explanation": "Logical segmentation separates traffic and limits lateral movement using software/configuration while sharing physical infrastructure. It is flexible and cost-effective but, unlike physical isolation, a misconfiguration or shared-hardware flaw can breach the separation.",
+      "explanation": "Logical segmentation divides one physical network into separate segments using configuration rather than separate equipment, for example virtual LANs (VLANs), separate subnets with firewall rules between them, or access control lists on routers. Devices on the guest Wi-Fi segment cannot reach the finance servers, even though they share the same switches. Segmentation limits lateral movement: an attacker who compromises one segment must get past another control to reach the next. It is cheap and flexible compared with physical isolation, but because the separation lives in configuration, a misconfigured rule or a flaw in shared equipment can break it, so the rules must be reviewed and tested.",
       "examples": [
         "Visitor wireless is fenced off from staff systems by config.",
         "Subnets limit how far an attacker can move laterally.",
@@ -474,7 +474,7 @@
       "name": "SDN",
       "definition": "Software-defined networking: separating the network's control plane from the data plane so the network is programmable and centrally managed.",
       "definition_basis": "official_term_only",
-      "explanation": "SDN centralizes network control in software, making the network programmable, flexible and quick to reconfigure. This agility aids security (fast policy changes) but the central controller is a critical, high-value component to protect.",
+      "explanation": "Software-defined networking (SDN) separates the network's decision-making (control plane) from the parts that forward traffic (data plane). A central software controller decides how traffic should flow and pushes those rules to switches and routers through APIs. This makes the network programmable: segmentation, quarantine of an infected host or a new firewall policy can be applied across the whole network in seconds, often automatically. The security trade-off is concentration: the controller is a high-value target, because whoever controls it controls the network. It needs strong authentication, restricted management access, redundancy and monitoring.",
       "examples": [
         "One software brain pushes rules out to every switch.",
         "Rules are retuned in code and rolled out in seconds.",
@@ -496,7 +496,7 @@
       "name": "Availability",
       "definition": "The architecture tradeoff of keeping a system and its data accessible when needed.",
       "definition_basis": "primary_source",
-      "explanation": "Availability weighs how much uptime a design delivers. Pursuing high availability through redundancy raises cost and complexity, so it is traded against budget and other goals when comparing architectures.",
+      "explanation": "Availability, as an architecture consideration, asks how reliably the system and its data are accessible when users need them. Every design has an availability level: a single on-premises server can be down for hours, while a design spread across cloud availability zones can survive a whole data-center outage. More availability normally means more redundancy, which costs more money and adds components to secure and maintain. When comparing architectures, decide what availability the business actually needs (for example an uptime target in a service level agreement) and choose the design that meets it at an acceptable cost.",
       "examples": [
         "Extra spares are added to push uptime higher.",
         "More uptime is weighed against its added cost.",
@@ -519,7 +519,7 @@
       "name": "Resilience",
       "definition": "The architecture tradeoff of how well a system withstands and recovers from failures or attacks.",
       "definition_basis": "primary_source",
-      "explanation": "Resilience is the ability to absorb disruption and bounce back. Designs can be made more resilient (redundancy, dispersion), but doing so adds cost and complexity that must be balanced against other factors.",
+      "explanation": "Resilience is how well a system withstands problems (failures, attacks, disasters) and recovers from them. Availability is the goal of being up; resilience is the ability that gets you there when something goes wrong. Resilient designs use redundancy, geographic dispersion (copies in different locations), diversity (not depending on one vendor or technology), and the ability to degrade gracefully instead of failing completely. For example, a web service running in two regions with automatic failover is more resilient than one running in a single data center. As with availability, resilience costs money and adds complexity.",
       "examples": [
         "A resilient design survives a data-center outage.",
         "Redundancy and dispersion raise resilience and cost.",
@@ -542,7 +542,7 @@
       "name": "Cost",
       "definition": "The architecture tradeoff of the money required to build, run and maintain a design.",
       "definition_basis": "official_term_only",
-      "explanation": "Cost weighs capital and operational expense. Cloud shifts cost to pay-as-you-go operating expense; on-premises concentrates it in upfront capital. Cheaper designs often trade away availability, resilience or control.",
+      "explanation": "Cost is the money needed to build, run and maintain an architecture. On-premises designs need large up-front capital expenditure (buying hardware, buildings, cooling) plus staff to run them. Cloud designs convert much of that into operational expenditure: a monthly bill that grows and shrinks with usage. Security choices have costs too: redundancy, monitoring, encryption and skilled staff all cost money. Cheaper designs usually give something up, such as availability, resilience or control. The task is to balance cost against the risk the organization is willing to accept, not simply to pick the cheapest option.",
       "examples": [
         "Cloud converts big upfront cost into pay-as-you-go expense.",
         "A cheaper design may sacrifice some resilience.",
@@ -564,7 +564,7 @@
       "name": "Responsiveness",
       "definition": "The architecture tradeoff of how quickly a system responds to requests and to changing demand.",
       "definition_basis": "official_term_only",
-      "explanation": "Responsiveness covers latency and how fast a design reacts to load. Architectures closer to users or with elastic scaling respond faster, but achieving this can raise cost and complexity.",
+      "explanation": "Responsiveness is how quickly a system answers requests and reacts to changes in demand. Users notice slow responses, and some systems (trading platforms, safety controls, real-time video) need very low delay (latency). Placing services closer to users (content delivery networks, edge computing), caching and automatic scaling all improve responsiveness. Security controls can affect it: deep traffic inspection, extra encryption or routing all traffic through a central point can add delay, so designs must place controls carefully. Better responsiveness generally costs more and adds components.",
       "examples": [
         "Edge or cached content lowers response latency.",
         "Elastic scaling keeps response times steady under load.",
@@ -586,7 +586,7 @@
       "name": "Scalability",
       "definition": "The architecture tradeoff of how easily a system can grow (or shrink) to meet changing demand.",
       "definition_basis": "official_term_only",
-      "explanation": "Scalability is the ease of adding capacity. Cloud and microservices scale quickly and elastically; on-premises scales slowly by buying hardware. More scalability often means more moving parts to secure and manage.",
+      "explanation": "Scalability is how easily a system can grow, or shrink, to match demand. Cloud and microservice designs scale quickly and often automatically, for example adding web servers during a sale and removing them afterwards (elasticity). On-premises designs scale slowly, because capacity means buying and installing hardware. Scaling has security implications: every new instance must start in a secure, consistent state (which is why scaling is paired with IaC and hardened images), and more instances means more components to monitor and patch. A design that cannot scale may fail under load, which is an availability problem.",
       "examples": [
         "A cloud service scales out automatically under load.",
         "On-premises scaling waits on hardware purchases.",
@@ -608,7 +608,7 @@
       "name": "Ease of deployment",
       "definition": "The architecture tradeoff of how simply and quickly a design can be set up and changed.",
       "definition_basis": "official_term_only",
-      "explanation": "Ease of deployment covers how fast you can stand up and update an environment. IaC and cloud make deployment fast and repeatable; heavily manual or on-premises setups are slower. Faster deployment must still include security checks.",
+      "explanation": "Ease of deployment is how quickly and simply an environment can be built or changed. Cloud services and infrastructure as code let a team create a complete, consistent environment in minutes, while a manual on-premises build can take weeks. Fast, repeatable deployment helps security: fixes and patches reach production quickly, and environments do not drift away from their approved design. The risk is that speed bypasses checks, so security testing, code review and configuration scanning should be built into the deployment pipeline rather than skipped to save time.",
       "examples": [
         "IaC templates deploy a full environment in minutes.",
         "A manual on-premises build takes far longer.",
@@ -630,7 +630,7 @@
       "name": "Risk transference",
       "definition": "The architecture tradeoff of shifting some risk to another party, such as a cloud provider or insurer.",
       "definition_basis": "official_term_only",
-      "explanation": "Choosing certain architectures shifts some risk outward, for example letting a cloud provider handle physical and platform security. Transference reduces some burden but adds dependency on the other party and never removes all responsibility.",
+      "explanation": "Risk transference means moving some of a risk to another party. In architecture it often happens by choosing a model where someone else carries part of the burden: a cloud provider takes on physical and platform security, a managed service provider runs monitoring, or cyber insurance pays part of the cost of an incident. Transference reduces the work and financial impact you carry, but it never removes all of the risk: you still depend on the other party, you remain accountable for your data, and contracts and insurance policies have limits. It is one of the four classic risk responses, alongside accept, avoid and mitigate.",
       "examples": [
         "Renting a platform hands its physical safety to the host.",
         "An insurer bears part of a residual loss.",
@@ -652,7 +652,7 @@
       "name": "Ease of recovery",
       "definition": "The architecture tradeoff of how quickly and simply a system can be restored after a failure.",
       "definition_basis": "official_term_only",
-      "explanation": "Ease of recovery weighs how fast you can get back to normal after disruption. Cloud snapshots, IaC and backups can make recovery quick and repeatable; complex or manual designs recover slowly. It relates to resilience and the recovery objectives.",
+      "explanation": "Ease of recovery is how quickly and simply a system can be brought back to normal after a failure, attack or disaster. Designs built with infrastructure as code, regular backups and snapshots can be rebuilt quickly and consistently; a hand-built server with undocumented settings can take days to recover, if it can be recovered at all. Ease of recovery supports the organization's recovery time objective (how long it can be down) and recovery point objective (how much data it can afford to lose). Recovery plans should be tested, because a backup that has never been restored is not proven to work.",
       "examples": [
         "Rebuilding from IaC and snapshots restores service fast.",
         "A complex manual environment recovers slowly.",
@@ -674,7 +674,7 @@
       "name": "Patch availability",
       "definition": "The architecture tradeoff of whether and how readily security patches are available for a component.",
       "definition_basis": "official_term_only",
-      "explanation": "Patch availability matters because components still receiving vendor updates can be kept secure, while unsupported or end-of-life components cannot. Architectures built on well-supported technology are easier to keep patched.",
+      "explanation": "Patch availability asks whether the vendor still releases security updates for each component in the design. Supported software and hardware receive fixes when vulnerabilities are found, so they can be kept secure through normal patch management. Choosing well-supported products, and knowing when each one reaches end of support, is part of architecture: a platform that leaves support next year will soon carry vulnerabilities that can never be fixed. Cloud and SaaS models shift much of the patching to the provider, while on-premises systems rely on the organization's own patch process.",
       "examples": [
         "A supported OS receives regular security patches.",
         "A current platform has patches readily available.",
@@ -696,7 +696,7 @@
       "name": "Inability to patch",
       "definition": "The architecture tradeoff posed by components that cannot be patched, such as legacy or embedded systems.",
       "definition_basis": "official_term_only",
-      "explanation": "Some components cannot be patched, because they are end-of-life, fragile, availability-critical or embedded, leaving known vulnerabilities in place. These must be compensated for with isolation, segmentation and monitoring rather than fixing.",
+      "explanation": "Some components cannot be patched: end-of-life systems the vendor no longer supports, embedded devices with no update mechanism, or critical industrial and medical systems that cannot be taken offline or changed without recertification. Their known vulnerabilities stay in place. Because the weakness cannot be fixed, it must be compensated for: isolate or segment the system so few things can reach it, restrict and monitor access, use application allow lists, and plan to replace it. This is a typical exam pattern: when patching is impossible, choose a compensating control such as segmentation rather than a fix.",
       "examples": [
         "An aging unit simply refuses every update.",
         "An embedded device has no update mechanism.",
@@ -718,7 +718,7 @@
       "name": "Power",
       "definition": "The architecture tradeoff of the electrical power a design requires and depends on to keep running.",
       "definition_basis": "official_term_only",
-      "explanation": "Power is a real constraint and dependency: more compute and redundancy draw more power, and resilient designs need backup power (UPS, generators). Power availability and cost factor into where and how systems are built.",
+      "explanation": "Power is a physical dependency of every architecture. Servers, network equipment and cooling all need a steady electrical supply, and dense compute uses a lot of it. For availability, critical systems need backup power: an uninterruptible power supply (UPS) bridges short outages and gives time for a clean shutdown or for a generator to start, while generators cover long outages. Power cost and supply also influence where systems are placed, for example choosing a data center or cloud region with reliable power. In the cloud the provider handles power, which is part of the risk transferred to it.",
       "examples": [
         "A dense compute cluster needs significant power and cooling.",
         "Backup power keeps critical systems running in an outage.",
@@ -740,7 +740,7 @@
       "name": "Compute",
       "definition": "The architecture tradeoff of the processing capacity a design provides and requires.",
       "definition_basis": "official_term_only",
-      "explanation": "Compute is the raw processing capacity available. Different architectures offer compute differently, cloud rents it elastically, on-premises is fixed by owned hardware, and demanding workloads drive cost, power and scaling decisions.",
+      "explanation": "Compute is the processing capacity (CPU, memory) a design provides and needs. On-premises compute is fixed by the hardware you own, so you must buy for peak demand even if it is rarely used. Cloud compute can be rented as needed, including scaling up for busy periods. Compute choices connect to other considerations: heavy workloads need more power and cooling, cost more, and affect responsiveness. Some security controls also consume compute, such as encryption, malware scanning and logging, so a design must leave enough capacity for them rather than switching them off to save resources.",
       "examples": [
         "Extra processing is leased just for busy spells.",
         "On-premises compute is fixed by the hardware owned.",
@@ -828,6 +828,10 @@
     {
       "scenario": "A manufacturer runs an old ICS/SCADA controller that cannot be patched but must keep operating, and wants to reduce its risk.",
       "analysis": "Because the controller has an inability to patch, its known vulnerabilities cannot simply be fixed, and availability and safety of the physical process come first, so taking it down is undesirable. The sound approach is to compensate with architecture: isolate or air-gap the controller, or at least place it in a tightly logically segmented zone away from the office network and internet, strictly control any removable media that bridges the gap, and monitor it closely. This protects an unpatchable, availability-critical system without relying on patches it cannot accept."
+    },
+    {
+      "scenario": "A regional bank keeps its core account system on servers in its own building but wants to move its public website and a new mobile-banking API to a cloud provider. The API will be built as several small services, and the bank's auditors want to know who protects what.",
+      "analysis": "This is a hybrid design (on-premises plus cloud), so the bank must secure both environments and the connection between them, for example with an encrypted VPN, and must map which data may leave the building. For the cloud part, the responsibility matrix answers the auditors: the provider secures its data centers and platform, while the bank secures its own accounts, configurations, API code and customer data. Because the API is built as microservices, every service-to-service call needs authentication and encryption, and the services should be deployed from reviewed infrastructure-as-code templates so each environment is consistent. Using the provider transfers some risk, such as physical security, but the bank remains accountable for customer data."
     }
   ],
   "exercises": [
@@ -1000,6 +1004,82 @@
           "explanation": "Raw processing capacity is compute."
         }
       ]
+    },
+    {
+      "id": "3.1-EX03",
+      "type": "classification",
+      "title": "Which separation or packaging choice fits?",
+      "instructions": "Choose the option that MOST directly fits each requirement.",
+      "axes": [
+        {
+          "name": "Option",
+          "options": [
+            "3.1-C07",
+            "3.1-C08",
+            "3.1-C17",
+            "3.1-C18",
+            "3.1-C19",
+            "3.1-C20"
+          ]
+        }
+      ],
+      "items": [
+        {
+          "prompt": "Each workload must run its own complete operating system with its own kernel on shared hardware.",
+          "accepted": [
+            [
+              "3.1-C08"
+            ]
+          ],
+          "explanation": "Virtual machines each run a full operating system under a hypervisor; containers share the host kernel."
+        },
+        {
+          "prompt": "Developers want lightweight packages that start in seconds and share the host kernel.",
+          "accepted": [
+            [
+              "3.1-C07"
+            ]
+          ],
+          "explanation": "Containers share the host kernel, which makes them small and fast to start."
+        },
+        {
+          "prompt": "Guest Wi-Fi users must be kept away from finance servers using VLANs on the existing switches.",
+          "accepted": [
+            [
+              "3.1-C19"
+            ]
+          ],
+          "explanation": "VLANs and firewall rules on shared equipment are logical segmentation."
+        },
+        {
+          "prompt": "A safety controller must have no network cable to anything outside its room.",
+          "accepted": [
+            [
+              "3.1-C18"
+            ]
+          ],
+          "explanation": "No network connection at all to outside networks is an air gap."
+        },
+        {
+          "prompt": "A central software controller pushes forwarding rules to every switch through an API.",
+          "accepted": [
+            [
+              "3.1-C20"
+            ]
+          ],
+          "explanation": "Separating a central control plane from the switches that forward traffic is software-defined networking."
+        },
+        {
+          "prompt": "A classified network is built on its own switches, routers and cabling, sharing nothing with the office network.",
+          "accepted": [
+            [
+              "3.1-C17",
+              "3.1-C18"
+            ]
+          ],
+          "explanation": "Separate hardware and cabling is physical isolation; when it also has no connection outward it is an air gap."
+        }
+      ]
     }
   ],
   "check_questions": [
@@ -1079,7 +1159,8 @@
     "All 32 concept definitions in this module are written by an AI agent from common architecture usage; no primary definitional source was fetched. They are marked accordingly and named here: cloud, iac, serverless, microservices, on-premises, centralized vs. decentralized, containerization, virtualization, iot, ics/scada, rtos, embedded systems, high availability, responsibility matrix, hybrid considerations, third-party vendors, physical isolation, air-gapped, logical segmentation, sdn, availability, resilience, cost, responsiveness, scalability, ease of deployment, risk transference, ease of recovery, patch availability, inability to patch, power, compute. They summarize widely accepted meanings but are not verified against a primary source.",
     "The cloud shared-responsibility split across IaaS, PaaS and SaaS is the commonly taught general model; exact responsibilities depend on the specific provider and service.",
     "The twelve 'architecture tradeoffs' (availability, resilience, cost, and so on) are considerations weighed when comparing designs, not standalone technologies; real choices balance several at once.",
-    "Questions and examples are original and illustrate common practice; they are not design or vendor-specific advice."
+    "Questions and examples are original and illustrate common practice; they are not design or vendor-specific advice.",
+    "FL-14 (2026-11-14): the concept explanations, the added examples, worked examples and exercises of this lesson were expanded by an AI agent (Claude Code) to teach beginners. They are AI-written, NOT yet independently reviewed and NOT human-verified; they follow the official objective and the sources listed here, and anything a source does not support should be treated as explanatory, not authoritative."
   ],
   "sources": [
     {
@@ -1236,6 +1317,18 @@
           {
             "summary": "Reviewer noted several definition-recall scenario items labeled 'medium' read like the foundational checks; the pool-wide medium/foundational convention is kept across all objective modules.",
             "resolution": "rejected_with_reason"
+          }
+        ]
+      },
+      {
+        "type": "agent_self_review",
+        "reviewer": "Claude Code author agent (FL-14)",
+        "date": "2026-11-14",
+        "outcome": "FL-14 lesson deepening of objective 3.1: every concept explanation rewritten to teach a beginner (what it is, how it works, why it matters, how it relates to neighbouring concepts), 1 worked example(s) and 1 exercise(s) added. Definitions, misconceptions, exam cues, source references and all questions unchanged. Checked by the author only against the official objective and the module's listed sources; awaiting independent review (module set to agent_draft).",
+        "findings": [
+          {
+            "summary": "New explanatory text is AI-written and not yet independently reviewed.",
+            "resolution": "retained_as_caveat"
           }
         ]
       }

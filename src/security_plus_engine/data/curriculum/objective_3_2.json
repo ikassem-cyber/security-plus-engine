@@ -2,12 +2,12 @@
   "schema_version": 1,
   "objective_id": "3.2",
   "title": "Given a scenario, apply security principles to secure enterprise infrastructure",
-  "module_status": "independent_agent_reviewed",
+  "module_status": "agent_draft",
   "scope": {
     "status": "complete"
   },
   "independently_verified": false,
-  "estimated_minutes": 170,
+  "estimated_minutes": 210,
   "learning_outcomes": [
     "Apply infrastructure-design principles: device placement, security zones and reducing attack surface.",
     "Distinguish failure modes (fail-open vs fail-closed) and device deployment (active/passive, inline/tap).",
@@ -45,7 +45,7 @@
       "name": "Device placement",
       "definition": "Positioning network and security devices at the right points in the architecture so they can enforce controls effectively.",
       "definition_basis": "official_term_only",
-      "explanation": "Where a device sits determines what it can see and control. A firewall at the perimeter, a sensor on an internal link, or a WAF in front of a web app each must be placed where the relevant traffic flows.",
+      "explanation": "Device placement means putting each network and security device where it can actually see and act on the traffic it is meant to control. A device only protects the traffic that passes through it or that it receives a copy of. A firewall belongs at the boundary between zones (for example between the internet and the DMZ), a web application firewall belongs directly in front of the web servers, and an intrusion detection sensor belongs on a link that carries the traffic you want to watch, such as the core switch uplink. Poor placement leaves gaps: a sensor at the perimeter cannot see an attacker moving between two internal servers.",
       "examples": [
         "A gatekeeper is placed where traffic enters from outside.",
         "A monitoring sensor is placed on a core uplink to see internal flows.",
@@ -67,7 +67,7 @@
       "name": "Security zones",
       "definition": "Dividing a network into zones of differing trust, such as internet, DMZ and internal, with controls enforced between them.",
       "definition_basis": "official_term_only",
-      "explanation": "Zones group systems by trust level so traffic between them can be inspected and restricted. A public-facing DMZ sits between the hostile internet and the trusted internal network, limiting what a breach in one zone can reach.",
+      "explanation": "Security zones divide a network into areas with different levels of trust, with controls enforced wherever traffic crosses from one zone to another. A classic design has three: the untrusted internet, a screened subnet (DMZ) for public-facing servers such as web and mail gateways, and the trusted internal network. Firewalls between the zones allow only the traffic each zone needs, so a compromised web server in the DMZ cannot freely reach the internal database. Larger networks add more zones, for example for management, guests, IoT devices or payment systems, which supports both least privilege and segmentation.",
       "examples": [
         "Internet-facing hosts sit in a buffer between outside and inside.",
         "Traffic between zones must pass inspection.",
@@ -89,7 +89,7 @@
       "name": "Attack surface",
       "definition": "The total set of points where an attacker could try to enter a system or extract data.",
       "definition_basis": "primary_source",
-      "explanation": "Every exposed service, port, interface and account adds to the attack surface. Reducing it, by closing unused ports, disabling services and limiting exposure, directly lowers the ways an attacker can get in.",
+      "explanation": "The attack surface is every point where an attacker could try to get in or get data out: open ports, running services, web forms, APIs, user accounts, remote-access gateways, wireless networks and even physical ports. The larger it is, the more chances an attacker has. Reducing it is one of the most effective security principles: close unused ports, remove unneeded software and services, disable default accounts, put only what must be public in the DMZ, and place management interfaces on a separate network. Each new device, connection or feature added to an architecture should be judged by how much it grows the attack surface.",
       "examples": [
         "Switching off idle services leaves fewer ways in.",
         "Disabling an unneeded service removes an entry point.",
@@ -112,7 +112,7 @@
       "name": "Connectivity",
       "definition": "How systems are connected (wired, wireless, VPN, internet) and the secure design of those connections.",
       "definition_basis": "official_term_only",
-      "explanation": "Connectivity choices shape exposure and must be secured: encrypting links, limiting who can connect, and controlling how sites and users reach resources. Insecure connectivity (open Wi-Fi, exposed services) invites attack.",
+      "explanation": "Connectivity is how systems and users are joined together: wired links, Wi-Fi, site-to-site links, VPNs and connections across the internet. Each type of connection needs its own protection. Wireless needs strong encryption and authentication, links across untrusted networks need encrypted tunnels, and internal links benefit from segmentation so one connection does not reach everything. Secure connectivity design asks: who needs to connect to what, over which path, with what authentication and encryption, and what happens if that path fails. Remote access, VPNs, SD-WAN and SASE are all ways of providing secure connectivity.",
       "examples": [
         "A regional site reaches the hub through a scrambled pipe.",
         "Remote users reach internal resources only through a VPN.",
@@ -134,7 +134,7 @@
       "name": "Failure modes",
       "definition": "How a device or control behaves when it fails, which must be chosen deliberately as fail-open or fail-closed.",
       "definition_basis": "official_term_only",
-      "explanation": "When a security device fails, it either keeps letting traffic through (fail-open, favoring availability) or blocks it (fail-closed, favoring security). The right choice depends on whether availability or security matters more for that control.",
+      "explanation": "A failure mode describes what a device or control does when it breaks, loses power or is overwhelmed. There are two choices: fail-open (traffic keeps flowing without inspection) or fail-closed (traffic stops). Neither is always right; the choice depends on whether availability or security matters more for that path. A firewall protecting a payment system would usually fail closed, because unfiltered traffic is the bigger danger. A sensor that only watches a copy of traffic can fail without affecting anything. The point for designers is to choose the failure mode deliberately instead of accepting whatever the default is.",
       "examples": [
         "Engineers set what a dead filter does: stop or allow.",
         "A safety door is set to unlock on power loss for egress.",
@@ -156,7 +156,7 @@
       "name": "Device attributes",
       "definition": "Characteristics of a device that affect how it should be placed and used, such as whether it is active or passive and inline or tap.",
       "definition_basis": "official_term_only",
-      "explanation": "A device's attributes determine its role: an active, inline device can block traffic, while a passive, tap-fed device only observes. Choosing and placing devices by their attributes is central to secure design.",
+      "explanation": "Device attributes are the characteristics that determine where and how a device can be used. The two main pairs in this objective are active versus passive (can the device act on traffic, or only observe it?) and inline versus tap or monitor (is the device in the traffic path, or does it receive a copy?). Its failure mode is another attribute. These attributes decide what a device can achieve: only an active, inline device can block an attack as it happens, while a passive device on a tap can only detect and alert. Choosing a device therefore means matching its attributes to the job.",
       "examples": [
         "A traffic-path unit is selected when stopping attacks matters.",
         "A passive sensor is picked where only visibility is needed.",
@@ -178,7 +178,7 @@
       "name": "Fail-open",
       "definition": "A failure mode in which a device, on failing, allows traffic to continue flowing, favoring availability over security.",
       "definition_basis": "official_term_only",
-      "explanation": "Fail-open keeps traffic moving if the device dies, so a failure does not cause an outage, but it means traffic passes uninspected. It suits cases where availability outweighs the security of that control.",
+      "explanation": "Fail-open means that when a device fails, it lets traffic pass rather than blocking it. Availability is preserved: users keep working even though the control is no longer protecting them. This is chosen where an outage would be worse than a short period without inspection, for example a content filter on a hospital's internet link, or an inline IPS on a link that carries critical operations. The risk is obvious: while the device is down, attacks it would have caught pass straight through, and an attacker who can crash the device could deliberately force it open. Fail-open devices therefore need monitoring so the failure is noticed and fixed quickly.",
       "examples": [
         "A failed inline filter passes traffic so the service stays up.",
         "Availability is prioritized over inspecting traffic.",
@@ -200,7 +200,7 @@
       "name": "Fail-closed",
       "definition": "A failure mode in which a device, on failing, blocks traffic, favoring security over availability.",
       "definition_basis": "official_term_only",
-      "explanation": "Fail-closed stops traffic if the device fails, so nothing passes uninspected, but a failure causes an outage. It suits controls where security must not be bypassed even at the cost of availability.",
+      "explanation": "Fail-closed (sometimes called fail-secure) means that when a device fails, it blocks traffic. Security is preserved: nothing passes without inspection, but users lose service until the device is repaired. This is the usual choice where the data or system is highly sensitive, such as a firewall in front of a cardholder database, or where unfiltered traffic could cause serious harm. The cost is availability, so fail-closed devices are often deployed in redundant pairs: if one fails, the other carries the traffic, giving both security and continued service.",
       "examples": [
         "A failed firewall blocks all traffic until restored.",
         "Security is prioritized even if the service goes down.",
@@ -222,7 +222,7 @@
       "name": "Active vs. passive",
       "definition": "An active device sits in the traffic path and can act on it; a passive device observes a copy of traffic and is not in the forwarding path (at most it can attempt to reset sessions).",
       "definition_basis": "official_term_only",
-      "explanation": "Active devices (like an inline IPS) can block or modify traffic but become a potential failure point; passive devices (like a sensor on a tap) only watch, so they never disrupt traffic but cannot block it.",
+      "explanation": "An active device sits in the traffic path and can change what happens to traffic: drop it, block it, modify it or redirect it. Firewalls and intrusion prevention systems are active. A passive device only observes, usually through a copy of the traffic, and cannot stop anything as it passes; at most it can raise an alert or try to reset a session afterwards. An intrusion detection system on a monitor port is passive. Active devices can prevent attacks but add a point that can slow or break traffic; passive devices cannot disrupt traffic but can only detect. This pairs closely with inline versus tap.",
       "examples": [
         "An in-line engine discards a bad packet as it passes.",
         "A passive sensor watches a copied feed and only alerts.",
@@ -244,7 +244,7 @@
       "name": "Inline vs. tap/monitor",
       "definition": "Inline placement puts a device directly in the traffic path (so it can block); a tap or monitor port feeds it a copy, so it cannot block traffic in the path (at most it can attempt to reset sessions).",
       "definition_basis": "official_term_only",
-      "explanation": "Inline deployment lets a device enforce (block/modify) but adds a point that could fail or add latency; a tap/monitor feed gives visibility without being in the path, so it cannot block but never disrupts traffic.",
+      "explanation": "Inline means a device is placed directly in the path traffic takes, so every packet must pass through it; it can therefore block or modify traffic. A tap (a hardware device that copies traffic on a link) or a monitor port (a switch port configured to mirror traffic, often called a SPAN port) gives a device a copy instead, so it sees the traffic but is not in its path and cannot block it. Inline placement enables prevention but adds latency and a possible point of failure; tap or monitor placement is safe for availability but limited to detection. An IPS is normally inline, an IDS normally on a tap or monitor port.",
       "examples": [
         "An inline device enforces policy on live traffic.",
         "A monitor port mirrors traffic to a sensor for analysis.",
@@ -266,7 +266,7 @@
       "name": "Jump server",
       "definition": "A hardened intermediary host used to reach and administer systems in a protected zone, concentrating and controlling that access.",
       "definition_basis": "official_term_only",
-      "explanation": "A jump server (bastion) is the single, tightly controlled entry point admins must go through to manage sensitive systems. Funneling access through it concentrates logging and controls and keeps direct access off the protected systems.",
+      "explanation": "A jump server (also called a jump box or bastion host) is a single, hardened computer that administrators must log in to first before reaching servers in a protected zone. Instead of opening management access from every administrator's laptop to every server, only the jump server is allowed in. This concentrates and controls privileged access: the jump server can require multifactor authentication, record every session and be patched and monitored closely. Because it is the gateway to sensitive systems, it is a high-value target and must be kept minimal (no web browsing, no email) and well protected.",
       "examples": [
         "Staff land on one guarded waypoint before the secure zone.",
         "All administrative access is funneled and logged through one host.",
@@ -288,7 +288,7 @@
       "name": "Proxy server",
       "definition": "An intermediary that forwards requests on behalf of clients or servers, enabling filtering, caching and added anonymity.",
       "definition_basis": "official_term_only",
-      "explanation": "A proxy sits between clients and destinations, forwarding traffic so it can be inspected, filtered, cached or logged. A forward proxy controls outbound user traffic; a reverse proxy fronts servers to protect and balance them.",
+      "explanation": "A proxy server is an intermediary that makes requests on someone else's behalf. A forward proxy sits between internal users and the internet: users' web requests go to the proxy, which can filter malicious or forbidden sites, cache content, log activity and hide internal addresses. A reverse proxy sits in front of servers: internet clients connect to the proxy, which forwards requests to the real servers, hiding them and often handling encryption and load distribution. In both cases the proxy is a control point where traffic can be inspected and policy enforced.",
       "examples": [
         "A go-between screens and records outbound browsing.",
         "A front-end relay stands before servers to cover them.",
@@ -310,7 +310,7 @@
       "name": "IPS/IDS",
       "definition": "An intrusion prevention system can detect attacks and also attempt to stop them, typically when deployed inline; an intrusion detection system detects and alerts but does not block.",
       "definition_basis": "official_term_only",
-      "explanation": "An IDS watches traffic and raises alerts but does not stop attacks; an IPS sits inline and can drop or block malicious traffic in real time. The tradeoff is that an inline IPS can affect traffic flow, while an IDS cannot disrupt it.",
+      "explanation": "An intrusion detection system (IDS) watches traffic or system activity for signs of attack, using signatures of known attacks or detection of unusual behavior, and raises alerts for analysts. An intrusion prevention system (IPS) does the same but can also act, dropping malicious packets or blocking a source, which requires it to be inline. The trade-off: an IPS stops attacks automatically, but a false positive blocks legitimate traffic and the device sits in the traffic path; an IDS never disrupts traffic but relies on people responding to its alerts. Both need tuning to keep false positives and missed attacks low.",
       "examples": [
         "A blocking engine kills a live attack mid-stream.",
         "An IDS alerts on suspicious traffic but does not block it.",
@@ -332,7 +332,7 @@
       "name": "Load balancer",
       "definition": "A device that distributes incoming traffic across multiple servers to improve availability and performance.",
       "definition_basis": "primary_source",
-      "explanation": "A load balancer spreads requests across a pool of servers so no single one is overwhelmed and a failed server can be bypassed, improving availability and scalability. It can also terminate TLS and perform health checks.",
+      "explanation": "A load balancer receives incoming requests and spreads them across several servers that offer the same service. If one server fails, the load balancer stops sending it traffic, so the service stays available; if demand rises, more servers can be added behind it. This supports availability and scalability. Load balancers often also terminate TLS encryption, hide the individual servers' addresses and can absorb some denial-of-service traffic. Because all traffic passes through it, the load balancer itself must be redundant and securely configured, or it becomes a single point of failure.",
       "examples": [
         "Visitor hits are shared among a pool of app nodes.",
         "A failed server is removed from the pool automatically.",
@@ -355,7 +355,7 @@
       "name": "Sensors",
       "definition": "Devices or software that collect security-relevant data, such as traffic and events, for monitoring and detection.",
       "definition_basis": "primary_source",
-      "explanation": "Sensors are the collection points that feed monitoring and detection tools. Placed across the network and hosts, they gather the data (packets, logs, telemetry) that security analysis depends on; blind spots leave attacks unseen.",
+      "explanation": "Sensors are the devices or software agents that collect the raw data security monitoring depends on: network sensors capture traffic or flow data on important links, and host-based agents record events on servers and endpoints. Their data feeds an IDS, a SIEM or other analysis tools. Where sensors are placed decides what can be seen: a sensor only at the internet edge misses traffic between internal systems, so sensors are also placed on internal segments and in front of critical assets. Sensors themselves must be protected, because an attacker who disables them becomes invisible.",
       "examples": [
         "A listening probe grabs packets for later study.",
         "Host sensors forward security events to a collector.",
@@ -379,7 +379,7 @@
       "name": "802.1X",
       "definition": "A port-based network access control standard that authenticates a device or user before granting access to the network.",
       "definition_basis": "primary_source",
-      "explanation": "802.1X requires authentication at the point of connection (a switch port or Wi-Fi) before any network access is allowed, typically checking credentials against a RADIUS server. It keeps unauthorized devices off the network at the edge.",
+      "explanation": "802.1X is the IEEE standard for port-based network access control. When a device connects to a switch port or Wi-Fi network, it is not allowed onto the network until it authenticates. Three roles are involved: the supplicant (the connecting device), the authenticator (the switch or wireless access point) and the authentication server (usually RADIUS) that checks the credentials. Until authentication succeeds, the port only passes authentication traffic. This stops someone from simply plugging an unknown laptop into a wall socket and getting network access. 802.1X carries the actual authentication using EAP.",
       "examples": [
         "A machine proves itself before the jack goes live.",
         "An unauthenticated device is placed in a restricted VLAN.",
@@ -402,7 +402,7 @@
       "name": "EAP",
       "definition": "Extensible Authentication Protocol: a framework that carries various authentication methods, commonly used with 802.1X.",
       "definition_basis": "primary_source",
-      "explanation": "EAP is not one method but a flexible framework that transports many authentication methods (passwords, certificates, tokens) during network access control. Different EAP types (such as EAP-TLS) offer different strengths.",
+      "explanation": "The Extensible Authentication Protocol (EAP) is a framework that can carry many different authentication methods, which is why it is called extensible. 802.1X uses EAP to move the authentication conversation between the connecting device and the authentication server. Different EAP methods offer different strength: EAP-TLS uses certificates on both sides and is considered very strong, while methods such as PEAP protect a password-based login inside an encrypted TLS tunnel. Choosing the EAP method is therefore choosing how devices and users prove who they are before they are let onto the network.",
       "examples": [
         "EAP-TLS uses certificates to authenticate devices.",
         "The port handshake ferries logins via a chosen method.",
@@ -426,7 +426,7 @@
       "name": "WAF",
       "definition": "A web application firewall that inspects and filters HTTP traffic to protect web applications, operating at the application layer.",
       "definition_basis": "primary_source",
-      "explanation": "A WAF understands web traffic and blocks application-layer attacks (such as injection or cross-site scripting) that a traditional network firewall would miss. It sits in front of web apps and inspects requests and responses.",
+      "explanation": "A web application firewall (WAF) protects web applications by inspecting HTTP and HTTPS requests at the application layer (Layer 7). It understands web traffic, so it can recognize and block attacks such as SQL injection, cross-site scripting and malicious file uploads that a port-based firewall would let through because they arrive on the normal web port. A WAF is placed in front of the web servers, often as a reverse proxy or a cloud service, and uses rules that must be tuned to the application. It complements secure coding but does not replace fixing vulnerable code.",
       "examples": [
         "A web guard swats away a database-trick payload.",
         "Web calls get screened on the way to the server.",
@@ -450,7 +450,7 @@
       "name": "UTM",
       "definition": "Unified threat management: a single appliance that bundles multiple security functions, such as firewall, IPS, antivirus and content filtering.",
       "definition_basis": "official_term_only",
-      "explanation": "A UTM consolidates several security features into one device for simplicity, convenient for smaller organizations, but concentrating functions can create a single point of failure and may not match best-of-breed dedicated tools.",
+      "explanation": "Unified threat management (UTM) combines several security functions in one appliance: firewall, intrusion prevention, antivirus or anti-malware, web and content filtering, often VPN and spam filtering. One device and one console make security simpler and cheaper, which suits small and medium organizations. The trade-offs are performance (running every function on one box can slow traffic) and concentration: the UTM is a single point of failure, and if it is compromised or misconfigured, many protections fail together. Larger organizations often prefer separate specialized devices or a next-generation firewall.",
       "examples": [
         "A single all-in-one unit does several guard duties.",
         "A tiny site leans on one unit for many defenses.",
@@ -472,7 +472,7 @@
       "name": "NGFW",
       "definition": "Next-generation firewall: a firewall that adds application awareness, integrated intrusion prevention and deep inspection beyond ports and protocols.",
       "definition_basis": "primary_source",
-      "explanation": "An NGFW goes beyond matching ports and IP addresses to identify applications and users and inspect traffic deeply, blocking threats a traditional firewall cannot see. It combines firewalling with IPS and application control.",
+      "explanation": "A next-generation firewall (NGFW) does everything a traditional firewall does (allowing or blocking by address, port and protocol) and adds deeper inspection: it identifies the actual application in the traffic regardless of port, can apply rules per user or group, includes intrusion prevention and can inspect encrypted traffic. For example, it can allow a web-conferencing application while blocking file-sharing applications that also use port 443. This application awareness makes policies much more precise than port-based rules. NGFWs overlap with UTM appliances; the NGFW emphasis is application-aware filtering with integrated prevention.",
       "examples": [
         "A smart firewall names the app in use, whatever port it rides.",
         "Deep inspection catches threats hidden in allowed ports.",
@@ -495,7 +495,7 @@
       "name": "Layer 4/Layer 7",
       "definition": "Layer 4 filtering acts on ports and protocols (the transport layer); Layer 7 acts on application content.",
       "definition_basis": "primary_source",
-      "explanation": "A Layer 4 control decides based on ports and protocols (for example, allow TCP 443), while a Layer 7 control understands the application and can inspect the actual content (for example, block a specific URL or request). Layer 7 sees more but costs more to process.",
+      "explanation": "Layer 4 and Layer 7 refer to layers of the OSI model and describe how deeply a firewall looks at traffic. A Layer 4 (transport layer) firewall decides based on IP addresses, ports and protocols such as TCP and UDP: it knows a connection is to port 443 but not what is inside it. A Layer 7 (application layer) firewall examines the application content itself, for example the URL, HTTP commands or the application in use, so it can block a specific attack or application even on an allowed port. Layer 7 inspection is more precise but uses more processing and can add delay. WAFs and NGFWs work at Layer 7.",
       "examples": [
         "A rule permits or denies by transport port number alone.",
         "A rule reads the body of a web call, not just its port.",
@@ -518,7 +518,7 @@
       "name": "VPN",
       "definition": "A virtual private network that creates an encrypted tunnel over an untrusted network to connect users or sites securely.",
       "definition_basis": "primary_source",
-      "explanation": "A VPN encrypts traffic so it can cross an untrusted network (like the internet) as if on a private link, protecting confidentiality and integrity. It is widely used for remote access and site-to-site connections.",
+      "explanation": "A virtual private network (VPN) creates an encrypted tunnel across an untrusted network, usually the internet, so that traffic inside it is protected from eavesdropping and tampering. A remote-access VPN connects one user's device to the organization's network; a site-to-site VPN connects whole networks, such as a branch office to headquarters. VPNs are commonly built with IPsec or TLS. A full-tunnel VPN sends all of the user's traffic through the organization, while a split-tunnel VPN sends only traffic meant for internal resources, which saves bandwidth but leaves other traffic outside the organization's controls.",
       "examples": [
         "A home user's session is scrambled all the way to work.",
         "Two sites are linked privately across the internet.",
@@ -541,7 +541,7 @@
       "name": "Remote access",
       "definition": "Securely connecting remote users or sites to internal resources, commonly via VPN or a controlled gateway.",
       "definition_basis": "official_term_only",
-      "explanation": "Remote access lets people work from outside the office while keeping internal resources protected, through encrypted connections, strong authentication and access controls. Poorly secured remote access is a common breach entry point.",
+      "explanation": "Remote access means letting people or sites outside the building reach internal resources securely. Common approaches are VPNs, remote desktop through a secured gateway, jump servers for administrators and, increasingly, cloud-delivered zero-trust access services. Whatever the method, good remote access requires strong authentication (preferably multifactor), encryption of the connection, giving each user access only to what they need, checking the health of the connecting device where possible, and logging sessions. Exposing services such as remote desktop directly to the internet is a common and dangerous mistake.",
       "examples": [
         "Home workers enter company tools via a guarded doorway.",
         "Remote access requires strong authentication.",
@@ -563,7 +563,7 @@
       "name": "Tunneling",
       "definition": "Encapsulating one protocol's traffic inside another, often to carry it securely or across an incompatible network.",
       "definition_basis": "primary_source",
-      "explanation": "Tunneling wraps packets inside another protocol so they can traverse a network, which, when combined with encryption, secures the traffic (as in a VPN). Tunneling can also be abused to hide malicious traffic inside allowed protocols.",
+      "explanation": "Tunneling means wrapping (encapsulating) one kind of traffic inside another protocol so it can travel across a network it otherwise could not, or so it can be protected on the way. A VPN is a tunnel: the original packets are placed inside encrypted IPsec or TLS packets for the trip across the internet. Tunneling by itself does not always mean encryption; some tunnels only encapsulate. Attackers also use tunneling to hide traffic, for example sneaking data out inside DNS queries, which is why defenders inspect traffic for protocols being used in unusual ways.",
       "examples": [
         "Private data rides hidden within a scrambled wrapper.",
         "A payload rides wrapped inside a carrier protocol.",
@@ -586,7 +586,7 @@
       "name": "TLS",
       "definition": "Transport Layer Security: a protocol that encrypts and authenticates data in transit, for example securing HTTPS.",
       "definition_basis": "primary_source",
-      "explanation": "TLS protects data moving between client and server, providing confidentiality, integrity and server (and optionally client) authentication via certificates. It secures web (HTTPS), email and many other protocols.",
+      "explanation": "Transport Layer Security (TLS) is the protocol that encrypts and authenticates data in transit for HTTPS websites, secure email connections, many APIs and some VPNs. During the TLS handshake the server proves its identity with a digital certificate, and both sides agree on keys for encrypting the session. TLS gives confidentiality (others cannot read the data), integrity (changes are detected) and server authentication. It replaced the older, insecure SSL, and current guidance is to use TLS 1.2 or 1.3. TLS works above the transport layer, while IPsec protects traffic at the network layer.",
       "examples": [
         "A padlocked website scrambles its pages end to end.",
         "A certificate authenticates the server during a TLS handshake.",
@@ -610,7 +610,7 @@
       "name": "IPsec",
       "definition": "A protocol suite that secures IP traffic with encryption and authentication, commonly used to build VPNs.",
       "definition_basis": "primary_source",
-      "explanation": "IPsec secures traffic at the network layer, authenticating and encrypting IP packets, and is a common foundation for site-to-site and remote-access VPNs. It can protect all traffic between endpoints rather than a single application.",
+      "explanation": "IPsec (Internet Protocol Security) is a suite of protocols that protects traffic at the IP (network) layer, so everything inside the protected connection is covered regardless of the application. It can authenticate traffic and check its integrity with the Authentication Header (AH) and add encryption with the Encapsulating Security Payload (ESP); keys are negotiated with the Internet Key Exchange (IKE). In tunnel mode the whole original packet is encrypted and wrapped in a new one, which is how site-to-site VPNs connect networks; transport mode protects only the payload between two hosts. IPsec is the common choice for site-to-site VPNs.",
       "examples": [
         "Two gateways encrypt all their IP flows to each other.",
         "Each packet between the sites is signed and scrambled.",
@@ -634,7 +634,7 @@
       "name": "SD-WAN",
       "definition": "Software-defined wide-area networking that uses software to manage and route traffic efficiently and securely across multiple sites.",
       "definition_basis": "official_term_only",
-      "explanation": "SD-WAN centrally manages wide-area links in software, steering traffic over the best available path (broadband, MPLS, LTE) and applying policy and encryption. It improves flexibility and cost over traditional WANs.",
+      "explanation": "Software-defined wide-area networking (SD-WAN) manages the connections between an organization's sites (branches, data centers, cloud) with central software instead of configuring each router by hand. It can combine several types of links, such as internet broadband, cellular and private lines, and choose the best path for each application, rerouting automatically if a link fails. For security, SD-WAN usually encrypts traffic between sites and applies policy centrally, but sending branch traffic directly to the internet means each branch needs its own protection. That gap is what SASE addresses by adding cloud-delivered security.",
       "examples": [
         "Smart WAN picks the healthiest path for each flow.",
         "Rules and scrambling are steered from one console.",
@@ -656,7 +656,7 @@
       "name": "SASE",
       "definition": "Secure Access Service Edge: a cloud-delivered model that combines networking (such as SD-WAN) with security services at the edge.",
       "definition_basis": "official_term_only",
-      "explanation": "SASE converges network connectivity and security (like secure web gateway, firewall and zero-trust access) into a single cloud-delivered service close to users, fitting distributed and remote workforces better than backhauling to a data center.",
+      "explanation": "Secure Access Service Edge (SASE) is a model that delivers networking and security together as a cloud service close to the user, rather than sending all traffic back to a central data center to be inspected. It combines SD-WAN-style connectivity with security services such as secure web gateway, cloud access security broker, firewall as a service and zero-trust network access. A remote worker or branch office connects to the nearest SASE point of presence, where its traffic is inspected and policy is applied based on identity. It suits organizations whose users and applications are spread across the internet and the cloud.",
       "examples": [
         "Far-flung staff hit protection hosted close by in the cloud.",
         "Connectivity and protection merge into a single hosted offering.",
@@ -678,7 +678,7 @@
       "name": "Selection of effective controls",
       "definition": "Choosing controls that actually address the specific risks, fit the architecture and are cost-effective.",
       "definition_basis": "official_term_only",
-      "explanation": "Effective control selection matches the control to the real risk and environment rather than adding tools for their own sake. It weighs what threat is being countered, how the control fits the design, and whether its cost is justified.",
+      "explanation": "Selecting effective controls means choosing protections that address the actual risks of a particular environment, fit how the architecture works and justify their cost. A control that does not match the threat wastes money and gives false confidence: a Layer 4 firewall does not stop SQL injection, so a web application needs a WAF and secure coding. Good selection starts from a risk assessment, considers device placement and failure modes, layers controls so one failure is not fatal (defense in depth), and checks that the control can be operated and monitored. Scenario questions in this objective usually ask which control best fits the stated risk.",
       "examples": [
         "A safeguard is picked for countering the real danger.",
         "A product is dropped for not suiting the design.",
@@ -700,7 +700,7 @@
       "name": "Port security",
       "definition": "Controls that restrict which devices may use a switch port, such as by MAC address, preventing unauthorized network access.",
       "definition_basis": "primary_source",
-      "explanation": "Port security limits which devices can connect to a given switch port, for example allowing only known MAC addresses or a set number, so an attacker cannot simply plug in a rogue device. It is an access control at the physical port level.",
+      "explanation": "Port security on a switch limits which devices may use each physical port. The switch learns or is configured with the allowed MAC addresses for a port and can limit how many addresses may appear on it; if an unknown device is plugged in, the port can drop its traffic, raise an alert or shut itself down. This blocks casual unauthorized connections, such as a visitor plugging a laptop into a meeting-room socket. MAC addresses can be spoofed, so port security is a basic control; 802.1X, which authenticates the device or user, gives stronger port-based access control.",
       "examples": [
         "A wall jack accepts just one registered hardware address.",
         "Plugging in a stranger's laptop disables the jack.",
@@ -790,6 +790,10 @@
     {
       "scenario": "Field staff and a pair of regional sites must connect back to the main office safely across the public internet.",
       "analysis": "Use VPNs to create encrypted tunnels across the untrusted internet. For the branch offices, site-to-site IPsec VPNs (IPsec secures IP traffic at the network layer) connect the whole sites. For individual remote employees, a remote-access VPN with strong authentication lets them reach internal resources through a controlled gateway. Tunneling carries the private traffic inside the encrypted connection. A modern alternative for a distributed workforce is a SASE model, which delivers both the networking (SD-WAN) and the security close to users from the cloud edge, rather than backhauling all traffic to headquarters."
+    },
+    {
+      "scenario": "A clinic is replacing its old network. The design team must decide how an intrusion-prevention appliance on the internet link should behave if it crashes, and how administrators should reach the patient-records servers in a protected zone.",
+      "analysis": "The IPS must be inline to block attacks, which makes its failure mode a real decision. If the clinic decides that losing internet access during an outage would stop patient care, it may configure the IPS to fail open and add monitoring so a failure is noticed at once; if the records systems behind it are the priority, it should fail closed and be deployed as a redundant pair so a single failure does not cut service. For administration, the records zone should accept management connections only from a hardened jump server that requires multifactor authentication and records sessions, rather than from every administrator's workstation. This shrinks the attack surface and concentrates privileged access in one well-monitored place."
     }
   ],
   "exercises": [
@@ -942,6 +946,81 @@
           "explanation": "Cloud-delivered networking plus security at the edge is SASE."
         }
       ]
+    },
+    {
+      "id": "3.2-EX03",
+      "type": "classification",
+      "title": "Which access or protocol control?",
+      "instructions": "Choose the option that MOST directly fits each description.",
+      "axes": [
+        {
+          "name": "Option",
+          "options": [
+            "3.2-C16",
+            "3.2-C17",
+            "3.2-C21",
+            "3.2-C24",
+            "3.2-C27",
+            "3.2-C30"
+          ]
+        }
+      ],
+      "items": [
+        {
+          "prompt": "A switch learns two permitted hardware addresses for a desk socket and shuts the socket if a third appears.",
+          "accepted": [
+            [
+              "3.2-C30"
+            ]
+          ],
+          "explanation": "Limiting which MAC addresses may use a switch port is port security."
+        },
+        {
+          "prompt": "A laptop must present credentials to a RADIUS server through the switch before the port forwards its traffic.",
+          "accepted": [
+            [
+              "3.2-C16"
+            ]
+          ],
+          "explanation": "Authenticating before the port opens is 802.1X port-based access control."
+        },
+        {
+          "prompt": "The framework that lets certificate-based or tunnelled password methods be carried during that network login.",
+          "accepted": [
+            [
+              "3.2-C17"
+            ]
+          ],
+          "explanation": "EAP is the extensible framework that carries the chosen authentication method."
+        },
+        {
+          "prompt": "A filter that decides only by addresses, ports and TCP or UDP, without reading the content.",
+          "accepted": [
+            [
+              "3.2-C21"
+            ]
+          ],
+          "explanation": "Deciding on ports and protocols is Layer 4 filtering; reading content would be Layer 7."
+        },
+        {
+          "prompt": "Branch routers are managed from one console that picks broadband or cellular paths per application.",
+          "accepted": [
+            [
+              "3.2-C27"
+            ]
+          ],
+          "explanation": "Centrally managed, application-aware routing across several links between sites is SD-WAN."
+        },
+        {
+          "prompt": "IPv6 traffic from a lab is carried over an IPv4-only link by placing it inside IPv4 packets.",
+          "accepted": [
+            [
+              "3.2-C24"
+            ]
+          ],
+          "explanation": "Carrying IPv6 inside IPv4 packets is encapsulation: the traffic travels through a tunnel."
+        }
+      ]
     }
   ],
   "check_questions": [
@@ -1018,7 +1097,8 @@
     "Appliance categories overlap in practice: an NGFW may include IPS and web filtering, and a UTM bundles several of these functions; the distinctions here are the general ones.",
     "Specific protocol details (TLS versions, IPsec modes, EAP types) vary; the module gives the general roles rather than configuration specifics.",
     "Questions and examples are original and illustrate common practice; they are not configuration or vendor-specific guidance.",
-    "TLS 1.3 is cited from RFC 8446, which RFC 9846 (2026) obsoletes; the cited TLS facts are unchanged in RFC 9846 per the Phase 3 source check."
+    "TLS 1.3 is cited from RFC 8446, which RFC 9846 (2026) obsoletes; the cited TLS facts are unchanged in RFC 9846 per the Phase 3 source check.",
+    "FL-14 (2026-11-14): the concept explanations, the added examples, worked examples and exercises of this lesson were expanded by an AI agent (Claude Code) to teach beginners. They are AI-written, NOT yet independently reviewed and NOT human-verified; they follow the official objective and the sources listed here, and anything a source does not support should be treated as explanatory, not authoritative."
   ],
   "sources": [
     {
@@ -1199,6 +1279,18 @@
           {
             "summary": "Reviewer noted a duplicate concept id on the combined IDS/IPS comparison and the pool-wide medium/foundational difficulty convention; both are intentional and consistent across modules.",
             "resolution": "rejected_with_reason"
+          }
+        ]
+      },
+      {
+        "type": "agent_self_review",
+        "reviewer": "Claude Code author agent (FL-14)",
+        "date": "2026-11-14",
+        "outcome": "FL-14 lesson deepening of objective 3.2: every concept explanation rewritten to teach a beginner (what it is, how it works, why it matters, how it relates to neighbouring concepts), 1 worked example(s) and 1 exercise(s) added. Definitions, misconceptions, exam cues, source references and all questions unchanged. Checked by the author only against the official objective and the module's listed sources; awaiting independent review (module set to agent_draft).",
+        "findings": [
+          {
+            "summary": "New explanatory text is AI-written and not yet independently reviewed.",
+            "resolution": "retained_as_caveat"
           }
         ]
       }

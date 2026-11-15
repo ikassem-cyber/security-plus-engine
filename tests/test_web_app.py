@@ -184,6 +184,34 @@ class WebAppTests(unittest.TestCase):
         self.assertIn("Correct!", self.text(at))
         self.assertFalse(self.path.exists(), "knowledge checks are never written to quiz history")
 
+    def test_study_exercises_are_prompt_only(self):
+        """FL-14 (owner decision 2026-11-14): the Exercises tab lists prompts read-only; no answers, explanations,
+        verdicts, answer inputs or check buttons are shown, and nothing is written."""
+        from security_plus_engine import curriculum
+        at_objective = "1.1"
+        module = curriculum.load_module(at_objective)
+        at = self.app("Study")
+        text = self.text(at)
+        self.assertIn("Answers, explanations and feedback are **not shown**", text)
+        self.assertIn(f"--exercise {at_objective}", text)
+        labels = [e.label for e in at.expander]
+        for exercise in module["exercises"]:
+            self.assertIn(f"Exercise: {exercise['title']} ({len(exercise['items'])} prompts)", labels)
+            for item in exercise["items"]:
+                self.assertIn(item["prompt"], text)
+                self.assertNotIn(item["explanation"], text, "an exercise explanation must not be shown")
+        for verdict in ("Fully correct items", "Not the best fit", "Accepted:", "Why:"):
+            self.assertNotIn(verdict, text)
+        self.assertFalse([r for r in at.radio if (r.key or "").startswith("ex-")], "no answer inputs")
+        self.assertFalse([b for b in at.button if b.label == "Check answers"], "no grading button")
+        self.assertFalse(self.path.exists())
+
+    def test_study_note_points_to_reliable_pages(self):
+        """FL-14 (L-3): the knowledge-check note names reliable Study Release pages, not experimental ones."""
+        text = self.text(self.app("Study"))
+        self.assertIn("Saved, scored practice for this objective is in Sequential Learning and Objective Test", text)
+        self.assertNotIn("Saved, scored practice is in Adaptive Quiz and Spaced Review", text)
+
     def test_objective_1_3_lesson_and_checks_render(self):
         at = self.app("Study")
         at.selectbox(key="study-objective").set_value("1.3").run()
