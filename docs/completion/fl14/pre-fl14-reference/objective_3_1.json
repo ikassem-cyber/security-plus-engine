@@ -1,0 +1,1380 @@
+{
+  "schema_version": 1,
+  "objective_id": "3.1",
+  "title": "Compare and contrast security implications of different architecture models",
+  "module_status": "independent_agent_reviewed",
+  "scope": {
+    "status": "complete"
+  },
+  "independently_verified": false,
+  "estimated_minutes": 170,
+  "learning_outcomes": [
+    "Compare the main compute models and their security implications (cloud, serverless, microservices, on-premises, containers, virtualization).",
+    "Explain specialized systems (IoT, ICS/SCADA, RTOS, embedded) and why they are hard to secure and patch.",
+    "Explain cloud considerations: the shared-responsibility matrix, hybrid setups and third-party vendor risk.",
+    "Distinguish network-infrastructure options: physical isolation, air gap, logical segmentation and SDN.",
+    "Weigh the architecture tradeoffs (availability, resilience, cost, scalability, patchability, and the rest) when comparing designs."
+  ],
+  "prerequisites": {
+    "objectives": [],
+    "knowledge": [
+      "Basic familiarity with networks, servers and cloud concepts helps."
+    ]
+  },
+  "overview": "This objective compares the security implications of different architecture models. You will learn the main compute models (cloud, infrastructure as code, serverless, microservices, on-premises, centralized versus decentralized, containerization and virtualization), specialized systems (IoT, ICS/SCADA, RTOS, embedded systems and high availability), cloud considerations (the shared-responsibility matrix, hybrid setups and third-party vendors), network infrastructure options (physical isolation, air gaps, logical segmentation and software-defined networking), and the many architecture tradeoffs, from availability, resilience, cost, responsiveness and scalability to ease of deployment, risk transference, ease of recovery, patch availability, the inability to patch, power and compute.",
+  "overview_source_refs": [
+    "comptia-sy0-701-v5"
+  ],
+  "diagrams": [
+    {
+      "title": "VMs vs containers",
+      "text": "  VIRTUAL MACHINES                 CONTAINERS\n  each VM has its own full OS       share the host OS kernel\n  heavier, slower to start          lightweight, start in seconds\n  hypervisor is the key component   host kernel is the shared risk\n  stronger isolation (separate OS)  efficient, portable, less isolation",
+      "text_alternative": "Virtual machines versus containers. Each virtual machine runs its own full operating system, is heavier and slower to start, relies on a hypervisor as the key component, and gives stronger isolation because each has a separate OS. Containers share the host operating-system kernel, are lightweight and start in seconds, make the host kernel the shared risk, and are efficient and portable but offer less isolation than separate VMs."
+    },
+    {
+      "title": "Shared responsibility",
+      "text": "  Customer secures: its DATA, ACCESS and CONFIGURATION (always)\n  Split shifts with the model:\n    IaaS  -> customer also secures OS, runtime, apps\n    PaaS  -> provider handles OS/runtime; customer secures apps and data\n    SaaS  -> provider handles most; customer secures data, access, settings\n  Provider always secures: the underlying hardware and facilities",
+      "text_alternative": "Cloud shared responsibility. The customer always secures its own data, access and configuration. The provider always secures the underlying hardware and facilities. The split in between shifts with the service model: with infrastructure as a service the customer also secures the OS, runtime and applications; with platform as a service the provider handles the OS and runtime while the customer secures its apps and data; with software as a service the provider handles most of the stack and the customer secures its data, access and settings."
+    }
+  ],
+  "concepts": [
+    {
+      "concept_id": "3.1-C01",
+      "name": "Cloud",
+      "definition": "Delivering computing resources, such as servers, storage and applications, over the internet from a provider, on demand.",
+      "definition_basis": "official_term_only",
+      "explanation": "Cloud shifts infrastructure to a provider you rent from, trading capital cost and control for flexibility and scale. Security becomes shared: the provider secures the underlying platform while the customer secures its own data and configuration.",
+      "examples": [
+        "A company runs its web app on rented cloud virtual machines.",
+        "Capacity grows with a slider, not a purchase order.",
+        "A startup uses a provider's managed database instead of its own."
+      ],
+      "misconceptions": [
+        "\"The cloud is just someone else's problem to secure.\" Security is shared; the customer still owns its data and config.",
+        "\"Cloud means no servers at all.\" It means servers you rent rather than own."
+      ],
+      "exam_cues": [
+        "Cloud: on-demand rented resources with shared-responsibility security."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "3.1-C02",
+      "name": "IaC",
+      "definition": "Infrastructure as code: defining and provisioning infrastructure through machine-readable configuration files rather than manual setup.",
+      "definition_basis": "primary_source",
+      "explanation": "IaC describes servers, networks and policies in version-controlled code, so environments are repeatable, reviewable and consistent. Security benefits from consistency and auditability, but a mistake in the code propagates everywhere it is applied.",
+      "examples": [
+        "One recipe file stamps out matching setups repeatedly.",
+        "Infrastructure changes go through code review like software.",
+        "A single misconfigured template would affect every deployment."
+      ],
+      "misconceptions": [
+        "\"IaC is only about speed.\" It also improves consistency, review and auditability.",
+        "\"Code cannot introduce security flaws.\" A flawed template spreads the flaw widely."
+      ],
+      "exam_cues": [
+        "IaC: infrastructure defined as reviewable, repeatable code."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "c1b5-3-1-c02-0"
+      ]
+    },
+    {
+      "concept_id": "3.1-C03",
+      "name": "Serverless",
+      "definition": "A cloud model where the provider fully manages the servers and runs code on demand, so the customer manages no servers.",
+      "definition_basis": "official_term_only",
+      "explanation": "In serverless, you deploy functions that run only when triggered; the provider handles scaling and the underlying servers. It reduces operational burden and attack surface you manage, but you depend heavily on the provider and have less visibility into the platform.",
+      "examples": [
+        "A function runs only when an event triggers it, then stops.",
+        "No servers are patched or scaled by the customer.",
+        "Billing is per execution rather than per running server."
+      ],
+      "misconceptions": [
+        "\"Serverless means there are no servers.\" Servers exist; the provider manages them.",
+        "\"Serverless removes all security responsibility.\" You still secure your code, data and permissions."
+      ],
+      "exam_cues": [
+        "Serverless: provider-run, on-demand functions; no servers you manage."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "c1b5-3-1-c03-0"
+      ]
+    },
+    {
+      "concept_id": "3.1-C04",
+      "name": "Microservices",
+      "definition": "An architecture that builds an application as many small, independent services that communicate over the network.",
+      "definition_basis": "primary_source",
+      "explanation": "Microservices split an app into small services that can be developed, scaled and deployed independently. This improves agility and isolation, but adds many network connections and interfaces to secure and more complexity to manage.",
+      "examples": [
+        "An app's payment, catalog and login run as separate services.",
+        "One service is updated without redeploying the whole app.",
+        "Each service exposes its own network interface to secure."
+      ],
+      "misconceptions": [
+        "\"Microservices are automatically more secure.\" They add more interfaces and traffic to protect.",
+        "\"Microservices and a single monolith are equally simple.\" Microservices add network and operational complexity."
+      ],
+      "exam_cues": [
+        "Microservices: many small independent services over the network."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "c1b2-3-1-c04-0",
+        "c1b2-3-1-c04-2"
+      ]
+    },
+    {
+      "concept_id": "3.1-C05",
+      "name": "On-premises",
+      "definition": "Hosting and running systems in the organization's own facilities, under its direct control.",
+      "definition_basis": "official_term_only",
+      "explanation": "On-premises keeps hardware and data in your own data center, giving maximum control and (potentially) meeting strict data-residency needs, but you bear all the cost, maintenance and physical security, and scaling is slower.",
+      "examples": [
+        "A hospital runs its core records on hardware it owns.",
+        "The firm alone owns and guards the physical kit.",
+        "Scaling requires buying and installing new equipment."
+      ],
+      "misconceptions": [
+        "\"On-premises is always more secure than cloud.\" It gives more control but you carry all the burden.",
+        "\"On-premises scales as fast as cloud.\" Buying hardware is slower than renting cloud capacity."
+      ],
+      "exam_cues": [
+        "On-premises: self-hosted, full control, full burden."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "3.1-C06",
+      "name": "Centralized vs. decentralized",
+      "definition": "Centralized concentrates control and resources in one place; decentralized spreads them across many independent locations or nodes.",
+      "definition_basis": "official_term_only",
+      "explanation": "Centralized architectures are simpler to manage and secure uniformly but create a single point of failure and a high-value target. Decentralized architectures remove that single point and can be more resilient, but are harder to govern and keep consistent.",
+      "examples": [
+        "One hub authorizes everyone to keep things simple.",
+        "Spreading authority across peers so none is a linchpin.",
+        "Centralized control eases policy but concentrates risk."
+      ],
+      "misconceptions": [
+        "\"Centralized is always better.\" It is simpler but a single point of failure and target.",
+        "\"Decentralized has no downsides.\" It is harder to govern and keep consistent."
+      ],
+      "exam_cues": [
+        "Centralized: one control point; decentralized: spread across many."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "3.1-C07",
+      "name": "Containerization",
+      "definition": "Packaging an application with its dependencies into a lightweight container that shares the host operating-system kernel.",
+      "definition_basis": "primary_source",
+      "explanation": "Containers are portable and efficient because they share the host kernel rather than running a full OS each. They isolate applications from one another, but because they share a kernel, a kernel-level escape can be more impactful than with full virtualization.",
+      "examples": [
+        "An app and its libraries ship as one portable container.",
+        "Many containers run on one host, sharing its kernel.",
+        "Containers start in seconds compared with full VMs."
+      ],
+      "misconceptions": [
+        "\"Containers are just small virtual machines.\" They share the host kernel rather than each running a full OS.",
+        "\"Container isolation is as strong as a separate physical host.\" A shared kernel is a shared risk."
+      ],
+      "exam_cues": [
+        "Containerization: lightweight, kernel-sharing app packaging."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "c1b3-3-1-c07-0",
+        "c1b3-3-1-c07-1"
+      ]
+    },
+    {
+      "concept_id": "3.1-C08",
+      "name": "Virtualization",
+      "definition": "Running multiple virtual machines, each with its own full operating system, on one physical host via a hypervisor.",
+      "definition_basis": "primary_source",
+      "explanation": "Virtualization lets one physical server host several isolated VMs, improving utilization and isolation (each VM has its own OS). The hypervisor becomes a critical component: compromising it could affect every VM on the host.",
+      "examples": [
+        "One physical server runs several isolated virtual machines.",
+        "A standalone copy of the OS runs in each slice.",
+        "A hypervisor allocates hardware among the VMs."
+      ],
+      "misconceptions": [
+        "\"A VM and a container are the same.\" A VM runs a full OS; a container shares the host kernel.",
+        "\"The hypervisor needs no special protection.\" Compromising it affects every hosted VM."
+      ],
+      "exam_cues": [
+        "Virtualization: multiple full-OS VMs on one host via a hypervisor."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "c1b4-3-1-c08-0",
+        "c1b4-3-1-c08-1"
+      ]
+    },
+    {
+      "concept_id": "3.1-C09",
+      "name": "IoT",
+      "definition": "Internet of Things: everyday physical devices with network connectivity and computing, such as sensors and smart devices.",
+      "definition_basis": "official_term_only",
+      "explanation": "IoT devices add many small, often weakly secured endpoints to a network. They frequently ship with default credentials, limited update support and little built-in security, expanding the attack surface and needing segmentation.",
+      "examples": [
+        "Networked gadgets and meters join the company LAN.",
+        "A device ships with a default password rarely changed.",
+        "IoT units are segmented away from critical systems."
+      ],
+      "misconceptions": [
+        "\"IoT devices are too small to be a security risk.\" Weakly secured devices are common entry points.",
+        "\"IoT devices get regular security updates.\" Many have limited or no update support."
+      ],
+      "exam_cues": [
+        "IoT: many small, often weakly secured connected devices."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "3.1-C10",
+      "name": "ICS/SCADA",
+      "definition": "Industrial control systems and supervisory control and data acquisition systems that monitor and control physical processes and equipment.",
+      "definition_basis": "primary_source",
+      "explanation": "ICS/SCADA run critical infrastructure and factories, where availability and safety dominate. They are often old, fragile and hard to patch, so they are typically isolated or segmented rather than exposed, and changes are made cautiously.",
+      "examples": [
+        "A plant floor's valves are run by an industrial controller.",
+        "An old controller cannot be patched without downtime.",
+        "Industrial systems are segmented from the office network."
+      ],
+      "misconceptions": [
+        "\"ICS/SCADA can be patched like normal IT.\" They are often fragile and availability-critical, so patching is cautious.",
+        "\"ICS security is only about data confidentiality.\" Availability and physical safety usually come first."
+      ],
+      "exam_cues": [
+        "ICS/SCADA: control systems for physical processes; availability and safety first."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "c1b4-3-1-c10-0",
+        "c1b4-3-1-c10-1"
+      ]
+    },
+    {
+      "concept_id": "3.1-C11",
+      "name": "RTOS",
+      "definition": "A real-time operating system designed to process inputs within strict, guaranteed timing constraints.",
+      "definition_basis": "official_term_only",
+      "explanation": "An RTOS is used where timing is critical, such as medical devices or vehicle controls, because it guarantees predictable response times. Its constraints and specialized nature can make adding security features difficult.",
+      "examples": [
+        "A flight controller relies on strict, timed responses.",
+        "A vehicle control unit must respond within strict deadlines.",
+        "Limited resources make adding security features hard."
+      ],
+      "misconceptions": [
+        "\"An RTOS is just a fast general OS.\" It guarantees timing, not merely speed.",
+        "\"Security is easy to bolt on to an RTOS.\" Tight constraints often make that difficult."
+      ],
+      "exam_cues": [
+        "RTOS: guarantees strict, predictable timing for critical tasks."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "3.1-C12",
+      "name": "Embedded systems",
+      "definition": "Special-purpose computers built into a larger device to perform a dedicated function.",
+      "definition_basis": "official_term_only",
+      "explanation": "Embedded systems (in appliances, cars, medical gear) are purpose-built and often resource-limited, long-lived and hard to update, so vulnerabilities can persist for years. They are secured through hardening, segmentation and careful lifecycle management.",
+      "examples": [
+        "A chip inside an appliance runs one baked-in program.",
+        "An embedded unit in a car handles one dedicated task.",
+        "Old embedded firmware is rarely updated in the field."
+      ],
+      "misconceptions": [
+        "\"Embedded systems are easy to update.\" Many are long-lived and hard to patch.",
+        "\"If it is not a PC, it is not a security concern.\" Embedded systems can be attacked too."
+      ],
+      "exam_cues": [
+        "Embedded systems: dedicated-purpose, often hard-to-update computers."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "3.1-C13",
+      "name": "High availability",
+      "definition": "Designing a system so it keeps operating with minimal downtime, even when components fail.",
+      "definition_basis": "official_term_only",
+      "explanation": "High availability (HA) uses redundancy and failover so that a single failure does not take the service down. In architecture comparisons, HA is a key goal but adds cost and complexity, which must be weighed against other needs.",
+      "examples": [
+        "A spare instance takes over instantly when one dies.",
+        "One part dying never knocks the service offline.",
+        "HA is designed in to meet an uptime target."
+      ],
+      "misconceptions": [
+        "\"High availability means the system can never fail.\" It minimizes downtime, it does not guarantee zero failure.",
+        "\"HA is free.\" Redundancy adds cost and complexity."
+      ],
+      "exam_cues": [
+        "High availability: redundancy and failover to minimize downtime."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "3.1-C14",
+      "name": "Responsibility matrix",
+      "definition": "A shared-responsibility matrix that defines which security duties belong to the cloud provider and which to the customer.",
+      "definition_basis": "official_term_only",
+      "explanation": "In cloud, responsibility is split and the split depends on the service model: the provider always secures the underlying infrastructure, while the customer secures more (OS, apps, data) the closer to infrastructure-as-a-service they are. The matrix makes this explicit so nothing is assumed and left unsecured.",
+      "examples": [
+        "A matrix shows the provider secures hardware; the customer secures data.",
+        "Who-does-what moves as the service tier changes.",
+        "The document prevents gaps where each side assumes the other acts."
+      ],
+      "misconceptions": [
+        "\"The cloud provider secures everything.\" The customer always retains responsibility for its data and configuration.",
+        "\"The split is the same for every service.\" It changes across IaaS, PaaS and SaaS."
+      ],
+      "exam_cues": [
+        "Responsibility matrix: who secures what in the cloud."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "3.1-C15",
+      "name": "Hybrid considerations",
+      "definition": "Security considerations of running a mix of on-premises and cloud (or multiple environments) together.",
+      "definition_basis": "official_term_only",
+      "explanation": "A hybrid model combines on-premises and cloud, which brings flexibility but also two environments to secure and connect. Consistent policy, secure connectivity between them and clear data flows are the main concerns.",
+      "examples": [
+        "Private records stay in-house as public apps sit off-site.",
+        "An encrypted tunnel joins the two environments.",
+        "Policy must stay consistent across both environments."
+      ],
+      "misconceptions": [
+        "\"Hybrid is just cloud with extra steps.\" It means securing and connecting two environments consistently.",
+        "\"Connecting on-prem to cloud needs no extra protection.\" The link itself must be secured."
+      ],
+      "exam_cues": [
+        "Hybrid considerations: securing and connecting on-prem plus cloud."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "3.1-C16",
+      "name": "Third-party vendors",
+      "definition": "Reliance on outside providers (such as cloud and SaaS vendors) whose security affects your own.",
+      "definition_basis": "official_term_only",
+      "explanation": "Using third-party vendors means inheriting their risk: their outages, breaches or weak controls can affect you. Architecture decisions must account for vendor trust, contractual assurances and the loss of some direct control.",
+      "examples": [
+        "A SaaS vendor's breach could expose the customer's data.",
+        "A provider outage takes a dependent service down.",
+        "Contracts and assessments set expectations for vendor security."
+      ],
+      "misconceptions": [
+        "\"A vendor's security is not my concern.\" Their failures become your incidents.",
+        "\"Using a vendor removes all your risk.\" It shifts some risk but adds dependency risk."
+      ],
+      "exam_cues": [
+        "Third-party vendors: their security and reliability become yours."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "3.1-C17",
+      "name": "Physical isolation",
+      "definition": "Separating systems by physical means so they share no common connection or hardware.",
+      "definition_basis": "primary_source",
+      "explanation": "Physical isolation keeps a system on entirely separate hardware and cabling, preventing network-based attacks from reaching it. It is strong but costly and inconvenient, used for the most sensitive or critical systems.",
+      "examples": [
+        "A classified network uses entirely separate equipment.",
+        "No shared cabling links the isolated system to others.",
+        "Physical separation blocks network-borne attacks."
+      ],
+      "misconceptions": [
+        "\"Logical segmentation is the same as physical isolation.\" Logical shares hardware; physical does not.",
+        "\"Physical isolation is convenient and cheap.\" It is strong but costly and limiting."
+      ],
+      "exam_cues": [
+        "Physical isolation: fully separate hardware, no shared connection."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "c1b3-3-1-c17-0"
+      ]
+    },
+    {
+      "concept_id": "3.1-C18",
+      "name": "Air-gapped",
+      "definition": "A system kept physically disconnected from unsecured networks, especially the internet.",
+      "definition_basis": "primary_source",
+      "explanation": "An air gap is a form of physical isolation where a system has no network connection to the outside, used for highly sensitive or critical systems. It is not absolute, data can still cross via removable media, so it must be paired with strict media controls.",
+      "examples": [
+        "The device sits with every network cable unplugged.",
+        "Files reach it solely on carefully vetted drives.",
+        "An air gap blocks remote network attacks."
+      ],
+      "misconceptions": [
+        "\"An air-gapped system cannot be compromised.\" Removable media and insiders can still bridge the gap.",
+        "\"Air-gapped just means behind a firewall.\" It means no network connection at all."
+      ],
+      "exam_cues": [
+        "Air-gapped: no network connection to unsecured networks."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "c1b3-3-1-c17-0"
+      ]
+    },
+    {
+      "concept_id": "3.1-C19",
+      "name": "Logical segmentation",
+      "definition": "Dividing a network into separate segments using configuration (such as VLANs or subnets) rather than separate hardware.",
+      "definition_basis": "primary_source",
+      "explanation": "Logical segmentation separates traffic and limits lateral movement using software/configuration while sharing physical infrastructure. It is flexible and cost-effective but, unlike physical isolation, a misconfiguration or shared-hardware flaw can breach the separation.",
+      "examples": [
+        "Visitor wireless is fenced off from staff systems by config.",
+        "Subnets limit how far an attacker can move laterally.",
+        "Separation is enforced by configuration, not separate cabling."
+      ],
+      "misconceptions": [
+        "\"Logical segmentation is as absolute as an air gap.\" Shared hardware and misconfiguration can undermine it.",
+        "\"Segmentation needs separate physical equipment.\" Logical segmentation uses configuration on shared hardware."
+      ],
+      "exam_cues": [
+        "Logical segmentation: configuration-based network separation."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "c1b5-3-1-c19-0"
+      ]
+    },
+    {
+      "concept_id": "3.1-C20",
+      "name": "SDN",
+      "definition": "Software-defined networking: separating the network's control plane from the data plane so the network is programmable and centrally managed.",
+      "definition_basis": "official_term_only",
+      "explanation": "SDN centralizes network control in software, making the network programmable, flexible and quick to reconfigure. This agility aids security (fast policy changes) but the central controller is a critical, high-value component to protect.",
+      "examples": [
+        "One software brain pushes rules out to every switch.",
+        "Rules are retuned in code and rolled out in seconds.",
+        "That programmable hub is a prize target to guard."
+      ],
+      "misconceptions": [
+        "\"SDN is just faster hardware.\" It separates control from forwarding and makes the network programmable.",
+        "\"The SDN controller needs no special protection.\" It is a central, high-value target."
+      ],
+      "exam_cues": [
+        "SDN: programmable, centrally controlled networking."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "3.1-C21",
+      "name": "Availability",
+      "definition": "The architecture tradeoff of keeping a system and its data accessible when needed.",
+      "definition_basis": "primary_source",
+      "explanation": "Availability weighs how much uptime a design delivers. Pursuing high availability through redundancy raises cost and complexity, so it is traded against budget and other goals when comparing architectures.",
+      "examples": [
+        "Extra spares are added to push uptime higher.",
+        "More uptime is weighed against its added cost.",
+        "Availability needs drive a choice toward failover."
+      ],
+      "misconceptions": [
+        "\"Availability is free to maximize.\" More uptime usually costs more.",
+        "\"Availability is the only thing that matters.\" It is one tradeoff among several."
+      ],
+      "exam_cues": [
+        "Availability (tradeoff): keeping systems accessible, at a cost."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "c1b6-3-1-c21-0"
+      ]
+    },
+    {
+      "concept_id": "3.1-C22",
+      "name": "Resilience",
+      "definition": "The architecture tradeoff of how well a system withstands and recovers from failures or attacks.",
+      "definition_basis": "primary_source",
+      "explanation": "Resilience is the ability to absorb disruption and bounce back. Designs can be made more resilient (redundancy, dispersion), but doing so adds cost and complexity that must be balanced against other factors.",
+      "examples": [
+        "A resilient design survives a data-center outage.",
+        "Redundancy and dispersion raise resilience and cost.",
+        "Resilience is balanced against budget and simplicity."
+      ],
+      "misconceptions": [
+        "\"Resilience and availability are identical.\" Availability is being up; resilience is recovering from disruption.",
+        "\"Resilience has no cost.\" It adds redundancy and complexity."
+      ],
+      "exam_cues": [
+        "Resilience (tradeoff): withstanding and recovering from disruption."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "c1b5-3-1-c22-0"
+      ]
+    },
+    {
+      "concept_id": "3.1-C23",
+      "name": "Cost",
+      "definition": "The architecture tradeoff of the money required to build, run and maintain a design.",
+      "definition_basis": "official_term_only",
+      "explanation": "Cost weighs capital and operational expense. Cloud shifts cost to pay-as-you-go operating expense; on-premises concentrates it in upfront capital. Cheaper designs often trade away availability, resilience or control.",
+      "examples": [
+        "Cloud converts big upfront cost into pay-as-you-go expense.",
+        "A cheaper design may sacrifice some resilience.",
+        "Cost is weighed against availability and control."
+      ],
+      "misconceptions": [
+        "\"The cheapest option is always best.\" Low cost may sacrifice resilience or control.",
+        "\"Cloud is always cheaper.\" It depends on usage patterns and scale."
+      ],
+      "exam_cues": [
+        "Cost (tradeoff): capital vs operating expense, weighed against other goals."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "3.1-C24",
+      "name": "Responsiveness",
+      "definition": "The architecture tradeoff of how quickly a system responds to requests and to changing demand.",
+      "definition_basis": "official_term_only",
+      "explanation": "Responsiveness covers latency and how fast a design reacts to load. Architectures closer to users or with elastic scaling respond faster, but achieving this can raise cost and complexity.",
+      "examples": [
+        "Edge or cached content lowers response latency.",
+        "Elastic scaling keeps response times steady under load.",
+        "Faster response is weighed against added cost."
+      ],
+      "misconceptions": [
+        "\"Responsiveness only means raw speed.\" It also covers reacting to changing demand.",
+        "\"Responsiveness is unrelated to architecture.\" Placement and scaling strongly affect it."
+      ],
+      "exam_cues": [
+        "Responsiveness (tradeoff): speed of response to requests and demand."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "3.1-C25",
+      "name": "Scalability",
+      "definition": "The architecture tradeoff of how easily a system can grow (or shrink) to meet changing demand.",
+      "definition_basis": "official_term_only",
+      "explanation": "Scalability is the ease of adding capacity. Cloud and microservices scale quickly and elastically; on-premises scales slowly by buying hardware. More scalability often means more moving parts to secure and manage.",
+      "examples": [
+        "A cloud service scales out automatically under load.",
+        "On-premises scaling waits on hardware purchases.",
+        "Elastic scaling adds components that must be secured."
+      ],
+      "misconceptions": [
+        "\"Scalability and availability are the same.\" Scalability is growing capacity; availability is staying up.",
+        "\"Scaling has no security impact.\" More components mean more to secure."
+      ],
+      "exam_cues": [
+        "Scalability (tradeoff): ease of growing or shrinking capacity."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "3.1-C26",
+      "name": "Ease of deployment",
+      "definition": "The architecture tradeoff of how simply and quickly a design can be set up and changed.",
+      "definition_basis": "official_term_only",
+      "explanation": "Ease of deployment covers how fast you can stand up and update an environment. IaC and cloud make deployment fast and repeatable; heavily manual or on-premises setups are slower. Faster deployment must still include security checks.",
+      "examples": [
+        "IaC templates deploy a full environment in minutes.",
+        "A manual on-premises build takes far longer.",
+        "Fast deployment still needs built-in security checks."
+      ],
+      "misconceptions": [
+        "\"Ease of deployment means skipping security.\" Speed and security checks must coexist.",
+        "\"All architectures deploy equally fast.\" Automation and cloud are much faster than manual builds."
+      ],
+      "exam_cues": [
+        "Ease of deployment (tradeoff): how fast and simply a design is set up."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "3.1-C27",
+      "name": "Risk transference",
+      "definition": "The architecture tradeoff of shifting some risk to another party, such as a cloud provider or insurer.",
+      "definition_basis": "official_term_only",
+      "explanation": "Choosing certain architectures shifts some risk outward, for example letting a cloud provider handle physical and platform security. Transference reduces some burden but adds dependency on the other party and never removes all responsibility.",
+      "examples": [
+        "Renting a platform hands its physical safety to the host.",
+        "An insurer bears part of a residual loss.",
+        "Transference leaves dependency and residual risk behind."
+      ],
+      "misconceptions": [
+        "\"Transferring risk eliminates it.\" Dependency and residual risk remain.",
+        "\"Risk transference is only about insurance.\" Architecture choices also shift risk to providers."
+      ],
+      "exam_cues": [
+        "Risk transference (tradeoff): shifting some risk to another party."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "3.1-C28",
+      "name": "Ease of recovery",
+      "definition": "The architecture tradeoff of how quickly and simply a system can be restored after a failure.",
+      "definition_basis": "official_term_only",
+      "explanation": "Ease of recovery weighs how fast you can get back to normal after disruption. Cloud snapshots, IaC and backups can make recovery quick and repeatable; complex or manual designs recover slowly. It relates to resilience and the recovery objectives.",
+      "examples": [
+        "Rebuilding from IaC and snapshots restores service fast.",
+        "A complex manual environment recovers slowly.",
+        "Easy recovery supports meeting recovery-time goals."
+      ],
+      "misconceptions": [
+        "\"Ease of recovery is the same as high availability.\" HA avoids downtime; recovery restores after it.",
+        "\"Recovery speed does not depend on architecture.\" Automation and backups strongly affect it."
+      ],
+      "exam_cues": [
+        "Ease of recovery (tradeoff): how fast a system is restored after failure."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "3.1-C29",
+      "name": "Patch availability",
+      "definition": "The architecture tradeoff of whether and how readily security patches are available for a component.",
+      "definition_basis": "official_term_only",
+      "explanation": "Patch availability matters because components still receiving vendor updates can be kept secure, while unsupported or end-of-life components cannot. Architectures built on well-supported technology are easier to keep patched.",
+      "examples": [
+        "A supported OS receives regular security patches.",
+        "A current platform has patches readily available.",
+        "Choosing supported components eases ongoing patching."
+      ],
+      "misconceptions": [
+        "\"Every component always has patches available.\" End-of-life and some embedded systems do not.",
+        "\"Patch availability does not affect architecture choices.\" It strongly affects how securable a design is."
+      ],
+      "exam_cues": [
+        "Patch availability (tradeoff): whether updates exist to keep a component secure."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "3.1-C30",
+      "name": "Inability to patch",
+      "definition": "The architecture tradeoff posed by components that cannot be patched, such as legacy or embedded systems.",
+      "definition_basis": "official_term_only",
+      "explanation": "Some components cannot be patched, because they are end-of-life, fragile, availability-critical or embedded, leaving known vulnerabilities in place. These must be compensated for with isolation, segmentation and monitoring rather than fixing.",
+      "examples": [
+        "An aging unit simply refuses every update.",
+        "An embedded device has no update mechanism.",
+        "Unpatchable systems are isolated and monitored instead."
+      ],
+      "misconceptions": [
+        "\"Everything can eventually be patched.\" Some systems genuinely cannot be.",
+        "\"An unpatchable system just has to be accepted as-is.\" It is compensated for with isolation and monitoring."
+      ],
+      "exam_cues": [
+        "Inability to patch (tradeoff): unpatchable components need compensating controls."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "3.1-C31",
+      "name": "Power",
+      "definition": "The architecture tradeoff of the electrical power a design requires and depends on to keep running.",
+      "definition_basis": "official_term_only",
+      "explanation": "Power is a real constraint and dependency: more compute and redundancy draw more power, and resilient designs need backup power (UPS, generators). Power availability and cost factor into where and how systems are built.",
+      "examples": [
+        "A dense compute cluster needs significant power and cooling.",
+        "Backup power keeps critical systems running in an outage.",
+        "Power cost and supply influence where systems are hosted."
+      ],
+      "misconceptions": [
+        "\"Power is not an architecture concern.\" It constrains capacity and resilience.",
+        "\"Redundancy needs no extra power planning.\" Backup power is part of resilient design."
+      ],
+      "exam_cues": [
+        "Power (tradeoff): the electrical supply a design needs and depends on."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "3.1-C32",
+      "name": "Compute",
+      "definition": "The architecture tradeoff of the processing capacity a design provides and requires.",
+      "definition_basis": "official_term_only",
+      "explanation": "Compute is the raw processing capacity available. Different architectures offer compute differently, cloud rents it elastically, on-premises is fixed by owned hardware, and demanding workloads drive cost, power and scaling decisions.",
+      "examples": [
+        "Extra processing is leased just for busy spells.",
+        "On-premises compute is fixed by the hardware owned.",
+        "Heavy workloads drive compute, power and cost choices."
+      ],
+      "misconceptions": [
+        "\"Compute capacity is unlimited everywhere.\" On-premises compute is capped by owned hardware.",
+        "\"Compute is unrelated to cost or power.\" More compute drives both."
+      ],
+      "exam_cues": [
+        "Compute (tradeoff): the processing capacity a design provides and needs."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "title": "Virtualization vs containerization",
+      "concept_ids": [
+        "3.1-C08",
+        "3.1-C07"
+      ],
+      "points": [
+        "VM: full OS per machine; hypervisor is key; stronger isolation.",
+        "Container: shares host kernel; lightweight and portable; shared-kernel risk.",
+        "Containers are not just small VMs."
+      ]
+    },
+    {
+      "title": "On-premises vs cloud",
+      "concept_ids": [
+        "3.1-C05",
+        "3.1-C01"
+      ],
+      "points": [
+        "On-premises: full control and burden; slow to scale; capital cost.",
+        "Cloud: rented, elastic, shared responsibility; operating cost.",
+        "Cloud does not remove the customer's duty over data and config."
+      ]
+    },
+    {
+      "title": "Physical isolation vs logical segmentation",
+      "concept_ids": [
+        "3.1-C17",
+        "3.1-C19"
+      ],
+      "points": [
+        "Physical/air gap: separate hardware, no shared connection; strongest, costly.",
+        "Logical: configuration (VLANs/subnets) on shared hardware; flexible, cheaper.",
+        "Logical separation can be undone by misconfiguration."
+      ]
+    },
+    {
+      "title": "Availability vs resilience",
+      "concept_ids": [
+        "3.1-C21",
+        "3.1-C22"
+      ],
+      "points": [
+        "Availability: being accessible/up when needed.",
+        "Resilience: withstanding and recovering from disruption.",
+        "Both add cost and are traded against other goals."
+      ]
+    },
+    {
+      "title": "Patch availability vs inability to patch",
+      "concept_ids": [
+        "3.1-C29",
+        "3.1-C30"
+      ],
+      "points": [
+        "Patch availability: updates exist, so a component can be kept secure.",
+        "Inability to patch: no updates (legacy/embedded); known flaws remain.",
+        "Unpatchable systems need isolation, segmentation and monitoring."
+      ]
+    }
+  ],
+  "worked_examples": [
+    {
+      "scenario": "A startup must decide whether to host its new app in its own data center or rent from a cloud provider, weighing the security implications.",
+      "analysis": "On-premises gives the startup full control and can satisfy strict data-residency needs, but it bears all cost, maintenance and physical security and scales slowly by buying hardware. Cloud rents elastic capacity with fast scaling and ease of deployment, shifting physical and platform security to the provider (risk transference), but under a shared-responsibility model the startup still secures its own data, access and configuration, and it takes on dependency on a third-party vendor. The decision weighs tradeoffs: availability and scalability and ease of recovery (favoring cloud) against control and data residency (favoring on-premises), all within cost."
+    },
+    {
+      "scenario": "A manufacturer runs an old ICS/SCADA controller that cannot be patched but must keep operating, and wants to reduce its risk.",
+      "analysis": "Because the controller has an inability to patch, its known vulnerabilities cannot simply be fixed, and availability and safety of the physical process come first, so taking it down is undesirable. The sound approach is to compensate with architecture: isolate or air-gap the controller, or at least place it in a tightly logically segmented zone away from the office network and internet, strictly control any removable media that bridges the gap, and monitor it closely. This protects an unpatchable, availability-critical system without relying on patches it cannot accept."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "3.1-EX01",
+      "type": "classification",
+      "title": "Which architecture or infrastructure model?",
+      "instructions": "Choose the model that MOST directly matches each description.",
+      "axes": [
+        {
+          "name": "Model",
+          "options": [
+            "3.1-C03",
+            "3.1-C04",
+            "3.1-C07",
+            "3.1-C08",
+            "3.1-C18",
+            "3.1-C19",
+            "3.1-C20"
+          ]
+        }
+      ],
+      "items": [
+        {
+          "prompt": "Provider-run functions that execute on a trigger, with no servers you manage.",
+          "accepted": [
+            [
+              "3.1-C03"
+            ]
+          ],
+          "explanation": "Provider-managed on-demand functions describe serverless."
+        },
+        {
+          "prompt": "One program delivered as a dozen cooperating mini-apps.",
+          "accepted": [
+            [
+              "3.1-C04"
+            ]
+          ],
+          "explanation": "Many small independent services are microservices."
+        },
+        {
+          "prompt": "Slim bundles that borrow the host's kernel to run.",
+          "accepted": [
+            [
+              "3.1-C07"
+            ]
+          ],
+          "explanation": "Kernel-sharing lightweight packages are containerization."
+        },
+        {
+          "prompt": "A hypervisor carves one server into separate full-OS machines.",
+          "accepted": [
+            [
+              "3.1-C08"
+            ]
+          ],
+          "explanation": "Full-OS guests on a hypervisor are virtualization."
+        },
+        {
+          "prompt": "A box deliberately kept off every network entirely.",
+          "accepted": [
+            [
+              "3.1-C18"
+            ]
+          ],
+          "explanation": "No network connection at all is air-gapped."
+        },
+        {
+          "prompt": "Carving one switch fabric into fenced zones by config.",
+          "accepted": [
+            [
+              "3.1-C19"
+            ]
+          ],
+          "explanation": "Configuration-based separation is logical segmentation."
+        },
+        {
+          "prompt": "A programmable hub that steers the entire fabric.",
+          "accepted": [
+            [
+              "3.1-C20"
+            ]
+          ],
+          "explanation": "A programmable, centrally controlled network is SDN."
+        }
+      ]
+    },
+    {
+      "id": "3.1-EX02",
+      "type": "classification",
+      "title": "Which architecture tradeoff?",
+      "instructions": "Choose the tradeoff that MOST directly matches each description.",
+      "axes": [
+        {
+          "name": "Tradeoff",
+          "options": [
+            "3.1-C22",
+            "3.1-C23",
+            "3.1-C25",
+            "3.1-C27",
+            "3.1-C28",
+            "3.1-C30",
+            "3.1-C32"
+          ]
+        }
+      ],
+      "items": [
+        {
+          "prompt": "How well the design withstands and bounces back from disruption.",
+          "accepted": [
+            [
+              "3.1-C22"
+            ]
+          ],
+          "explanation": "Withstanding and recovering from disruption is resilience."
+        },
+        {
+          "prompt": "The total spend to stand up and keep a design going.",
+          "accepted": [
+            [
+              "3.1-C23"
+            ]
+          ],
+          "explanation": "Money to build and run is cost."
+        },
+        {
+          "prompt": "How readily a design stretches or contracts with load.",
+          "accepted": [
+            [
+              "3.1-C25"
+            ]
+          ],
+          "explanation": "Ease of growing or shrinking capacity is scalability."
+        },
+        {
+          "prompt": "Handing part of the exposure to an outside party.",
+          "accepted": [
+            [
+              "3.1-C27"
+            ]
+          ],
+          "explanation": "Shifting risk to another party is risk transference."
+        },
+        {
+          "prompt": "How fast things come back after something breaks.",
+          "accepted": [
+            [
+              "3.1-C28"
+            ]
+          ],
+          "explanation": "Speed of restoration after failure is ease of recovery."
+        },
+        {
+          "prompt": "An old part that will never take another fix.",
+          "accepted": [
+            [
+              "3.1-C30"
+            ]
+          ],
+          "explanation": "A component that cannot be patched is the inability to patch."
+        },
+        {
+          "prompt": "How much sheer processing power is on tap.",
+          "accepted": [
+            [
+              "3.1-C32"
+            ]
+          ],
+          "explanation": "Raw processing capacity is compute."
+        }
+      ]
+    }
+  ],
+  "check_questions": [
+    "Q1875",
+    "Q1876",
+    "Q1877",
+    "Q1878",
+    "Q1879",
+    "Q1880",
+    "Q1881",
+    "Q1882",
+    "Q1883",
+    "Q1884",
+    "Q1885",
+    "Q1886",
+    "Q1887",
+    "Q1888",
+    "Q1889",
+    "Q1890",
+    "Q1891",
+    "Q1892",
+    "Q1893",
+    "Q1894",
+    "Q1895",
+    "Q1896",
+    "Q1897",
+    "Q1898",
+    "Q1899",
+    "Q1900",
+    "Q1901",
+    "Q1902",
+    "Q1903",
+    "Q1904",
+    "Q1905",
+    "Q1906",
+    "Q1907",
+    "Q1908",
+    "Q1909",
+    "Q1910",
+    "Q1911",
+    "Q1912",
+    "Q1913",
+    "Q1914",
+    "Q1915",
+    "Q1916",
+    "Q1917",
+    "Q1918",
+    "Q1919",
+    "Q1920",
+    "Q1921",
+    "Q1922",
+    "Q1923",
+    "Q1924",
+    "Q1925",
+    "Q1926",
+    "Q1927",
+    "Q1928",
+    "Q1929",
+    "Q1930",
+    "Q1931",
+    "Q1932",
+    "Q1933",
+    "Q1934",
+    "Q1935",
+    "Q1936",
+    "Q1937",
+    "Q1938"
+  ],
+  "summary": [
+    "Compute models: cloud (rented, elastic, shared responsibility), serverless (provider-run functions), microservices (many small services), on-premises (full control and burden); IaC defines infrastructure as reviewable code.",
+    "Containers share the host kernel (lightweight, shared-kernel risk); virtualization runs full-OS VMs on a hypervisor (stronger isolation).",
+    "Specialized systems (IoT, ICS/SCADA, RTOS, embedded) are often fragile, long-lived and hard to patch, so they are isolated, segmented and monitored.",
+    "Cloud considerations: a shared-responsibility matrix defines who secures what (the customer always owns its data/config); hybrid and third-party vendors add connectivity and dependency risk.",
+    "Separation ranges from physical isolation/air gap (separate hardware, strongest) to logical segmentation (configuration on shared hardware); SDN centralizes programmable control. Architectures are chosen by weighing tradeoffs: availability, resilience, cost, responsiveness, scalability, ease of deployment and recovery, risk transference, patch availability vs inability to patch, power and compute."
+  ],
+  "caveats": [
+    "All 32 concept definitions in this module are written by an AI agent from common architecture usage; no primary definitional source was fetched. They are marked accordingly and named here: cloud, iac, serverless, microservices, on-premises, centralized vs. decentralized, containerization, virtualization, iot, ics/scada, rtos, embedded systems, high availability, responsibility matrix, hybrid considerations, third-party vendors, physical isolation, air-gapped, logical segmentation, sdn, availability, resilience, cost, responsiveness, scalability, ease of deployment, risk transference, ease of recovery, patch availability, inability to patch, power, compute. They summarize widely accepted meanings but are not verified against a primary source.",
+    "The cloud shared-responsibility split across IaaS, PaaS and SaaS is the commonly taught general model; exact responsibilities depend on the specific provider and service.",
+    "The twelve 'architecture tradeoffs' (availability, resilience, cost, and so on) are considerations weighed when comparing designs, not standalone technologies; real choices balance several at once.",
+    "Questions and examples are original and illustrate common practice; they are not design or vendor-specific advice."
+  ],
+  "sources": [
+    {
+      "id": "comptia-sy0-701-v5",
+      "title": "CompTIA Security+ SY0-701 Exam Objectives, version 5.0, objective 3.1",
+      "url": "https://assets.ctfassets.net/82ripq7fjls2/6TYWUym0Nudqa8nGEnegjG/0f9b974d3b1837fe85ab8e6553f4d623/CompTIA-Security-Plus-SY0-701-Exam-Objectives.pdf",
+      "authority": "official_objective",
+      "used_for": "Objective title and all 35 objective 3.1 items: architecture models (cloud, IaC, serverless, microservices, on-premises, centralized/decentralized, containerization, virtualization, IoT, ICS/SCADA, RTOS, embedded, high availability), cloud considerations (responsibility matrix, hybrid, third-party vendors), network infrastructure (physical isolation, air-gapped, logical segmentation, SDN) and the architecture tradeoffs (availability, resilience, cost, responsiveness, scalability, ease of deployment, risk transference, ease of recovery, patch availability, inability to patch, power, compute) (docs/sources/sy0-701-v5-objectives.tsv).",
+      "retrieved_on": "2026-11-05"
+    },
+    {
+      "id": "c1b2-3-1-c04-0",
+      "title": "NIST SP 800-204 abstract (CSRC)",
+      "url": "https://csrc.nist.gov/pubs/sp/800/204/final",
+      "authority": "primary_technical_reference",
+      "used_for": "Microservices (3.1-C04: support for independent development teams, and the ability to scale each component independently) \u2014 checked by an independent AI research agent 2026-11-07; docs/phase3/c1/verification-b2.json | 3.1-C04: Microservices generally communicate with each other using Application Programming Interfaces (APIs)",
+      "retrieved_on": "2026-11-07"
+    },
+    {
+      "id": "c1b2-3-1-c04-2",
+      "title": "NIST CSRC Glossary: microservice (NIST SP 800-190)",
+      "url": "https://csrc.nist.gov/glossary/term/microservice",
+      "authority": "primary_technical_reference",
+      "used_for": "Microservices (3.1-C04: A set of containers that work together to compose an application.) \u2014 checked by an independent AI research agent 2026-11-07; docs/phase3/c1/verification-b2.json",
+      "retrieved_on": "2026-11-07"
+    },
+    {
+      "id": "c1b3-3-1-c07-0",
+      "title": "NIST CSRC Glossary: container (NIST SP 800-190)",
+      "url": "https://csrc.nist.gov/glossary/term/container",
+      "authority": "primary_technical_reference",
+      "used_for": "Containerization (3.1-C07: A method for packaging and securely running an application within an application virtualization environment.) \u2014 checked by an independent AI research agent 2026-11-08; docs/phase3/c1/verification-b3.json",
+      "retrieved_on": "2026-11-08"
+    },
+    {
+      "id": "c1b3-3-1-c07-1",
+      "title": "NIST SP 800-190",
+      "url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-190.pdf",
+      "authority": "primary_technical_reference",
+      "used_for": "Containerization (3.1-C07: although containers provide strong software- leve l isolation of resources, the use of a shared kernel invariably results in a larger inter- object at) \u2014 checked by an independent AI research agent 2026-11-08; docs/phase3/c1/verification-b3.json",
+      "retrieved_on": "2026-11-08"
+    },
+    {
+      "id": "c1b3-3-1-c17-0",
+      "title": "NIST CSRC Glossary: air gap (CNSSI 4009-2022 from RFC 4949)",
+      "url": "https://csrc.nist.gov/glossary/term/air_gap",
+      "authority": "primary_technical_reference",
+      "used_for": "Physical isolation (3.1-C17: An interface between two systems at which (a) they are not connected physically and (b) any logical connection is not automated) \u2014 checked by an independent AI research agent 2026-11-08; docs/phase3/c1/verification-b3.json",
+      "retrieved_on": "2026-11-08"
+    },
+    {
+      "id": "c1b4-3-1-c08-0",
+      "title": "NIST CSRC Glossary: virtualization (NIST SP 800-44 Ver. 2)",
+      "url": "https://csrc.nist.gov/glossary/term/virtualization",
+      "authority": "primary_technical_reference",
+      "used_for": "Virtualization (3.1-C08: The use of an abstraction layer to simulate computing hardware so that multiple operating systems can run on a single computer.) \u2014 checked by an independent AI research agent 2026-11-08; docs/phase3/c1/verification-b4.json",
+      "retrieved_on": "2026-11-08"
+    },
+    {
+      "id": "c1b4-3-1-c08-1",
+      "title": "NIST CSRC Glossary: hypervisor (NIST SP 800-125)",
+      "url": "https://csrc.nist.gov/glossary/term/hypervisor",
+      "authority": "primary_technical_reference",
+      "used_for": "Virtualization (3.1-C08: The virtualization component that manages the guest OSs on a host and controls the flow of instructions between the guest OSs and the physical hardware.) \u2014 checked by an independent AI research agent 2026-11-08; docs/phase3/c1/verification-b4.json",
+      "retrieved_on": "2026-11-08"
+    },
+    {
+      "id": "c1b4-3-1-c10-0",
+      "title": "NIST CSRC Glossary: industrial control system (NIST SP 800-30 Rev. 1 from SP 800-39)",
+      "url": "https://csrc.nist.gov/glossary/term/industrial_control_system",
+      "authority": "primary_technical_reference",
+      "used_for": "ICS/SCADA (3.1-C10: An information system used to control industrial processes such as manufacturing, product handling, production, and distribution.) \u2014 checked by an independent AI research agent 2026-11-08; docs/phase3/c1/verification-b4.json",
+      "retrieved_on": "2026-11-08"
+    },
+    {
+      "id": "c1b4-3-1-c10-1",
+      "title": "NIST CSRC Glossary: SCADA (NIST SP 800-82r3)",
+      "url": "https://csrc.nist.gov/glossary/term/supervisory_control_and_data_acquisition",
+      "authority": "primary_technical_reference",
+      "used_for": "ICS/SCADA (3.1-C10: A generic name for a computerized system that is capable of gathering and processing data and applying operational controls over long distances.) \u2014 checked by an independent AI research agent 2026-11-08; docs/phase3/c1/verification-b4.json",
+      "retrieved_on": "2026-11-08"
+    },
+    {
+      "id": "c1b5-3-1-c02-0",
+      "title": "NIST SP 800-204C DevSecOps for a Microservices-based Application",
+      "url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-204C.pdf",
+      "authority": "primary_technical_reference",
+      "used_for": "IaC (3.1-C02: infrastructure as code (for provisioning and configuring computing, networking, and storage resources)) \u2014 checked by an independent AI research agent 2026-11-08; docs/phase3/c1/verification-b5.json",
+      "retrieved_on": "2026-11-08"
+    },
+    {
+      "id": "c1b5-3-1-c03-0",
+      "title": "AWS Lambda Developer Guide: What is AWS Lambda?",
+      "url": "https://docs.aws.amazon.com/lambda/latest/dg/welcome.html",
+      "authority": "primary_technical_reference",
+      "used_for": "Serverless (3.1-C03: AWS Lambda is a serverless compute service. With Lambda, you can run code without provisioning or managing servers.) \u2014 checked by an independent AI research agent 2026-11-08; docs/phase3/c1/verification-b5.json | 3.1-C03: Run code in response to events or API calls without managing servers.",
+      "retrieved_on": "2026-11-08"
+    },
+    {
+      "id": "c1b5-3-1-c19-0",
+      "title": "NIST CSRC Glossary: VLAN (NIST SP 1800-15B)",
+      "url": "https://csrc.nist.gov/glossary/term/vlan",
+      "authority": "primary_technical_reference",
+      "used_for": "Logical segmentation (3.1-C19: A single physical local area network (LAN) can be logically partitioned into multiple, independent VLANs;) \u2014 checked by an independent AI research agent 2026-11-08; docs/phase3/c1/verification-b5.json",
+      "retrieved_on": "2026-11-08"
+    },
+    {
+      "id": "c1b5-3-1-c22-0",
+      "title": "NIST CSRC Glossary: resilience (CNSSI 4009-2022 from PPD-21)",
+      "url": "https://csrc.nist.gov/glossary/term/resilience",
+      "authority": "primary_technical_reference",
+      "used_for": "Resilience (3.1-C22: Resilience includes the ability to withstand and recover from deliberate attacks, accidents, or naturally occurring threats or incidents.) \u2014 checked by an independent AI research agent 2026-11-08; docs/phase3/c1/verification-b5.json",
+      "retrieved_on": "2026-11-08"
+    },
+    {
+      "id": "c1b6-3-1-c21-0",
+      "title": "NIST CSRC Glossary: availability (FIPS 200 from 44 U.S.C. 3542)",
+      "url": "https://csrc.nist.gov/glossary/term/availability",
+      "authority": "primary_technical_reference",
+      "used_for": "Availability (3.1-C21: Ensuring timely and reliable access to and use of information.) \u2014 checked by an independent AI research agent 2026-11-08; docs/phase3/c1/verification-b6.json",
+      "retrieved_on": "2026-11-08"
+    }
+  ],
+  "review": {
+    "content_origin": "generated",
+    "author": "Claude Code (AI agent), 2026-11-06",
+    "reviews": [
+      {
+        "type": "agent_self_review",
+        "reviewer": "Claude Code author agent",
+        "date": "2026-11-07",
+        "outcome": "Objective 3.1: all 32 concept definitions are agent-written from common architecture usage; NO primary source was fetched, so they were checked only for internal consistency and against the official objective outline transcription (docs/sources/sy0-701-v5-objectives.tsv). The VM/container, cloud shared-responsibility, network-isolation and tradeoff distinctions and each answer key were checked against their scenarios.",
+        "findings": [
+          {
+            "summary": "All definitions are unsourced agent content (official_term_only), named in the caveats; the shared-responsibility split and the 'tradeoffs' framing are general/commonly taught.",
+            "resolution": "retained_as_caveat"
+          }
+        ]
+      },
+      {
+        "type": "independent_agent_review",
+        "reviewer": "Separate read-only Claude Code reviewer agent (no-edit instruction), 3.1 content review",
+        "date": "2026-11-07",
+        "outcome": "All 32 concepts, diagrams, comparisons, 2 worked examples, EX01-EX02, assessments Q1875-Q1938 and checks Q1939-Q1970 reviewed against the official outline. Verdict: NO confirmed technical or answer-key errors across all 96 questions; virtualization vs containerization, serverless, IaC, cloud shared-responsibility, physical isolation/air-gap vs logical segmentation, SDN, the specialized systems and all twelve tradeoffs are correct and never conflated; every key verified correct and index-aligned. Optional wording suggestions were applied. AI agent review, not human SME verification.",
+        "findings": [
+          {
+            "summary": "Q1878 asked for a risk 'unique to' IaC though template-flaw propagation is shared with any reused config; reworded to 'heightened by'.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "A Q1876 distractor 'The underlying hypervisor hardware' conflated the hypervisor (software) with hardware; reworded to 'The provider's underlying hardware'.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Reviewer noted several definition-recall scenario items labeled 'medium' read like the foundational checks; the pool-wide medium/foundational convention is kept across all objective modules.",
+            "resolution": "rejected_with_reason"
+          }
+        ]
+      }
+    ]
+  },
+  "sections": [
+    {
+      "id": "3.1-S01",
+      "title": "Compute models: cloud, IaC, serverless, microservices, on-premises",
+      "concept_ids": [
+        "3.1-C01",
+        "3.1-C02",
+        "3.1-C03",
+        "3.1-C04",
+        "3.1-C05"
+      ],
+      "knowledge_checks": [
+        "Q1939",
+        "Q1940",
+        "Q1941",
+        "Q1942",
+        "Q1943"
+      ]
+    },
+    {
+      "id": "3.1-S02",
+      "title": "Control and packaging: centralized/decentralized, containers, virtualization",
+      "concept_ids": [
+        "3.1-C06",
+        "3.1-C07",
+        "3.1-C08"
+      ],
+      "diagram_titles": [
+        "VMs vs containers"
+      ],
+      "knowledge_checks": [
+        "Q1944",
+        "Q1945",
+        "Q1946"
+      ]
+    },
+    {
+      "id": "3.1-S03",
+      "title": "Specialized systems: IoT, ICS/SCADA, RTOS, embedded, high availability",
+      "concept_ids": [
+        "3.1-C09",
+        "3.1-C10",
+        "3.1-C11",
+        "3.1-C12",
+        "3.1-C13"
+      ],
+      "knowledge_checks": [
+        "Q1947",
+        "Q1948",
+        "Q1949",
+        "Q1950",
+        "Q1951"
+      ]
+    },
+    {
+      "id": "3.1-S04",
+      "title": "Cloud considerations",
+      "concept_ids": [
+        "3.1-C14",
+        "3.1-C15",
+        "3.1-C16"
+      ],
+      "diagram_titles": [
+        "Shared responsibility"
+      ],
+      "knowledge_checks": [
+        "Q1952",
+        "Q1953",
+        "Q1954"
+      ]
+    },
+    {
+      "id": "3.1-S05",
+      "title": "Network infrastructure: isolation, air gap, segmentation, SDN",
+      "concept_ids": [
+        "3.1-C17",
+        "3.1-C18",
+        "3.1-C19",
+        "3.1-C20"
+      ],
+      "knowledge_checks": [
+        "Q1955",
+        "Q1956",
+        "Q1957",
+        "Q1958"
+      ]
+    },
+    {
+      "id": "3.1-S06",
+      "title": "Architecture tradeoffs: availability, resilience, cost, responsiveness, scalability",
+      "concept_ids": [
+        "3.1-C21",
+        "3.1-C22",
+        "3.1-C23",
+        "3.1-C24",
+        "3.1-C25"
+      ],
+      "knowledge_checks": [
+        "Q1959",
+        "Q1960",
+        "Q1961",
+        "Q1962",
+        "Q1963"
+      ]
+    },
+    {
+      "id": "3.1-S07",
+      "title": "Architecture tradeoffs: deployment, risk transference, recovery, patching",
+      "concept_ids": [
+        "3.1-C26",
+        "3.1-C27",
+        "3.1-C28",
+        "3.1-C29",
+        "3.1-C30"
+      ],
+      "knowledge_checks": [
+        "Q1964",
+        "Q1965",
+        "Q1966",
+        "Q1967",
+        "Q1968"
+      ]
+    },
+    {
+      "id": "3.1-S08",
+      "title": "Architecture tradeoffs: power and compute",
+      "concept_ids": [
+        "3.1-C31",
+        "3.1-C32"
+      ],
+      "knowledge_checks": [
+        "Q1969",
+        "Q1970"
+      ]
+    }
+  ]
+}

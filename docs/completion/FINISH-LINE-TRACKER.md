@@ -34,7 +34,7 @@ TODO · BLOCKED-OWNER (needs a decision listed in §B) · DEFERRED (out of finis
 | FL-11 | Content quality continuation | FL-08 writer (DONE-LOCAL) | P2 | further sampled passes, lesson-definition source checks, duplicate/contradiction scan, PBQ grading re-check; each change via the recording tool; AI vs source vs human clearly labelled | TODO | today: 260 items sampled, 0 wrong keys |
 | FL-12 | Student experience checks (Phase 4 list) | FL-01 | P2 | each Phase-4 requirement mapped to a passing test or a documented limitation | TODO | |
 | FL-13 | Final acceptance gates + student-readiness report | all | P0 at end | directive Phase 6 list | TODO | |
-| FL-14 | Structured lesson completeness (owner-approved 2026-11-14; gap check `gap-check-20261114.md` L-1..L-3) | FL-11 | P1 | Domains 3 and 5 (3.1–3.4, 5.1–5.6) deepened to at least the instructional depth of Domains 1/2/4: beginner explanations, concrete scenarios, accurate CompTIA terms, worked examples, comprehension exercises, concept relationships; official topics still fully covered; new/revised content mapped to source evidence and labelled AI-reviewed; lesson exercises shown in the web lesson UI; Study page note no longer points to experimental pages; practice/selection/remediation preserved; regression tests; full gates; one independent read-only Codex advisory review | DONE-LOCAL (gates green 2026-11-15; prompt-only web exercises by owner decision; Codex FL-14 review pending; modules agent_draft until an independent review is recorded) | §C #18–#20 |
+| FL-14 | Structured lesson completeness (owner-approved 2026-11-14; gap check `gap-check-20261114.md` L-1..L-3) | FL-11 | P1 | Domains 3 and 5 (3.1–3.4, 5.1–5.6) deepened to at least the instructional depth of Domains 1/2/4: beginner explanations, concrete scenarios, accurate CompTIA terms, worked examples, comprehension exercises, concept relationships; official topics still fully covered; new/revised content mapped to source evidence and labelled AI-reviewed; lesson exercises shown in the web lesson UI; Study page note no longer points to experimental pages; practice/selection/remediation preserved; regression tests; full gates; one independent read-only Codex advisory review | BLOCKED (r3 re-review FAIL 2026-11-15: 12 medium, 5 low OPEN; 12/22 original findings resolved, 10 partial; modules stay agent_draft; next correction cycle needs owner authorisation) | §C #18–#23; `codex/advisory-fl14r3-20261115-result.md` |
 | FL-14-F1 | FL-14 follow-up: **Web exercise feedback through a properly designed, scanner-approved rendering path — design proposal required; not implemented.** | FL-14 | P2 | a design proposal (how exercise feedback is produced and rendered without weakening the reveal-gate scanner) approved by the owner before any implementation | TODO (deferred by owner decision 2026-11-14) | §C #19 |
 
 ## B. Owner-pending decisions (genuine blockers; work continues around them)
@@ -303,6 +303,46 @@ reveal-gate and round-11 scanner tests, lesson/content tests, web AppTests, brow
 tree 0cdff520614f57de). Original failure, root cause and fix: #19. Next: local checkpoint commit, then the independent
 read-only Codex FL-14 review.
 
+**#21 Codex FL-14 review FAIL (2026-11-15).** Local checkpoint commit `989429f` (FL-14; gates green). Independent
+read-only review `advisory-fl14-20261115` on snapshot `snap-advfl14-20261115` (1,876 manifest entries verified):
+critical 0, high 0, **medium 20, low 2, all OPEN**. ADVFL14-01..18: factual or precision errors in rewritten 3.x/5.x
+explanations, exercises (3.1-EX03 air-gap items; pre-existing 3.3-EX01 item 1; 5.3-EX01 item 3) and two worked examples
+(3.2, 5.4); -19/-20 (low) unsupported claims; -21/-22 recording-tool atomicity and duplicate-objective defects. Accepted
+by the reviewer: beginner depth, current official coverage, honest labelling, student interface (prompt-only tab,
+scanner unchanged), 5.2 arithmetic. Stopping condition met (mediums affect lesson correctness): FL-14 corrections and S4
+remediation NOT started; awaiting owner authorisation.
+
+**#22 FL-14 corrective remediation r3 (2026-11-15, owner-authorised).** Recovery after a Windows restart: scratchpad
+lost (raw gate logs, snapshot copy); prior gates confirmed from committed evidence (verified baseline in `989429f`:
+core 1783 OK, web 110 OK, browser 35 OK; browser unittest log); working tree source = verified baseline; learner hashes
+unchanged. All 22 findings of `advisory-fl14-20261115` addressed; dispositions in `docs/completion/fl14/corrections-r3.md`
+(FIXED BY IMPLEMENTER, NOT CLOSED until independent re-review). Tool `apply_lesson_depth.py`: transactional batch
+(record validated first, frozen staged bytes, backups + journal, full byte-for-byte rollback, `recover()` after a
+crash), duplicate objective/target refusal, in-place corrective edits (worked examples, exercise items with mandatory
+`key_changes` reasons, examples/misconceptions/exam cues, comparison points, summary; definitions not editable).
+Corrections applied as r3 to all ten modules (still `agent_draft`). One lesson-exercise key change documented
+(3.1-EX03 item 6); no graded bank key changed; 9 bank items with related wording listed for FL-11. Pre-FL-14
+reference copies (from `22ac353`) added for the re-review. Tests: `AdvFl14CorrectionTests` (20 per-finding checks, all
+confirmed failing on the pre-correction content) and 8 new tool failure-injection/duplicate/edit tests. Targeted
+validation passed (scanners unchanged and green; lesson, content, web AppTests; browser Study Release 8/8).
+
+**#23 FL-14 r3 gates green; independent re-review FAIL (2026-11-15).** Full gates 15:53:39Z–17:38:09Z on tree
+43a16031a6c92782 (unchanged before/after): core Ran 1812 OK (skipped 93, expected failures 2), web Ran 110 OK
+(skipped 1), browser Ran 35 OK; logs kept in `docs/completion/fl14/gate-logs-r3/`; learner hashes unchanged; verified
+baseline updated (541 files, tree 49a691b0c8c96fce). Re-review `advisory-fl14r3-20261115` (snapshot
+`snap-advfl14r3-20261115`, 1,906 manifest entries verified, manifest sha256 219f7ccc…): **critical 0, high 0, medium
+12, low 5, all OPEN; verdict FAIL.** Original findings: 12 RESOLVED (02, 03, 04, 07, 09, 11, 12, 14, 16, 17, 19, 22),
+10 PARTIALLY RESOLVED (01, 05, 06, 08, 10, 13, 15, 18, 20, 21): the corrections reached explanations but not every
+definition, comparison, exam cue or summary repeating the claim (ADVFL14R-01, -03..-10), plus a new RTOS
+resource-limit overgeneralization (R-02), KRI leading/lagging regression and three pre-FL-14 teaching losses (R-13..-16),
+tool recovery after an interrupted cleanup and malformed record rows (R-11, -12), and inaccurate generated review
+summaries (R-17). Reviewer confirmed: official coverage (290 rows), 21 application records replay byte-exactly, all
+historical exercise keys unchanged and the 3.1-EX03 key change correct, labels and prompt-only interface, scanner
+byte-identical. Stopping condition met: no checkpoint commit; evidence kept uncommitted; next correction cycle needs
+owner authorisation.
+
 ## D. Next executable task
-1. Collect the S4 stage-exit gates (core, web, browser; baseline recorded only if all pass on an unchanged tree).
-2. Advisory Codex review of S4 on a frozen snapshot (advisory; not a counted cycle). Then S5 consumer switch-over.
+1. Owner decision: authorise FL-14 correction cycle r4 for ADVFL14R-01..17 (every field type swept per claim:
+   definitions, misconceptions, exam cues, comparisons, summaries; tool recovery state + record-row validation;
+   restore the three lost teachings), then full gates and an independent re-review. Definitions are not editable by the
+   tool today; ADVFL14R-08 needs that scope explicitly approved. S4 stays queued.

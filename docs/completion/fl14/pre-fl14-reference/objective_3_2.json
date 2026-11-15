@@ -1,0 +1,1339 @@
+{
+  "schema_version": 1,
+  "objective_id": "3.2",
+  "title": "Given a scenario, apply security principles to secure enterprise infrastructure",
+  "module_status": "independent_agent_reviewed",
+  "scope": {
+    "status": "complete"
+  },
+  "independently_verified": false,
+  "estimated_minutes": 170,
+  "learning_outcomes": [
+    "Apply infrastructure-design principles: device placement, security zones and reducing attack surface.",
+    "Distinguish failure modes (fail-open vs fail-closed) and device deployment (active/passive, inline/tap).",
+    "Identify the main network appliances and what each does (jump server, proxy, IPS/IDS, load balancer, sensors).",
+    "Explain port-based access control (802.1X, EAP, port security) and firewall types (WAF, UTM, NGFW, Layer 4/7).",
+    "Explain secure communication and access (VPN, remote access, tunneling, TLS, IPsec, SD-WAN, SASE) and selecting effective controls."
+  ],
+  "prerequisites": {
+    "objectives": [
+      "3.1"
+    ],
+    "knowledge": [
+      "Basic networking (firewalls, VPNs, the OSI layers) helps."
+    ]
+  },
+  "overview": "This objective applies security principles to enterprise infrastructure. You will learn infrastructure-design considerations (device placement, security zones, attack surface, connectivity, failure modes and device attributes), how devices fail and are deployed (fail-open versus fail-closed, active versus passive, inline versus tap/monitor), the main network appliances (jump server, proxy, IPS/IDS, load balancer and sensors), port-based access control (802.1X, EAP and port security), firewall types (WAF, UTM, NGFW and Layer 4 versus Layer 7), and secure communication and access (VPN, remote access, tunneling, TLS, IPsec, SD-WAN and SASE), along with selecting effective controls.",
+  "overview_source_refs": [
+    "comptia-sy0-701-v5"
+  ],
+  "diagrams": [
+    {
+      "title": "Security zones",
+      "text": "  INTERNET (untrusted)\n     |  [perimeter firewall]\n  DMZ (semi-trusted): public web/mail servers\n     |  [internal firewall]\n  INTERNAL (trusted): user and server networks\n  Traffic between zones is inspected and restricted; a DMZ breach cannot freely reach internal.",
+      "text_alternative": "Security zones. The untrusted internet connects through a perimeter firewall to a semi-trusted DMZ that holds public-facing web and mail servers. The DMZ connects through an internal firewall to the trusted internal network of user and server systems. Traffic between zones is inspected and restricted, so a breach of a DMZ host cannot freely reach the internal network."
+    },
+    {
+      "title": "Inline vs tap",
+      "text": "  INLINE (active):   traffic --> [ device ] --> destination   (can BLOCK; a failure point)\n  TAP/MONITOR (passive): traffic --------------> destination\n                                   \\--(copy)--> [ sensor ]      (OBSERVE only; cannot block)",
+      "text_alternative": "Inline versus tap deployment. An inline (active) device sits directly in the traffic path between source and destination, so it can block or modify traffic but is itself a potential failure point. A tap or monitor deployment leaves traffic flowing straight to its destination and sends only a copy to a passive sensor, which can observe and alert but cannot block."
+    }
+  ],
+  "concepts": [
+    {
+      "concept_id": "3.2-C01",
+      "name": "Device placement",
+      "definition": "Positioning network and security devices at the right points in the architecture so they can enforce controls effectively.",
+      "definition_basis": "official_term_only",
+      "explanation": "Where a device sits determines what it can see and control. A firewall at the perimeter, a sensor on an internal link, or a WAF in front of a web app each must be placed where the relevant traffic flows.",
+      "examples": [
+        "A gatekeeper is placed where traffic enters from outside.",
+        "A monitoring sensor is placed on a core uplink to see internal flows.",
+        "A web filter sits where user traffic leaves for the internet."
+      ],
+      "misconceptions": [
+        "\"Placement does not matter if the device is powerful.\" A device only controls traffic it actually sees.",
+        "\"All devices belong at the perimeter.\" Internal placement matters too."
+      ],
+      "exam_cues": [
+        "Device placement: put controls where the relevant traffic flows."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "3.2-C02",
+      "name": "Security zones",
+      "definition": "Dividing a network into zones of differing trust, such as internet, DMZ and internal, with controls enforced between them.",
+      "definition_basis": "official_term_only",
+      "explanation": "Zones group systems by trust level so traffic between them can be inspected and restricted. A public-facing DMZ sits between the hostile internet and the trusted internal network, limiting what a breach in one zone can reach.",
+      "examples": [
+        "Internet-facing hosts sit in a buffer between outside and inside.",
+        "Traffic between zones must pass inspection.",
+        "A compromised DMZ host cannot freely reach internal systems."
+      ],
+      "misconceptions": [
+        "\"A flat network with one zone is fine.\" Zones limit how far an attacker can move.",
+        "\"The DMZ is fully trusted.\" It is a semi-trusted buffer, not the internal network."
+      ],
+      "exam_cues": [
+        "Security zones: trust-based segments with controls between them."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "3.2-C03",
+      "name": "Attack surface",
+      "definition": "The total set of points where an attacker could try to enter a system or extract data.",
+      "definition_basis": "primary_source",
+      "explanation": "Every exposed service, port, interface and account adds to the attack surface. Reducing it, by closing unused ports, disabling services and limiting exposure, directly lowers the ways an attacker can get in.",
+      "examples": [
+        "Switching off idle services leaves fewer ways in.",
+        "Disabling an unneeded service removes an entry point.",
+        "Fewer exposed interfaces mean fewer ways in."
+      ],
+      "misconceptions": [
+        "\"Attack surface only means open ports.\" It includes services, interfaces, accounts and more.",
+        "\"A bigger system is automatically safer.\" More exposure usually means more attack surface."
+      ],
+      "exam_cues": [
+        "Attack surface: all the points an attacker could use; reduce it."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "c1b3-3-2-c03-0"
+      ]
+    },
+    {
+      "concept_id": "3.2-C04",
+      "name": "Connectivity",
+      "definition": "How systems are connected (wired, wireless, VPN, internet) and the secure design of those connections.",
+      "definition_basis": "official_term_only",
+      "explanation": "Connectivity choices shape exposure and must be secured: encrypting links, limiting who can connect, and controlling how sites and users reach resources. Insecure connectivity (open Wi-Fi, exposed services) invites attack.",
+      "examples": [
+        "A regional site reaches the hub through a scrambled pipe.",
+        "Remote users reach internal resources only through a VPN.",
+        "Unused external connections are removed to limit exposure."
+      ],
+      "misconceptions": [
+        "\"Any connection is fine as long as it works.\" Connections must be secured and controlled.",
+        "\"Connectivity is only a networking, not a security, concern.\" How systems connect strongly affects risk."
+      ],
+      "exam_cues": [
+        "Connectivity: how systems connect, designed securely."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "3.2-C05",
+      "name": "Failure modes",
+      "definition": "How a device or control behaves when it fails, which must be chosen deliberately as fail-open or fail-closed.",
+      "definition_basis": "official_term_only",
+      "explanation": "When a security device fails, it either keeps letting traffic through (fail-open, favoring availability) or blocks it (fail-closed, favoring security). The right choice depends on whether availability or security matters more for that control.",
+      "examples": [
+        "Engineers set what a dead filter does: stop or allow.",
+        "A safety door is set to unlock on power loss for egress.",
+        "A security control is set to deny traffic if it crashes."
+      ],
+      "misconceptions": [
+        "\"Failure behavior is random.\" It is a deliberate design choice.",
+        "\"Fail-open is always safest.\" It favors availability, which can be insecure."
+      ],
+      "exam_cues": [
+        "Failure modes: deliberate fail-open vs fail-closed behavior."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "3.2-C06",
+      "name": "Device attributes",
+      "definition": "Characteristics of a device that affect how it should be placed and used, such as whether it is active or passive and inline or tap.",
+      "definition_basis": "official_term_only",
+      "explanation": "A device's attributes determine its role: an active, inline device can block traffic, while a passive, tap-fed device only observes. Choosing and placing devices by their attributes is central to secure design.",
+      "examples": [
+        "A traffic-path unit is selected when stopping attacks matters.",
+        "A passive sensor is picked where only visibility is needed.",
+        "A device's traits decide the spot it belongs in."
+      ],
+      "misconceptions": [
+        "\"All security devices behave the same.\" Active/passive and inline/tap attributes differ greatly.",
+        "\"Attributes do not affect placement.\" They determine where a device belongs."
+      ],
+      "exam_cues": [
+        "Device attributes: active/passive, inline/tap traits guiding placement."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "3.2-C07",
+      "name": "Fail-open",
+      "definition": "A failure mode in which a device, on failing, allows traffic to continue flowing, favoring availability over security.",
+      "definition_basis": "official_term_only",
+      "explanation": "Fail-open keeps traffic moving if the device dies, so a failure does not cause an outage, but it means traffic passes uninspected. It suits cases where availability outweighs the security of that control.",
+      "examples": [
+        "A failed inline filter passes traffic so the service stays up.",
+        "Availability is prioritized over inspecting traffic.",
+        "A non-critical control is set to fail-open."
+      ],
+      "misconceptions": [
+        "\"Fail-open blocks everything on failure.\" That is fail-closed; fail-open lets traffic pass.",
+        "\"Fail-open is always the secure default.\" It trades security for availability."
+      ],
+      "exam_cues": [
+        "Fail-open: on failure, traffic passes (availability first)."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "3.2-C08",
+      "name": "Fail-closed",
+      "definition": "A failure mode in which a device, on failing, blocks traffic, favoring security over availability.",
+      "definition_basis": "official_term_only",
+      "explanation": "Fail-closed stops traffic if the device fails, so nothing passes uninspected, but a failure causes an outage. It suits controls where security must not be bypassed even at the cost of availability.",
+      "examples": [
+        "A failed firewall blocks all traffic until restored.",
+        "Security is prioritized even if the service goes down.",
+        "A key guard is told to seal shut on breakdown."
+      ],
+      "misconceptions": [
+        "\"Fail-closed keeps traffic flowing on failure.\" That is fail-open; fail-closed blocks it.",
+        "\"Fail-closed is always best.\" It can cause outages, trading availability for security."
+      ],
+      "exam_cues": [
+        "Fail-closed: on failure, traffic is blocked (security first)."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "3.2-C09",
+      "name": "Active vs. passive",
+      "definition": "An active device sits in the traffic path and can act on it; a passive device observes a copy of traffic and is not in the forwarding path (at most it can attempt to reset sessions).",
+      "definition_basis": "official_term_only",
+      "explanation": "Active devices (like an inline IPS) can block or modify traffic but become a potential failure point; passive devices (like a sensor on a tap) only watch, so they never disrupt traffic but cannot block it.",
+      "examples": [
+        "An in-line engine discards a bad packet as it passes.",
+        "A passive sensor watches a copied feed and only alerts.",
+        "A passive device cannot itself stop an attack."
+      ],
+      "misconceptions": [
+        "\"Passive devices can block attacks.\" Passive devices only observe; they cannot block.",
+        "\"Active and passive are interchangeable.\" One acts on traffic; the other only watches."
+      ],
+      "exam_cues": [
+        "Active: in-path, can act; passive: observes only."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "3.2-C10",
+      "name": "Inline vs. tap/monitor",
+      "definition": "Inline placement puts a device directly in the traffic path (so it can block); a tap or monitor port feeds it a copy, so it cannot block traffic in the path (at most it can attempt to reset sessions).",
+      "definition_basis": "official_term_only",
+      "explanation": "Inline deployment lets a device enforce (block/modify) but adds a point that could fail or add latency; a tap/monitor feed gives visibility without being in the path, so it cannot block but never disrupts traffic.",
+      "examples": [
+        "An inline device enforces policy on live traffic.",
+        "A monitor port mirrors traffic to a sensor for analysis.",
+        "A copy-fed watcher spots trouble yet cannot stop it."
+      ],
+      "misconceptions": [
+        "\"A monitor/tap device can block traffic.\" It only receives a copy; it cannot block.",
+        "\"Inline and tap deployment are equivalent.\" Only inline can enforce on the live path."
+      ],
+      "exam_cues": [
+        "Inline: in the live path (can block); tap/monitor: a copy (observe only)."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "3.2-C11",
+      "name": "Jump server",
+      "definition": "A hardened intermediary host used to reach and administer systems in a protected zone, concentrating and controlling that access.",
+      "definition_basis": "official_term_only",
+      "explanation": "A jump server (bastion) is the single, tightly controlled entry point admins must go through to manage sensitive systems. Funneling access through it concentrates logging and controls and keeps direct access off the protected systems.",
+      "examples": [
+        "Staff land on one guarded waypoint before the secure zone.",
+        "All administrative access is funneled and logged through one host.",
+        "Protected systems accept management only from the jump server."
+      ],
+      "misconceptions": [
+        "\"A jump server is just another workstation.\" It is a hardened, controlled gateway for admin access.",
+        "\"It weakens security by adding a host.\" It concentrates and controls access, improving oversight."
+      ],
+      "exam_cues": [
+        "Jump server: a hardened gateway for administering protected systems."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "3.2-C12",
+      "name": "Proxy server",
+      "definition": "An intermediary that forwards requests on behalf of clients or servers, enabling filtering, caching and added anonymity.",
+      "definition_basis": "official_term_only",
+      "explanation": "A proxy sits between clients and destinations, forwarding traffic so it can be inspected, filtered, cached or logged. A forward proxy controls outbound user traffic; a reverse proxy fronts servers to protect and balance them.",
+      "examples": [
+        "A go-between screens and records outbound browsing.",
+        "A front-end relay stands before servers to cover them.",
+        "Cached content is served by the proxy to speed responses."
+      ],
+      "misconceptions": [
+        "\"A proxy only hides IP addresses.\" It also filters, caches and logs traffic.",
+        "\"Forward and reverse proxies are the same.\" One fronts clients, the other fronts servers."
+      ],
+      "exam_cues": [
+        "Proxy server: an intermediary that forwards, filters and caches traffic."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "3.2-C13",
+      "name": "IPS/IDS",
+      "definition": "An intrusion prevention system can detect attacks and also attempt to stop them, typically when deployed inline; an intrusion detection system detects and alerts but does not block.",
+      "definition_basis": "official_term_only",
+      "explanation": "An IDS watches traffic and raises alerts but does not stop attacks; an IPS sits inline and can drop or block malicious traffic in real time. The tradeoff is that an inline IPS can affect traffic flow, while an IDS cannot disrupt it.",
+      "examples": [
+        "A blocking engine kills a live attack mid-stream.",
+        "An IDS alerts on suspicious traffic but does not block it.",
+        "An inline IPS can affect flow; a passive IDS cannot."
+      ],
+      "misconceptions": [
+        "\"IDS and IPS both block attacks.\" Only the IPS blocks; the IDS only detects and alerts.",
+        "\"An IDS sits inline and stops traffic.\" An IDS typically observes a copy and cannot block."
+      ],
+      "exam_cues": [
+        "IPS blocks inline; IDS only detects and alerts."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "3.2-C14",
+      "name": "Load balancer",
+      "definition": "A device that distributes incoming traffic across multiple servers to improve availability and performance.",
+      "definition_basis": "primary_source",
+      "explanation": "A load balancer spreads requests across a pool of servers so no single one is overwhelmed and a failed server can be bypassed, improving availability and scalability. It can also terminate TLS and perform health checks.",
+      "examples": [
+        "Visitor hits are shared among a pool of app nodes.",
+        "A failed server is removed from the pool automatically.",
+        "The balancer keeps the service up under heavy load."
+      ],
+      "misconceptions": [
+        "\"A load balancer is a firewall.\" It distributes traffic; it is not primarily a security filter.",
+        "\"Load balancing hurts availability.\" It improves availability and scalability."
+      ],
+      "exam_cues": [
+        "Load balancer: distributes traffic for availability and performance."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "c1b3-3-2-c14-0"
+      ]
+    },
+    {
+      "concept_id": "3.2-C15",
+      "name": "Sensors",
+      "definition": "Devices or software that collect security-relevant data, such as traffic and events, for monitoring and detection.",
+      "definition_basis": "primary_source",
+      "explanation": "Sensors are the collection points that feed monitoring and detection tools. Placed across the network and hosts, they gather the data (packets, logs, telemetry) that security analysis depends on; blind spots leave attacks unseen.",
+      "examples": [
+        "A listening probe grabs packets for later study.",
+        "Host sensors forward security events to a collector.",
+        "Unwatched segments become places attacks can hide."
+      ],
+      "misconceptions": [
+        "\"Sensors block attacks.\" They collect data; blocking is a separate control's job.",
+        "\"One sensor covers everything.\" Coverage gaps leave blind spots."
+      ],
+      "exam_cues": [
+        "Sensors: collection points feeding monitoring and detection."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "c1b5-3-2-c15-0",
+        "c1b5-3-2-c15-1"
+      ]
+    },
+    {
+      "concept_id": "3.2-C16",
+      "name": "802.1X",
+      "definition": "A port-based network access control standard that authenticates a device or user before granting access to the network.",
+      "definition_basis": "primary_source",
+      "explanation": "802.1X requires authentication at the point of connection (a switch port or Wi-Fi) before any network access is allowed, typically checking credentials against a RADIUS server. It keeps unauthorized devices off the network at the edge.",
+      "examples": [
+        "A machine proves itself before the jack goes live.",
+        "An unauthenticated device is placed in a restricted VLAN.",
+        "Jacks demand a credential check before letting on."
+      ],
+      "misconceptions": [
+        "\"802.1X is a type of firewall.\" It is port-based access control, not a firewall.",
+        "\"802.1X authenticates only Wi-Fi.\" It secures wired switch ports too."
+      ],
+      "exam_cues": [
+        "802.1X: authenticate at the port before granting network access."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "c1-3-2-c16-0"
+      ]
+    },
+    {
+      "concept_id": "3.2-C17",
+      "name": "EAP",
+      "definition": "Extensible Authentication Protocol: a framework that carries various authentication methods, commonly used with 802.1X.",
+      "definition_basis": "primary_source",
+      "explanation": "EAP is not one method but a flexible framework that transports many authentication methods (passwords, certificates, tokens) during network access control. Different EAP types (such as EAP-TLS) offer different strengths.",
+      "examples": [
+        "EAP-TLS uses certificates to authenticate devices.",
+        "The port handshake ferries logins via a chosen method.",
+        "Different EAP types suit different security needs."
+      ],
+      "misconceptions": [
+        "\"EAP is a single fixed authentication method.\" It is a framework carrying many methods.",
+        "\"EAP replaces 802.1X.\" EAP is used within 802.1X, not instead of it."
+      ],
+      "exam_cues": [
+        "EAP: a framework carrying authentication methods (used with 802.1X)."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "c1b2-3-2-c17-0",
+        "c1b2-3-2-c17-1"
+      ]
+    },
+    {
+      "concept_id": "3.2-C18",
+      "name": "WAF",
+      "definition": "A web application firewall that inspects and filters HTTP traffic to protect web applications, operating at the application layer.",
+      "definition_basis": "primary_source",
+      "explanation": "A WAF understands web traffic and blocks application-layer attacks (such as injection or cross-site scripting) that a traditional network firewall would miss. It sits in front of web apps and inspects requests and responses.",
+      "examples": [
+        "A web guard swats away a database-trick payload.",
+        "Web calls get screened on the way to the server.",
+        "A WAF protects web apps beyond port-level firewalling."
+      ],
+      "misconceptions": [
+        "\"A WAF and a network firewall are the same.\" A WAF inspects application content, not just ports.",
+        "\"A WAF secures every protocol.\" It focuses on web (HTTP) traffic."
+      ],
+      "exam_cues": [
+        "WAF: application-layer firewall protecting web apps."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "c1b6-3-2-c18-0",
+        "c1b6-3-2-c18-2"
+      ]
+    },
+    {
+      "concept_id": "3.2-C19",
+      "name": "UTM",
+      "definition": "Unified threat management: a single appliance that bundles multiple security functions, such as firewall, IPS, antivirus and content filtering.",
+      "definition_basis": "official_term_only",
+      "explanation": "A UTM consolidates several security features into one device for simplicity, convenient for smaller organizations, but concentrating functions can create a single point of failure and may not match best-of-breed dedicated tools.",
+      "examples": [
+        "A single all-in-one unit does several guard duties.",
+        "A tiny site leans on one unit for many defenses.",
+        "Consolidation eases management but concentrates risk."
+      ],
+      "misconceptions": [
+        "\"A UTM is just a firewall.\" It bundles several security functions.",
+        "\"A UTM has no downsides.\" It can be a single point of failure."
+      ],
+      "exam_cues": [
+        "UTM: one appliance bundling several security functions."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "3.2-C20",
+      "name": "NGFW",
+      "definition": "Next-generation firewall: a firewall that adds application awareness, integrated intrusion prevention and deep inspection beyond ports and protocols.",
+      "definition_basis": "primary_source",
+      "explanation": "An NGFW goes beyond matching ports and IP addresses to identify applications and users and inspect traffic deeply, blocking threats a traditional firewall cannot see. It combines firewalling with IPS and application control.",
+      "examples": [
+        "A smart firewall names the app in use, whatever port it rides.",
+        "Deep inspection catches threats hidden in allowed ports.",
+        "The firewall enforces policy by application and user, not just port."
+      ],
+      "misconceptions": [
+        "\"An NGFW only filters by port and IP.\" It adds application awareness and deep inspection.",
+        "\"NGFW and a basic packet filter are equivalent.\" The NGFW does far more."
+      ],
+      "exam_cues": [
+        "NGFW: application-aware firewall with deep inspection and IPS."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "c1b6-3-2-c18-0"
+      ]
+    },
+    {
+      "concept_id": "3.2-C21",
+      "name": "Layer 4/Layer 7",
+      "definition": "Layer 4 filtering acts on ports and protocols (the transport layer); Layer 7 acts on application content.",
+      "definition_basis": "primary_source",
+      "explanation": "A Layer 4 control decides based on ports and protocols (for example, allow TCP 443), while a Layer 7 control understands the application and can inspect the actual content (for example, block a specific URL or request). Layer 7 sees more but costs more to process.",
+      "examples": [
+        "A rule permits or denies by transport port number alone.",
+        "A rule reads the body of a web call, not just its port.",
+        "Layer 7 sees application detail that Layer 4 cannot."
+      ],
+      "misconceptions": [
+        "\"Layer 4 can inspect application content.\" That requires Layer 7 awareness.",
+        "\"Layer 7 and Layer 4 are the same decision.\" They operate at different layers with different visibility."
+      ],
+      "exam_cues": [
+        "Layer 4: ports/protocols; Layer 7: application content."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "c1-3-2-c21-0"
+      ]
+    },
+    {
+      "concept_id": "3.2-C22",
+      "name": "VPN",
+      "definition": "A virtual private network that creates an encrypted tunnel over an untrusted network to connect users or sites securely.",
+      "definition_basis": "primary_source",
+      "explanation": "A VPN encrypts traffic so it can cross an untrusted network (like the internet) as if on a private link, protecting confidentiality and integrity. It is widely used for remote access and site-to-site connections.",
+      "examples": [
+        "A home user's session is scrambled all the way to work.",
+        "Two sites are linked privately across the internet.",
+        "A VPN protects data crossing an untrusted network."
+      ],
+      "misconceptions": [
+        "\"A VPN makes you anonymous and fully safe.\" It encrypts the tunnel; endpoints still need securing.",
+        "\"A VPN is only for remote workers.\" It also links sites together."
+      ],
+      "exam_cues": [
+        "VPN: an encrypted tunnel across an untrusted network."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "c1b2-3-2-c22-0"
+      ]
+    },
+    {
+      "concept_id": "3.2-C23",
+      "name": "Remote access",
+      "definition": "Securely connecting remote users or sites to internal resources, commonly via VPN or a controlled gateway.",
+      "definition_basis": "official_term_only",
+      "explanation": "Remote access lets people work from outside the office while keeping internal resources protected, through encrypted connections, strong authentication and access controls. Poorly secured remote access is a common breach entry point.",
+      "examples": [
+        "Home workers enter company tools via a guarded doorway.",
+        "Remote access requires strong authentication.",
+        "A controlled gateway limits what remote users can reach."
+      ],
+      "misconceptions": [
+        "\"Remote access needs no extra security.\" It is a common attack entry point to protect.",
+        "\"Remote access and a VPN are identical.\" A VPN is one common way to provide remote access."
+      ],
+      "exam_cues": [
+        "Remote access: secure connection for off-site users to internal resources."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "3.2-C24",
+      "name": "Tunneling",
+      "definition": "Encapsulating one protocol's traffic inside another, often to carry it securely or across an incompatible network.",
+      "definition_basis": "primary_source",
+      "explanation": "Tunneling wraps packets inside another protocol so they can traverse a network, which, when combined with encryption, secures the traffic (as in a VPN). Tunneling can also be abused to hide malicious traffic inside allowed protocols.",
+      "examples": [
+        "Private data rides hidden within a scrambled wrapper.",
+        "A payload rides wrapped inside a carrier protocol.",
+        "Attackers may tunnel data out inside allowed traffic."
+      ],
+      "misconceptions": [
+        "\"Tunneling always means encryption.\" Tunneling is encapsulation; encryption is added separately.",
+        "\"Tunneling is only ever benign.\" It can hide malicious exfiltration."
+      ],
+      "exam_cues": [
+        "Tunneling: encapsulating traffic inside another protocol."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "c1b3-3-2-c24-0"
+      ]
+    },
+    {
+      "concept_id": "3.2-C25",
+      "name": "TLS",
+      "definition": "Transport Layer Security: a protocol that encrypts and authenticates data in transit, for example securing HTTPS.",
+      "definition_basis": "primary_source",
+      "explanation": "TLS protects data moving between client and server, providing confidentiality, integrity and server (and optionally client) authentication via certificates. It secures web (HTTPS), email and many other protocols.",
+      "examples": [
+        "A padlocked website scrambles its pages end to end.",
+        "A certificate authenticates the server during a TLS handshake.",
+        "In-flight traffic is shielded from snoopers."
+      ],
+      "misconceptions": [
+        "\"TLS protects data at rest.\" It protects data in transit.",
+        "\"TLS and a VPN are the same.\" TLS secures specific sessions; a VPN tunnels broader traffic."
+      ],
+      "exam_cues": [
+        "TLS: encrypts and authenticates data in transit (e.g. HTTPS)."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "c1b4-3-2-c25-0",
+        "c1b4-3-2-c25-1"
+      ]
+    },
+    {
+      "concept_id": "3.2-C26",
+      "name": "IPsec",
+      "definition": "A protocol suite that secures IP traffic with encryption and authentication, commonly used to build VPNs.",
+      "definition_basis": "primary_source",
+      "explanation": "IPsec secures traffic at the network layer, authenticating and encrypting IP packets, and is a common foundation for site-to-site and remote-access VPNs. It can protect all traffic between endpoints rather than a single application.",
+      "examples": [
+        "Two gateways encrypt all their IP flows to each other.",
+        "Each packet between the sites is signed and scrambled.",
+        "All traffic between two gateways is protected by IPsec."
+      ],
+      "misconceptions": [
+        "\"IPsec only secures web traffic.\" It secures IP traffic broadly, not just web.",
+        "\"IPsec and TLS are interchangeable.\" IPsec works at the network layer; TLS secures sessions."
+      ],
+      "exam_cues": [
+        "IPsec: network-layer encryption/authentication, common for VPNs."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "c1b5-3-2-c26-0",
+        "c1b5-3-2-c26-1"
+      ]
+    },
+    {
+      "concept_id": "3.2-C27",
+      "name": "SD-WAN",
+      "definition": "Software-defined wide-area networking that uses software to manage and route traffic efficiently and securely across multiple sites.",
+      "definition_basis": "official_term_only",
+      "explanation": "SD-WAN centrally manages wide-area links in software, steering traffic over the best available path (broadband, MPLS, LTE) and applying policy and encryption. It improves flexibility and cost over traditional WANs.",
+      "examples": [
+        "Smart WAN picks the healthiest path for each flow.",
+        "Rules and scrambling are steered from one console.",
+        "Branches connect flexibly without costly dedicated circuits."
+      ],
+      "misconceptions": [
+        "\"SD-WAN is just a faster internet line.\" It is software-managed WAN routing and policy.",
+        "\"SD-WAN provides no security.\" It applies policy and encryption across links."
+      ],
+      "exam_cues": [
+        "SD-WAN: software-managed, policy-driven WAN across sites."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "3.2-C28",
+      "name": "SASE",
+      "definition": "Secure Access Service Edge: a cloud-delivered model that combines networking (such as SD-WAN) with security services at the edge.",
+      "definition_basis": "official_term_only",
+      "explanation": "SASE converges network connectivity and security (like secure web gateway, firewall and zero-trust access) into a single cloud-delivered service close to users, fitting distributed and remote workforces better than backhauling to a data center.",
+      "examples": [
+        "Far-flung staff hit protection hosted close by in the cloud.",
+        "Connectivity and protection merge into a single hosted offering.",
+        "Traffic is secured at the edge instead of backhauled."
+      ],
+      "misconceptions": [
+        "\"SASE is only SD-WAN.\" It combines SD-WAN networking with cloud-delivered security.",
+        "\"SASE runs only in your data center.\" It is delivered from the cloud edge."
+      ],
+      "exam_cues": [
+        "SASE: cloud-delivered networking plus security at the edge."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "3.2-C29",
+      "name": "Selection of effective controls",
+      "definition": "Choosing controls that actually address the specific risks, fit the architecture and are cost-effective.",
+      "definition_basis": "official_term_only",
+      "explanation": "Effective control selection matches the control to the real risk and environment rather than adding tools for their own sake. It weighs what threat is being countered, how the control fits the design, and whether its cost is justified.",
+      "examples": [
+        "A safeguard is picked for countering the real danger.",
+        "A product is dropped for not suiting the design.",
+        "Cost is weighed against the risk the control reduces."
+      ],
+      "misconceptions": [
+        "\"More controls always mean more security.\" Poorly matched controls add cost, not protection.",
+        "\"Any popular tool is the right choice.\" The control must fit the specific risk and design."
+      ],
+      "exam_cues": [
+        "Selection of effective controls: match the control to the real risk and design."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5"
+      ]
+    },
+    {
+      "concept_id": "3.2-C30",
+      "name": "Port security",
+      "definition": "Controls that restrict which devices may use a switch port, such as by MAC address, preventing unauthorized network access.",
+      "definition_basis": "primary_source",
+      "explanation": "Port security limits which devices can connect to a given switch port, for example allowing only known MAC addresses or a set number, so an attacker cannot simply plug in a rogue device. It is an access control at the physical port level.",
+      "examples": [
+        "A wall jack accepts just one registered hardware address.",
+        "Plugging in a stranger's laptop disables the jack.",
+        "Rogue devices cannot gain access by plugging into a port."
+      ],
+      "misconceptions": [
+        "\"Port security means closing TCP ports.\" Here it restricts devices on physical switch ports.",
+        "\"Port security replaces 802.1X.\" They are related but distinct access controls."
+      ],
+      "exam_cues": [
+        "Port security: restrict which devices may use a switch port."
+      ],
+      "source_refs": [
+        "comptia-sy0-701-v5",
+        "c1b2-3-2-c30-0"
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "title": "Fail-open vs fail-closed",
+      "concept_ids": [
+        "3.2-C07",
+        "3.2-C08"
+      ],
+      "points": [
+        "Fail-open: on failure, traffic passes (availability first).",
+        "Fail-closed: on failure, traffic is blocked (security first).",
+        "Choice depends on whether availability or security matters more."
+      ]
+    },
+    {
+      "title": "Inline/active vs tap/passive",
+      "concept_ids": [
+        "3.2-C09",
+        "3.2-C10"
+      ],
+      "points": [
+        "Inline/active: in the path, can block, but a failure point.",
+        "Tap/passive: a copy, observe only, never disrupts traffic.",
+        "Only inline can enforce; only tap avoids affecting flow."
+      ]
+    },
+    {
+      "title": "IDS vs IPS",
+      "concept_ids": [
+        "3.2-C13",
+        "3.2-C13"
+      ],
+      "points": [
+        "IDS: detects and alerts only (often passive).",
+        "IPS: blocks inline in real time.",
+        "An IPS can affect flow; an IDS cannot disrupt it."
+      ]
+    },
+    {
+      "title": "WAF vs NGFW vs UTM",
+      "concept_ids": [
+        "3.2-C18",
+        "3.2-C20",
+        "3.2-C19"
+      ],
+      "points": [
+        "WAF: protects web apps at Layer 7.",
+        "NGFW: application-aware firewall with deep inspection and IPS.",
+        "UTM: one appliance bundling several functions (may be a single point of failure)."
+      ]
+    },
+    {
+      "title": "TLS vs IPsec",
+      "concept_ids": [
+        "3.2-C25",
+        "3.2-C26"
+      ],
+      "points": [
+        "TLS: secures specific sessions (e.g. HTTPS) at the session level.",
+        "IPsec: secures IP traffic at the network layer, common for VPNs.",
+        "Both encrypt data in transit, at different layers."
+      ]
+    }
+  ],
+  "worked_examples": [
+    {
+      "scenario": "A company exposes a public website but must keep its internal database safe, and wants to monitor traffic without risking an outage from the monitoring tool.",
+      "analysis": "Place the public web server in a DMZ security zone, separated from the internal network by firewalls, so a compromise of the web server cannot freely reach the database. Put a web application firewall in front of the site to block application-layer attacks the network firewall would miss. For monitoring without risk to availability, feed a passive sensor from a tap or monitor port rather than deploying it inline: it observes a copy and can detect and alert, but cannot drop traffic or become a failure point. If active blocking of network attacks is also wanted, an inline IPS can be added, accepting that it sits in the path."
+    },
+    {
+      "scenario": "Field staff and a pair of regional sites must connect back to the main office safely across the public internet.",
+      "analysis": "Use VPNs to create encrypted tunnels across the untrusted internet. For the branch offices, site-to-site IPsec VPNs (IPsec secures IP traffic at the network layer) connect the whole sites. For individual remote employees, a remote-access VPN with strong authentication lets them reach internal resources through a controlled gateway. Tunneling carries the private traffic inside the encrypted connection. A modern alternative for a distributed workforce is a SASE model, which delivers both the networking (SD-WAN) and the security close to users from the cloud edge, rather than backhauling all traffic to headquarters."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "3.2-EX01",
+      "type": "classification",
+      "title": "Which appliance or deployment?",
+      "instructions": "Choose the option that MOST directly matches each description.",
+      "axes": [
+        {
+          "name": "Option",
+          "options": [
+            "3.2-C08",
+            "3.2-C10",
+            "3.2-C11",
+            "3.2-C12",
+            "3.2-C13",
+            "3.2-C14"
+          ]
+        }
+      ],
+      "items": [
+        {
+          "prompt": "On failure, the device blocks all traffic, favoring security.",
+          "accepted": [
+            [
+              "3.2-C08"
+            ]
+          ],
+          "explanation": "Blocking on failure is fail-closed."
+        },
+        {
+          "prompt": "A watcher given a duplicate stream that it cannot act on.",
+          "accepted": [
+            [
+              "3.2-C10"
+            ]
+          ],
+          "explanation": "A copy-fed observer is a tap/monitor deployment."
+        },
+        {
+          "prompt": "Operators hop through one locked-down box to touch the crown jewels.",
+          "accepted": [
+            [
+              "3.2-C11"
+            ]
+          ],
+          "explanation": "A controlled admin gateway is a jump server."
+        },
+        {
+          "prompt": "A middleman relaying and screening outbound browsing.",
+          "accepted": [
+            [
+              "3.2-C12"
+            ]
+          ],
+          "explanation": "A forwarding, filtering intermediary is a proxy server."
+        },
+        {
+          "prompt": "An inline system that actively drops detected attack traffic.",
+          "accepted": [
+            [
+              "3.2-C13"
+            ]
+          ],
+          "explanation": "Inline blocking of attacks is an IPS."
+        },
+        {
+          "prompt": "A dispatcher sharing hits among server copies for resilience.",
+          "accepted": [
+            [
+              "3.2-C14"
+            ]
+          ],
+          "explanation": "Spreading traffic across servers is a load balancer."
+        }
+      ]
+    },
+    {
+      "id": "3.2-EX02",
+      "type": "classification",
+      "title": "Which firewall or secure-communication concept?",
+      "instructions": "Choose the concept that MOST directly matches each description.",
+      "axes": [
+        {
+          "name": "Concept",
+          "options": [
+            "3.2-C18",
+            "3.2-C20",
+            "3.2-C22",
+            "3.2-C25",
+            "3.2-C26",
+            "3.2-C28"
+          ]
+        }
+      ],
+      "items": [
+        {
+          "prompt": "A guard reading web calls to halt database tricks.",
+          "accepted": [
+            [
+              "3.2-C18"
+            ]
+          ],
+          "explanation": "A web-request-inspecting firewall is a WAF."
+        },
+        {
+          "prompt": "A firewall that knows apps, inspects deeply and blocks attacks.",
+          "accepted": [
+            [
+              "3.2-C20"
+            ]
+          ],
+          "explanation": "An application-aware deep-inspection firewall is an NGFW."
+        },
+        {
+          "prompt": "A scrambled pipe carrying an off-site employee inward.",
+          "accepted": [
+            [
+              "3.2-C22"
+            ]
+          ],
+          "explanation": "An encrypted tunnel over an untrusted network is a VPN."
+        },
+        {
+          "prompt": "What locks the channel between a browser and a site.",
+          "accepted": [
+            [
+              "3.2-C25"
+            ]
+          ],
+          "explanation": "The protocol securing HTTPS sessions is TLS."
+        },
+        {
+          "prompt": "A packet-level suite joining two gateways privately.",
+          "accepted": [
+            [
+              "3.2-C26"
+            ]
+          ],
+          "explanation": "A network-layer VPN suite is IPsec."
+        },
+        {
+          "prompt": "A hosted mix of smart WAN plus protection at the edge.",
+          "accepted": [
+            [
+              "3.2-C28"
+            ]
+          ],
+          "explanation": "Cloud-delivered networking plus security at the edge is SASE."
+        }
+      ]
+    }
+  ],
+  "check_questions": [
+    "Q1971",
+    "Q1972",
+    "Q1973",
+    "Q1974",
+    "Q1975",
+    "Q1976",
+    "Q1977",
+    "Q1978",
+    "Q1979",
+    "Q1980",
+    "Q1981",
+    "Q1982",
+    "Q1983",
+    "Q1984",
+    "Q1985",
+    "Q1986",
+    "Q1987",
+    "Q1988",
+    "Q1989",
+    "Q1990",
+    "Q1991",
+    "Q1992",
+    "Q1993",
+    "Q1994",
+    "Q1995",
+    "Q1996",
+    "Q1997",
+    "Q1998",
+    "Q1999",
+    "Q2000",
+    "Q2001",
+    "Q2002",
+    "Q2003",
+    "Q2004",
+    "Q2005",
+    "Q2006",
+    "Q2007",
+    "Q2008",
+    "Q2009",
+    "Q2010",
+    "Q2011",
+    "Q2012",
+    "Q2013",
+    "Q2014",
+    "Q2015",
+    "Q2016",
+    "Q2017",
+    "Q2018",
+    "Q2019",
+    "Q2020",
+    "Q2021",
+    "Q2022",
+    "Q2023",
+    "Q2024",
+    "Q2025",
+    "Q2026",
+    "Q2027",
+    "Q2028",
+    "Q2029",
+    "Q2030"
+  ],
+  "summary": [
+    "Design: place devices where the relevant traffic flows, divide the network into trust zones (e.g. DMZ), and reduce the attack surface.",
+    "Failure and deployment: fail-open passes traffic (availability), fail-closed blocks it (security); active/inline devices can block but are a failure point, passive/tap devices only observe.",
+    "Appliances: jump server (hardened admin gateway), proxy (forwards/filters), IPS (blocks inline) vs IDS (alerts), load balancer (spreads traffic), sensors (collect data).",
+    "Access and firewalls: 802.1X with EAP authenticates at the port, port security restricts devices per port; WAF protects web apps (Layer 7), NGFW adds app awareness and IPS, UTM bundles functions; Layer 4 filters ports, Layer 7 inspects content.",
+    "Secure communication: VPNs tunnel encrypted traffic over untrusted networks (IPsec at the network layer, TLS for sessions); SD-WAN manages WAN links in software and SASE delivers networking plus security from the cloud edge; always select controls that fit the real risk."
+  ],
+  "caveats": [
+    "All 30 concept definitions in this module are written by an AI agent from common networking and security usage; no primary definitional source was fetched. They are marked accordingly and named here: device placement, security zones, attack surface, connectivity, failure modes, device attributes, fail-open, fail-closed, active vs. passive, inline vs. tap/monitor, jump server, proxy server, ips/ids, load balancer, sensors, 802.1x, eap, waf, utm, ngfw, layer 4/layer 7, vpn, remote access, tunneling, tls, ipsec, sd-wan, sase, selection of effective controls, port security. They summarize widely accepted meanings but are not verified against a primary source.",
+    "Appliance categories overlap in practice: an NGFW may include IPS and web filtering, and a UTM bundles several of these functions; the distinctions here are the general ones.",
+    "Specific protocol details (TLS versions, IPsec modes, EAP types) vary; the module gives the general roles rather than configuration specifics.",
+    "Questions and examples are original and illustrate common practice; they are not configuration or vendor-specific guidance.",
+    "TLS 1.3 is cited from RFC 8446, which RFC 9846 (2026) obsoletes; the cited TLS facts are unchanged in RFC 9846 per the Phase 3 source check."
+  ],
+  "sources": [
+    {
+      "id": "comptia-sy0-701-v5",
+      "title": "CompTIA Security+ SY0-701 Exam Objectives, version 5.0, objective 3.2",
+      "url": "https://assets.ctfassets.net/82ripq7fjls2/6TYWUym0Nudqa8nGEnegjG/0f9b974d3b1837fe85ab8e6553f4d623/CompTIA-Security-Plus-SY0-701-Exam-Objectives.pdf",
+      "authority": "official_objective",
+      "used_for": "Objective title and all 34 objective 3.2 items: infrastructure considerations (device placement, security zones, attack surface, connectivity, failure modes, device attributes including active/passive and inline/tap, fail-open/fail-closed), network appliances (jump server, proxy, IPS/IDS, load balancer, sensors), port security (802.1X, EAP, port security), firewall types (WAF, UTM, NGFW, Layer 4/7) and secure communication/access (VPN, remote access, tunneling, TLS, IPsec, SD-WAN, SASE) plus selection of effective controls (docs/sources/sy0-701-v5-objectives.tsv).",
+      "retrieved_on": "2026-11-05"
+    },
+    {
+      "id": "c1-3-2-c16-0",
+      "title": "IEEE 802.1X-2020 standard page",
+      "url": "https://standards.ieee.org/ieee/802.1X/7345/",
+      "authority": "primary_technical_reference",
+      "used_for": "3.2-C16 802.1X: Port-based network access control allows a network administrator to restrict the use of IEEE 802(R) LAN (checked by an independent AI research agent 2026-11-07; docs/phase3/c1/verification.json) | 3.2-C16: to secure communication between authenticated and authorized devices.",
+      "retrieved_on": "2026-11-07"
+    },
+    {
+      "id": "c1-3-2-c21-0",
+      "title": "NIST SP 800-41 Rev. 1, Guidelines on Firewalls and Firewall Policy",
+      "url": "https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-41r1.pdf",
+      "authority": "primary_technical_reference",
+      "used_for": "3.2-C21 Layer 4/Layer 7: Transmission Control Protocol (TCP) and User Datagram Protocol (UDP) are commonly used transport layer protocols. (checked by an independent AI research agent 2026-11-07; docs/phase3/c1/verification.json) | 3.2-C21: an inspection engine that analyzes protocols at the application layer",
+      "retrieved_on": "2026-11-07"
+    },
+    {
+      "id": "c1b2-3-2-c17-0",
+      "title": "NIST CSRC Glossary: EAP (NIST SP 800-77 Rev. 1)",
+      "url": "https://csrc.nist.gov/glossary/term/extensible_authentication_protocol",
+      "authority": "primary_technical_reference",
+      "used_for": "EAP (3.2-C17: A framework for adding arbitrary authentication methods in a standardized way to any protocol.) \u2014 checked by an independent AI research agent 2026-11-07; docs/phase3/c1/verification-b2.json",
+      "retrieved_on": "2026-11-07"
+    },
+    {
+      "id": "c1b2-3-2-c17-1",
+      "title": "RFC 3748 Extensible Authentication Protocol",
+      "url": "https://www.rfc-editor.org/rfc/rfc3748",
+      "authority": "primary_technical_reference",
+      "used_for": "EAP (3.2-C17: an authentication framework which supports multiple authentication methods.) \u2014 checked by an independent AI research agent 2026-11-07; docs/phase3/c1/verification-b2.json | 3.2-C17: EAP encapsulation on IEEE 802 wired media is described in",
+      "retrieved_on": "2026-11-07"
+    },
+    {
+      "id": "c1b2-3-2-c22-0",
+      "title": "NIST CSRC Glossary: VPN (CNSSI 4009-2022)",
+      "url": "https://csrc.nist.gov/glossary/term/virtual_private_network",
+      "authority": "primary_technical_reference",
+      "used_for": "VPN (3.2-C22: Protected information system link utilizing tunneling, security controls, and endpoint address translation) \u2014 checked by an independent AI research agent 2026-11-07; docs/phase3/c1/verification-b2.json | 3.2-C22: A virtual network built on top of existing networks that can provide a secure communications mechanism for data",
+      "retrieved_on": "2026-11-07"
+    },
+    {
+      "id": "c1b2-3-2-c30-0",
+      "title": "Cisco Catalyst 9300 Security Configuration Guide (IOS XE 17.9): Port Security",
+      "url": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/sec/b_179_sec_9300_cg/port_security.html",
+      "authority": "primary_technical_reference",
+      "used_for": "Port security (3.2-C30: restrict input to an interface by limiting and identifying MAC addresses of the stations allowed to access the port) \u2014 checked by an independent AI research agent 2026-11-07; docs/phase3/c1/verification-b2.json",
+      "retrieved_on": "2026-11-07"
+    },
+    {
+      "id": "c1b3-3-2-c03-0",
+      "title": "NIST CSRC Glossary: attack surface (NIST SP 800-53 Rev. 5)",
+      "url": "https://csrc.nist.gov/glossary/term/attack_surface",
+      "authority": "primary_technical_reference",
+      "used_for": "Attack surface (3.2-C03: The set of points on the boundary of a system, a system component, or an environment where an attacker can try to enter, cause an effect on, or extract data from, that system, component, or environment.) \u2014 checked by an independent AI research agent 2026-11-08; docs/phase3/c1/verification-b3.json",
+      "retrieved_on": "2026-11-08"
+    },
+    {
+      "id": "c1b3-3-2-c14-0",
+      "title": "Microsoft Learn: What is Azure Load Balancer?",
+      "url": "https://learn.microsoft.com/en-us/azure/load-balancer/load-balancer-overview",
+      "authority": "primary_technical_reference",
+      "used_for": "Load balancer (3.2-C14: Azure Load Balancer is a cloud service that distributes incoming network traffic across backend virtual machines (VMs) or virtual machine scale sets (VMSS).) \u2014 checked by an independent AI research agent 2026-11-08; docs/phase3/c1/verification-b3.json | 3.2-C14: High availability : Distribute resources within and across availability zones.",
+      "retrieved_on": "2026-11-08"
+    },
+    {
+      "id": "c1b3-3-2-c24-0",
+      "title": "NIST CSRC Glossary: tunneling (CNSSI 4009-2022 from ISO/IEC 14908-4)",
+      "url": "https://csrc.nist.gov/glossary/term/tunneling",
+      "authority": "primary_technical_reference",
+      "used_for": "Tunneling (3.2-C24: Encapsulation of one protocol's packet within the payload of another protocol's packets. Note: Tunneling enables one network to send its data via another network's connections.) \u2014 checked by an independent AI research agent 2026-11-08; docs/phase3/c1/verification-b3.json",
+      "retrieved_on": "2026-11-08"
+    },
+    {
+      "id": "c1b4-3-2-c25-0",
+      "title": "RFC 8446 TLS 1.3",
+      "url": "https://www.rfc-editor.org/rfc/rfc8446.txt",
+      "authority": "primary_technical_reference",
+      "used_for": "TLS (3.2-C25: TLS allows client/server applications to communicate over the Internet in a way that is designed to prevent eavesdropping, tampering, and message forgery.) \u2014 checked by an independent AI research agent 2026-11-08; docs/phase3/c1/verification-b4.json",
+      "retrieved_on": "2026-11-08"
+    },
+    {
+      "id": "c1b4-3-2-c25-1",
+      "title": "NIST CSRC Glossary: TLS (NISTIR 7711)",
+      "url": "https://csrc.nist.gov/glossary/term/tls",
+      "authority": "primary_technical_reference",
+      "used_for": "TLS (3.2-C25: An authentication and encryption protocol widely implemented in browsers and Web servers. HTTP traffic transmitted using TLS is known as HTTPS.) \u2014 checked by an independent AI research agent 2026-11-08; docs/phase3/c1/verification-b4.json",
+      "retrieved_on": "2026-11-08"
+    },
+    {
+      "id": "c1b5-3-2-c15-0",
+      "title": "NIST CSRC Glossary: sensor (NIST SP 800-150 from NIST SP 800-94)",
+      "url": "https://csrc.nist.gov/glossary/term/sensor",
+      "authority": "primary_technical_reference",
+      "used_for": "Sensors (3.2-C15: An intrusion detection and prevention system component that monitors and analyzes network activity and may also perform prevention actions.) \u2014 checked by an independent AI research agent 2026-11-08; docs/phase3/c1/verification-b5.json",
+      "retrieved_on": "2026-11-08"
+    },
+    {
+      "id": "c1b5-3-2-c15-1",
+      "title": "NIST SP 800-94 Guide to IDPS, 3.1.1 Typical Components",
+      "url": "https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-94.pdf",
+      "authority": "primary_technical_reference",
+      "used_for": "Sensors (3.2-C15: Sensors and agents monitor an d analyze activity. The term sensor is typically used for IDPSs that monitor networks,) \u2014 checked by an independent AI research agent 2026-11-08; docs/phase3/c1/verification-b5.json",
+      "retrieved_on": "2026-11-08"
+    },
+    {
+      "id": "c1b5-3-2-c26-0",
+      "title": "NIST CSRC Glossary: IP Security (CNSSI 4009-2022)",
+      "url": "https://csrc.nist.gov/glossary/term/ip_security",
+      "authority": "primary_technical_reference",
+      "used_for": "IPsec (3.2-C26: The set of security services offered includes access control, connectionless integrity, data origin authentication, detection and rejection of replays (a form of partial sequence integrity), confidentiality (via encryption),) \u2014 checked by an independent AI research agent 2026-11-08; docs/phase3/c1/verification-b5.json",
+      "retrieved_on": "2026-11-08"
+    },
+    {
+      "id": "c1b5-3-2-c26-1",
+      "title": "RFC 4301 Security Architecture for the Internet Protocol",
+      "url": "https://www.rfc-editor.org/rfc/rfc4301.txt",
+      "authority": "primary_technical_reference",
+      "used_for": "IPsec (3.2-C26: a company could create a virtual private network (VPN) using IPsec in security gateways at several sites.) \u2014 checked by an independent AI research agent 2026-11-08; docs/phase3/c1/verification-b5.json | 3.2-C26: These services are provided at the IP layer | 3.2-C26: The suite of IPsec protocols",
+      "retrieved_on": "2026-11-08"
+    },
+    {
+      "id": "c1b6-3-2-c18-0",
+      "title": "NIST SP 800-215, 2.x Web application firewalls",
+      "url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-215.pdf",
+      "authority": "primary_technical_reference",
+      "used_for": "WAF (3.2-C18: This class of firewalls has been used ever since web applications accessed through web protocols, such as Hypertext Transfer Protocol) \u2014 checked by an independent AI research agent 2026-11-08; docs/phase3/c1/verification-b6.json | 3.2-C18: Specifically, this class of firewalls can inspect threat vectors for SQL Injection, | 3.2-C20: The distinguishing feature of NGFW is application data awareness. | 3.2-C20: Its capabilities extend beyond packet filtering and stateful inspection. | 3.2-C20: Deep Packet Inspectio n (DPI) b. TLS decryption and inspection of packet payload c. Intrusion prevention system (IPS ) feature",
+      "retrieved_on": "2026-11-08"
+    },
+    {
+      "id": "c1b6-3-2-c18-2",
+      "title": "NIST CSRC Glossary: application firewall (NIST SP 800-41 Rev. 1)",
+      "url": "https://csrc.nist.gov/glossary/term/application_firewall",
+      "authority": "primary_technical_reference",
+      "used_for": "WAF (3.2-C18: A firewall that uses stateful protocol analysis to analyze network traffic for one or more applications.) \u2014 checked by an independent AI research agent 2026-11-08; docs/phase3/c1/verification-b6.json",
+      "retrieved_on": "2026-11-08"
+    }
+  ],
+  "review": {
+    "content_origin": "generated",
+    "author": "Claude Code (AI agent), 2026-11-06",
+    "reviews": [
+      {
+        "type": "agent_self_review",
+        "reviewer": "Claude Code author agent",
+        "date": "2026-11-07",
+        "outcome": "Objective 3.2: all 30 concept definitions are agent-written from common networking and security usage; NO primary source was fetched, so they were checked only for internal consistency and against the official objective outline transcription (docs/sources/sy0-701-v5-objectives.tsv). The fail-open/closed, active/passive, IPS/IDS, firewall-type and secure-communication distinctions and each answer key were checked against their scenarios.",
+        "findings": [
+          {
+            "summary": "All definitions are unsourced agent content (official_term_only), named in the caveats; appliance categories (NGFW/UTM/IPS) overlap and protocol specifics vary.",
+            "resolution": "retained_as_caveat"
+          }
+        ]
+      },
+      {
+        "type": "independent_agent_review",
+        "reviewer": "Separate read-only Claude Code reviewer agent (no-edit instruction), 3.2 content review",
+        "date": "2026-11-07",
+        "outcome": "All 30 concepts, diagrams, comparisons, 2 worked examples, EX01-EX02, assessments Q1971-Q2030 and checks Q2031-Q2060 reviewed against the official outline. Verdict: NO confirmed technical or answer-key errors across all 90 questions; fail-open/closed, active/passive, IPS/IDS, WAF/NGFW/UTM, Layer 4/7, VPN/tunneling/TLS/IPsec, 802.1X/EAP and SD-WAN/SASE all correct and never swapped; every key verified correct and index-aligned. Suggestions were applied. AI agent review, not human SME verification.",
+        "findings": [
+          {
+            "summary": "The 'WAF vs NGFW vs UTM' comparison listed only two concept ids though its bullets cover UTM; added 3.2-C19 for completeness.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "A couple of obviously-off distractors (Q2020 'building's power supply'; Q2006 'weak office door locks') were replaced with more plausible, on-topic near-misses.",
+            "resolution": "fixed"
+          },
+          {
+            "summary": "Reviewer noted a duplicate concept id on the combined IDS/IPS comparison and the pool-wide medium/foundational difficulty convention; both are intentional and consistent across modules.",
+            "resolution": "rejected_with_reason"
+          }
+        ]
+      }
+    ]
+  },
+  "sections": [
+    {
+      "id": "3.2-S01",
+      "title": "Infrastructure design: placement, zones, attack surface",
+      "concept_ids": [
+        "3.2-C01",
+        "3.2-C02",
+        "3.2-C03"
+      ],
+      "diagram_titles": [
+        "Security zones"
+      ],
+      "knowledge_checks": [
+        "Q2031",
+        "Q2032",
+        "Q2033"
+      ]
+    },
+    {
+      "id": "3.2-S02",
+      "title": "Infrastructure design: connectivity, failure modes, device attributes",
+      "concept_ids": [
+        "3.2-C04",
+        "3.2-C05",
+        "3.2-C06"
+      ],
+      "knowledge_checks": [
+        "Q2034",
+        "Q2035",
+        "Q2036"
+      ]
+    },
+    {
+      "id": "3.2-S03",
+      "title": "Failure behavior and device deployment",
+      "concept_ids": [
+        "3.2-C07",
+        "3.2-C08",
+        "3.2-C09",
+        "3.2-C10"
+      ],
+      "diagram_titles": [
+        "Inline vs tap"
+      ],
+      "knowledge_checks": [
+        "Q2037",
+        "Q2038",
+        "Q2039",
+        "Q2040"
+      ]
+    },
+    {
+      "id": "3.2-S04",
+      "title": "Network appliances",
+      "concept_ids": [
+        "3.2-C11",
+        "3.2-C12",
+        "3.2-C13",
+        "3.2-C14",
+        "3.2-C15"
+      ],
+      "knowledge_checks": [
+        "Q2041",
+        "Q2042",
+        "Q2043",
+        "Q2044",
+        "Q2045"
+      ]
+    },
+    {
+      "id": "3.2-S05",
+      "title": "Port-based access control",
+      "concept_ids": [
+        "3.2-C16",
+        "3.2-C17",
+        "3.2-C30"
+      ],
+      "knowledge_checks": [
+        "Q2046",
+        "Q2047",
+        "Q2048"
+      ]
+    },
+    {
+      "id": "3.2-S06",
+      "title": "Firewalls",
+      "concept_ids": [
+        "3.2-C18",
+        "3.2-C19",
+        "3.2-C20",
+        "3.2-C21"
+      ],
+      "knowledge_checks": [
+        "Q2049",
+        "Q2050",
+        "Q2051",
+        "Q2052"
+      ]
+    },
+    {
+      "id": "3.2-S07",
+      "title": "Secure communication: VPN, remote access, tunneling, TLS, IPsec",
+      "concept_ids": [
+        "3.2-C22",
+        "3.2-C23",
+        "3.2-C24",
+        "3.2-C25",
+        "3.2-C26"
+      ],
+      "knowledge_checks": [
+        "Q2053",
+        "Q2054",
+        "Q2055",
+        "Q2056",
+        "Q2057"
+      ]
+    },
+    {
+      "id": "3.2-S08",
+      "title": "Modern WAN and control selection",
+      "concept_ids": [
+        "3.2-C27",
+        "3.2-C28",
+        "3.2-C29"
+      ],
+      "knowledge_checks": [
+        "Q2058",
+        "Q2059",
+        "Q2060"
+      ]
+    }
+  ]
+}

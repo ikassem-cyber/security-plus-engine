@@ -356,7 +356,7 @@
       "name": "Data in use",
       "definition": "Data actively being processed in memory or by an application, the hardest state to protect.",
       "definition_basis": "official_term_only",
-      "explanation": "Data in use is data being actively processed: loaded into memory, shown on screen or manipulated by an application. To be processed it normally has to be decrypted, so the encryption that protects data at rest and in transit no longer applies at that moment. That makes it the hardest state to protect. Risks include memory-scraping malware, screen capture and malicious insiders. Protections include strong endpoint security, least privilege, application controls and hardware-based protections such as secure enclaves, which keep data encrypted and isolated even while it is being processed.",
+      "explanation": "Data in use is data being actively processed: loaded into memory, shown on screen or manipulated by an application. To be processed it normally has to be decrypted, so the encryption that protects data at rest and in transit no longer applies at that moment. That makes it the hardest state to protect. Risks include memory-scraping malware, screen capture and malicious insiders. Protections include strong endpoint security, least privilege, application controls and hardware-based protections such as secure enclaves, which isolate code and data inside a protected execution boundary so that other software, even the operating system, cannot read them; the data is normally decrypted for processing inside that boundary, and some implementations keep enclave memory encrypted outside the processor.",
       "examples": [
         "Live data unlocked in RAM as a program runs.",
         "An open document being edited is data in use.",
@@ -378,7 +378,7 @@
       "name": "Data sovereignty",
       "definition": "The principle that data is subject to the laws of the country where it is stored or processed.",
       "definition_basis": "official_term_only",
-      "explanation": "Data sovereignty means that data is subject to the laws of the country where it is collected, stored or processed. If a company stores customer data in a data center in another country, that country's laws (including its rules on government access) can apply. Some laws require certain data, such as citizens' personal or health data, to stay inside the country or region. For architecture and cloud decisions this means knowing exactly where data lives, choosing provider regions deliberately, writing location requirements into contracts and using geographic restrictions to enforce them.",
+      "explanation": "Data sovereignty means that data is subject to the laws of the country where it is collected, stored or processed; other laws, such as those of the organization's home country or of the people the data is about, can apply at the same time. If a company stores customer data in a data center in another country, that country's laws (including its rules on government access) can apply. Some laws require certain data, such as citizens' personal or health data, to stay inside the country or region. For architecture and cloud decisions this means knowing exactly where data lives, choosing provider regions deliberately, writing location requirements into contracts and using geographic restrictions to enforce them.",
       "examples": [
         "Records kept overseas answer to the host nation's rules.",
         "A firm keeps EU data within the EU for legal reasons.",
@@ -400,7 +400,7 @@
       "name": "Geolocation",
       "definition": "The physical location of data or a device, which affects which laws and restrictions apply to it.",
       "definition_basis": "official_term_only",
-      "explanation": "Geolocation is the physical location of data, a server or a user's device. For data protection it matters in two ways. First, location decides which laws apply (data sovereignty), so the organization must know where its data and backups are physically held. Second, the location of a user or device can be used as a security signal: a login from an unexpected country can trigger extra verification or be blocked. Geolocation from IP addresses is not perfectly reliable, because VPNs and proxies can hide the true location, so it is used together with other controls.",
+      "explanation": "Geolocation is the physical location of data, a server or a user's device. For data protection it matters in two ways. First, location is one factor in which laws apply (data sovereignty), so the organization must know where its data and backups are physically held; obligations can also depend on where the organization is established, what it does and whose data it processes. Second, the location of a user or device can be used as a security signal: a login from an unexpected country can trigger extra verification or be blocked. Geolocation from IP addresses is not perfectly reliable, because VPNs and proxies can hide the true location, so it is used together with other controls.",
       "examples": [
         "Where a gadget physically sits picks the governing rules.",
         "Access from an unexpected country is flagged.",
@@ -513,7 +513,7 @@
       "name": "Tokenization",
       "definition": "Replacing sensitive data with a non-sensitive token that maps back to the original only through a secure tokenization system (for example, a token vault).",
       "definition_basis": "official_term_only",
-      "explanation": "Tokenization replaces a sensitive value, such as a card number, with a random substitute called a token that has no meaning on its own. The real value is stored in a secure tokenization system (often called a token vault), and only that system can map the token back. Applications that store or pass the token, such as an online shop's order system, never hold the real card number, so a breach of those systems exposes only useless tokens. This greatly reduces the number of systems subject to strict rules such as PCI DSS. Unlike encryption, a token is not mathematically derived from the original, so there is no key that can decrypt it.",
+      "explanation": "Tokenization replaces a sensitive value, such as a card number, with a random substitute called a token that has no meaning on its own. In the common vault-based approach, the real value is stored in a secure tokenization system (often called a token vault), and only that system can map the token back; other implementations generate tokens cryptographically. Applications that store or pass only the token, such as an online shop's order system, do not hold the real card number, so a breach of those systems exposes only useless tokens. This can reduce the number of systems in scope for strict rules such as PCI DSS, depending on how tokens are generated, who can turn them back into real values and how the systems are connected. With vault-based tokenization the token is random rather than mathematically derived from the original, so there is no key that decrypts it; cryptographic tokenization does use keys, which must be protected like encryption keys.",
       "examples": [
         "A PAN gives way to a placeholder with no value.",
         "The true number lives solely in a guarded store.",
@@ -557,7 +557,7 @@
       "name": "Segmentation",
       "definition": "Separating data or systems, for example by network or storage, so sensitive data is isolated and access is limited.",
       "definition_basis": "official_term_only",
-      "explanation": "Segmentation, as a data-protection strategy, keeps sensitive data separate from everything else so that fewer systems and people can reach it. Examples are placing a cardholder database in its own network segment behind a firewall, storing restricted files on a separate server or storage area, or using separate cloud accounts for production data. If an attacker compromises an ordinary workstation, segmentation stops them from reaching the sensitive data directly. It also limits the scope of compliance audits, because only the segment holding regulated data must meet the strictest rules.",
+      "explanation": "Segmentation, as a data-protection strategy, keeps sensitive data separate from everything else so that fewer systems and people can reach it. Examples are placing a cardholder database in its own network segment behind a firewall, storing restricted files on a separate server or storage area, or using separate cloud accounts for production data. If an attacker compromises an ordinary workstation, segmentation stops them from reaching the sensitive data directly. Effective, tested segmentation can also reduce the scope of compliance assessments, although connected systems, shared security services and the segmentation controls themselves may remain in scope (PCI SSC scoping and segmentation guidance).",
       "examples": [
         "Cardholder data is kept in an isolated network segment.",
         "Sensitive systems are separated from general ones.",
@@ -671,7 +671,7 @@
     },
     {
       "scenario": "An online retailer stores customers' card numbers, names and addresses in one database, uses a cloud backup service in another country, and lets its developers test new features with a copy of the production data.",
-      "analysis": "The card numbers are regulated financial data and the names and addresses are private data, so this database deserves one of the highest classifications. Tokenization would replace card numbers in the order system with tokens, leaving the real numbers only in a tightly controlled token vault and shrinking the PCI DSS scope. The database should be encrypted at rest, reached only over TLS, placed in its own network segment and protected with least-privilege permissions. Because the backups sit in another country, data sovereignty applies: the retailer must check which laws govern that location and may need geographic restrictions to keep backups in an approved region. Developers should test with a masked copy, so realistic data never exposes real customers."
+      "analysis": "The card numbers are regulated financial data and the names and addresses are private data, so this database deserves one of the highest classifications. Tokenization would replace card numbers in the order system with tokens, leaving the real numbers only in a tightly controlled token vault, which can shrink the PCI DSS scope if the remaining systems cannot reach the vault's de-tokenization function and segmentation is tested. The database should be encrypted at rest, reached only over TLS, placed in its own network segment and protected with least-privilege permissions. Because the backups sit in another country, data sovereignty applies: the retailer must check which laws govern that location and may need geographic restrictions to keep backups in an approved region. Developers should test with a masked copy, so realistic data never exposes real customers."
     }
   ],
   "exercises": [
@@ -695,13 +695,13 @@
       ],
       "items": [
         {
-          "prompt": "Cardholder data whose handling a payment standard legally requires.",
+          "prompt": "Cardholder data whose handling is governed by binding payment-industry requirements.",
           "accepted": [
             [
               "3.3-C01"
             ]
           ],
-          "explanation": "Legally governed handling marks it as regulated data."
+          "explanation": "Data governed by applicable law, regulation or binding industry requirements is regulated data."
         },
         {
           "prompt": "A recipe whose worth vanishes the moment competitors learn it.",
@@ -958,7 +958,7 @@
     "Classifications (public, sensitive, private, confidential, restricted, critical) signal how much protection data needs; higher levels get stronger controls (exact sets vary).",
     "Three states: at rest (storage encryption + access control), in transit (transport encryption like TLS), in use (hardest; processed in memory).",
     "Location: data sovereignty means the storing country's laws govern the data; geolocation is where it is; geographic restrictions enforce where it may be stored, processed or accessed.",
-    "Methods: encryption (reversible with a key), hashing (one-way, integrity), masking (hide part of a value), tokenization (swap for a vault-mapped token), obfuscation (raise difficulty), segmentation (isolate) and permission restrictions (least-privilege access)."
+    "Methods: encryption (reversible with a key), hashing (one-way, integrity), masking (hide part of a value), tokenization (swap for a surrogate token, commonly vault-mapped), obfuscation (raise difficulty), segmentation (isolate) and permission restrictions (least-privilege access)."
   ],
   "caveats": [
     "All 25 concept definitions in this module are written by an AI agent from common data-protection usage; no primary definitional source was fetched. They are marked accordingly and named here: regulated, trade secret, intellectual property, legal information, financial information, human- and non-human-readable, sensitive, confidential, public, restricted, private, critical, data at rest, data in transit, data in use, data sovereignty, geolocation, geographic restrictions, encryption, hashing, masking, tokenization, obfuscation, segmentation, permission restrictions. They summarize widely accepted meanings but are not verified against a primary source.",
@@ -1070,6 +1070,18 @@
         "reviewer": "Claude Code author agent (FL-14)",
         "date": "2026-11-14",
         "outcome": "FL-14 lesson deepening of objective 3.3: every concept explanation rewritten to teach a beginner (what it is, how it works, why it matters, how it relates to neighbouring concepts), 1 worked example(s) and 1 exercise(s) added. Definitions, misconceptions, exam cues, source references and all questions unchanged. Checked by the author only against the official objective and the module's listed sources; awaiting independent review (module set to agent_draft).",
+        "findings": [
+          {
+            "summary": "New explanatory text is AI-written and not yet independently reviewed.",
+            "resolution": "retained_as_caveat"
+          }
+        ]
+      },
+      {
+        "type": "agent_self_review",
+        "reviewer": "Claude Code author agent (FL-14)",
+        "date": "2026-11-15",
+        "outcome": "FL-14 correction r3 (2026-11-15) for the independent Codex review advisory-fl14-20261115, findings ADVFL14-07, ADVFL14-08, ADVFL14-09, ADVFL14-10, ADVFL14-13: corrected against the primary sources cited in that review; text remains AI-written and awaits independent re-review. FL-14 lesson deepening of objective 3.3: every concept explanation rewritten to teach a beginner (what it is, how it works, why it matters, how it relates to neighbouring concepts), 0 worked example(s) and 0 exercise(s) added. Definitions, misconceptions, exam cues, source references and all questions unchanged. Checked by the author only against the official objective and the module's listed sources; awaiting independent review (module set to agent_draft).",
         "findings": [
           {
             "summary": "New explanatory text is AI-written and not yet independently reviewed.",

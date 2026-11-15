@@ -382,7 +382,7 @@
       "name": "Onsite/offsite",
       "definition": "Keeping backups both on site for fast recovery and off site to stay safe from a local disaster.",
       "definition_basis": "official_term_only",
-      "explanation": "Backups should exist both onsite and offsite. Onsite copies, kept in the same building, allow fast restores of deleted files or failed servers. Offsite copies, kept at another location or in the cloud, survive a disaster that destroys the main site, such as a fire, flood or ransomware spreading through the local network. A well-known guideline is the 3-2-1 rule: at least three copies of data, on two different types of media, with one copy offsite. Offsite copies must be protected too, because they travel or are stored outside the organization's direct control, which is why backups are encrypted.",
+      "explanation": "Backups should exist both onsite and offsite. Onsite copies, kept in the same building, allow fast restores of deleted files or failed servers. Offsite copies, kept at another location or in the cloud, survive a disaster that destroys the main site, such as a fire or flood. Location alone does not stop ransomware: offsite backups that can be reached over the network with stolen credentials can be encrypted or deleted too, so ransomware resilience also needs protected backup access and offline or immutable copies. A well-known guideline is the 3-2-1 rule: at least three copies of data, on two different types of media, with one copy offsite. Offsite copies must be protected too, because they travel or are stored outside the organization's direct control, which is why backups are encrypted.",
       "examples": [
         "A local copy restores a file quickly.",
         "An offsite copy survives a building fire.",
@@ -427,7 +427,7 @@
       "name": "Encryption",
       "definition": "Encrypting backups so that lost or stolen backup media cannot be read.",
       "definition_basis": "primary_source",
-      "explanation": "Encrypting backups means that if a backup tape, disk or cloud copy is lost, stolen or accessed by the wrong person, the data on it cannot be read. Backups often contain a complete copy of an organization's most sensitive data, and they travel to offsite storage or sit with a third party, so they are attractive targets. The encryption keys must be managed carefully: they must be kept separately from the backups and remain available during a disaster, because an encrypted backup whose key is lost cannot be restored at all.",
+      "explanation": "Encrypting backups means that if a backup tape, disk or cloud copy is lost, stolen or accessed by the wrong person, the data on it cannot be read without the key. Backups often contain a complete copy of an organization's most sensitive data, and they travel to offsite storage or sit with a third party, so they are attractive targets. The encryption keys must be managed carefully: they must be kept separately from the backups and remain available during a disaster, because an encrypted backup whose key is lost cannot be restored at all.",
       "examples": [
         "Archive cartridges are scrambled before they ship out.",
         "A stolen backup file is unreadable without the key.",
@@ -494,7 +494,7 @@
       "name": "Replication",
       "definition": "Copying data to another system or location, synchronously or asynchronously, so that a current or near-current copy is available.",
       "definition_basis": "official_term_only",
-      "explanation": "Replication continuously copies data from one system or location to another so a current or near-current copy is always available. Synchronous replication writes each change to both locations before confirming it, so no data is lost, but it needs fast links and short distances. Asynchronous replication sends changes shortly afterwards, which works over long distances but can lose the most recent changes if the primary fails. Replication supports hot sites and very short recovery point objectives. Because it copies everything, including accidental deletions and ransomware encryption, it does not replace backups that keep older versions. Replication is often done by the storage itself, for example a storage area network (SAN): a dedicated network, such as iSCSI or Fibre Channel, that gives servers shared, block-level access to central storage arrays. A SAN can replicate its volumes to a second array at another site; storage and replication traffic should be kept on its own segmented network.",
+      "explanation": "Replication continuously copies data from one system or location to another so a current or near-current copy is available. Synchronous replication writes each change to both locations before confirming it, so changes already confirmed to the application are not lost if the primary fails, but it needs fast, low-latency links and is usually limited in distance. Asynchronous replication sends changes shortly afterwards, which works over long distances but can lose the most recent changes if the primary fails. Replication supports hot sites and very short recovery point objectives. Because it copies everything, including accidental deletions and ransomware encryption, it does not replace backups that keep older versions. Replication is often done by the storage itself, for example a storage area network (SAN): a dedicated network, such as iSCSI or Fibre Channel, that gives servers shared, block-level access to central storage arrays. A SAN can replicate its volumes to a second array at another site; storage and replication traffic should be kept on its own segmented network.",
       "examples": [
         "Changes stream almost instantly to a sister site.",
         "Failover uses the up-to-date replica.",
@@ -726,7 +726,7 @@
     },
     {
       "scenario": "A logistics company's order system must be back within four hours of a disaster and may lose at most fifteen minutes of orders. The company currently takes nightly backups to disks in the same server room and has never tested a restore.",
-      "analysis": "A recovery point objective of fifteen minutes cannot be met by nightly backups: the company needs replication (asynchronous replication to a second location is common over distance) or very frequent incremental backups with journaling. Keeping the only copies in the same room fails the offsite requirement, because one fire or ransomware attack could destroy both the system and its backups; an encrypted offsite or cloud copy, ideally immutable, is needed. A four-hour recovery time suggests a warm or hot site, or a cloud region kept ready, rather than a cold site. Finally, the plan must be tested: a tabletop exercise to check roles, then failover testing or parallel processing to prove that the recovery environment and restores actually work."
+      "analysis": "A recovery point objective of fifteen minutes cannot be met by nightly backups: the company needs replication (asynchronous replication to a second location is common over distance) or very frequent incremental backups with journaling. Keeping the only copies in the same room fails the offsite requirement, because one fire or flood could destroy both the system and its backups; an encrypted offsite or cloud copy is needed, and because ransomware can reach any backup it can access, at least one copy should be offline or immutable. A four-hour recovery time suggests a warm or hot site, or a cloud region kept ready, rather than a cold site. Finally, the plan must be tested: a tabletop exercise to check roles, then failover testing or parallel processing to prove that the recovery environment and restores actually work."
     }
   ],
   "exercises": [
@@ -1185,6 +1185,18 @@
         "reviewer": "Claude Code author agent (FL-14)",
         "date": "2026-11-14",
         "outcome": "FL-14 lesson deepening of objective 3.4: every concept explanation rewritten to teach a beginner (what it is, how it works, why it matters, how it relates to neighbouring concepts), 0 worked example(s) and 0 exercise(s) added. Definitions, misconceptions, exam cues, source references and all questions unchanged. Checked by the author only against the official objective and the module's listed sources; awaiting independent review (module set to agent_draft).",
+        "findings": [
+          {
+            "summary": "New explanatory text is AI-written and not yet independently reviewed.",
+            "resolution": "retained_as_caveat"
+          }
+        ]
+      },
+      {
+        "type": "agent_self_review",
+        "reviewer": "Claude Code author agent (FL-14)",
+        "date": "2026-11-15",
+        "outcome": "FL-14 correction r3 (2026-11-15) for the independent Codex review advisory-fl14-20261115, findings ADVFL14-14 (related wording), ADVFL14-11: corrected against the primary sources cited in that review; text remains AI-written and awaits independent re-review. FL-14 lesson deepening of objective 3.4: every concept explanation rewritten to teach a beginner (what it is, how it works, why it matters, how it relates to neighbouring concepts), 0 worked example(s) and 0 exercise(s) added. Definitions, misconceptions, exam cues, source references and all questions unchanged. Checked by the author only against the official objective and the module's listed sources; awaiting independent review (module set to agent_draft).",
         "findings": [
           {
             "summary": "New explanatory text is AI-written and not yet independently reviewed.",
