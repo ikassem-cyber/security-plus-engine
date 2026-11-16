@@ -34,7 +34,7 @@ TODO · BLOCKED-OWNER (needs a decision listed in §B) · DEFERRED (out of finis
 | FL-11 | Content quality continuation | FL-08 writer (DONE-LOCAL) | P2 | further sampled passes, lesson-definition source checks, duplicate/contradiction scan, PBQ grading re-check; each change via the recording tool; AI vs source vs human clearly labelled | TODO | today: 260 items sampled, 0 wrong keys |
 | FL-12 | Student experience checks (Phase 4 list) | FL-01 | P2 | each Phase-4 requirement mapped to a passing test or a documented limitation | TODO | |
 | FL-13 | Final acceptance gates + student-readiness report | all | P0 at end | directive Phase 6 list | TODO | |
-| FL-14 | Structured lesson completeness (owner-approved 2026-11-14; gap check `gap-check-20261114.md` L-1..L-3) | FL-11 | P1 | Domains 3 and 5 (3.1–3.4, 5.1–5.6) deepened to at least the instructional depth of Domains 1/2/4: beginner explanations, concrete scenarios, accurate CompTIA terms, worked examples, comprehension exercises, concept relationships; official topics still fully covered; new/revised content mapped to source evidence and labelled AI-reviewed; lesson exercises shown in the web lesson UI; Study page note no longer points to experimental pages; practice/selection/remediation preserved; regression tests; full gates; one independent read-only Codex advisory review | BLOCKED (r6 re-review FAIL 2026-11-16: 2 medium OPEN (ADVFL14U-01/U-02, category (b), internal authoring tool only), 0 low; converging 22→17→7→4→2, material 20→12→6→4→2; all 26 previously resolved retained; **all 10 lessons ACCEPT** incl. 3.2 diagram; restricted approval NOT met (C4/C5 NO); containment review NOT CONFIRMED (A, C: ADVFL14C-01 high open); modules stay agent_draft; S4 NOT started; r7 needs owner authorisation) | §C #18–#31; `codex/advisory-fl14r6-20261116-result.md` |
+| FL-14 | Structured lesson completeness (owner-approved 2026-11-14; gap check `gap-check-20261114.md` L-1..L-3) | FL-11 | P1 | Domains 3 and 5 (3.1–3.4, 5.1–5.6) deepened to at least the instructional depth of Domains 1/2/4: beginner explanations, concrete scenarios, accurate CompTIA terms, worked examples, comprehension exercises, concept relationships; official topics still fully covered; new/revised content mapped to source evidence and labelled AI-reviewed; lesson exercises shown in the web lesson UI; Study page note no longer points to experimental pages; practice/selection/remediation preserved; regression tests; full gates; one independent read-only Codex advisory review | BLOCKED (r6 re-review FAIL 2026-11-16: 2 medium OPEN (ADVFL14U-01/U-02, category (b), internal authoring tool only), 0 low; converging 22→17→7→4→2, material 20→12→6→4→2; all 26 previously resolved retained; **all 10 lessons ACCEPT** incl. 3.2 diagram; restricted approval NOT met (C4/C5 NO); containment review NOT CONFIRMED (A, C: ADVFL14C-01 high open); authoring tool REMOVED 2026-11-16 (U-01/U-02/C-01/C-02 open against the removed implementation); modules stay agent_draft; S4 NOT started; r7 needs owner authorisation) | §C #18–#32; `codex/advisory-fl14r6-20261116-result.md` |
 | FL-14-F1 | FL-14 follow-up: **Web exercise feedback through a properly designed, scanner-approved rendering path — design proposal required; not implemented.** | FL-14 | P2 | a design proposal (how exercise feedback is produced and rendered without weakening the reveal-gate scanner) approved by the owner before any implementation | TODO (deferred by owner decision 2026-11-14) | §C #19 |
 
 ## B. Owner-pending decisions (genuine blockers; work continues around them)
@@ -419,7 +419,21 @@ ledger through supported apply/main/recover calls) and **ADVFL14C-02 low** (gene
 and U-02 remain OPEN. Per the owner's queued decision: FL-14 NOT approved, S4 NOT started, evidence preserved, stop.
 Details and root cause: `docs/completion/fl14/corrections-r6.md`.
 
+**#32 FL-14 authoring tool REMOVED (2026-11-16, owner decision; containment change, not r7).**
+`tools/apply_lesson_depth.py` deleted (preserved in Git history, last at d65588e); its tool tests removed; content,
+ledger and evidence tests preserved; removal guards added; `content_versions.CONTENT_TOOLS` entry removed (registry
+test requires listed files to exist). **ADVFL14U-01 (medium), ADVFL14U-02 (medium), ADVFL14C-01 (high) and
+ADVFL14C-02 (low) stay OPEN against the removed implementation.** Re-enabling: restore from history, fix all four,
+independent verification, explicit owner approval. Details: `docs/completion/fl14/corrections-r6.md`.
+
+**#33 Removal gates (2026-11-16).** Tree e20067ddde775048. Attempt 1: core and web passed; browser failed once in
+`tests_e2e/test_modes.py::LearningModes.test_04_end_of_session_review` (the second answer's submit click was lost
+during a rerun; page still showed "1 of 2 answered"). No web or learner code changed. `test_modes.py` then passed
+3/3 alone; attempt 2 on the unchanged tree passed all gates (core 1827, web 110, browser 35). Logs:
+`docs/completion/fl14/gate-logs-removal-attempt1-browser-flake/` and `gate-logs-removal/`. **Observed intermittent
+browser test (not fixed; a timing fix to a test needs owner approval).**
+
 ## D. Next executable task
-None authorised. Owner decision needed: containment of `tools/apply_lesson_depth.py` is NOT effective
-(ADVFL14C-01 high). Recommended: unconditional refusal of every apply/recover/CLI call before any path handling,
-then an independent re-check. FL-14 not approved; S4 not started.
+Owner-authorised: full gates on the removal, local checkpoint, verified snapshot, one independent read-only removal
+review (A production isolation, B evidence integrity, C risk containment). Only if A, B and C are confirmed: FL-14 =
+CONTENT APPROVED — AUTHORING TOOL REMOVED, then S4 remediation; stop after the independent S4 review.

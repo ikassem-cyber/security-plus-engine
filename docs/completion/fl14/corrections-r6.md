@@ -74,3 +74,20 @@ The frozen evidence is intact; nothing in the repository was changed by the revi
 effective. FL-14 is NOT approved; S4 NOT started. Recommended next action (owner decision required): an
 unconditional shutdown of `apply()`/`recover()`/`main()` (refuse every call before any path handling), then an
 independent re-check.
+
+## Authoring tool REMOVED (2026-11-16, owner decision; containment change, not r7)
+
+`tools/apply_lesson_depth.py` is deleted from the working tree; its last version is preserved in Git history
+(commit d65588e). Its transaction, recovery and containment tests (`ToolTests`) were removed with it. Content,
+accuracy, structural, curriculum, definition-lock and ledger-continuity tests are preserved; the constants they used
+are now frozen in `tests/test_fl14_lessons.py`. New `LedgerEvidenceTests` validates the preserved ledger read-only
+(fields, nested definition records, per-objective hash chain, staged-input hashes). New
+`AuthoringToolRemovedTests`: no implementation anywhere in the repository; no Python import/name/string or
+script/config mention outside documentation and comments (`.gitignore` ignore pattern allowed); docs contain no
+runnable reference; registry no longer lists it; learner-facing modules import and all 28 lessons validate without it.
+`src/security_plus_engine/content_versions.py`: the `"apply_lesson_depth": "lessons_only"` entry removed because the
+registry test requires every listed tool file to exist (a broken reference otherwise); a comment records why.
+Unchanged: every lesson, `docs/completion/fl14/applied.json`, staged files, audit records and frozen evidence.
+**ADVFL14U-01, ADVFL14U-02, ADVFL14C-01 and ADVFL14C-02 remain OPEN against the removed implementation.**
+Re-enabling requires restoring it from history, fixing all four findings, independent verification and explicit
+owner approval.
