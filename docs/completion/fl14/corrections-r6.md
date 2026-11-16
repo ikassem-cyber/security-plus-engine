@@ -57,3 +57,20 @@ live lesson and ledger hashes unchanged). Fixtures outside the repository still 
 Residual (not claimed fixed): U-01/U-02 still apply to disposable fixtures; a concurrent attacker swapping paths
 between the check and the write (TOCTOU) is outside the supported single-operator use. **Re-enabling condition:**
 both findings resolved and independently verified, and an owner decision to remove the containment.
+
+## Independent containment review containment-fl14-20261116: NOT CONFIRMED (A, C) (2026-11-16)
+
+Snapshot snap-containment-fl14-20261116 (1,978 entries == gated tree c53be04885ae478e, commit d65588e). B (evidence
+integrity) **YES**: 41/41 ledger replays, lessons equal r6, caveats and labels intact, baseline intact. A and C **NO**:
+- **ADVFL14C-01 — high — OPEN:** `_path_problem` / `_refuse_production` normalise with `os.path.abspath` (which
+  removes `..` lexically) before resolving symlinks, while the tool then operates on the original arguments. With an
+  external symlink `W/link -> <repo>/tools`, `W/link/../src/...curriculum` and `W/link/../docs/completion/fl14/x.json`
+  pass the checks; apply()/main() took the production lock, replaced a production lesson and wrote a second ledger;
+  a crafted journal backup path made recover() delete the production ledger. No race needed. Root cause: the guard
+  checks a different path from the one used (lexical normalisation erases symlink semantics), and the validated
+  paths are not the ones operated on.
+- **ADVFL14C-02 — low — OPEN:** preflight consumes a generator `paths`, so apply() then applies nothing.
+The frozen evidence is intact; nothing in the repository was changed by the reviewer. The containment is NOT
+effective. FL-14 is NOT approved; S4 NOT started. Recommended next action (owner decision required): an
+unconditional shutdown of `apply()`/`recover()`/`main()` (refuse every call before any path handling), then an
+independent re-check.

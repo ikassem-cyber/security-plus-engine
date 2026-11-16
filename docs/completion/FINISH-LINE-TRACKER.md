@@ -34,7 +34,7 @@ TODO · BLOCKED-OWNER (needs a decision listed in §B) · DEFERRED (out of finis
 | FL-11 | Content quality continuation | FL-08 writer (DONE-LOCAL) | P2 | further sampled passes, lesson-definition source checks, duplicate/contradiction scan, PBQ grading re-check; each change via the recording tool; AI vs source vs human clearly labelled | TODO | today: 260 items sampled, 0 wrong keys |
 | FL-12 | Student experience checks (Phase 4 list) | FL-01 | P2 | each Phase-4 requirement mapped to a passing test or a documented limitation | TODO | |
 | FL-13 | Final acceptance gates + student-readiness report | all | P0 at end | directive Phase 6 list | TODO | |
-| FL-14 | Structured lesson completeness (owner-approved 2026-11-14; gap check `gap-check-20261114.md` L-1..L-3) | FL-11 | P1 | Domains 3 and 5 (3.1–3.4, 5.1–5.6) deepened to at least the instructional depth of Domains 1/2/4: beginner explanations, concrete scenarios, accurate CompTIA terms, worked examples, comprehension exercises, concept relationships; official topics still fully covered; new/revised content mapped to source evidence and labelled AI-reviewed; lesson exercises shown in the web lesson UI; Study page note no longer points to experimental pages; practice/selection/remediation preserved; regression tests; full gates; one independent read-only Codex advisory review | BLOCKED (r6 re-review FAIL 2026-11-16: 2 medium OPEN (ADVFL14U-01/U-02, category (b), internal authoring tool only), 0 low; converging 22→17→7→4→2, material 20→12→6→4→2; all 26 previously resolved retained; **all 10 lessons ACCEPT** incl. 3.2 diagram; restricted approval NOT met (C4/C5 NO); authoring-tool writes disabled; modules stay agent_draft; S4 NOT started; r7 needs owner authorisation) | §C #18–#30; `codex/advisory-fl14r6-20261116-result.md` |
+| FL-14 | Structured lesson completeness (owner-approved 2026-11-14; gap check `gap-check-20261114.md` L-1..L-3) | FL-11 | P1 | Domains 3 and 5 (3.1–3.4, 5.1–5.6) deepened to at least the instructional depth of Domains 1/2/4: beginner explanations, concrete scenarios, accurate CompTIA terms, worked examples, comprehension exercises, concept relationships; official topics still fully covered; new/revised content mapped to source evidence and labelled AI-reviewed; lesson exercises shown in the web lesson UI; Study page note no longer points to experimental pages; practice/selection/remediation preserved; regression tests; full gates; one independent read-only Codex advisory review | BLOCKED (r6 re-review FAIL 2026-11-16: 2 medium OPEN (ADVFL14U-01/U-02, category (b), internal authoring tool only), 0 low; converging 22→17→7→4→2, material 20→12→6→4→2; all 26 previously resolved retained; **all 10 lessons ACCEPT** incl. 3.2 diagram; restricted approval NOT met (C4/C5 NO); containment review NOT CONFIRMED (A, C: ADVFL14C-01 high open); modules stay agent_draft; S4 NOT started; r7 needs owner authorisation) | §C #18–#31; `codex/advisory-fl14r6-20261116-result.md` |
 | FL-14-F1 | FL-14 follow-up: **Web exercise feedback through a properly designed, scanner-approved rendering path — design proposal required; not implemented.** | FL-14 | P2 | a design proposal (how exercise feedback is produced and rendered without weakening the reveal-gate scanner) approved by the owner before any implementation | TODO (deferred by owner decision 2026-11-14) | §C #19 |
 
 ## B. Owner-pending decisions (genuine blockers; work continues around them)
@@ -413,7 +413,13 @@ bypassable (index traversal, ledger as record, planted symlinks) and was hardene
 Owner queued decision: no r7; independent containment review (A production isolation, B evidence integrity,
 C risk containment) before any "CONTENT APPROVED — AUTHORING TOOL DISABLED" status and S4.
 
+**#31 FL-14 containment review containment-fl14-20261116: NOT CONFIRMED (A, C) (2026-11-16).** B evidence integrity
+YES. New: **ADVFL14C-01 high** (symlink + `..` bypass of the path guard reaches the production lock, lessons and
+ledger through supported apply/main/recover calls) and **ADVFL14C-02 low** (generator input consumed). ADVFL14U-01
+and U-02 remain OPEN. Per the owner's queued decision: FL-14 NOT approved, S4 NOT started, evidence preserved, stop.
+Details and root cause: `docs/completion/fl14/corrections-r6.md`.
+
 ## D. Next executable task
-Owner-queued: containment gates and local checkpoint; then the independent read-only containment review (A/B/C);
-then, only if A, B and C are all confirmed, FL-14 = CONTENT APPROVED — AUTHORING TOOL DISABLED and S4 remediation;
-stop after the independent S4 review. No r7.
+None authorised. Owner decision needed: containment of `tools/apply_lesson_depth.py` is NOT effective
+(ADVFL14C-01 high). Recommended: unconditional refusal of every apply/recover/CLI call before any path handling,
+then an independent re-check. FL-14 not approved; S4 not started.
