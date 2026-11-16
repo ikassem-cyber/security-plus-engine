@@ -112,14 +112,24 @@ def _concept(oid, cid):
 
 
 def _all_text(oid):
+    """EVERY learner-facing string of the module (FL-14 r6, ADVFL14T-01 root cause): definitions, explanations,
+    examples, misconceptions, exam cues, diagrams and their text alternatives, overview, learning outcomes,
+    prerequisites, sections, comparisons, summaries, caveats, worked examples and exercise instructions, prompts and
+    rationales. Only review records and source citations are excluded."""
     m = curriculum.load_module(oid)
-    parts = [m["overview"]] + m["summary"]
-    for c in m["concepts"]:
-        parts += [c["explanation"]] + c["examples"] + c["misconceptions"] + c["exam_cues"]
-    parts += [p for comp in m["comparisons"] for p in comp["points"]]
-    parts += [w["scenario"] + " " + w["analysis"] for w in m["worked_examples"]]
-    parts += [i["prompt"] + " " + i["explanation"] for e in m["exercises"] for i in e["items"]]
-    return "\n".join(parts)
+    out = []
+
+    def walk(v):
+        if isinstance(v, str):
+            out.append(v)
+        elif isinstance(v, dict):
+            for k, x in v.items():
+                walk(x)
+        elif isinstance(v, list):
+            for x in v:
+                walk(x)
+    walk({k: v for k, v in m.items() if k not in ("review", "sources")})
+    return "\n".join(out)
 
 
 class AdvFl14CorrectionTests(unittest.TestCase):
@@ -128,9 +138,9 @@ class AdvFl14CorrectionTests(unittest.TestCase):
     guards: they cannot prove accuracy; the independent re-review judges that."""
 
     def absent(self, oid, *phrases):
-        text = _all_text(oid)
-        for p in phrases:
-            self.assertNotIn(p, text, f"{oid}: flagged wording returned: {p!r}")
+        text = _all_text(oid).lower()
+        for p in phrases:  # case-insensitive, every learner-facing field
+            self.assertNotIn(p.lower(), text, f"{oid}: flagged wording returned: {p!r}")
 
     def test_01_cloud_is_a_model_not_only_renting(self):
         c01, c05 = _concept("3.1", "3.1-C01")["explanation"], _concept("3.1", "3.1-C05")["explanation"]
@@ -232,14 +242,15 @@ class AdvFl14RCorrectionTests(unittest.TestCase):
     items). Wording-level guards; accuracy is judged by the independent re-review."""
 
     def absent(self, oid, *phrases):
-        text = _all_text(oid) + "\n" + "\n".join(c["definition"] for c in curriculum.load_module(oid)["concepts"])
-        for p in phrases:
-            self.assertNotIn(p, text, f"{oid}: flagged wording returned: {p!r}")
+        text = (_all_text(oid) + "\n" + "\n".join(c["definition"] for c in curriculum.load_module(oid)["concepts"])).lower()
+        for p in phrases:  # case-insensitive (ADVFL14T-01 was missed as 'OBSERVE only')
+            self.assertNotIn(p.lower(), text, f"{oid}: flagged wording returned: {p!r}")
 
     def test_r01_cloud_is_not_only_rented(self):
         self.assertIn("private cloud", _concept("3.1", "3.1-C01")["definition"])
         self.absent("3.1", "over the internet from a provider", "servers you rent rather than own",
-                    "on-demand rented resources", "Cloud: rented, elastic", "cloud (rented, elastic")
+                    "on-demand rented resources", "Cloud: rented, elastic, shared responsibility; operating cost.",
+                    "cloud (rented, elastic, shared responsibility)")
 
     def test_r02_rtos_resource_limits_are_not_inherent(self):
         self.assertIn("not inherent to every RTOS", _concept("3.1", "3.1-C11")["explanation"])
@@ -327,6 +338,13 @@ class AdvFl14SCorrectionTests(unittest.TestCase):
         self.absent("3.2", "at most it can attempt to reset sessions", "observes only", "(observe only)",
                     "the other only watches", "and only alerts", "passive/tap devices only observe",
                     "detects and alerts only", "that it cannot act on")
+
+    def test_t01_diagrams_and_text_alternatives_match_the_corrected_teaching(self):
+        m = curriculum.load_module("3.2")
+        diagrams = " ".join(d["text"] + " " + d["text_alternative"] for d in m["diagrams"])
+        self.assertNotIn("OBSERVE only; cannot block", diagrams)
+        self.assertNotIn("can observe and alert but cannot block", diagrams)
+        self.assertIn("cannot drop", diagrams.lower())
 
     def test_s02_regulated_definition_includes_binding_industry_requirements(self):
         self.assertIn("binding industry requirements", _concept("3.3", "3.3-C01")["definition"])
@@ -837,6 +855,100 @@ print(json.dumps([r["objective_id"] for r in rows]))
         unchanged = {"objective_id": "3.1", "estimated_minutes": self.module["estimated_minutes"],
                      "explanations": {c["concept_id"]: c["explanation"] for c in self.module["concepts"]}}
         self.assertIn("no content change", tool.build(self.module, unchanged)["review"]["reviews"][-1]["outcome"])
+
+    # ---- r6 (Codex advisory-fl14r5-20261115): T-02 canonical state, T-03 interruption grid, T-04 new records
+    def test_t02_one_canonical_record_and_journal_per_curriculum(self):
+        a = self.write_staged(self.staged_for("3.1"), "a.json")
+        other = self.tmp / "elsewhere" / "applied.json"
+        before = self.curriculum_bytes()
+        with self.assertRaisesRegex(ValueError, "canonical"):
+            tool.apply([a], self.cur, other, QUESTIONS)
+        with self.assertRaisesRegex(ValueError, "canonical"):
+            tool.recover(self.cur, other)
+        self.assertEqual(self.curriculum_bytes(), before)
+        self.assertFalse(other.parent.exists(), "nothing created in a non-canonical location")
+        self.assertEqual(tool.canonical_state_dir(curriculum.CURRICULUM_DIRECTORY), tool.RECORD.parent)
+
+    def _grid_fixture(self):
+        self.setUp()
+        a = self.write_staged(self.staged_for("3.1"), "a.json")
+        b = self.write_staged(self.staged_for("3.2"), "b.json")
+        return [a, b], self.tmp / "applied.json"
+
+    def _run_with_interrupts(self, paths, record, at):
+        count = [0]
+
+        def gate(fn):
+            def wrapped(*a, **k):
+                count[0] += 1
+                if count[0] in at:
+                    raise KeyboardInterrupt(f"interrupt at mutation {count[0]}")
+                return fn(*a, **k)
+            return wrapped
+        with unittest.mock.patch.object(tool.os, "replace", gate(os.replace)), \
+                unittest.mock.patch.object(Path, "write_bytes", gate(Path.write_bytes)), \
+                unittest.mock.patch.object(Path, "write_text", gate(Path.write_text)), \
+                unittest.mock.patch.object(Path, "unlink", gate(Path.unlink)):
+            try:
+                tool.apply(paths, self.cur, record, QUESTIONS)
+            except KeyboardInterrupt:
+                pass
+        return count[0]
+
+    def test_t03_every_single_and_double_interruption_recovers_to_a_whole_state(self):
+        """ADVFL14T-03 / S-05: interrupt the k-th file mutation (and, for double interruptions, a later one that lands
+        inside the abort or cleanup); after recover() the state must be wholly original or wholly committed, the
+        ledger must agree, and no journal, backup or temporary file may remain."""
+        paths, record = self._grid_fixture()
+        original = self.curriculum_bytes()
+        total = self._run_with_interrupts(paths, record, set())
+        norm = lambda b: b.replace(str(self.tmp).encode(), b"<fixture>")  # noqa: E731 - ledger paths are per fixture
+        committed, committed_record = self.curriculum_bytes(), norm(record.read_bytes())
+        self.assertGreater(total, 8)
+        plans = [{k} for k in range(1, total + 1)] + [{k, k + j} for k in range(1, total + 1) for j in (1, 2, 3, 5, 8)]
+        outcomes = {"original": 0, "committed": 0}
+        for plan in plans:
+            with self.subTest(interrupt_at=sorted(plan)):
+                paths, record = self._grid_fixture()
+                self._run_with_interrupts(paths, record, plan)
+                tool.recover(self.cur, record)
+                state = self.curriculum_bytes()
+                if state == original:
+                    self.assertFalse(record.exists(), "an aborted batch leaves no ledger")
+                    outcomes["original"] += 1
+                else:
+                    self.assertEqual(state, committed, "never a mixed state")
+                    self.assertEqual(record.read_bytes().replace(str(self.tmp).encode(), b"<fixture>"), committed_record,
+                                     "the ledger matches the committed lessons")
+                    outcomes["committed"] += 1
+                leftovers = [p.name for p in list(self.cur.iterdir()) + list(self.tmp.iterdir())
+                             if p.name.endswith((".tmp", ".fl14bak")) or p.name == tool.JOURNAL_NAME]
+                self.assertEqual(leftovers, [])
+        self.assertGreater(outcomes["original"], 0)
+        self.assertGreater(outcomes["committed"], 0)
+
+    def test_t04_definition_records_are_normalised_once_and_validated_before_mutation(self):
+        change = self.definition_change(replacement="  A new definition.  ")
+        a = self.write_staged(dict(self.staged_for("3.1"), definition_changes=[change]), "a.json")
+        row = tool.apply([a], self.cur, self.tmp / "applied.json", QUESTIONS)[0]
+        installed = next(c for c in curriculum.load_module("3.1", self.cur)["concepts"] if c["concept_id"] == "3.1-C01")
+        self.assertEqual(row["definition_changes"][0]["replacement"], installed["definition"])
+        self.assertEqual(installed["definition"], "A new definition.")
+        tool._load_record(self.tmp / "applied.json")  # the ledger the tool wrote validates
+        same = self.definition_change(replacement=self.definition_change()["original"] + "  ")
+        with self.assertRaisesRegex(ValueError, "identical"):
+            tool.build(self.module, dict(self.staged_for("3.1"), definition_changes=[same]))
+
+    def test_t04_new_rows_and_the_combined_chain_are_checked_before_any_write(self):
+        a = self.write_staged(dict(self.staged_for("3.1"), definition_changes=[self.definition_change()]), "a.json")
+        record, before = self.tmp / "applied.json", self.curriculum_bytes()
+        real = tool._row_problem
+        with unittest.mock.patch.object(tool, "_row_problem",
+                                        lambda r: "injected" if r.get("definition_changes") else real(r)):
+            with self.assertRaisesRegex(ValueError, "new ledger row"):
+                tool.apply([a], self.cur, record, QUESTIONS)
+        self.assertEqual(self.curriculum_bytes(), before)
+        self.assertFalse(record.exists())
 
     def test_tool_is_registered_as_lessons_only(self):
         from security_plus_engine import content_versions as cv

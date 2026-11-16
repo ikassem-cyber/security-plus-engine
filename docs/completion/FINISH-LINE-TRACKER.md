@@ -34,7 +34,7 @@ TODO · BLOCKED-OWNER (needs a decision listed in §B) · DEFERRED (out of finis
 | FL-11 | Content quality continuation | FL-08 writer (DONE-LOCAL) | P2 | further sampled passes, lesson-definition source checks, duplicate/contradiction scan, PBQ grading re-check; each change via the recording tool; AI vs source vs human clearly labelled | TODO | today: 260 items sampled, 0 wrong keys |
 | FL-12 | Student experience checks (Phase 4 list) | FL-01 | P2 | each Phase-4 requirement mapped to a passing test or a documented limitation | TODO | |
 | FL-13 | Final acceptance gates + student-readiness report | all | P0 at end | directive Phase 6 list | TODO | |
-| FL-14 | Structured lesson completeness (owner-approved 2026-11-14; gap check `gap-check-20261114.md` L-1..L-3) | FL-11 | P1 | Domains 3 and 5 (3.1–3.4, 5.1–5.6) deepened to at least the instructional depth of Domains 1/2/4: beginner explanations, concrete scenarios, accurate CompTIA terms, worked examples, comprehension exercises, concept relationships; official topics still fully covered; new/revised content mapped to source evidence and labelled AI-reviewed; lesson exercises shown in the web lesson UI; Study page note no longer points to experimental pages; practice/selection/remediation preserved; regression tests; full gates; one independent read-only Codex advisory review | BLOCKED (r5 re-review FAIL 2026-11-15: 4 medium OPEN, 0 low; converging 22→17→7→4, material 20→12→6→4, all 23 previously resolved retained; 9/10 lessons ACCEPT, 3.2 REVISE (diagram); 3 tool-integrity findings; modules stay agent_draft; S4 NOT started; r6 needs owner authorisation) | §C #18–#27; `codex/advisory-fl14r5-20261115-result.md` |
+| FL-14 | Structured lesson completeness (owner-approved 2026-11-14; gap check `gap-check-20261114.md` L-1..L-3) | FL-11 | P1 | Domains 3 and 5 (3.1–3.4, 5.1–5.6) deepened to at least the instructional depth of Domains 1/2/4: beginner explanations, concrete scenarios, accurate CompTIA terms, worked examples, comprehension exercises, concept relationships; official topics still fully covered; new/revised content mapped to source evidence and labelled AI-reviewed; lesson exercises shown in the web lesson UI; Study page note no longer points to experimental pages; practice/selection/remediation preserved; regression tests; full gates; one independent read-only Codex advisory review | BLOCKED (r6 re-review FAIL 2026-11-16: 2 medium OPEN (ADVFL14U-01/U-02, category (b), internal authoring tool only), 0 low; converging 22→17→7→4→2, material 20→12→6→4→2; all 26 previously resolved retained; **all 10 lessons ACCEPT** incl. 3.2 diagram; restricted approval NOT met (C4/C5 NO); authoring-tool writes disabled; modules stay agent_draft; S4 NOT started; r7 needs owner authorisation) | §C #18–#30; `codex/advisory-fl14r6-20261116-result.md` |
 | FL-14-F1 | FL-14 follow-up: **Web exercise feedback through a properly designed, scanner-approved rendering path — design proposal required; not implemented.** | FL-14 | P2 | a design proposal (how exercise feedback is produced and rendered without weakening the reveal-gate scanner) approved by the owner before any implementation | TODO (deferred by owner decision 2026-11-14) | §C #19 |
 
 ## B. Owner-pending decisions (genuine blockers; work continues around them)
@@ -387,7 +387,25 @@ record directory, not the shared curriculum; T-03 (b) an interrupted abort after
 mixed state recovery refuses; T-04 (b) newly generated definition records are not validated/normalised before commit.
 FL-14 r5 PASS condition not met: Phase B (S4) not authorised; WIP checkpoint; no r6 started.
 
+**#28 FL-14 correction cycle r6 (2026-11-16, owner-authorised with r6 pass criteria).** Verified before editing:
+HEAD `579596f`, r5 fingerprint aa244062f934728f reproduced, r5c snapshot and manifest verified, artifacts intact,
+learner hashes unchanged. ADVFL14T-01..04 addressed (`docs/completion/fl14/corrections-r6.md`, FIXED BY IMPLEMENTER,
+NOT CLOSED): 3.2 diagram + text alternative; canonical ledger/journal/lock per curriculum; persisted transaction state
+machine with a 132-case interruption grid; definition records normalised once and new rows/chain validated before
+any write. Content checks now read every learner-facing field case-insensitively. Owner r6 criteria: full PASS
+preferred; "CONTENT APPROVED — AUTHORING TOOL RESTRICTED" only on the owner's listed conditions, judged by the
+independent reviewer. Resume: `docs/completion/fl14/r6-progress.json`.
+
+**#29 FL-14 r6 independent re-review advisory-fl14r6-20261116: FAIL (2026-11-16).** Gates passed on tree
+2b2abbbb34b063e3 (core 1850, web 110, browser 35); snapshot snap-advfl14r6-20261116 == gated baseline. Reviewer: T-01
+and T-04 RESOLVED; T-02/T-03 PARTIALLY RESOLVED; all ten lessons ACCEPT; all 26 earlier resolved findings hold. Open:
+**ADVFL14U-01** (medium, (b), tool-only: record filename not fixed; split ledgers and a journal-temporary collision)
+and **ADVFL14U-02** (medium, (b), tool-only: relative journal paths let recovery from another cwd discard evidence
+and leave a contradictory ledger). Owner restricted-approval conditions: C1-C3 YES, **C4 NO, C5 NO** -> status is NOT
+"CONTENT APPROVED — AUTHORING TOOL RESTRICTED". Root causes and dispositions: `docs/completion/fl14/corrections-r6.md`.
+Owner rule applied: T-03 class unresolved -> `tools/apply_lesson_depth.py` writes disabled (see #30). S4 NOT started.
+No automatic r7.
+
 ## D. Next executable task
-1. Owner decision on FL-14 r6 (T-01..T-04): sweep diagrams, text alternatives, overview, outcomes and sections too; a
-   curriculum-scoped lock; a persisted rollback-intent state before any restore; validate and normalise new definition
-   records once and validate new rows and the combined chain before mutation. S4 stays queued behind an FL-14 PASS.
+None authorised. Owner decision needed on FL-14 r7 (ADVFL14U-01/U-02: fixed path set per curriculum, absolute and
+validated journal identities) or another disposition. S4 remains not started.

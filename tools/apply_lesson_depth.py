@@ -47,7 +47,7 @@ CAVEAT = ("FL-14 (2026-11-14): the concept explanations, the added examples, wor
 ALLOWED = {"objective_id", "explanations", "examples_add", "comparisons_add", "worked_examples_add", "exercises_add",
            "estimated_minutes", "notes", "revision_note", "worked_examples_replace", "exercise_items_replace",
            "key_changes", "concept_items_replace", "comparison_points_replace", "summary_replace",
-           "definition_changes", "review_note_correction"}
+           "definition_changes", "review_note_correction", "diagram_replace"}
 CONCEPT_LISTS = ("examples", "misconceptions", "exam_cues")
 # Definitions are locked. Owner authorisation (FL-14 r4, 2026-11-15) allows a definition change ONLY where an ADVFL14R
 # finding of advisory-fl14r3-20261115 names that concept's definition, with a full machine-readable record:
@@ -133,20 +133,15 @@ def build(module: dict, staged: dict) -> dict:
             if not 0 <= i < len(by_id[eid]["items"]) or not fields or set(fields) - {"prompt", "explanation", "accepted"}:
                 raise ValueError(f"{oid}: exercise_items_replace[{eid}][{index}] is not a valid item edit")
             by_id[eid]["items"][i].update(copy.deepcopy(fields))
-    definition_changes = staged.get("definition_changes") or []
-    if not isinstance(definition_changes, list):
-        raise ValueError(f"{oid}: definition_changes must be a list")
-    for change in definition_changes:
-        if not isinstance(change, dict) or set(change) != set(DEFINITION_CHANGE_FIELDS) or not all(
-                isinstance(change[f], str) and change[f].strip() for f in DEFINITION_CHANGE_FIELDS):
-            raise ValueError(f"{oid}: a definition change needs exactly the nonempty fields {DEFINITION_CHANGE_FIELDS}")
-        cid = change["concept_id"]
-        if change["objective_id"] != oid or (cid, change["finding_id"]) not in DEFINITION_EDITS_APPROVED:
-            raise ValueError(f"{oid}: definition change for {cid} under {change['finding_id']} is not authorised "
-                             "(only finding-named definitions may change)")
-        if cid not in concepts or concepts[cid]["definition"] != change["original"]:
-            raise ValueError(f"{oid}: definition change for {cid}: 'original' does not match the current definition")
-        concepts[cid]["definition"] = change["replacement"].strip()
+    for change in normalised_definition_changes(module, staged):
+        concepts[change["concept_id"]]["definition"] = change["replacement"]
+    for index, fields in (staged.get("diagram_replace") or {}).items():  # FL-14 r6 (ADVFL14T-01)
+        i = int(index)
+        if not 0 <= i < len(out["diagrams"]) or not fields or set(fields) - {"text", "text_alternative"} or not all(
+                isinstance(v, str) and v.strip() for v in fields.values()):
+            raise ValueError(f"{oid}: diagram_replace[{index}] may only replace text / text_alternative of an existing "
+                             "diagram (titles are referenced by sections)")
+        out["diagrams"][i].update({k: v.rstrip() for k, v in fields.items()})
     actual_keys = _key_changes(module, out)
     declared = staged.get("key_changes") or {}
     if not isinstance(declared, dict) or any(not (isinstance(v, str) and v.strip()) for v in declared.values()):
@@ -176,6 +171,34 @@ def build(module: dict, staged: dict) -> dict:
             oid, module, out, staged),
         "findings": [{"summary": "New explanatory text is AI-written and not yet independently reviewed.",
                       "resolution": "retained_as_caveat"}]}]
+    return out
+
+
+def normalised_definition_changes(module, staged):
+    """ADVFL14T-04: validate and normalise definition changes ONCE; the same normalised records are installed and
+    written to the ledger. Every field is stripped; a normalised no-op, an unauthorised (concept, finding) pair, an
+    identity mismatch or an 'original' that differs from the current definition is refused."""
+    oid = staged.get("objective_id")
+    changes = staged.get("definition_changes") or []
+    if not isinstance(changes, list):
+        raise ValueError(f"{oid}: definition_changes must be a list")
+    current = {c["concept_id"]: c["definition"] for c in module["concepts"]}
+    out, seen = [], set()
+    for change in changes:
+        if not isinstance(change, dict) or set(change) != set(DEFINITION_CHANGE_FIELDS) or not all(
+                isinstance(change[f], str) and change[f].strip() for f in DEFINITION_CHANGE_FIELDS):
+            raise ValueError(f"{oid}: a definition change needs exactly the nonempty fields {DEFINITION_CHANGE_FIELDS}")
+        norm = {f: change[f].strip() for f in DEFINITION_CHANGE_FIELDS}
+        problem = _definition_record_problem(norm, oid)
+        if problem:
+            raise ValueError(f"{oid}: definition change for {norm['concept_id']}: {problem}")
+        if norm["concept_id"] in seen:
+            raise ValueError(f"{oid}: more than one definition change for {norm['concept_id']}")
+        seen.add(norm["concept_id"])
+        if current.get(norm["concept_id"]) != norm["original"]:
+            raise ValueError(f"{oid}: definition change for {norm['concept_id']}: 'original' does not match the current "
+                             "definition")
+        out.append(norm)
     return out
 
 
@@ -219,7 +242,9 @@ def _operations_note(oid, before, after, staged):
              ("worked example(s) replaced", sum(x != y for x, y in zip(before["worked_examples"],
                                                                       after["worked_examples"]))),
              ("worked example(s) added", len(after["worked_examples"]) - len(before["worked_examples"])),
-             ("exercise(s) added", len(after["exercises"]) - len(before["exercises"]))]
+             ("exercise(s) added", len(after["exercises"]) - len(before["exercises"])),
+             ("diagram(s) edited", sum((x["text"], x["text_alternative"]) != (y["text"], y["text_alternative"])
+                                       for x, y in zip(before["diagrams"], after["diagrams"])))]
     old_ex = {e["id"]: e for e in before["exercises"]}
     items_edited = sum(sum((a["prompt"], a["explanation"]) != (b["prompt"], b["explanation"])
                            for a, b in zip(old_ex[e["id"]]["items"], e["items"]))
@@ -313,6 +338,22 @@ def _chain_problem(rows):
     return None
 
 
+def canonical_state_dir(curriculum_dir):
+    """ADVFL14T-02: the ONE directory holding the ledger, journal and lock for a curriculum. The production curriculum
+    uses docs/completion/fl14/; any other curriculum (test fixtures) uses its parent directory."""
+    resolved = Path(curriculum_dir).resolve()
+    if resolved == Path(curriculum.CURRICULUM_DIRECTORY).resolve():
+        return RECORD.parent.resolve()
+    return resolved.parent
+
+
+def _require_canonical(curriculum_dir, record):
+    want = canonical_state_dir(curriculum_dir)
+    if Path(record).parent.resolve() != want:
+        raise ValueError(f"the record for {curriculum_dir} must be in its canonical state directory {want} (one ledger, "
+                         "journal and lock per curriculum); nothing was read or written")
+
+
 def _write_journal(journal, journal_path):
     """Persist the journal atomically (write a temporary file, then replace)."""
     tmp = Path(str(journal_path) + ".tmp")
@@ -325,30 +366,6 @@ def _hash(path):
     return hashlib.sha256(p.read_bytes()).hexdigest() if p.exists() else None
 
 
-def _rollback(journal):
-    """Restore every target and the record to their state before the batch, byte for byte (ADVFL14R-11, S-05).
-    Every backup is verified against the recorded sha256 FIRST, and every restored file is verified after; any
-    mismatch raises and leaves the journal and backups in place (no guessing, no destructive cleanup). Under the
-    transaction lock, a record that did not exist before the batch can only have been created by it, so it is removed
-    whether or not the post-replacement bookkeeping ran."""
-    problems = []
-    for e in journal["entries"]:
-        if _hash(e["backup"]) != e["sha_before"]:
-            problems.append(f"backup {e['backup']} missing or hash mismatch")
-    rec = journal["record"]
-    if rec["sha_before"] is not None and _hash(rec["backup"]) != rec["sha_before"]:
-        problems.append(f"record backup {rec['backup']} missing or hash mismatch")
-    if problems:
-        raise RuntimeError("cannot roll back: " + "; ".join(problems) + "; recovery material kept, nothing restored")
-    for e in journal["entries"]:
-        Path(e["target"]).write_bytes(Path(e["backup"]).read_bytes())
-    if rec["sha_before"] is not None:
-        Path(rec["path"]).write_bytes(Path(rec["backup"]).read_bytes())
-    else:
-        Path(rec["path"]).unlink(missing_ok=True)
-    _verify(journal, "sha_before")
-
-
 def _verify(journal, which):
     """Every target (and the record) must now hash to the journal's `which` value; raise otherwise."""
     bad = [e["target"] for e in journal["entries"] if _hash(e["target"]) != e[which]]
@@ -358,8 +375,30 @@ def _verify(journal, which):
         raise RuntimeError(f"state does not match the journal ({which}) for {bad}; recovery material kept")
 
 
+def _restore(journal):
+    """Restore every target and the record to their state before the batch, byte for byte. Every backup is verified
+    against the recorded sha256 FIRST and every restored file after; any mismatch raises and keeps all material.
+    Idempotent, so an interrupted restore can simply be repeated."""
+    problems = [f"backup {e['backup']} missing or hash mismatch" for e in journal["entries"]
+                if _hash(e["target"]) != e["sha_before"] and _hash(e["backup"]) != e["sha_before"]]
+    rec = journal["record"]
+    if rec["sha_before"] is not None and _hash(rec["path"]) != rec["sha_before"] \
+            and _hash(rec["backup"]) != rec["sha_before"]:
+        problems.append(f"record backup {rec['backup']} missing or hash mismatch")
+    if problems:
+        raise RuntimeError("cannot roll back: " + "; ".join(problems) + "; recovery material kept, nothing restored")
+    for e in journal["entries"]:
+        if _hash(e["target"]) != e["sha_before"]:
+            Path(e["target"]).write_bytes(Path(e["backup"]).read_bytes())
+    if rec["sha_before"] is None:
+        Path(rec["path"]).unlink(missing_ok=True)
+    elif _hash(rec["path"]) != rec["sha_before"]:
+        Path(rec["path"]).write_bytes(Path(rec["backup"]).read_bytes())
+    _verify(journal, "sha_before")
+
+
 def _cleanup(journal, journal_path):
-    """Remove temporaries and backups, the journal LAST (so a crash here leaves a journal recover() can finish)."""
+    """Remove temporaries and backups, then the journal LAST (a crash here leaves a journal recovery can finish)."""
     for entry in journal["entries"]:
         for key in ("tmp", "backup"):
             Path(entry[key]).unlink(missing_ok=True)
@@ -370,11 +409,45 @@ def _cleanup(journal, journal_path):
     Path(journal_path).unlink(missing_ok=True)
 
 
+def _resolve(journal_path):
+    """ADVFL14T-03: finish whatever transaction the PERSISTED journal describes. States and outcomes:
+      preparing    nothing was replaced yet: verify originals, discard temporaries/backups      -> original
+      prepared     replacements may have started: persist rolling_back FIRST, then restore     -> original
+      rolling_back an abort or recovery was restoring: repeat the (idempotent) restore           -> original
+      rolled_back  restore finished: verify originals, finish cleanup                           -> original
+      committed    the commit marker is definitive: verify committed hashes, finish cleanup     -> committed
+    Every step is idempotent and the journal is removed last, so an interruption at any point leaves a journal from
+    which the same procedure completes. Any hash mismatch or unknown state raises and keeps all material."""
+    journal_path = Path(journal_path)
+    if not journal_path.exists():
+        Path(str(journal_path) + ".tmp").unlink(missing_ok=True)  # an interrupted FIRST journal write: nothing else exists
+        return None
+    journal = json.loads(journal_path.read_text(encoding="utf-8"))
+    state = journal.get("state")
+    if state == "preparing":
+        _verify(journal, "sha_before")
+    elif state in ("prepared", "rolling_back"):
+        if state == "prepared":
+            journal["state"] = "rolling_back"
+            _write_journal(journal, journal_path)
+        _restore(journal)
+        journal["state"] = "rolled_back"
+        _write_journal(journal, journal_path)
+    elif state == "rolled_back":
+        _verify(journal, "sha_before")
+    elif state == "committed":
+        _verify(journal, "sha_after")
+    else:
+        raise RuntimeError(f"journal {journal_path} has unknown state {state!r}; recovery material kept")
+    _cleanup(journal, journal_path)
+    return state
+
+
 @contextlib.contextmanager
-def _transaction_lock(record):
-    """ADVFL14S-04: one exclusive OS lock per record directory, held from before the journal check and the record
-    read until after cleanup, for every apply and recover. A competing process is refused at once."""
-    path = Path(record).parent / LOCK_NAME
+def _transaction_lock(state_dir):
+    """ADVFL14S-04 / T-02: one exclusive OS lock per curriculum (in its canonical state directory), held from before
+    the journal check and the ledger read until after cleanup, for every apply and recover."""
+    path = Path(state_dir) / LOCK_NAME
     path.parent.mkdir(parents=True, exist_ok=True)
     handle = open(path, "a+")
     try:
@@ -388,29 +461,11 @@ def _transaction_lock(record):
 
 
 def recover(curriculum_dir=curriculum.CURRICULUM_DIRECTORY, record=RECORD):
-    """Finish an interrupted batch according to the journal's state (ADVFL14R-11, S-05), under the transaction lock:
-      committed    keep it: verify every lesson and the record match the committed hashes, then clean up;
-      rolled_back  verify every file matches its original hash, then clean up;
-      prepared     verify every backup, restore every lesson and the record byte for byte, verify, then clean up.
-    Any mismatch or unknown state raises and keeps all recovery material. Returns True if a journal was found."""
-    with _transaction_lock(record):
-        journal_path = Path(record).parent / JOURNAL_NAME
-        if not journal_path.exists():
-            return False
-        journal = json.loads(journal_path.read_text(encoding="utf-8"))
-        state = journal.get("state")
-        if state == "prepared":
-            _rollback(journal)
-            journal["state"] = "rolled_back"
-            _write_journal(journal, journal_path)
-        elif state == "committed":
-            _verify(journal, "sha_after")
-        elif state == "rolled_back":
-            _verify(journal, "sha_before")
-        else:
-            raise RuntimeError(f"journal {journal_path} has unknown state {state!r}; recovery material kept")
-        _cleanup(journal, journal_path)
-        return True
+    """Finish an interrupted batch from its persisted journal state (see _resolve), under the curriculum's lock.
+    Returns True if a journal was found."""
+    _require_canonical(curriculum_dir, record)
+    with _transaction_lock(Path(record).parent):
+        return _resolve(Path(record).parent / JOURNAL_NAME) is not None
 
 
 def _check_continuity(rows, oid, before):
@@ -422,15 +477,16 @@ def _check_continuity(rows, oid, before):
 
 
 def apply(paths, curriculum_dir=curriculum.CURRICULUM_DIRECTORY, record=RECORD, questions=None):
-    """All-or-nothing batch (ADVFL14-21/-22). Plan: refuse while an interrupted batch's journal exists; validate the
-    existing record; read each staged file ONCE (its bytes and hash are frozen); refuse a batch naming an objective
-    or target twice; build and validate every module. Commit: write every output and the new record to temporary
-    files, back up the original bytes, write a journal, replace the lessons, then the record; on any failure restore
-    every file from the backups. Returns the new record rows."""
+    """All-or-nothing batch. Plan (under the curriculum's lock, before any write): refuse a non-canonical record
+    location or a pending journal; validate the existing ledger (rows, identities, nested records, chain); read each
+    staged file once; refuse duplicates; build and validate every module; build, normalise and validate every new row
+    and the combined chain. Commit through the persisted states preparing -> prepared -> committed (see _resolve);
+    any failure or interruption is resolved by the same procedure recover() uses. Returns the new ledger rows."""
     if record is None:
         raise ValueError("a record path is required")
     record = Path(record)
-    with _transaction_lock(record):
+    _require_canonical(curriculum_dir, record)
+    with _transaction_lock(record.parent):
         return _apply_locked(paths, Path(curriculum_dir), record, questions)
 
 
@@ -438,6 +494,7 @@ def _apply_locked(paths, curriculum_dir, record, questions):
     journal_path = record.parent / JOURNAL_NAME
     if journal_path.exists():
         raise RuntimeError(f"an earlier apply was interrupted ({journal_path}); run recover() first")
+    Path(str(journal_path) + ".tmp").unlink(missing_ok=True)
     existing = _load_record(record)
     if questions is None:
         from security_plus_engine.main import QUESTIONS as questions  # noqa: N811
@@ -467,7 +524,7 @@ def _apply_locked(paths, curriculum_dir, record, questions):
         _check_continuity(existing["applied"], oid, before)
         after = (json.dumps(revised, indent=2, ensure_ascii=True) + "\n").encode("utf-8")  # the modules' format
         plans.append((target, before, after, oid, str(p), hashlib.sha256(raw).hexdigest(),
-                      staged.get("definition_changes") or []))
+                      normalised_definition_changes(module, staged)))
     rows = []
     for t, b, a, oid, sp, sh, defs in plans:
         row = {"objective_id": oid, "file": str(t.relative_to(ROOT)) if t.is_relative_to(ROOT) else str(t),
@@ -476,50 +533,50 @@ def _apply_locked(paths, curriculum_dir, record, questions):
                "applied_on": date.today().isoformat()}
         if defs:
             row["definition_changes"] = defs
+        problem = _row_problem(row)  # ADVFL14T-04: new rows meet the same rules as existing ones, before any write
+        if problem:
+            raise ValueError(f"new ledger row for {oid} is invalid ({problem}); nothing was written")
         rows.append(row)
+    problem = _chain_problem(existing["applied"] + rows)
+    if problem:
+        raise ValueError(f"the ledger with the new rows would break its hash chain ({problem}); nothing was written")
     new_record = dict(existing, applied=existing["applied"] + rows)
     record_after = json.dumps(new_record, indent=1) + "\n"
-    journal = {"state": "prepared", "entries": [],
-               "record": {"path": str(record), "tmp": str(record.with_name(record.name + ".tmp")), "backup": None,
-                          "sha_before": _hash(record), "sha_after": hashlib.sha256(record_after.encode("utf-8")).hexdigest()}}
+    record.parent.mkdir(parents=True, exist_ok=True)
+    journal = {"state": "preparing", "entries": [{
+        "target": str(t), "tmp": str(t.with_name(t.name + ".tmp")), "backup": str(t.with_name(t.name + ".fl14bak")),
+        "sha_before": hashlib.sha256(b).hexdigest(), "sha_after": hashlib.sha256(a).hexdigest()}
+        for t, b, a, *_rest in plans],
+        "record": {"path": str(record), "tmp": str(record.with_name(record.name + ".tmp")),
+                   "backup": str(record.with_name(record.name + ".fl14bak")) if record.exists() else None,
+                   "sha_before": _hash(record), "sha_after": hashlib.sha256(record_after.encode("utf-8")).hexdigest()}}
     try:
-        for target, before, after, *_rest in plans:
-            tmp, backup = target.with_name(target.name + ".tmp"), target.with_name(target.name + ".fl14bak")
-            tmp.write_bytes(after)
-            backup.write_bytes(before)
-            journal["entries"].append({"target": str(target), "tmp": str(tmp), "backup": str(backup),
-                                       "sha_before": hashlib.sha256(before).hexdigest(),
-                                       "sha_after": hashlib.sha256(after).hexdigest()})
-        record.parent.mkdir(parents=True, exist_ok=True)
-        if record.exists():
-            rb = record.with_name(record.name + ".fl14bak")
-            rb.write_bytes(record.read_bytes())
-            journal["record"]["backup"] = str(rb)
+        _write_journal(journal, journal_path)                      # 1. preparing: nothing replaced yet
+        for entry, (t, b, a, *_rest) in zip(journal["entries"], plans):
+            Path(entry["tmp"]).write_bytes(a)
+            Path(entry["backup"]).write_bytes(b)
+        if journal["record"]["backup"] is not None:
+            Path(journal["record"]["backup"]).write_bytes(record.read_bytes())
         Path(journal["record"]["tmp"]).write_text(record_after, encoding="utf-8")
-        _write_journal(journal, journal_path)
-    except BaseException:
-        _cleanup(journal, journal_path)
-        raise
-    try:
+        journal["state"] = "prepared"
+        _write_journal(journal, journal_path)                      # 2. prepared: backups verified-able on disk
         for entry in journal["entries"]:
             os.replace(entry["tmp"], entry["target"])
         os.replace(journal["record"]["tmp"], record)
         journal["state"] = "committed"
-        _write_journal(journal, journal_path)
+        _write_journal(journal, journal_path)                      # 3. committed: definitive
     except BaseException:
-        _abort(journal, journal_path)
+        _abort(journal_path)
         raise
-    _cleanup(journal, journal_path)
+    _resolve(journal_path)                                         # 4. verify and clean up (committed)
     return rows
 
 
-def _abort(journal, journal_path):
-    """In-process failure during the commit: restore every file, then remove temporaries, backups and the journal.
-    (A real crash never reaches this; the journal then stays and recover() finishes the job.)"""
-    _rollback(journal)
-    journal["state"] = "rolled_back"
-    _write_journal(journal, journal_path)
-    _cleanup(journal, journal_path)
+def _abort(journal_path):
+    """In-process failure or interruption: resolve the PERSISTED journal state exactly as recover() would (a committed
+    marker is never rolled back; otherwise rolling_back is persisted before any restore). If this is interrupted too,
+    the journal remains and recover() completes the same procedure."""
+    _resolve(journal_path)
 
 
 def main(argv=None):
