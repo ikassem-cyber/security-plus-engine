@@ -26,3 +26,19 @@ the reviewer had already killed.
 exclusion the reviewer reported. With the ADVS4-04 fix the shadow is stricter than production on crafted
 contradictory-owner histories under Rule C only. The round-14 corpus shows no such difference under any rule.
 Aligning production would be a change to production evidence code and needs an owner decision.
+
+## Independent re-review advisory-s4r2-20261116: FAIL (2026-11-16)
+
+ADVS4-01, -02, -03, -06 **RESOLVED**; ADVS4-04, -05 **PARTIALLY RESOLVED**. Both surviving mutants are now killed.
+All 12 mutants were killed. Correction to the mutation record: the archived "ignore PBQ session ids" recipe referenced
+an undefined name, so it failed with a NameError rather than an assertion. The reviewer's valid version of that mutant
+is killed by `OwnershipTests.test_sitting_answers_read_a_pbq_rows_session_id_as_production`.
+No additional equivalence differences were found in 134,688 seeded comparisons. Open (all medium):
+
+| Finding | Mechanism | Root cause |
+|---|---|---|
+| ADVS4R-01 | `freeze()` makes files read-only but leaves directories writable, so a file in the copy can be replaced and restored between the start and end checks; the gates then certify A after core ran on B | the same root as ADVS4-05: comparing bytes at the start and end cannot show what executed in between; no real write barrier |
+| ADVS4R-02 | missing Playwright or Chromium makes every browser test `SkipTest`; `Ran 0 tests ... OK (skipped=9)` returns rc 0 and the baseline is updated (the recorded run actually ran 35 tests) | gate completeness: rc 0 is taken as proof that the browser suite ran (this predates S4) |
+| ADVS4R-03 | shadow Rule C is owner-aware; production `evidence._qualifies_now` keeps `tag in own`; contradictory-owner fixture: production None, shadow revealed_repeat (Rule C only) | contract §1.7 requires production's blocker under all four rules; the divergence is disclosed but not registered as an exception |
+
+Installed rule A and learner-facing outcomes are unaffected (no production module imports the shadow).

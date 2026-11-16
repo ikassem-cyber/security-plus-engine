@@ -1,0 +1,91 @@
+# Frozen audit snapshot snap-advs4r2-20261116
+- created: 2026-11-16T14:24:52
+- HEAD: 9df6c1be19bb97c045d44d1934e9ad9012cfb44b (working tree uncommitted — porcelain below)
+- copy: /tmp/claude-1000/-home-kassemi-projects-security-plus-engine/1a3c9bed-3e34-42d6-bf58-2645480502c5/scratchpad/snapshots/snap-advs4r2-20261116
+- files: 2004; MANIFEST sha256: 6eb12ad543010c7c697a5a56db7ecf2335825f20f1b4efb63fa92ff7522952e3
+- excluded: .git, data/user, .venv*, __pycache__, .claude, docs/references/*.pdf
+```
+ M docs/completion/browser/01-first-launch-dashboard.png
+ M docs/completion/browser/01-first-launch-today.png
+ M docs/completion/browser/02-page-01-dashboard.png
+ M docs/completion/browser/02-page-02-today.png
+ M docs/completion/browser/02-page-03-objective-mastery.png
+ M docs/completion/browser/02-page-04-study.png
+ M docs/completion/browser/02-page-05-adaptive-session.png
+ M docs/completion/browser/02-page-06-adaptive-quiz.png
+ M docs/completion/browser/02-page-07-spaced-review.png
+ M docs/completion/browser/02-page-08-pbq-practice.png
+ M docs/completion/browser/02-page-09-mock-exam.png
+ M docs/completion/browser/02-page-10-readiness.png
+ M docs/completion/browser/02-page-11-progress-analytics.png
+ M docs/completion/browser/03-adaptive-before-submit.png
+ M docs/completion/browser/05-confidence-required-warning.png
+ M docs/completion/browser/06-correct-answer-explanations.png
+ M docs/completion/browser/07-incorrect-answer-explanations.png
+ M docs/completion/browser/08-difficulty-up.png
+ M docs/completion/browser/09-difficulty-down.png
+ M docs/completion/browser/10-difficulty-stable.png
+ M docs/completion/browser/11-pbq-filled.png
+ M docs/completion/browser/11-pbq-graded-full.png
+ M docs/completion/browser/12-pbq-partial-credit.png
+ M docs/completion/browser/12-wa01-blank-confirmation.png
+ M docs/completion/browser/12-wa02-malformed-rules.png
+ M docs/completion/browser/13-mock-countdown-start.png
+ M docs/completion/browser/13-mock-last-minutes-warning.png
+ M docs/completion/browser/13-mock-time-expired.png
+ M docs/completion/browser/14-dashboard-after-answers.png
+ M docs/completion/browser/14-progress-after-answers.png
+ M docs/completion/browser/15-dashboard-review-due.png
+ M docs/completion/browser/15-spaced-review-due-item.png
+ M docs/completion/browser/16-after-refresh.png
+ M docs/completion/browser/16-mock-after-refresh.png
+ M docs/completion/browser/17-mock-resumed-after-restart.png
+ M docs/completion/browser/17-objective-mastery-unreachable.png
+ M docs/completion/browser/18-edge-inputs.png
+ M docs/completion/browser/18-edge-number-out-of-range.png
+ M docs/completion/browser/18-malformed-history-empty-file.png
+ M docs/completion/browser/18-malformed-history-list-of-non-objects.png
+ M docs/completion/browser/18-malformed-history-not-JSON.png
+ M docs/completion/browser/18-malformed-history-not-a-list.png
+ M docs/completion/browser/18-malformed-mock-progress.png
+ M docs/completion/browser/19-keyboard-focus.png
+ D docs/completion/browser/logs/LearningModes-49173.log
+ D docs/completion/browser/logs/MalformedAndEdgeInputs-35359.log
+ D docs/completion/browser/logs/ReadinessTrackerPage-48553.log
+ D docs/completion/browser/logs/SpacedReviewSeeded-32833.log
+ D docs/completion/browser/logs/StudyPlannerPage-43367.log
+ D docs/completion/browser/logs/StudyReleaseLearner-59977.log
+ D docs/completion/browser/logs/StudyReleaseOff-58835.log
+ D docs/completion/browser/logs/TimedMockExam-46439.log
+ D docs/completion/browser/logs/TimedMockExam-restart-47941.log
+ D docs/completion/browser/logs/run_e2e-server-47949.log
+ M docs/completion/browser/logs/unittest.log
+ M docs/completion/browser/modes-01-pages.png
+ M docs/completion/browser/modes-02-objective-test-feedback.png
+ M docs/completion/browser/modes-02-objective-test-results.png
+ M docs/completion/browser/modes-04-end-review.png
+ M docs/completion/browser/modes-05-sequential.png
+ M docs/completion/browser/planner-15-minutes.png
+ M docs/completion/browser/planner-default.png
+ M docs/completion/browser/sr-01-sidebar-and-dashboard-banner.png
+ M docs/completion/browser/sr-02-study-knowledge-check.png
+ M docs/completion/browser/sr-02b-study-exercises-prompts.png
+ M docs/completion/browser/sr-03-custom-quiz-result.png
+ M docs/completion/browser/sr-04-pbq-graded.png
+ M docs/completion/browser/sr-05-short-mock-result.png
+ M docs/completion/browser/sr-off-mock-exam.png
+ M docs/completion/browser/tracker-benchmark.png
+ M docs/completion/browser/tracker-default.png
+?? docs/completion/browser/logs/LearningModes-59503.log
+?? docs/completion/browser/logs/MalformedAndEdgeInputs-55747.log
+?? docs/completion/browser/logs/ReadinessTrackerPage-51907.log
+?? docs/completion/browser/logs/SpacedReviewSeeded-49767.log
+?? docs/completion/browser/logs/StudyPlannerPage-35209.log
+?? docs/completion/browser/logs/StudyReleaseLearner-46275.log
+?? docs/completion/browser/logs/StudyReleaseOff-34055.log
+?? docs/completion/browser/logs/TimedMockExam-40371.log
+?? docs/completion/browser/logs/TimedMockExam-restart-33871.log
+?? docs/completion/browser/logs/run_e2e-server-48891.log
+?? docs/completion/codex/prompt-advisory-s4r2-20261116.md
+?? docs/completion/codex/snap-advs4r2-20261116.MANIFEST.sha256
+```

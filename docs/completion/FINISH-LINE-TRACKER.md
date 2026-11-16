@@ -458,6 +458,18 @@ evidence/mastery/policy code unchanged. **Open for the owner:** production Rule 
 installed rule) keeps the raw-tag exclusion; the shadow is now stricter on crafted contradictory-owner histories under
 Rule C (no corpus difference). Next: full gates, checkpoint, snapshot, independent S4 review, STOP.
 
+**#36 Independent S4 re-review advisory-s4r2-20261116: FAIL (2026-11-16).** Gates passed (frozen copy; core 1842,
+web 110, browser 35), checkpoint 9df6c1b, snapshot snap-advs4r2-20261116 (2,004 entries == gated tree).
+ADVS4-01/02/03/06 RESOLVED; ADVS4-04/05 PARTIALLY RESOLVED; both surviving mutants killed (12/12). Open medium:
+**ADVS4R-01** (reverted edit inside the frozen copy still certifiable: directories writable, endpoint comparison),
+**ADVS4R-02** (browser gate that runs zero tests because Playwright/Chromium is missing counts as passing),
+**ADVS4R-03** (shadow Rule C stricter than production Rule C; equivalence exception not registered in contract
+§1.7). No learner-facing effect (installed rule A; shadow unused by production). STOPPED per owner instruction.
+
 ## D. Next executable task
-S4 remediation (owner-authorised): ADVS4-01..06 + two surviving mutants, test-first; full gates; verified snapshot;
-local checkpoint; independent S4 review; then STOP regardless of verdict.
+None authorised; stopped after the independent S4 review (FAIL, 3 medium open). Owner decisions needed: (1) S4 round
+for ADVS4R-01/02 (real write barrier or change detection for the frozen copy; browser gate must fail when no tests run)
+and ADVS4R-03 (register a Rule C equivalence exception, or align production Rule C through an authorised change);
+(2) production Rule C raw-tag exclusion; (3) ADVFL14D-01 (removal-guard alias gap, low); (4) intermittent browser test
+`test_modes.LearningModes.test_04_end_of_session_review` (seen once). FL-14 = CONTENT APPROVED — AUTHORING TOOL
+REMOVED. No S5.
