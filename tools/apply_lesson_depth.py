@@ -338,6 +338,67 @@ def _chain_problem(rows):
     return None
 
 
+# Owner rule (FL-14 r6 decision, 2026-11-16): the independent re-review advisory-fl14r6-20261116 left ADVFL14U-01/U-02
+# (T-03 class: possible inconsistent ledger/recovery state) open, so writes to the PRODUCTION curriculum are disabled
+# in code until a corrected tool passes independent review. Only an owner-authorised correction may change this.
+PRODUCTION_WRITES_DISABLED = ("tools/apply_lesson_depth.py is disabled for the production curriculum (owner rule after "
+                              "advisory-fl14r6-20261116: ADVFL14U-01/U-02 open); nothing was read or written")
+
+
+def _protected_roots():
+    return [Path(ROOT).resolve(), Path(curriculum.CURRICULUM_DIRECTORY).resolve(), Path(RECORD).parent.resolve()]
+
+
+def _path_problem(path):
+    """Why `path` may not be used while production writes are disabled, or None. Refused: any path that lexically or
+    after resolving symlinks lies in the repository (curriculum, ledger, journal and all audit files live there), any
+    symlink, and any existing file with more than one hard link (writing it could alter another directory entry)."""
+    if path is None:
+        return None
+    p = Path(os.path.abspath(path))
+    for candidate in (p, p.resolve()):
+        if any(candidate == r or candidate.is_relative_to(r) for r in _protected_roots()):
+            return f"{path} is a protected repository path"
+    if p.is_symlink():
+        return f"{path} is a symlink"
+    if p.is_file() and p.stat().st_nlink > 1:
+        return f"{path} has another hard link"
+    return None
+
+
+def _refuse_paths(paths):
+    problems = [x for x in map(_path_problem, paths) if x]
+    if problems:
+        raise RuntimeError(f"{PRODUCTION_WRITES_DISABLED}: " + "; ".join(problems))
+
+
+def _refuse_production(curriculum_dir, record, staged=()):
+    """Containment, checked before any lock, ledger, journal, index or module is read: the production curriculum (also
+    reached through a relative path, a symlink or another working directory) is refused, and so is every path this
+    call could read or write that resolves into the repository, is a symlink or is hard-linked."""
+    if curriculum_dir is None or Path(os.path.abspath(curriculum_dir)).resolve() == \
+            Path(curriculum.CURRICULUM_DIRECTORY).resolve():
+        raise RuntimeError(PRODUCTION_WRITES_DISABLED)
+    cur, rec = Path(os.path.abspath(curriculum_dir)), Path(os.path.abspath(record)) if record is not None else None
+    paths = [cur, cur / "index.json", *map(Path, staged)]
+    if rec is not None:
+        state = rec.parent
+        paths += [rec, rec.with_name(rec.name + ".tmp"), rec.with_name(rec.name + ".fl14bak"), state,
+                  state / JOURNAL_NAME, Path(str(state / JOURNAL_NAME) + ".tmp"), state / LOCK_NAME]
+    _refuse_paths(paths)
+    index = cur / "index.json"
+    if index.is_file():
+        for entry in json.loads(index.read_text(encoding="utf-8")).get("modules", []):
+            target = cur / str(entry.get("file", ""))
+            _refuse_paths([target, target.with_name(target.name + ".tmp"), target.with_name(target.name + ".fl14bak")])
+
+
+def _journal_paths(journal):
+    rec = journal.get("record") or {}
+    return [x for e in journal.get("entries", []) for x in (e.get("target"), e.get("tmp"), e.get("backup"))] + \
+        [rec.get("path"), rec.get("tmp"), rec.get("backup")]
+
+
 def canonical_state_dir(curriculum_dir):
     """ADVFL14T-02: the ONE directory holding the ledger, journal and lock for a curriculum. The production curriculum
     uses docs/completion/fl14/; any other curriculum (test fixtures) uses its parent directory."""
@@ -423,6 +484,7 @@ def _resolve(journal_path):
         Path(str(journal_path) + ".tmp").unlink(missing_ok=True)  # an interrupted FIRST journal write: nothing else exists
         return None
     journal = json.loads(journal_path.read_text(encoding="utf-8"))
+    _refuse_paths(_journal_paths(journal))  # containment: a crafted journal cannot direct writes into the repository
     state = journal.get("state")
     if state == "preparing":
         _verify(journal, "sha_before")
@@ -463,6 +525,7 @@ def _transaction_lock(state_dir):
 def recover(curriculum_dir=curriculum.CURRICULUM_DIRECTORY, record=RECORD):
     """Finish an interrupted batch from its persisted journal state (see _resolve), under the curriculum's lock.
     Returns True if a journal was found."""
+    _refuse_production(curriculum_dir, record)
     _require_canonical(curriculum_dir, record)
     with _transaction_lock(Path(record).parent):
         return _resolve(Path(record).parent / JOURNAL_NAME) is not None
@@ -482,6 +545,7 @@ def apply(paths, curriculum_dir=curriculum.CURRICULUM_DIRECTORY, record=RECORD, 
     staged file once; refuse duplicates; build and validate every module; build, normalise and validate every new row
     and the combined chain. Commit through the persisted states preparing -> prepared -> committed (see _resolve);
     any failure or interruption is resolved by the same procedure recover() uses. Returns the new ledger rows."""
+    _refuse_production(curriculum_dir, record, paths)
     if record is None:
         raise ValueError("a record path is required")
     record = Path(record)

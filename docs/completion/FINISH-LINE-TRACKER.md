@@ -406,6 +406,14 @@ and leave a contradictory ledger). Owner restricted-approval conditions: C1-C3 Y
 Owner rule applied: T-03 class unresolved -> `tools/apply_lesson_depth.py` writes disabled (see #30). S4 NOT started.
 No automatic r7.
 
+**#30 FL-14 authoring-tool containment (2026-11-16).** Owner rule (T-03 class unresolved): production writes
+disabled in code (`_refuse_production`, journal path validation; details `docs/completion/fl14/corrections-r6.md`).
+ADVFL14U-01/U-02 stay OPEN (medium). The first, curriculum-directory-only guard was found by the implementer to be
+bypassable (index traversal, ledger as record, planted symlinks) and was hardened before any checkpoint or review.
+Owner queued decision: no r7; independent containment review (A production isolation, B evidence integrity,
+C risk containment) before any "CONTENT APPROVED — AUTHORING TOOL DISABLED" status and S4.
+
 ## D. Next executable task
-None authorised. Owner decision needed on FL-14 r7 (ADVFL14U-01/U-02: fixed path set per curriculum, absolute and
-validated journal identities) or another disposition. S4 remains not started.
+Owner-queued: containment gates and local checkpoint; then the independent read-only containment review (A/B/C);
+then, only if A, B and C are all confirmed, FL-14 = CONTENT APPROVED — AUTHORING TOOL DISABLED and S4 remediation;
+stop after the independent S4 review. No r7.

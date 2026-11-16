@@ -10,6 +10,8 @@
   ToolTests       tools/apply_lesson_depth.py on TEMPORARY copies only (never the live tree): what it may and may not
                   change, fail-closed validation, all-or-nothing writes.
 Structural guards; they cannot prove accuracy (that is the independent review's job)."""
+import contextlib
+import hashlib
 import sys as _sys; from pathlib import Path as _Path; _sys.path.insert(0, str(_Path(__file__).resolve().parents[1] / "src"))  # noqa: E702
 import contextlib
 import copy
@@ -949,6 +951,99 @@ print(json.dumps([r["objective_id"] for r in rows]))
                 tool.apply([a], self.cur, record, QUESTIONS)
         self.assertEqual(self.curriculum_bytes(), before)
         self.assertFalse(record.exists())
+
+    def test_u_production_writes_are_disabled_in_code(self):
+        """Owner rule after advisory-fl14r6-20261116 (ADVFL14U-01/U-02 open): apply and recover refuse the production
+        curriculum before reading or writing anything. Exercised by pointing the production constant at a fixture,
+        so the live tree is never touched."""
+        a = self.write_staged(self.staged_for("3.1"), "a.json")
+        record, before = self.tmp / "applied.json", self.curriculum_bytes()
+        with unittest.mock.patch.object(tool.curriculum, "CURRICULUM_DIRECTORY", self.cur), \
+                unittest.mock.patch.object(tool, "_load_record", side_effect=AssertionError("ledger read")), \
+                unittest.mock.patch.object(tool, "_transaction_lock", side_effect=AssertionError("lock taken")):
+            for call in (lambda: tool.apply([a], self.cur, record, QUESTIONS), lambda: tool.recover(self.cur, record)):
+                with self.assertRaisesRegex(RuntimeError, "disabled for the production curriculum"):
+                    call()
+        self.assertEqual(self.curriculum_bytes(), before)
+        self.assertFalse(record.exists())
+        self.assertFalse((self.tmp / tool.LOCK_NAME).exists())
+
+    # ---- containment (owner rule after advisory-fl14r6-20261116): no path may reach the repository
+    def _no_access(self):
+        """Patches proving a refused call never reads a ledger or index, takes the lock or loads a module."""
+        return [unittest.mock.patch.object(tool, "_load_record", side_effect=AssertionError("ledger read")),
+                unittest.mock.patch.object(tool, "_transaction_lock", side_effect=AssertionError("lock taken")),
+                unittest.mock.patch.object(tool.curriculum, "load_module", side_effect=AssertionError("module read"))]
+
+    def _refused(self, call, pattern="protected|disabled|symlink|hard link"):
+        with contextlib.ExitStack() as stack:
+            for p in self._no_access():
+                stack.enter_context(p)
+            with self.assertRaisesRegex(RuntimeError, pattern):
+                call()
+
+    def test_u_containment_repository_paths_are_refused_in_every_form(self):
+        live = Path(tool.ROOT) / "src/security_plus_engine/data/curriculum/objective_3_1.json"
+        ledger = Path(tool.RECORD)
+        before = {live: hashlib.sha256(live.read_bytes()).hexdigest(), ledger: hashlib.sha256(ledger.read_bytes()).hexdigest()}
+        a = self.write_staged(self.staged_for("3.1"), "a.json")
+        rel = os.path.relpath(curriculum.CURRICULUM_DIRECTORY, self.tmp)
+        cwd = os.getcwd()
+        self.addCleanup(os.chdir, cwd)
+        os.chdir(self.tmp)  # relative path to the live curriculum from another working directory
+        self._refused(lambda: tool.apply([a], Path(rel), self.tmp / "applied.json", QUESTIONS))
+        self._refused(lambda: tool.recover(Path(rel), self.tmp / "applied.json"))
+        os.chdir(cwd)
+        self._refused(lambda: tool.main([str(a)]))                       # CLI defaults
+        self._refused(lambda: tool.apply([a], self.cur, ledger, QUESTIONS))  # the live ledger as record
+        link_cur = self.tmp / "linked-curriculum"
+        link_cur.symlink_to(curriculum.CURRICULUM_DIRECTORY, target_is_directory=True)
+        self._refused(lambda: tool.apply([a], link_cur, self.tmp / "applied.json", QUESTIONS))  # symlinked directory
+        rec_link = self.tmp / "applied.json"
+        rec_link.symlink_to(ledger)
+        self._refused(lambda: tool.apply([a], self.cur, rec_link, QUESTIONS))  # symlinked record
+        rec_link.unlink()
+        mod = self.cur / "objective_3_1.json"
+        saved = mod.read_bytes()
+        mod.unlink()
+        mod.symlink_to(live)
+        self._refused(lambda: tool.apply([a], self.cur, self.tmp / "applied.json", QUESTIONS))  # symlinked module
+        mod.unlink()
+        mod.write_bytes(saved)
+        index = curriculum.load_index(self.cur)
+        index["modules"][0]["file"] = os.path.relpath(live, self.cur)
+        (self.cur / "index.json").write_text(json.dumps(index), encoding="utf-8")
+        self._refused(lambda: tool.apply([a], self.cur, self.tmp / "applied.json", QUESTIONS))  # path traversal
+        self.assertEqual({p: hashlib.sha256(p.read_bytes()).hexdigest() for p in before}, before)
+
+    def test_u_containment_planted_links_and_crafted_journals_are_refused(self):
+        a = self.write_staged(self.staged_for("3.1"), "a.json")
+        victim = self.tmp / "victim.txt"
+        victim.write_text("untouched", encoding="utf-8")
+        for planted in (self.cur / "objective_3_1.json.tmp", self.cur / "objective_3_1.json.fl14bak",
+                        self.tmp / (tool.JOURNAL_NAME + ".tmp"), self.tmp / tool.LOCK_NAME):
+            with self.subTest(planted=planted.name):
+                planted.symlink_to(victim)
+                self._refused(lambda: tool.apply([a], self.cur, self.tmp / "applied.json", QUESTIONS))
+                planted.unlink()
+        mod = self.cur / "objective_3_1.json"
+        hard = self.tmp / "hard-copy.json"
+        os.link(mod, hard)
+        self._refused(lambda: tool.apply([a], self.cur, self.tmp / "applied.json", QUESTIONS))  # hard-linked target
+        hard.unlink()
+        self.assertEqual(victim.read_text(encoding="utf-8"), "untouched")
+        live = Path(tool.ROOT) / "src/security_plus_engine/data/curriculum/objective_3_1.json"
+        digest = hashlib.sha256(live.read_bytes()).hexdigest()
+        journal = {"state": "prepared", "entries": [{"target": str(live), "tmp": str(self.tmp / "x.tmp"),
+                                                     "backup": str(self.tmp / "x.bak"), "sha_before": "0" * 64,
+                                                     "sha_after": digest}],
+                   "record": {"path": str(self.tmp / "applied.json"), "tmp": None, "backup": None,
+                              "sha_before": None, "sha_after": "0" * 64}}
+        (self.tmp / tool.JOURNAL_NAME).write_text(json.dumps(journal), encoding="utf-8")
+        with self.assertRaisesRegex(RuntimeError, "protected"):
+            tool.recover(self.cur, self.tmp / "applied.json")
+        self.assertEqual(hashlib.sha256(live.read_bytes()).hexdigest(), digest)
+        self.assertTrue((self.tmp / tool.JOURNAL_NAME).exists(), "recovery material kept")
 
     def test_tool_is_registered_as_lessons_only(self):
         from security_plus_engine import content_versions as cv

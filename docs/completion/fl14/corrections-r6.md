@@ -41,3 +41,19 @@ Restricted-approval conditions (reviewer): C1 YES, C2 YES, C3 YES, **C4 NO, C5 N
 neither finding. Convergence: total 22 -> 17 -> 7 -> 4 -> 2; material 20 -> 12 -> 6 -> 4 -> 2; both remaining are new
 counterexamples within the earlier transaction/provenance root, not content errors. Per the owner's r6 decision:
 WIP checkpoint, authoring-tool writes disabled (T-03 class remains), stop. No r7, no S4.
+
+## Containment: production writes disabled in code (2026-11-16, owner rule after advisory-fl14r6-20261116)
+
+ADVFL14U-01 and ADVFL14U-02 remain **OPEN (medium)**; the tool is **not repaired**. `tools/apply_lesson_depth.py`
+`apply()` and `recover()` (and so the CLI) call `_refuse_production()` before taking the lock or reading any ledger,
+journal, index or module, and `_resolve()` validates every path in a journal before acting on it. Refused:
+- the production curriculum directory, however it is named (relative path, another working directory, symlink);
+- any path the call could read or write (curriculum dir, index, every indexed module and its `.tmp`/`.fl14bak`,
+  staged inputs, record and its temporaries, state dir, journal, journal temporary, lock) that lexically or after
+  resolving symlinks lies in the repository, is itself a symlink, or is a file with another hard link;
+- any journal entry naming such a path (a crafted journal cannot direct writes into the repository).
+Regression checks: `ToolTests.test_u_*` (each bypass form refused before any ledger read, lock, or module read;
+live lesson and ledger hashes unchanged). Fixtures outside the repository still work, so the tool's own tests run.
+Residual (not claimed fixed): U-01/U-02 still apply to disposable fixtures; a concurrent attacker swapping paths
+between the check and the write (TOCTOU) is outside the supported single-operator use. **Re-enabling condition:**
+both findings resolved and independently verified, and an owner decision to remove the containment.
