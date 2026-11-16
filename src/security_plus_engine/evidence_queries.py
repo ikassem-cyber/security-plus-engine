@@ -146,13 +146,20 @@ class LedgerQueries:
     # ---------------------------------------------------------------------------------------------- status
     def status(self, event):
         """Production's content-status verdict for an accepted event (the caller's `status`, see status_from)."""
-        if event.source.sha256 not in self._status_cache:
+        kind = "mcq" if isinstance(event, Answer) else "pbq"
+        slot = (kind, event.source.sha256)  # ADVS4-01: one payload may be accepted as an MCQ AND as a PBQ
+        if slot not in self._status_cache:
             row = self._rows.get(event.source.sha256)
-            kind = "mcq" if isinstance(event, Answer) else "pbq"
             item = self.units.items.get(event.item_id) if kind == "mcq" else (self.pbqs or {}).get(event.item_id)
             v = evidence.Verdict(False, "unknown_row", True) if row is None else self._judge(item, row, kind)
-            self._status_cache[event.source.sha256] = v
-        return self._status_cache[event.source.sha256]
+            self._status_cache[slot] = v
+        return self._status_cache[slot]
+
+    def stored_confidence(self, event):
+        """ADVS4-03: the confidence exactly as stored on the accepted row (None when absent or null), the value
+        production compares with the policy; the typed event's Confidence.UNKNOWN is not that value."""
+        row = self._rows.get(event.source.sha256)
+        return row.get("confidence") if isinstance(row, dict) else None
 
     # ---------------------------------------------------------------------------------------------- ownership
     def own_showing_exempt(self, showing, owner_key) -> bool:
@@ -214,7 +221,7 @@ class LedgerQueries:
         if rec is None or rec[1] != "mcq" or key in self.conflicting:
             return False
         e = rec[0]
-        if self.units.items.get(e.item_id) is None or e.confidence.value != "sure":
+        if self.units.items.get(e.item_id) is None or self.stored_confidence(e) != "sure":
             return False
         v = self.status(e)
         return bool(v.eligible and v.correct is True)
@@ -236,12 +243,12 @@ class LedgerQueries:
             if m in self.tainted:
                 return False
             for s in self._showings.get(m, ()):
-                if not (shown - self.gap < s.at < cutoff) or (m == e.item_id and s.link in own):
+                # ADVS4-04: only an OWNED own showing (is_own, the CYC14-02 rule) is skipped; an unowned one counts
+                if not (shown - self.gap < s.at < cutoff) or (m == e.item_id and self.is_own(s, own)):
                     continue
-                o = s.owner
-                if o is None or o == key or not self.own_showing_exempt(s, o):
-                    return False
-                if not (self.records[o][0].timestamp < stamp and self.qualifies(o, rule)):
+                owner = self.records.get(s.owner, (None,))[0] if s.owner is not None else None
+                # every other showing must be excused by an EARLIER key-honest answer, through the one policy
+                if s.owner == key or not exempt(s, owner, self, rule, before=stamp):
                     return False
         return True
 
@@ -263,10 +270,12 @@ class LedgerQueries:
         return False
 
     # ---------------------------------------------------------------------------------------------- verdicts
-    def verdict(self, event, use=EVIDENCE, rule=None) -> Optional[str]:
+    def verdict(self, event, use=EVIDENCE, rule=None, *, positive=None, window_start=None) -> Optional[str]:
         """The blocker production's attempt_verdict gives an accepted event under `rule` (None = eligible), for use
-        "first_attempt" or "evidence" (positive = derived-correct and sure). Status first (production's), then the
-        exposure rules over the typed ledger."""
+        "first_attempt" or "evidence". Status first (production's), then the exposure rules over the typed ledger,
+        then `window_start` ("stale"). ADVS4-02: the per-call inputs production consumers pass: `positive` (evidence
+        only; default derived-correct and the STORED confidence equal to the policy's, ADVS4-03; PBQ mastery passes
+        its own) and `window_start`."""
         rule = resolve_rule(rule)
         mcq = isinstance(event, Answer)
         v = self.status(event)
@@ -287,11 +296,12 @@ class LedgerQueries:
                 return "prior_exposure"
             if mcq and self.mate_revealed(ident, shown, cutoff, own, rule, before):
                 return "prior_exposure"
-            return None
+            return _stale(stamp, window_start)
         if use != EVIDENCE:
             raise ValueError(f"unknown use {use!r}")
-        positive = v.correct is True and event.confidence.value == self.policy.get(
-            "demonstrated_requires_confidence", "sure")
+        if positive is None:
+            positive = v.correct is True and self.stored_confidence(event) == self.policy.get(
+                "demonstrated_requires_confidence", "sure")
         if positive and ident in self.tainted:
             return "exposure_unknown_time"
         excludes = self.policy.get("evidence_excludes_revealed_repeats")
@@ -300,11 +310,16 @@ class LedgerQueries:
             return "revealed_repeat"
         if positive and mcq and excludes and self.mate_revealed(ident, shown, cutoff, own, rule, before):
             return "revealed_repeat"
-        return None
+        return _stale(stamp, window_start)
 
-    def first_attempt(self, event, rule=None) -> Optional[str]:
+    def first_attempt(self, event, rule=None, *, window_start=None) -> Optional[str]:
         """None when the event is an unseen first attempt; else why not ("prior_exposure", ...)."""
-        return self.verdict(event, FIRST_ATTEMPT, rule)
+        return self.verdict(event, FIRST_ATTEMPT, rule, window_start=window_start)
+
+
+def _stale(stamp, window_start):
+    """attempt_verdict's last rule: evidence older than the caller's window is "stale"."""
+    return "stale" if window_start is not None and stamp < window_start else None
 
 
 def _cutoff(event, shown):

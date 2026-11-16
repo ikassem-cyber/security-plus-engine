@@ -1,0 +1,59 @@
+# S4 remediation mutation run (2026-11-16): each mutant applied to a scratch copy of src/security_plus_engine/evidence_queries.py; S4 test modules run until one fails.
+# script: scratchpad s4/mutate.py (copied below for the record)
+survivor: remove immediate-reveal TTL: KILLED by test_refactor_s4_remediation.py
+survivor: include future answers in the query index: KILLED by test_refactor_s4_remediation.py
+ADVS4-01 revert: cache by source only: KILLED by test_refactor_s4_remediation.py
+ADVS4-02 revert: ignore caller positive: KILLED by test_refactor_s4_remediation.py
+ADVS4-02 revert: ignore window_start: KILLED by test_refactor_s4_remediation.py
+ADVS4-03 revert: typed confidence: KILLED by test_refactor_s4_remediation.py
+ADVS4-04 revert: raw-link own exclusion: KILLED by test_refactor_s4_remediation.py
+earlier: owner validation tag-only: KILLED by test_refactor_s4_remediation.py
+earlier: disable while-open detection: KILLED by test_refactor_s4_queries.py
+earlier: equal-instant showing counts as previous: KILLED by test_refactor_s4_remediation.py
+earlier: ignore PBQ session ids: KILLED by test_refactor_s4_remediation.py
+earlier: remove Rule C taint check: KILLED by test_refactor_s4_queries.py
+ALL KILLED
+
+----- mutate.py -----
+"""Apply each mutant to a scratch copy of evidence_queries.py and run the S4 tests; a mutant must make a test fail."""
+import shutil, subprocess, sys, tempfile
+from pathlib import Path
+R = Path("/home/kassemi/projects/security-plus-engine")
+F = "src/security_plus_engine/evidence_queries.py"
+MUTANTS = {
+    "survivor: remove immediate-reveal TTL": ("if x < t_ans or x - t_ans > evidence.OPEN_LEDGER_ROW_TTL:", "if x < t_ans:"),
+    "survivor: include future answers in the query index": ("                if now is not None and e.timestamp > now:\n                    continue\n", ""),
+    "ADVS4-01 revert: cache by source only": ("slot = (kind, event.source.sha256)", "slot = event.source.sha256"),
+    "ADVS4-02 revert: ignore caller positive": ("        if positive is None:\n            positive = v.correct", "        if True:\n            positive = v.correct"),
+    "ADVS4-02 revert: ignore window_start": ('return "stale" if window_start is not None and stamp < window_start else None', "return None"),
+    "ADVS4-03 revert: typed confidence": ("self.stored_confidence(event) == self.policy.get(", "event.confidence.value == self.policy.get("),
+    "ADVS4-04 revert: raw-link own exclusion": ("(m == e.item_id and self.is_own(s, own))", "(m == e.item_id and s.link in own)"),
+    "earlier: owner validation tag-only": ("        if showing.link not in own:\n            return False\n        return showing.link[0]", "        return showing.link in own\n        return showing.link[0]"),
+    "earlier: disable while-open detection": ("during = cutoff > shown and self.shown_between(ident, shown, cutoff, own)", "during = False"),
+    "earlier: equal-instant showing counts as previous": ("            if s.at >= before:\n                break", "            if s.at > before:\n                break"),
+    "earlier: ignore PBQ session ids": ('vals = {v for v in (getattr(e, "session_id", None),\n                                    e.key', 'vals = {v for v in (getattr(e, "session_id", None) if kind == "mcq" else None,\n                                    e.key'),
+    "earlier: remove Rule C taint check": ("            if m in self.tainted:\n                return False\n            for s in self._showings.get(m, ()):\n                # ADVS4-04", "            for s in self._showings.get(m, ()):\n                # ADVS4-04"),
+}
+TESTS = ["test_refactor_s4_remediation.py", "test_refactor_s4_queries.py", "test_refactor_s4_ownership.py"]
+src = (R / F).read_text()
+ok = True
+for name, (old, new) in MUTANTS.items():
+    if src.count(old) != 1:
+        print(f"{name}: PATTERN NOT FOUND ({src.count(old)})"); ok = False; continue
+    d = Path(tempfile.mkdtemp(prefix="mut-", dir=sys.argv[1]))
+    for top in ("src", "tests", "tools"):
+        shutil.copytree(R / top, d / top, ignore=shutil.ignore_patterns("__pycache__"))
+    for top in ("docs", "data"):
+        (d / top).symlink_to(R / top)
+    (d / F).write_text(src.replace(old, new))
+    killed = []
+    for t in TESTS:
+        r = subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", str(d / "tests"), "-t", str(d), "-p", t],
+                           cwd=tempfile.gettempdir(), capture_output=True, text=True, env={"PATH": "/usr/bin:/bin", "PYTHONPATH": str(d / "src"), "PYTHONDONTWRITEBYTECODE": "1"})
+        if r.returncode != 0:
+            killed.append(t)
+            break
+    shutil.rmtree(d, ignore_errors=True)
+    print(f"{name}: {'KILLED by ' + killed[0] if killed else 'SURVIVES'}", flush=True)
+    ok = ok and bool(killed)
+print("ALL KILLED" if ok else "NOT ALL KILLED")

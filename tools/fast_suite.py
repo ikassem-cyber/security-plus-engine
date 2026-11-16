@@ -32,7 +32,9 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import signal
+import stat
 import subprocess
 import sys
 import tempfile
@@ -114,7 +116,7 @@ def load_baseline(path: Path) -> tuple[dict | None, str | None]:
         doc = json.loads(path.read_text(encoding="utf-8"))
     except FileNotFoundError:
         return None, f"baseline missing ({path})"
-    except (OSError, UnicodeDecodeError, ValueError) as exc:
+    except (OSError, UnicodeDecodeError, ValueError, RecursionError, MemoryError) as exc:  # ADVS4-06: nesting too
         return None, f"baseline unreadable ({type(exc).__name__})"
     if not isinstance(doc, dict) or doc.get("schema") != SCHEMA:
         return None, "baseline schema not recognised"
@@ -334,31 +336,105 @@ def write_baseline(files: dict[str, str], gates: dict, path: Path, note: str | N
     os.replace(tmp, path)
 
 
+def freeze(root: Path, dest: Path) -> dict[str, str]:
+    """ADVS4-05: an immutable source copy for the gates. The certified ROOTS are COPIED (regular files only, bytecode
+    caches skipped) and made read-only; every other top-level entry except .git (docs, data, the web venv, packaging)
+    is SYMLINKED, exactly as uncertified as when the gates ran on the live tree. Returns the copy's manifest."""
+    dest.mkdir(parents=True)
+    for entry in sorted(Path(root).iterdir()):
+        if entry.name == ".git":
+            continue
+        if entry.name in ROOTS:
+            shutil.copytree(entry, dest / entry.name, symlinks=True,
+                            ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+        else:
+            (dest / entry.name).symlink_to(entry.resolve(), target_is_directory=entry.is_dir())
+    for top in ROOTS:
+        for dirpath, dirnames, filenames in os.walk(dest / top):
+            for name in filenames:
+                p = Path(dirpath) / name
+                if not p.is_symlink():
+                    p.chmod(p.stat().st_mode & ~(stat.S_IWUSR | stat.S_IWGRP | stat.S_IWOTH))
+    files, problems = manifest(dest)
+    if problems:
+        raise RuntimeError(f"frozen copy is incomplete: {problems[:3]}")
+    return files
+
+
+def thaw(dest: Path) -> None:
+    """Restore write permission on a frozen copy and remove it."""
+    for dirpath, dirnames, filenames in os.walk(dest):
+        for name in dirnames + filenames:
+            p = Path(dirpath) / name
+            if not p.is_symlink():
+                p.chmod(p.stat().st_mode | stat.S_IWUSR)
+    shutil.rmtree(dest, ignore_errors=True)
+
+
+def _frozen_env(snap: Path) -> list[str]:
+    """The command prefix that makes every gate import the package from the frozen copy (PYTHONPATH precedes the web
+    venv's editable install) and write no bytecode into it."""
+    return ["env", f"PYTHONPATH={snap / 'src'}", "PYTHONDONTWRITEBYTECODE=1"]
+
+
+def import_probe(snap: Path, interpreters=None) -> str | None:
+    """None when `security_plus_engine` imports from the frozen copy under every gate interpreter; else why not."""
+    interpreters = interpreters or [sys.executable, str(snap / ".venv-web/bin/python")]
+    want = (snap / "src" / "security_plus_engine").resolve()
+    for py in interpreters:
+        try:
+            got = subprocess.run(_frozen_env(snap) + [py, "-c", "import security_plus_engine as m; print(m.__file__)"],
+                                 cwd=tempfile.gettempdir(), capture_output=True, text=True, timeout=120)
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            return f"{py}: cannot run ({type(exc).__name__})"
+        path = Path(got.stdout.strip()).resolve().parent if got.returncode == 0 and got.stdout.strip() else None
+        if path != want:
+            return f"{py}: security_plus_engine resolves to {path} instead of the frozen copy {want}"
+    return None
+
+
 def gates(root: Path = ROOT, log_dir: Path | None = None, runner=run_logged, baseline_path: Path | None = None,
-          out=print) -> int:
-    """Full core + web + browser in sequence (stop at the first failure); record the baseline only if all three
-    passed and the manifest was complete and identical before and after."""
+          out=print, probe=import_probe) -> int:
+    """Full core + web + browser in sequence (stop at the first failure), ALL against one frozen, read-only copy of the
+    certified roots (ADVS4-05; freeze). The baseline records that copy's manifest, and only if all three passed, the
+    package imported from the copy (probe), the copy was unchanged afterwards, and the live tree was complete and
+    identical before and after the run (so the recorded tree is also the working tree)."""
     log_dir = Path(log_dir or tempfile.mkdtemp(prefix="spe-gates-"))
     log_dir.mkdir(parents=True, exist_ok=True)
     before, problems = manifest(root)
-    results, rc = {}, 0
-    with tempfile.TemporaryDirectory(prefix="spe-gates-cwd-") as cwd:
-        for name, cmd, limit in gate_commands(root):
-            log = log_dir / f"gate_{name}.log"
-            start = time.monotonic()
-            rc = runner(cmd, log, limit, cwd)
-            results[name] = {"rc": rc, "seconds": round(time.monotonic() - start), "summary": summary(log)}
-            out(f"gate {name}: rc={rc} {results[name]['summary']} (log {log})")
-            if rc != 0:
-                break
+    results, rc, why = {}, 0, None
+    holder = Path(tempfile.mkdtemp(prefix="spe-gates-src-"))
+    snap = holder / "tree"
+    try:
+        frozen = freeze(root, snap)
+        if frozen != before:
+            why = "tree changed while it was being frozen"
+        else:
+            why = probe(snap)
+        if why is None:
+            with tempfile.TemporaryDirectory(prefix="spe-gates-cwd-") as cwd:
+                for name, cmd, limit in gate_commands(snap):
+                    log = log_dir / f"gate_{name}.log"
+                    start = time.monotonic()
+                    rc = runner(_frozen_env(snap) + cmd, log, limit, cwd)
+                    results[name] = {"rc": rc, "seconds": round(time.monotonic() - start), "summary": summary(log)}
+                    out(f"gate {name}: rc={rc} {results[name]['summary']} (log {log})")
+                    if rc != 0:
+                        break
+        after_snap, snap_problems = manifest(snap)
+    finally:
+        thaw(holder)
     after, problems_after = manifest(root)
     path = baseline_path or root / BASELINE
-    if rc == 0 and len(results) == 3 and not problems and not problems_after and before == after:
-        write_baseline(after, results, path)
-        out(f"baseline UPDATED: {path} ({len(after)} files, tree {tree_digest(after)[:16]})")
+    if why is None:
+        why = ("a gate failed or did not run" if rc != 0 or len(results) != 3 else
+               "tree could not be hashed completely" if problems or problems_after or snap_problems else
+               "frozen copy changed during the run" if after_snap != frozen else
+               "tree changed during the run" if before != after else None)
+    if why is None:
+        write_baseline(frozen, results, path, note="all gates ran against one frozen read-only copy (ADVS4-05)")
+        out(f"baseline UPDATED: {path} ({len(frozen)} files, tree {tree_digest(frozen)[:16]})")
         return 0
-    why = ("a gate failed or did not run" if rc != 0 or len(results) != 3 else
-           "tree could not be hashed completely" if problems or problems_after else "tree changed during the run")
     out(f"baseline NOT updated ({why}); previous baseline left as it was")
     return rc or 1
 

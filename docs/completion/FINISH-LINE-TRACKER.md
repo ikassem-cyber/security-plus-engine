@@ -449,6 +449,15 @@ generic writers can write any path they are explicitly given. **Re-enabling cond
 U-01, U-02, C-01 and C-02, independent verification, explicit owner approval. S4 independence reconfirmed (no S4
 file references the tool or FL-14 evidence); S4 remediation started.
 
+**#35 S4 remediation (2026-11-16, owner-authorised).** ADVS4-01..06 and both surviving mutants addressed test-first
+(`docs/completion/s4-remediation-20261116.md`; FIXED BY IMPLEMENTER, NOT CLOSED). Shadow queries: per-type status
+cache, per-call `positive`/`window_start`, stored-confidence comparison, owner-aware Rule C through `exempt()`.
+`tools/fast_suite.py gates`: all gates against one frozen read-only copy with verified import provenance; recursion-
+safe baseline loading. Mutation run: 12/12 killed (both survivors, four fix reverts, five earlier mutants). Production
+evidence/mastery/policy code unchanged. **Open for the owner:** production Rule C (`evidence._qualifies_now`, not the
+installed rule) keeps the raw-tag exclusion; the shadow is now stricter on crafted contradictory-owner histories under
+Rule C (no corpus difference). Next: full gates, checkpoint, snapshot, independent S4 review, STOP.
+
 ## D. Next executable task
 S4 remediation (owner-authorised): ADVS4-01..06 + two surviving mutants, test-first; full gates; verified snapshot;
 local checkpoint; independent S4 review; then STOP regardless of verdict.

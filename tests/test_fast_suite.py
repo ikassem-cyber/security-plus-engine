@@ -152,6 +152,12 @@ class FailClosedTests(Tree):
         self.base_path.unlink()
         self.assert_full("baseline missing")
 
+    def test_a_deeply_nested_baseline_fails_closed(self):  # ADVS4-06: RecursionError is "unreadable"
+        self.base_path.write_text("[" * 100000 + "0" + "]" * 100000)
+        self.assert_full("baseline unreadable")
+        doc, why = fs.load_baseline(self.base_path)
+        self.assertIsNone(doc)
+
     def test_unreadable_or_corrupt_json(self):
         self.base_path.write_bytes(b"\xff\xfe{")
         self.assert_full("baseline unreadable")
@@ -245,18 +251,27 @@ class Diff04TriggerTests(Tree):
         self.assertNotIn(R5, self.plan().excluded)
 
 
+def frozen_root(cmd):
+    """The frozen copy a gate command runs against: its PYTHONPATH=<copy>/src prefix (ADVS4-05)."""
+    entry = next((a for a in cmd if isinstance(a, str) and a.startswith("PYTHONPATH=")), None)
+    return Path(entry.split("=", 1)[1].split(os.pathsep)[0]).parent if entry else None
+
+
 class GatesRecordBaselineTests(Tree):
-    def run_gates(self, rcs, during=None):
-        calls = []
+    def run_gates(self, rcs, during=None, probe=None):
+        calls, self.seen = [], []
 
         def runner(cmd, log, limit, cwd):
             calls.append(Path(log).stem)
+            snap = frozen_root(cmd)
+            self.seen.append((snap, fs.manifest(snap)[0] if snap else None, list(cmd)))
             Path(log).write_text("Ran 1 test in 0.0s\nOK\n")
-            if during and len(calls) == 1:
-                during()
+            if during:
+                during(len(calls), snap)
             return rcs.pop(0)
         out = []
-        rc = fs.gates(self.root, self.root / "logs", runner, self.base_path, out.append)
+        rc = fs.gates(self.root, self.root / "logs", runner, self.base_path, out.append,
+                      probe=probe or (lambda snap: None))
         return rc, calls, out
 
     def test_all_three_pass_on_an_unchanged_tree_updates_the_baseline(self):
@@ -281,10 +296,80 @@ class GatesRecordBaselineTests(Tree):
 
     def test_a_tree_change_during_the_run_blocks_the_update(self):
         before = self.base_path.read_bytes()
-        rc, _, out = self.run_gates([0, 0, 0], during=lambda: self.write("src/security_plus_engine/evidence.py", "X=2"))
+        rc, _, out = self.run_gates([0, 0, 0], during=lambda n, snap: n == 1 and self.write(
+            "src/security_plus_engine/evidence.py", "X=2"))
         self.assertNotEqual(rc, 0)
         self.assertEqual(self.base_path.read_bytes(), before)
         self.assertIn("tree changed during the run", out[-1])
+
+    # ---- ADVS4-05: every gate runs against ONE frozen copy; that verified copy is what the baseline records
+    def test_every_gate_runs_against_one_frozen_copy_not_the_live_tree(self):
+        tree_a = fs.manifest(self.root)[0]
+        rel = "src/security_plus_engine/evidence.py"
+
+        def edit_then_revert(n, snap):  # the reviewer's counterexample: B during core, A again afterwards
+            self.write(rel, "X = 'B'\n" if n == 1 else TREE[rel])
+        rc, calls, out = self.run_gates([0, 0, 0], during=edit_then_revert)
+        self.assertEqual((rc, calls), (0, ["gate_core", "gate_web", "gate_browser"]), out)
+        snaps = {s for s, _, _ in self.seen}
+        self.assertEqual(len(snaps), 1, "one frozen copy for all three gates")
+        snap = snaps.pop()
+        self.assertIsNotNone(snap)
+        self.assertNotEqual(snap.resolve(), self.root.resolve())
+        self.assertEqual([m for _, m, _ in self.seen], [tree_a] * 3, "every gate saw tree A, never B")
+        for _, _, cmd in self.seen:
+            self.assertIn("PYTHONDONTWRITEBYTECODE=1", cmd)
+            self.assertFalse(any(str(self.root) == a or a.startswith(str(self.root) + os.sep)
+                                 for a in cmd if isinstance(a, str) and not a.startswith("PYTHONPATH=")),
+                             "commands name the frozen copy, not the live tree")
+        doc, why = fs.load_baseline(self.base_path)
+        self.assertIsNone(why)
+        self.assertEqual(doc["files"], tree_a)
+        self.assertFalse(snap.exists(), "the frozen copy is removed afterwards")
+
+    def test_the_frozen_copy_is_read_only_and_a_change_to_it_blocks_the_update(self):
+        before = self.base_path.read_bytes()
+        writable = []
+
+        def tamper(n, snap):
+            target = snap / "src/security_plus_engine/evidence.py"
+            writable.append(os.access(target, os.W_OK))
+            if n == 2:
+                os.chmod(target, 0o644)
+                target.write_text("X = 'tampered'\n")
+        rc, _, out = self.run_gates([0, 0, 0], during=tamper)
+        self.assertNotEqual(rc, 0)
+        self.assertEqual(writable[0], False, "copied files are read-only")
+        self.assertEqual(self.base_path.read_bytes(), before)
+        self.assertIn("frozen copy changed during the run", out[-1])
+
+    def test_import_provenance_is_checked_before_any_gate(self):
+        before = self.base_path.read_bytes()
+        rc, calls, out = self.run_gates([0, 0, 0], probe=lambda snap: "security_plus_engine resolves outside the copy")
+        self.assertNotEqual(rc, 0)
+        self.assertEqual(calls, [])
+        self.assertEqual(self.base_path.read_bytes(), before)
+        self.assertIn("NOT updated", out[-1])
+
+    def test_the_default_probe_requires_the_package_from_the_copy(self):
+        snap = Path(tempfile.mkdtemp(prefix="fast-suite-probe-"))
+        self.addCleanup(shutil.rmtree, snap, True)
+        self.assertIsNotNone(fs.import_probe(snap, interpreters=[sys.executable]), "no package in the copy")
+        (snap / "src/security_plus_engine").mkdir(parents=True)
+        (snap / "src/security_plus_engine/__init__.py").write_text("")
+        self.assertIsNone(fs.import_probe(snap, interpreters=[sys.executable]))
+
+    def test_the_frozen_copy_holds_the_roots_and_links_the_rest(self):
+        self.write("docs/readme.md", "docs\n")
+        snap = Path(tempfile.mkdtemp(prefix="fast-suite-freeze-")) / "copy"
+        self.addCleanup(shutil.rmtree, snap.parent, True)
+        files = fs.freeze(self.root, snap)
+        self.assertEqual(files, fs.manifest(self.root)[0])
+        for top in fs.ROOTS:
+            self.assertFalse((snap / top).is_symlink(), top)
+        self.assertTrue((snap / "docs").is_symlink())
+        self.assertFalse((snap / ".git").exists())
+        fs.thaw(snap)
 
     def test_the_fast_run_never_writes_the_baseline(self):
         before = self.base_path.read_bytes()
