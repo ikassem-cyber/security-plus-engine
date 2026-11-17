@@ -72,6 +72,12 @@ TODO · BLOCKED-OWNER (needs a decision listed in §B) · DEFERRED (out of finis
 | Clear experimental labels | DONE-LOCAL | web banner + sidebar marks; CLI banner (multi-hour session) |
 | Clean navigation | DONE-LOCAL | grouped sidebar, every page reachable by unchanged name (AppTest) |
 
+## F. Operating rules (owner)
+
+| ID | Rule | Since | Scope and status |
+|---|---|---|---|
+| OR-1 | **Never run two full gate runs concurrently.** | 2026-11-17 (owner decision, FL-13 Study Release Readiness Report) | Temporary **operational mitigation for ADVS4T-01**. It is not a code fix and does not resolve the finding. ADVS4T-01 stays OPEN until S4 is explicitly reopened (S4 = SHADOW — NOT ACCEPTED, FROZEN). |
+
 ## C. Cycle log (newest last)
 
 **#1 FL-01 (2026-11-12).** `study_release.LANDING_PAGE = "Study"`; `web_app.run()` opens on it when the release is ON.
