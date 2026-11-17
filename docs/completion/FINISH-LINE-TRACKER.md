@@ -477,7 +477,19 @@ the recorded tree passed all gates only if nothing else writes the temporary cop
 `docs/completion/s4-remediation-20261116.md`. Gates: run 1 passed and recorded the initial inventory; count
 validation (1,855 runs under 1,848 ids) was added before review; run 2 passed (core 1856, web 110, browser 35).
 
+**#38 Independent S4 r3 re-review advisory-s4r3-20261117: FAIL (2026-11-17). S4 NOT ACCEPTED. Stopped.** Gates passed
+(core 1856, web 110, browser 35; inventory with counts), checkpoint 3700136, snapshot snap-advs4r3-20261117 (2,028
+entries == gated tree). RESOLVED: ADVS4R-03 (EQX-01, production unchanged), ADVFL14D-01. ACCEPTED LIMITATION:
+ADVS4R-01 (documentation judged accurate). Bounded browser wait passed review. PARTIALLY RESOLVED: ADVS4R-02. Open
+(gate-certification integrity; no learner-facing effect): **ADVS4S-01 medium** (an earlier run's results file can
+be replayed; no run, gate or tree identity), **ADVS4S-02 medium** (inventory changed mid-run is certified: validated
+bytes differ from hashed bytes), **ADVS4S-03 medium** (zero-start "pass" records and `successful:false` accepted;
+the acceptance flag bypasses the zero-tests rule), **ADVS4S-04 low** (skipped subtests break the runner's own results
+file). Root causes: `docs/completion/s4-remediation-20261116.md`.
+
 ## D. Next executable task
-S4 round r3 (owner-authorised): full gates with the initial inventory, checkpoint, snapshot, ONE independent S4
-re-review; ACCEPTED (SHADOW) only if no critical/high/medium remains other than accepted ADVS4R-01; then STOP.
-No r4, no S5.
+None authorised. S4 is NOT accepted (r3 review FAIL: ADVS4S-01..03 medium, ADVS4S-04 low; ADVS4R-01 an accepted
+limitation). Owner decision needed: whether to fix S-01..S-04 (bind results to a parent-issued run id, gate name and
+frozen-tree digest; validate and record the same captured inventory bytes; require positive starts, the outcome
+enumeration and `successful`; record subtest outcomes separately), or to accept S-01 under the single-operator
+threat model as with ADVS4R-01. No r4, no S5 without authorisation.

@@ -62,3 +62,22 @@ total; the inventory stores both, and `check_gate` refuses any change
 (`test_a_reduced_or_changed_test_count_fails`). The counts were added to the inventory by a second, logged
 `--accept-inventory-change` run, so its `changes` log has two entries. The first gate run's logs are kept in
 `docs/completion/s4r3/gate-logs-run1/`.
+
+## Independent re-review advisory-s4r3-20261117: FAIL (2026-11-17); S4 NOT accepted; stopped
+
+Resolved: **ADVS4R-03 via EQX-01** (production unchanged) and **ADVFL14D-01**. **ADVS4R-01 is the ACCEPTED
+LIMITATION**; the reviewer found its documentation accurate. **ADVS4R-02 is PARTIALLY RESOLVED**: missing
+Playwright/Chromium, omissions, unpermitted skips and count changes are rejected, but the new results and inventory
+machinery has gaps. The bounded browser wait passed review (workflow and assertions intact). Production neutrality
+passed. Open:
+
+| Finding | Sev. | Class | Mechanism (reviewer reproduction) | Root cause |
+|---|---|---|---|---|
+| ADVS4S-01 | med | release-control (gate certification) integrity | a runner that copies an earlier run's passing results file into the requested path after the unlink, executing nothing, certifies the baseline | results carry no parent-issued run id, gate name or frozen-tree digest, so freshness is not bound |
+| ADVS4S-02 | med | release-control integrity | the inventory changed DURING a run (an added test) is certified without an acceptance reason: checks use the inventory read at the start, while the baseline records the hash of the file at the end | inventory bytes are parsed once but hashed later; the validated bytes are not the recorded bytes |
+| ADVS4S-03 | med | release-control integrity | a results file with `tests_run: 0`, `successful: false` and a "pass" record with 0 starts is accepted; with `--accept-inventory-change` all three gates certify | the parser validates labels, not execution: zero starts allowed for pass records, `successful` and the outcome enumeration unchecked; acceptance bypasses an absolute rule |
+| ADVS4S-04 | low | gate-runner correctness | a skipped subTest is recorded under the subtest's id (no start count) and the parent's start is lost, so the gate's own results file is rejected | outcomes keyed by terminal events instead of recording parent execution separately |
+
+Common root cause: the parent trusts result and inventory files as unauthenticated, freshly written inputs. The
+check is "a well-formed file exists" rather than "this run, against this tree and this inventory, executed these
+tests". No learner-facing or production effect: the shadow is still unused by production; all `src/` hashes match r2.
