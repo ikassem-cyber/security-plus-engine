@@ -47,6 +47,14 @@ ROOT = Path(__file__).resolve().parents[1]
 ROOTS = ("src", "tests", "tests_e2e", "tools")
 BASELINE = Path("docs/completion/fast-suite/verified-baseline.json")  # relative to the repository root
 SCHEMA = "spe-fast-suite-baseline/1"
+# ADVS4R-02: the expected per-gate test inventory (test ids, outcomes, permitted skips), kept beside the baseline; the
+# baseline records its sha256, so it changes only through `gates --accept-inventory-change REASON` (logged)
+INVENTORY = Path("docs/completion/fast-suite/gate-inventory.json")
+INVENTORY_SCHEMA = "spe-gate-inventory/1"
+RESULTS_SCHEMA = "spe-gate-results/1"
+NO_SKIP_GATES = frozenset({"browser"})  # missing Playwright / Chromium must never pass as skips
+EXECUTED = ("pass", "expected_failure")
+NOT_PASSED = ("failure", "error", "unexpected_success")
 PKG = "src/security_plus_engine/"
 
 DIFF04 = "tests.test_diff04_selection_pin.SelectionPinTests.test_session_plans_match_the_pre_refactor_golden"
@@ -315,18 +323,126 @@ def summary(log: Path) -> str:
     return " | ".join(keep[-4:]) or "(no unittest summary in log)"
 
 
-def gate_commands(root: Path = ROOT) -> list[tuple[str, list[str], int]]:
-    tests = str(root / "tests")
-    return [("core", [sys.executable, "-m", "unittest", "discover", "-s", tests, "-t", str(root)], CORE_LIMIT),
-            ("web", [str(root / ".venv-web/bin/python"), "-m", "unittest", "discover", "-s", tests, "-t", str(root),
-                     "-p", "test_web*.py"], WEB_LIMIT),
-            ("browser", ["bash", str(root / "tools/run_e2e.sh")], E2E_LIMIT)]
+def gate_commands(root: Path, results_dir: Path) -> list[tuple[str, list[str], int]]:
+    """The full, unfiltered suites, each through the gate runner (`_gate`), which records every test's outcome in
+    <results_dir>/<gate>.results.json (ADVS4R-02)."""
+    tests, tool, res = str(root / "tests"), str(root / "tools" / "fast_suite.py"), Path(results_dir)
+    gate = lambda name: ["_gate", "--start", tests, "--top", str(root), "--results", str(res / f"{name}.results.json")]  # noqa: E731
+    return [("core", [sys.executable, tool] + gate("core"), CORE_LIMIT),
+            ("web", [str(root / ".venv-web/bin/python"), tool] + gate("web") + ["-p", "test_web*.py"], WEB_LIMIT),
+            ("browser", ["env", f"SPE_GATE_RESULTS={res / 'browser.results.json'}", "bash",
+                         str(root / "tools/run_e2e.sh")], E2E_LIMIT)]
 
 
-def write_baseline(files: dict[str, str], gates: dict, path: Path, note: str | None = None) -> None:
+def file_sha256(path: Path) -> str | None:
+    try:
+        return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+    except OSError:
+        return None
+
+
+def write_inventory(doc: dict, path: Path) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(json.dumps(doc, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    os.replace(tmp, path)
+
+
+class Observed(dict):
+    """{test id: (outcome, skip reason)} plus `runs` {test id: times started} and `tests_run` (unittest's count)."""
+    runs: dict
+    tests_run: int
+
+
+def read_results(path: Path) -> Observed | None:
+    """A gate runner results file, or None if absent / malformed / internally inconsistent (its tests_run must equal
+    the runs it lists: a results file cannot claim more or fewer runs than it records)."""
+    try:
+        doc = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, ValueError, RecursionError):
+        return None
+    if not isinstance(doc, dict) or doc.get("schema") != RESULTS_SCHEMA or not isinstance(doc.get("tests"), list) \
+            or type(doc.get("tests_run")) is not int:
+        return None
+    out = Observed()
+    out.runs, out.tests_run = {}, doc["tests_run"]
+    for t in doc["tests"]:
+        runs = t.get("runs", 0) if isinstance(t, dict) else None
+        if not (isinstance(t, dict) and isinstance(t.get("id"), str) and isinstance(t.get("outcome"), str)
+                and type(runs) is int and runs >= 0) or t["id"] in out:
+            return None
+        out[t["id"]] = (t["outcome"], t.get("reason"))
+        out.runs[t["id"]] = runs
+    if sum(out.runs.values()) != out.tests_run:
+        return None
+    return out
+
+
+def check_gate(name: str, observed: dict | None, expected: dict | None) -> list[str]:
+    """ADVS4R-02: why this gate's run is not a complete, expected run ([] = complete). `expected` is the gate's entry
+    of the inventory, or None while an inventory change is being accepted (then only the absolute rules apply)."""
+    if observed is None:
+        return [f"{name}: no per-test results (the gate runner did not record its run)"]
+    problems = []
+    if not any(o in EXECUTED for o, _ in observed.values()):
+        problems.append(f"{name}: executed zero tests")
+    bad = sorted(t for t, (o, _) in observed.items() if o in NOT_PASSED)
+    if bad:
+        problems.append(f"{name}: {len(bad)} test(s) did not pass: {bad[:5]}")
+    skips = sorted(t for t, (o, _) in observed.items() if o == "skip")
+    if name in NO_SKIP_GATES and skips:
+        problems.append(f"{name}: the browser gate permits no skips; skipped: "
+                        f"{[(t, observed[t][1]) for t in skips[:5]]}")
+    if expected is not None:
+        want, permitted = expected.get("tests", {}), expected.get("permitted_skips", {})
+        for t in skips:
+            if t not in permitted:
+                problems.append(f"{name}: skip not permitted: {t} ({observed[t][1]!r})")
+            elif permitted[t] != observed[t][1]:
+                problems.append(f"{name}: skip reason changed for {t}: {observed[t][1]!r} (permitted: {permitted[t]!r})")
+        missing, added = sorted(set(want) - set(observed)), sorted(set(observed) - set(want))
+        problems += [f"{name}: missing {t}" for t in missing[:10]] + [f"{name}: added {t}" for t in added[:10]]
+        if len(missing) > 10 or len(added) > 10:
+            problems.append(f"{name}: {len(missing)} missing / {len(added)} added in total")
+        changed = sorted(t for t in set(want) & set(observed) if want[t] != observed[t][0] and t not in skips)
+        problems += [f"{name}: outcome changed for {t}: {observed[t][0]} (expected {want[t]})" for t in changed[:10]]
+        # counts, not only ids: an id discovered in two modules runs twice; losing one run keeps every id
+        if expected.get("tests_run") != observed.tests_run:
+            problems.append(f"{name}: test count changed: {observed.tests_run} run (expected {expected.get('tests_run')})")
+        multi = {t: n for t, n in observed.runs.items() if n > 1}
+        if multi != expected.get("runs", {}):
+            diff = sorted(set(multi.items()) ^ set(expected.get("runs", {}).items()))
+            problems.append(f"{name}: test count changed for repeated ids: {diff[:5]}")
+    return problems
+
+
+def inventory_from(observed: dict[str, Observed]) -> dict:
+    return {g: {"tests": {t: o for t, (o, _) in sorted(r.items())},
+                "permitted_skips": {t: why for t, (o, why) in sorted(r.items()) if o == "skip"},
+                "runs": {t: n for t, n in sorted(r.runs.items()) if n > 1}, "tests_run": r.tests_run}
+            for g, r in observed.items()}
+
+
+def inventory_diff(old: dict | None, new: dict) -> dict:
+    out = {}
+    for g, n in new.items():
+        o = (old or {}).get(g, {"tests": {}, "permitted_skips": {}})
+        out[g] = {"added": sorted(set(n["tests"]) - set(o["tests"])),
+                  "removed": sorted(set(o["tests"]) - set(n["tests"])),
+                  "outcome_changed": sorted(t for t in set(n["tests"]) & set(o["tests"]) if n["tests"][t] != o["tests"][t]),
+                  "skips_changed": sorted(t for t in set(n["permitted_skips"]) | set(o["permitted_skips"])
+                                          if n["permitted_skips"].get(t) != o["permitted_skips"].get(t)),
+                  "count": len(n["tests"]), "previous_count": len(o["tests"]),
+                  "tests_run": n.get("tests_run"), "previous_tests_run": o.get("tests_run")}
+    return out
+
+
+def write_baseline(files: dict[str, str], gates: dict, path: Path, note: str | None = None,
+                   inventory_sha256: str | None = None) -> None:
     doc = {"schema": SCHEMA, "roots": list(ROOTS), "file_count": len(files), "tree_digest": tree_digest(files),
            "verified_by": {"recorded_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
                            "python": sys.version.split()[0], "gates": gates,
+                           **({"inventory_sha256": inventory_sha256} if inventory_sha256 else {}),
                            "rule": "written only after full core, web and browser suites all passed with the tree "
                                    "manifest identical before and after the runs", **({"note": note} if note else {})},
            "files": dict(sorted(files.items()))}
@@ -337,9 +453,13 @@ def write_baseline(files: dict[str, str], gates: dict, path: Path, note: str | N
 
 
 def freeze(root: Path, dest: Path) -> dict[str, str]:
-    """ADVS4-05: an immutable source copy for the gates. The certified ROOTS are COPIED (regular files only, bytecode
-    caches skipped) and made read-only; every other top-level entry except .git (docs, data, the web venv, packaging)
-    is SYMLINKED, exactly as uncertified as when the gates ran on the live tree. Returns the copy's manifest."""
+    """ADVS4-05: a separate source copy for the gates, so edits to the LIVE tree during a run cannot change what runs.
+    The certified ROOTS are COPIED (regular files only, bytecode caches skipped) and their FILES made read-only;
+    directories stay writable, and the same user can restore permissions. Every other top-level entry except .git
+    (docs, data, the web venv, packaging) is SYMLINKED, exactly as uncertified as when the gates ran on the live tree.
+    ACCEPTED LIMITATION (ADVS4R-01, owner decision 2026-11-16): this is not a write barrier. Under the single-operator
+    threat model, a process that modifies the copy itself during a run and restores it before the end is out of
+    scope; such an edit-and-restore is not detected (only persistent changes are). Returns the copy's manifest."""
     dest.mkdir(parents=True)
     for entry in sorted(Path(root).iterdir()):
         if entry.name == ".git":
@@ -394,45 +514,85 @@ def import_probe(snap: Path, interpreters=None) -> str | None:
 
 
 def gates(root: Path = ROOT, log_dir: Path | None = None, runner=run_logged, baseline_path: Path | None = None,
-          out=print, probe=import_probe) -> int:
+          out=print, probe=import_probe, inventory_path: Path | None = None, accept_inventory: str | None = None) -> int:
     """Full core + web + browser in sequence (stop at the first failure), ALL against one frozen, read-only copy of the
     certified roots (ADVS4-05; freeze). The baseline records that copy's manifest, and only if all three passed, the
     package imported from the copy (probe), the copy was unchanged afterwards, and the live tree was complete and
     identical before and after the run (so the recorded tree is also the working tree)."""
+    if accept_inventory is not None and not (isinstance(accept_inventory, str) and accept_inventory.strip()):
+        raise ValueError("an inventory change needs a nonempty reason")
     log_dir = Path(log_dir or tempfile.mkdtemp(prefix="spe-gates-"))
     log_dir.mkdir(parents=True, exist_ok=True)
+    path = baseline_path or root / BASELINE
+    inv_path = inventory_path or root / INVENTORY
+    try:
+        inventory = json.loads(inv_path.read_text(encoding="utf-8"))
+        if not (isinstance(inventory, dict) and inventory.get("schema") == INVENTORY_SCHEMA
+                and isinstance(inventory.get("gates"), dict)):
+            inventory = None
+    except (OSError, UnicodeDecodeError, ValueError, RecursionError):
+        inventory = None
+    previous = load_baseline(path)[0] if path.exists() else None
+    recorded = (previous or {}).get("verified_by", {}).get("inventory_sha256")
     before, problems = manifest(root)
-    results, rc, why = {}, 0, None
+    results, rc, why, observed = {}, 0, None, {}
+    if accept_inventory is None:
+        if inventory is None:
+            why = f"no expected test inventory ({inv_path}); record one with --accept-inventory-change REASON"
+        elif recorded is None or recorded != file_sha256(inv_path):
+            why = "the test inventory does not match the verified baseline (changed outside `gates`)"
     holder = Path(tempfile.mkdtemp(prefix="spe-gates-src-"))
     snap = holder / "tree"
+    frozen, after_snap, snap_problems = None, None, []
     try:
-        frozen = freeze(root, snap)
-        if frozen != before:
-            why = "tree changed while it was being frozen"
-        else:
-            why = probe(snap)
+        if why is None:
+            frozen = freeze(root, snap)
+            why = "tree changed while it was being frozen" if frozen != before else probe(snap)
         if why is None:
             with tempfile.TemporaryDirectory(prefix="spe-gates-cwd-") as cwd:
-                for name, cmd, limit in gate_commands(snap):
+                for name, cmd, limit in gate_commands(snap, log_dir):
                     log = log_dir / f"gate_{name}.log"
+                    res = log_dir / f"{name}.results.json"
+                    res.unlink(missing_ok=True)  # never read an earlier run's results
                     start = time.monotonic()
                     rc = runner(_frozen_env(snap) + cmd, log, limit, cwd)
                     results[name] = {"rc": rc, "seconds": round(time.monotonic() - start), "summary": summary(log)}
                     out(f"gate {name}: rc={rc} {results[name]['summary']} (log {log})")
                     if rc != 0:
                         break
-        after_snap, snap_problems = manifest(snap)
+                    observed[name] = read_results(res)
+                    expected = None if accept_inventory is not None else (inventory or {}).get("gates", {}).get(
+                        name, {"tests": {}, "permitted_skips": {}})
+                    incomplete = check_gate(name, observed[name], expected)
+                    results[name]["tests"] = len(observed[name] or {})
+                    if incomplete:
+                        for line in incomplete:
+                            out(f"  INCOMPLETE {line}")
+                        why = "gate inventory check failed: " + "; ".join(incomplete[:3])
+                        rc = rc or 1
+                        break
+        if frozen is not None:
+            after_snap, snap_problems = manifest(snap)
     finally:
         thaw(holder)
     after, problems_after = manifest(root)
-    path = baseline_path or root / BASELINE
     if why is None:
         why = ("a gate failed or did not run" if rc != 0 or len(results) != 3 else
                "tree could not be hashed completely" if problems or problems_after or snap_problems else
                "frozen copy changed during the run" if after_snap != frozen else
                "tree changed during the run" if before != after else None)
     if why is None:
-        write_baseline(frozen, results, path, note="all gates ran against one frozen read-only copy (ADVS4-05)")
+        if accept_inventory is not None:
+            new = inventory_from(observed)
+            changes = list((inventory or {}).get("changes", []))
+            changes.append({"recorded_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                            "reason": accept_inventory.strip(), "tree_digest": tree_digest(frozen),
+                            "gates": inventory_diff((inventory or {}).get("gates"), new)})
+            write_inventory({"schema": INVENTORY_SCHEMA, "gates": new, "changes": changes}, inv_path)
+            out(f"inventory UPDATED (reason: {accept_inventory.strip()}): {inv_path}")
+        write_baseline(frozen, results, path, note="all gates ran against one frozen copy (ADVS4-05) with a complete, "
+                                                   "expected test inventory (ADVS4R-02)",
+                       inventory_sha256=file_sha256(inv_path))
         out(f"baseline UPDATED: {path} ({len(frozen)} files, tree {tree_digest(frozen)[:16]})")
         return 0
     out(f"baseline NOT updated ({why}); previous baseline left as it was")
@@ -480,19 +640,82 @@ def _exec(root: Path, exclude: list[str]) -> int:
     return 0 if result.wasSuccessful() else 1
 
 
+def _gate(start: str, top: str, results: str, pattern: str = "test*.py", verbosity: int = 1) -> int:
+    """Gate runner (ADVS4R-02): exactly `python -m unittest discover -s START -t TOP [-p PATTERN]` (no filtering),
+    recording each test's outcome (pass / skip + reason / expected_failure / failure / error / unexpected_success,
+    class- and module-level skips included) in RESULTS. Exit status as unittest's."""
+    import unittest
+    here = str(Path(__file__).resolve().parent)
+    sys.path[:] = [p for p in sys.path if p != here]  # as with `python -m unittest`: tools/ is not importable
+    records: dict[str, tuple[str, str | None]] = {}
+    starts: dict[str, int] = {}
+    rank = {"pass": 0, "skip": 1, "expected_failure": 1, "unexpected_success": 2, "failure": 3, "error": 4}
+
+    def rec(test, outcome, reason=None):
+        tid = test.id()
+        old = records.get(tid)
+        if old is None or rank[outcome] > rank[old[0]]:
+            records[tid] = (outcome, reason)
+
+    class Recording(unittest.TextTestResult):
+        def startTest(self, test):
+            super().startTest(test)
+            starts[test.id()] = starts.get(test.id(), 0) + 1
+
+        def addSuccess(self, test):
+            super().addSuccess(test); rec(test, "pass")  # noqa: E702
+
+        def addSkip(self, test, reason):
+            super().addSkip(test, reason); rec(test, "skip", str(reason))  # noqa: E702
+
+        def addExpectedFailure(self, test, err):
+            super().addExpectedFailure(test, err); rec(test, "expected_failure")  # noqa: E702
+
+        def addUnexpectedSuccess(self, test):
+            super().addUnexpectedSuccess(test); rec(test, "unexpected_success")  # noqa: E702
+
+        def addFailure(self, test, err):
+            super().addFailure(test, err); rec(test, "failure")  # noqa: E702
+
+        def addError(self, test, err):
+            super().addError(test, err); rec(test, "error")  # noqa: E702
+
+        def addSubTest(self, test, subtest, err):
+            super().addSubTest(test, subtest, err)
+            if err is not None:
+                rec(test, "failure" if issubclass(err[0], test.failureException) else "error")
+
+    suite = unittest.TestLoader().discover(start, pattern=pattern, top_level_dir=top)
+    result = unittest.TextTestRunner(verbosity=verbosity, resultclass=Recording).run(suite)
+    doc = {"schema": RESULTS_SCHEMA, "tests_run": result.testsRun, "successful": result.wasSuccessful(),
+           "tests": [{"id": t, "outcome": o, "reason": why, "runs": starts.get(t, 0)}
+                     for t, (o, why) in sorted(records.items())]}
+    Path(results).write_text(json.dumps(doc, indent=1) + "\n", encoding="utf-8")
+    return 0 if result.wasSuccessful() else 1
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("plan")
     r = sub.add_parser("run"); r.add_argument("--log-dir"); r.add_argument("--timeout", type=int, default=CORE_LIMIT)
-    g = sub.add_parser("gates"); g.add_argument("--log-dir")
+    g = sub.add_parser("gates"); g.add_argument("--log-dir")  # noqa: E702
+    g.add_argument("--accept-inventory-change", metavar="REASON",
+                   help="record this run's test inventory as the expected one (logged with REASON; reviewed)")
+    gr = sub.add_parser("_gate")
+    for opt in ("--start", "--top", "--results"):
+        gr.add_argument(opt, required=True)
+    gr.add_argument("-p", "--pattern", default="test*.py")
+    gr.add_argument("--verbosity", type=int, default=1)
     x = sub.add_parser("_exec"); x.add_argument("--root", required=True); x.add_argument("--exclude", action="append",
                                                                                          default=[])
     a = ap.parse_args(argv)
     if a.cmd == "_exec":
         return _exec(Path(a.root), a.exclude)
+    if a.cmd == "_gate":
+        return _gate(a.start, a.top, a.results, a.pattern, a.verbosity)
     if a.cmd == "gates":
-        return gates(log_dir=a.log_dir and Path(a.log_dir))
+        return gates(log_dir=a.log_dir and Path(a.log_dir), accept_inventory=a.accept_inventory_change)
     plan = make_plan()
     report(plan)
     if a.cmd == "plan":

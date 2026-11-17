@@ -394,6 +394,21 @@ class RecordTests(unittest.TestCase):
                 self.assertEqual(hashlib.sha256(current.encode("utf-8")).hexdigest(), mine[-1]["sha256_after"])
 
 
+def removed_tool_references(tree):
+    """Nodes of a parsed Python file that import, name or invoke the removed tool (comments are not in the tree)."""
+    hits = []
+    for node in ast.walk(tree):
+        named = (isinstance(node, ast.Import) and any(REMOVED_TOOL in a.name for a in node.names)) or \
+            (isinstance(node, ast.ImportFrom) and (REMOVED_TOOL in (node.module or "") or any(
+                REMOVED_TOOL in a.name for a in node.names))) or \
+            (isinstance(node, ast.Name) and REMOVED_TOOL in node.id) or \
+            (isinstance(node, ast.Attribute) and REMOVED_TOOL in node.attr) or \
+            (isinstance(node, ast.Constant) and isinstance(node.value, str) and REMOVED_TOOL in node.value)
+        if named:  # ADVFL14D-01: ImportFrom aliases (`from tools import apply_lesson_depth`) are names too
+            hits.append(node)
+    return hits
+
+
 class LedgerEvidenceTests(unittest.TestCase):
     """Read-only (the ledger is preserved evidence; nothing writes it any more)."""
 
@@ -466,27 +481,34 @@ class AuthoringToolRemovedTests(unittest.TestCase):
             if REMOVED_TOOL not in text:
                 continue
             if p.suffix in {".py", ".pyw"}:  # Python: any import, name, attribute or string naming it (comments excluded)
-                for node in ast.walk(ast.parse(text)):
-                    named = (isinstance(node, ast.Import) and any(REMOVED_TOOL in a.name for a in node.names)) or \
-                        (isinstance(node, ast.ImportFrom) and REMOVED_TOOL in (node.module or "")) or \
-                        (isinstance(node, ast.Name) and REMOVED_TOOL in node.id) or \
-                        (isinstance(node, ast.Attribute) and REMOVED_TOOL in node.attr) or \
-                        (isinstance(node, ast.Constant) and isinstance(node.value, str) and REMOVED_TOOL in node.value)
-                    if named:
-                        offenders.append(f"{p.relative_to(ROOT)}:{getattr(node, 'lineno', '?')}")
+                offenders += [f"{p.relative_to(ROOT)}:{getattr(n, 'lineno', '?')}"
+                              for n in removed_tool_references(ast.parse(text))]
             else:  # scripts and configuration: any mention
                 offenders.append(str(p.relative_to(ROOT)))
         self.assertEqual(offenders, [], "only documentation, comments and this guard may name the removed tool")
         tree = ast.parse(me.read_text(encoding="utf-8"))  # this guard names it only as data, never imports it
-        for node in ast.walk(tree):
-            if isinstance(node, ast.Import):
-                self.assertNotIn(REMOVED_TOOL, [a.name for a in node.names])
-            if isinstance(node, ast.ImportFrom):
-                self.assertNotEqual(node.module, REMOVED_TOOL)
+        imports = [n for n in removed_tool_references(tree) if isinstance(n, (ast.Import, ast.ImportFrom))]
+        self.assertEqual(imports, [])
         import importlib.util
         self.assertIsNone(importlib.util.find_spec(REMOVED_TOOL))
         with self.assertRaises(ModuleNotFoundError):
             importlib.import_module(REMOVED_TOOL)
+
+    def test_the_detector_finds_every_import_form(self):
+        """ADVFL14D-01: aliases in ImportFrom.names (e.g. `from tools import apply_lesson_depth`) are detected."""
+        flagged = ["import apply_lesson_depth", "import tools.apply_lesson_depth", "import apply_lesson_depth as x",
+                   "from apply_lesson_depth import apply", "from tools import apply_lesson_depth",
+                   "from tools import apply_lesson_depth as t", "from tools import other, apply_lesson_depth",
+                   "from . import apply_lesson_depth", "import importlib; importlib.import_module('apply_lesson_depth')",
+                   "x = __import__('apply_lesson_depth')", "subprocess.run(['python3', 'tools/apply_lesson_depth.py'])",
+                   "apply_lesson_depth.apply()", "m.apply_lesson_depth"]
+        allowed = ["# apply_lesson_depth is removed", "import tools.other", "from tools import other_tool"]
+        for src in flagged:
+            with self.subTest(flagged=src):
+                self.assertTrue(removed_tool_references(ast.parse(src)), src)
+        for src in allowed:
+            with self.subTest(allowed=src):
+                self.assertEqual(removed_tool_references(ast.parse(src)), [], src)
 
     def test_documentation_references_cannot_execute_it(self):
         docs = ROOT / "docs"

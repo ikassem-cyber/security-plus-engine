@@ -466,10 +466,18 @@ ADVS4-01/02/03/06 RESOLVED; ADVS4-04/05 PARTIALLY RESOLVED; both surviving mutan
 **ADVS4R-03** (shadow Rule C stricter than production Rule C; equivalence exception not registered in contract
 §1.7). No learner-facing effect (installed rule A; shadow unused by production). STOPPED per owner instruction.
 
+**#37 S4 round r3 (2026-11-16, owner decision; bounded, final for S4 before S5 planning).** ADVS4R-02 fixed (gate
+runner + expected test inventory `docs/completion/fast-suite/gate-inventory.json`, sha256 bound to the baseline,
+changed only via `--accept-inventory-change REASON`); ADVS4R-03 registered as equivalence exception **EQX-01**
+(contract §1.7; production Rule C unchanged; alignment deferred to P-4); ADVFL14D-01 fixed; bounded wait in
+`test_04_end_of_session_review` (3/3 passes). **ACCEPTED LIMITATION ADVS4R-01 (medium, owner-accepted):** the frozen
+gate copy is not a write barrier (writable directories; same-user permission restore); an edit-and-restore of the
+copy during a run is undetected; out of scope under the single-operator threat model. Consequence: a baseline proves
+the recorded tree passed all gates only if nothing else writes the temporary copy during the run. Details:
+`docs/completion/s4-remediation-20261116.md`. Gates: run 1 passed and recorded the initial inventory; count
+validation (1,855 runs under 1,848 ids) was added before review; run 2 passed (core 1856, web 110, browser 35).
+
 ## D. Next executable task
-None authorised; stopped after the independent S4 review (FAIL, 3 medium open). Owner decisions needed: (1) S4 round
-for ADVS4R-01/02 (real write barrier or change detection for the frozen copy; browser gate must fail when no tests run)
-and ADVS4R-03 (register a Rule C equivalence exception, or align production Rule C through an authorised change);
-(2) production Rule C raw-tag exclusion; (3) ADVFL14D-01 (removal-guard alias gap, low); (4) intermittent browser test
-`test_modes.LearningModes.test_04_end_of_session_review` (seen once). FL-14 = CONTENT APPROVED — AUTHORING TOOL
-REMOVED. No S5.
+S4 round r3 (owner-authorised): full gates with the initial inventory, checkpoint, snapshot, ONE independent S4
+re-review; ACCEPTED (SHADOW) only if no critical/high/medium remains other than accepted ADVS4R-01; then STOP.
+No r4, no S5.

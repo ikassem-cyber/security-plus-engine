@@ -40,11 +40,20 @@ class LearningModes(BrowserCase):
         box.press("Enter")
         self.wait_idle()
 
-    def submit(self, correct, confidence=0):
+    def submit(self, correct, confidence=0, settle=False):
         q = self.bank[self.current_qid()]
-        self.pick_radio("Your answer", q.correct_answer - 1 if correct else q.correct_answer % len(q.options))
+        choice = q.correct_answer - 1 if correct else q.correct_answer % len(q.options)
+        self.pick_radio("Your answer", choice)
         if confidence is not None:
             self.pick_radio(CONF_LABEL, confidence)
+        if settle:  # owner-approved bounded wait (2026-11-16): the clicks on a freshly rerendered item can be lost
+            # while Streamlit is still rerunning; wait (bounded) until both selections have registered and the app is
+            # idle before submitting. No assertion or learner step changes. Original intermittent failure:
+            # docs/completion/fl14/gate-logs-removal-attempt1-browser-flake/gate_browser.log
+            expect(self.radio_group("Your answer").get_by_role("radio").nth(choice)).to_be_checked(timeout=30000)
+            if confidence is not None:
+                expect(self.radio_group(CONF_LABEL).get_by_role("radio").nth(confidence)).to_be_checked(timeout=30000)
+            self.wait_idle()
         self.click_button("Submit answer")
         self.wait_idle()
         return q
@@ -133,7 +142,7 @@ class LearningModes(BrowserCase):
         first = self.submit(correct=True)
         expect(self.main.get_by_text(re.compile(r"^Item 2 of 2|Item \d of 2"))).to_be_visible()
         self.assertNotIn("[Correct]", self.main.inner_text(), "no reveal before the end")
-        second = self.submit(correct=False)
+        second = self.submit(correct=False, settle=True)
         expect(self.main.get_by_role("heading", name=re.compile(r"^Result: 50% correct"))).to_be_visible()
         body = self.main.inner_text()
         for q in (first, second):  # snippet() is None for text without a plain run (the journey tests' pattern)

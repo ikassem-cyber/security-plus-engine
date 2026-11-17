@@ -154,6 +154,60 @@ class RuleCOwnershipTests(unittest.TestCase):
         self.assertNotIn("s.link in own", src, "no raw-link ownership comparison")
 
 
+EQX_01 = {"id": "EQX-01", "finding": "ADVS4R-03", "rule": "key_honest",
+          "production": {"qualifies": True, "evidence": None, "first_attempt": None},
+          "shadow": {"qualifies": False, "evidence": "revealed_repeat", "first_attempt": "prior_exposure"}}
+
+
+class RuleCEquivalenceExceptionTests(unittest.TestCase):
+    """Contract §1.7 EQX-01: the one registered shadow/production difference, pinned on its exact fixture; every
+    neighbouring case stays exactly equivalent."""
+
+    def case(self, reveal_offset=timedelta(minutes=-1), aid="A", **extra):
+        q9, q23 = B["Q0009"], B["Q0023"]
+        t = T - timedelta(days=8)
+        a = prod(q9, t, "A")
+        sibling = prod(q23, t + timedelta(days=7, seconds=-30), "S2", session_id="S2")
+        ledger = [reveal(q9, t + reveal_offset, aid, **extra)]
+        ctx, led, q = build([a, sibling], ledger=ledger)
+        return ctx, led, q, a, sibling
+
+    def outputs(self, rule, **kw):
+        ctx, led, q, a, sibling = self.case(**kw)
+        e = event_of(led, sibling, "mcq")
+        prod_ = {"qualifies": evidence._qualifies(ctx.exposures, ctx.unit_index, "A", rule, ctx.revisions, ctx.policy,
+                                                  ctx.now),
+                 "evidence": ctx.verdict(sibling, exemption=rule).blocker,
+                 "first_attempt": ctx.verdict(sibling, use="first_attempt", exemption=rule).blocker}
+        shadow = {"qualifies": q.qualifies("A", rule), "evidence": q.verdict(e, Q.EVIDENCE, rule),
+                  "first_attempt": q.verdict(e, Q.FIRST_ATTEMPT, rule)}
+        return prod_, shadow
+
+    def test_the_registered_exception_is_pinned_exactly(self):
+        production, shadow = self.outputs("key_honest", content_fingerprint="sha256:bad")
+        self.assertEqual(production, EQX_01["production"])
+        self.assertEqual(shadow, EQX_01["shadow"])
+
+    def test_the_same_fixture_is_equivalent_under_every_other_rule(self):
+        for rule in ("status_valid", "evidence", "none"):
+            with self.subTest(rule=rule):
+                production, shadow = self.outputs(rule, content_fingerprint="sha256:bad")
+                self.assertEqual(shadow, production)
+
+    def test_neighbouring_rule_c_cases_remain_equivalent(self):
+        variants = {"honest own reveal after the answer": dict(reveal_offset=timedelta(seconds=5)),
+                    "foreign reveal before the answer": dict(aid="FOREIGN"),
+                    "contradictory session instead of fingerprint, after the answer":
+                        dict(reveal_offset=timedelta(seconds=5), session_id="WRONG"),
+                    # out of EQX-01's scope: the contradictory reveal lies before answer A's own retention gap
+                    "contradictory reveal before the answer's gap":
+                        dict(reveal_offset=timedelta(days=-8), content_fingerprint="sha256:bad")}
+        for name, kw in variants.items():
+            with self.subTest(variant=name):
+                production, shadow = self.outputs("key_honest", **kw)
+                self.assertEqual(shadow, production)
+
+
 class SurvivingMutantTests(unittest.TestCase):
     def _ttl_case(self, delay):
         q9, q23 = B["Q0009"], B["Q0023"]

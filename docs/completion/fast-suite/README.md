@@ -50,7 +50,29 @@ Accepted risk: modes_repair4/5 are not brought back by changes to the modules th
 - **Location:** `docs/completion/fast-suite/verified-baseline.json`. It holds `schema`, `roots`, `file_count`, `tree_digest`, `verified_by.gates` (rc, time and summary for each of core, web and browser), and `files` (path → SHA-256).
 - **What it covers:** `src/`, `tests/`, `tests_e2e/` and `tools/`. Bytecode caches are excluded, and `data/` (learner data) is never hashed.
 - **How changes are detected.** The working tree is walked on the filesystem and compared file by file with the baseline. Modified, added and deleted files are detected, and a rename shows up as a delete plus an add. Staged, unstaged and untracked changes are all seen because git is never consulted.
-- **How it is updated.** Only `gates` writes the baseline, and only when all three suites pass and the manifest is complete and identical before and after the runs. Since 2026-11-16 (ADVS4-05) every gate runs against **one frozen, read-only copy** of `src/`, `tests/`, `tests_e2e/` and `tools/` in a temporary directory, with `PYTHONPATH=<copy>/src` and no bytecode writes. Other top-level entries such as `docs/`, `data/` and `.venv-web` are linked into the copy. A probe confirms that both gate interpreters import the package from the copy, and the baseline records the copy's manifest. The update is also refused if the copy changed during the run or the live tree changed. A baseline the JSON decoder cannot parse, including one nested too deeply to decode (ADVS4-06), fails closed to the full gates. A failed or partial run leaves the previous baseline byte-identical. The fast run never writes it.
+- **How it is updated.** Only `gates` writes the baseline, and only when all three suites pass and the manifest is complete and identical before and after the runs. Since 2026-11-16 (ADVS4-05) every gate runs against **one frozen copy** of `src/`, `tests/`, `tests_e2e/` and `tools/` in a temporary directory. The copy's files are read-only, but its directories are not, with `PYTHONPATH=<copy>/src` and no bytecode writes. Other top-level entries such as `docs/`, `data/` and `.venv-web` are linked into the copy. A probe confirms that both gate interpreters import the package from the copy, and the baseline records the copy's manifest. The update is also refused if the copy changed during the run or the live tree changed. A baseline the JSON decoder cannot parse, including one nested too deeply to decode (ADVS4-06), fails closed to the full gates.
+
+**Test inventory (ADVS4R-02, 2026-11-16).** Every gate runs through `fast_suite.py _gate`. This is the same full,
+unfiltered discovery, recording each test's outcome. The browser gate uses it via `SPE_GATE_RESULTS` in
+`tools/run_e2e.sh`; manual `run_e2e.sh` runs are unchanged. A gate fails, and the baseline is not promoted, if:
+- it executed zero tests;
+- any test failed, errored or unexpectedly passed;
+- the browser gate skipped anything (missing Playwright or Chromium is never a pass);
+- a skip is not permitted, or its reason differs from the permitted one;
+- a test is missing or added compared with `docs/completion/fast-suite/gate-inventory.json`, or its outcome changed;
+- the gate's total test count, or the run count of a test ID that runs more than once (a class imported into a
+  second module), differs from the inventory; a results file whose total disagrees with its own per-test runs is rejected;
+- the inventory does not match the sha256 recorded in the verified baseline (it was changed outside `gates`).
+
+The inventory changes only through `python3 tools/fast_suite.py gates --accept-inventory-change "REASON"`. That run
+records the reason and the exact added, removed and changed tests in the inventory's `changes` log for review; the
+absolute rules (zero tests, failures, browser skips) still apply.
+
+**Accepted limitation (ADVS4R-01, owner decision 2026-11-16).** The frozen copy is not a write barrier: its
+directories are writable, and the same user can restore file permissions. Under the single-operator threat model, a
+process that modifies the copy during a run and restores it before the end is out of scope and is not detected; only
+persistent changes to the copy or the live tree are. Consequence: the baseline proves that the recorded tree passed
+all gates only when nothing else writes into the temporary copy during the run. A failed or partial run leaves the previous baseline byte-identical. The fast run never writes it.
 - **When it fails closed and runs the full gates instead:**
   - the baseline is missing, unreadable or invalid JSON
   - its schema or roots don't match

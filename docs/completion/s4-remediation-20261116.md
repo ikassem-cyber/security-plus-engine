@@ -42,3 +42,23 @@ No additional equivalence differences were found in 134,688 seeded comparisons. 
 | ADVS4R-03 | shadow Rule C is owner-aware; production `evidence._qualifies_now` keeps `tag in own`; contradictory-owner fixture: production None, shadow revealed_repeat (Rule C only) | contract §1.7 requires production's blocker under all four rules; the divergence is disclosed but not registered as an exception |
 
 Installed rule A and learner-facing outcomes are unaffected (no production module imports the shadow).
+
+## S4 round r3 (2026-11-16, owner decision; bounded, final for S4 before S5 planning)
+
+| Item | Disposition | Regression check (fails before, passes now) |
+|---|---|---|
+| ADVS4R-02 gate completeness | gate runner `_gate` records every outcome; `check_gate` refuses zero executed, failures, any browser skip, unpermitted or changed skips, missing or added tests, changed outcomes; the inventory is kept beside the baseline (sha256 recorded); it changes only via `--accept-inventory-change REASON` (logged) | `GatesRecordBaselineTests` (8 new), `test_the_gate_runner_records_every_outcome`, `test_gate_commands_are_the_full_unfiltered_suites`; real reproduction: browser suite without Playwright gives `Ran 0 tests OK (skipped=9)` rc 0 and is refused |
+| ADVS4R-03 Rule C | production NOT changed; registered exception **EQX-01** in contract §1.7 (fixture, both outputs, rationale; production alignment deferred to P-4) | `RuleCEquivalenceExceptionTests` (both outputs pinned; same fixture equivalent under A/B/E; four out-of-scope Rule C neighbours equivalent) |
+| ADVS4R-01 | **ACCEPTED LIMITATION** (owner): concurrent modification of the frozen copy is out of scope under the single-operator threat model; no write barrier added; `freeze` docstring, README and tracker describe it exactly | (none by design) |
+| ADVFL14D-01 | removal guard detects `ImportFrom` aliases (`from tools import apply_lesson_depth`, `as` forms, relative) via the shared `removed_tool_references` | `test_the_detector_finds_every_import_form` (the old logic missed 4 of 13 forms) |
+| Intermittent browser test | `test_modes.LearningModes.test_04_end_of_session_review`: one bounded wait (30 s) for the second answer's selections to register (checked) and the app to be idle before submitting; no assertion or learner step changed | 3 consecutive passes: `docs/completion/s4r3/test_modes-run-{1,2,3}.log`; original failure kept in `docs/completion/fl14/gate-logs-removal-attempt1-browser-flake/` |
+
+The initial inventory is generated from this round's passing gate run (`--accept-inventory-change`).
+
+Count validation (added before review). The first r3 gate run passed and recorded test ids, outcomes and skips. It
+also showed core running 1,855 tests under 1,848 distinct ids: seven ids run twice. An id-keyed inventory alone would
+not notice one of those runs disappearing. The gate runner now records each id's run count (at test start) and the
+total; the inventory stores both, and `check_gate` refuses any change
+(`test_a_reduced_or_changed_test_count_fails`). The counts were added to the inventory by a second, logged
+`--accept-inventory-change` run, so its `changes` log has two entries. The first gate run's logs are kept in
+`docs/completion/s4r3/gate-logs-run1/`.

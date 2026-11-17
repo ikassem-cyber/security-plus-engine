@@ -43,8 +43,15 @@ done
 echo "app: http://127.0.0.1:$PORT/  SPE_DATA_DIR=$DATA"
 
 RUN_DIR="$(mktemp -d -t spe-e2e-cwd-XXXXXX)"  # run from a temp cwd: relative data paths never hit the repo
+# ADVS4R-02: under the release gates (SPE_GATE_RESULTS set by tools/fast_suite.py gates) the same full discovery runs
+# through the gate runner, which records every test's outcome so a run that executed nothing cannot pass
+if [ -n "${SPE_GATE_RESULTS:-}" ]; then
+  RUNNER=("$PY" "$REPO/tools/fast_suite.py" _gate --start "$REPO/tests_e2e" --top "$REPO" --results "$SPE_GATE_RESULTS" --verbosity 2)
+else
+  RUNNER=("$PY" -m unittest discover -s "$REPO/tests_e2e" -t "$REPO" -v)
+fi
 (cd "$RUN_DIR" && SPE_E2E_URL="http://127.0.0.1:$PORT/" SPE_E2E_DATA_DIR="$DATA" \
-  "$PY" -m unittest discover -s "$REPO/tests_e2e" -t "$REPO" -v "$@") 2>&1 | tee "$OUT/logs/unittest.log"
+  "${RUNNER[@]}" "$@") 2>&1 | tee "$OUT/logs/unittest.log"
 status=${PIPESTATUS[0]}
 rmdir "$RUN_DIR" 2>/dev/null
 

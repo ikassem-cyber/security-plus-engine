@@ -22,6 +22,17 @@ sys.path.insert(0, str(ROOT / "tools"))
 import fast_suite as fs  # noqa: E402
 
 PASS = {"core": {"rc": 0}, "web": {"rc": 0}, "browser": {"rc": 0}}
+# the fake gates' default per-test results and the matching expected inventory (ADVS4R-02)
+DEFAULT_RESULTS = {"core": {"tests.test_a.A.test_1": ["pass", None], "tests.test_a.A.test_2": ["skip", "needs web venv"],
+                            "tests.test_a.A.test_3": ["expected_failure", None]},
+                   "web": {"tests.test_web_x.W.test_1": ["pass", None]},
+                   "browser": {"tests_e2e.test_x.B.test_1": ["pass", None]}}
+DEFAULT_RUNS = {"core": {"tests.test_a.A.test_1": 2}}  # one test id discovered and run twice (an imported class)
+DEFAULT_INVENTORY = {"schema": "spe-gate-inventory/1", "gates": {
+    g: {"tests": {t: o for t, (o, _) in r.items()}, "permitted_skips": {t: why for t, (o, why) in r.items() if o == "skip"},
+        "runs": dict(DEFAULT_RUNS.get(g, {})),
+        "tests_run": sum(DEFAULT_RUNS.get(g, {}).get(t, 1) for t, (o, _) in r.items() if not t.startswith("setUp"))}
+    for g, r in DEFAULT_RESULTS.items()}, "changes": []}
 R4 = "tests.test_modes_repair4.ConsumerPropertyTests.test_every_field_every_invalid_shape"
 R5 = "tests.test_modes_repair5.ExhaustivePropertyTests.test_every_field_every_index_every_invalid_shape"
 
@@ -57,7 +68,9 @@ class Tree(unittest.TestCase):
         self.base_path = self.root / fs.BASELINE
         files, problems = fs.manifest(self.root)
         self.assertEqual(problems, [])
-        fs.write_baseline(files, PASS, self.base_path)
+        self.inv_path = self.root / fs.INVENTORY
+        fs.write_inventory(DEFAULT_INVENTORY, self.inv_path)
+        fs.write_baseline(files, PASS, self.base_path, inventory_sha256=fs.file_sha256(self.inv_path))
 
     def write(self, rel, text):
         p = self.root / rel
@@ -257,22 +270,128 @@ def frozen_root(cmd):
     return Path(entry.split("=", 1)[1].split(os.pathsep)[0]).parent if entry else None
 
 
+def results_path(cmd):
+    """Where a gate command writes its per-test results (`--results P`, or SPE_GATE_RESULTS=P for the browser)."""
+    for i, a in enumerate(cmd):
+        if a == "--results":
+            return Path(cmd[i + 1])
+        if isinstance(a, str) and a.startswith("SPE_GATE_RESULTS="):
+            return Path(a.split("=", 1)[1])
+    return None
+
+
 class GatesRecordBaselineTests(Tree):
-    def run_gates(self, rcs, during=None, probe=None):
+    def run_gates(self, rcs, during=None, probe=None, results=None, accept=None, write_results=True, runs=None):
         calls, self.seen = [], []
+        results = results or DEFAULT_RESULTS
+        runs = DEFAULT_RUNS if runs is None else runs
 
         def runner(cmd, log, limit, cwd):
+            name = Path(log).stem.replace("gate_", "")
             calls.append(Path(log).stem)
             snap = frozen_root(cmd)
             self.seen.append((snap, fs.manifest(snap)[0] if snap else None, list(cmd)))
             Path(log).write_text("Ran 1 test in 0.0s\nOK\n")
+            out_path = results_path(cmd)
+            if write_results and out_path is not None:
+                tests = [{"id": t, "outcome": o, "reason": why,  # a class-level skip never starts a test: 0 runs
+                          "runs": 0 if t.startswith("setUp") else runs.get(name, {}).get(t, 1)}
+                         for t, (o, why) in results[name].items()]
+                total = sum(x["runs"] for x in tests if not x["id"].startswith("setUp"))
+                out_path.write_text(json.dumps({"schema": fs.RESULTS_SCHEMA, "tests": tests, "tests_run": total}))
             if during:
                 during(len(calls), snap)
             return rcs.pop(0)
         out = []
         rc = fs.gates(self.root, self.root / "logs", runner, self.base_path, out.append,
-                      probe=probe or (lambda snap: None))
+                      probe=probe or (lambda snap: None), inventory_path=self.inv_path, accept_inventory=accept)
         return rc, calls, out
+
+    # ---- ADVS4R-02: gate completeness (test inventory and skip classification)
+    def results_with(self, gate, **changes):
+        r = json.loads(json.dumps(DEFAULT_RESULTS))
+        r[gate] = changes.pop("replace", r[gate])
+        for t, v in changes.get("set", {}).items():
+            r[gate][t] = v
+        for t in changes.get("drop", ()):
+            r[gate].pop(t)
+        return r
+
+    def assert_refused(self, fragment, **kw):
+        before = (self.base_path.read_bytes(), self.inv_path.read_bytes())
+        rc, calls, out = self.run_gates([0, 0, 0], **kw)
+        self.assertNotEqual(rc, 0, out)
+        self.assertEqual((self.base_path.read_bytes(), self.inv_path.read_bytes()), before)
+        self.assertTrue(any(fragment in line for line in out), out)
+        return calls
+
+    def test_a_gate_that_executes_zero_tests_fails(self):
+        skipped = {"setUpClass (tests_e2e.test_x.B)": ["skip", "playwright is not installed in this interpreter"]}
+        self.assert_refused("executed zero tests", results=self.results_with("browser", replace=skipped))
+
+    def test_any_browser_skip_fails_even_with_an_accepted_inventory_change(self):
+        r = self.results_with("browser", set={"tests_e2e.test_x.B.test_2": ["skip", "chromium could not launch"]})
+        self.assert_refused("browser gate permits no skips", results=r)
+        self.assert_refused("browser gate permits no skips", results=r, accept="trying to accept a browser skip")
+
+    def test_a_missing_or_added_test_fails(self):
+        self.assert_refused("missing tests.test_a.A.test_1", results=self.results_with("core", drop=["tests.test_a.A.test_1"]))
+        self.assert_refused("added tests.test_a.A.test_9",
+                            results=self.results_with("core", set={"tests.test_a.A.test_9": ["pass", None]}))
+
+    def test_a_reduced_or_changed_test_count_fails(self):
+        """Test counts, not only ids: a test id that runs twice (a class imported into a second module) losing one
+        run keeps every id but lowers the count."""
+        self.assert_refused("test count changed", runs={})
+        self.assert_refused("test count changed", runs={"core": {"tests.test_a.A.test_1": 3}})
+
+    def test_an_unpermitted_or_changed_skip_fails(self):
+        self.assert_refused("skip not permitted", results=self.results_with(
+            "core", set={"tests.test_a.A.test_1": ["skip", "something broke"]}))
+        self.assert_refused("skip reason changed", results=self.results_with(
+            "core", set={"tests.test_a.A.test_2": ["skip", "a different reason"]}))
+
+    def test_a_failure_error_or_missing_results_fails(self):
+        for outcome in ("failure", "error", "unexpected_success"):
+            with self.subTest(outcome=outcome):
+                self.assert_refused("did not pass", results=self.results_with(
+                    "web", set={"tests.test_web_x.W.test_1": [outcome, None]}))
+        self.assert_refused("no per-test results", write_results=False)
+
+    def test_the_documented_inventory_passes(self):
+        rc, calls, out = self.run_gates([0, 0, 0])
+        self.assertEqual(rc, 0, out)
+        doc, why = fs.load_baseline(self.base_path)
+        self.assertIsNone(why)
+        self.assertEqual(doc["verified_by"]["inventory_sha256"], fs.file_sha256(self.inv_path))
+
+    def test_an_inventory_change_needs_an_explicit_reason_and_is_logged(self):
+        r = self.results_with("core", set={"tests.test_a.A.test_9": ["pass", None]}, drop=["tests.test_a.A.test_1"])
+        self.assert_refused("added tests.test_a.A.test_9", results=r)
+        rc, _, out = self.run_gates([0, 0, 0], results=r, accept="new test 9 replaces test 1 (renamed)")
+        self.assertEqual(rc, 0, out)
+        inv = json.loads(self.inv_path.read_text())
+        self.assertIn("tests.test_a.A.test_9", inv["gates"]["core"]["tests"])
+        self.assertNotIn("tests.test_a.A.test_1", inv["gates"]["core"]["tests"])
+        change = inv["changes"][-1]
+        self.assertEqual(change["reason"], "new test 9 replaces test 1 (renamed)")
+        self.assertEqual(change["gates"]["core"]["added"], ["tests.test_a.A.test_9"])
+        self.assertEqual(change["gates"]["core"]["removed"], ["tests.test_a.A.test_1"])
+        self.assertEqual(json.loads(self.base_path.read_text())["verified_by"]["inventory_sha256"],
+                         fs.file_sha256(self.inv_path))
+        with self.assertRaises(ValueError):
+            fs.gates(self.root, self.root / "logs", lambda *a: 0, self.base_path, lambda *_: None,
+                     probe=lambda s: None, inventory_path=self.inv_path, accept_inventory="  ")
+
+    def test_a_hand_edited_or_missing_inventory_fails(self):
+        inv = json.loads(self.inv_path.read_text())
+        inv["gates"]["core"]["permitted_skips"]["tests.test_a.A.test_1"] = "quietly allowed"
+        self.inv_path.write_text(json.dumps(inv))
+        self.assert_refused("inventory does not match the verified baseline")
+        self.inv_path.unlink()
+        rc, _, out = self.run_gates([0, 0, 0])
+        self.assertNotEqual(rc, 0)
+        self.assertTrue(any("no expected test inventory" in line for line in out), out)
 
     def test_all_three_pass_on_an_unchanged_tree_updates_the_baseline(self):
         self.write("tests/test_other.py", "A = 5\n")
@@ -319,9 +438,11 @@ class GatesRecordBaselineTests(Tree):
         self.assertEqual([m for _, m, _ in self.seen], [tree_a] * 3, "every gate saw tree A, never B")
         for _, _, cmd in self.seen:
             self.assertIn("PYTHONDONTWRITEBYTECODE=1", cmd)
+            outputs = {str(results_path(cmd)), f"SPE_GATE_RESULTS={results_path(cmd)}"}  # the log dir (outputs only)
             self.assertFalse(any(str(self.root) == a or a.startswith(str(self.root) + os.sep)
-                                 for a in cmd if isinstance(a, str) and not a.startswith("PYTHONPATH=")),
-                             "commands name the frozen copy, not the live tree")
+                                 for a in cmd if isinstance(a, str) and not a.startswith("PYTHONPATH=")
+                                 and a not in outputs),
+                             "commands execute the frozen copy, not the live tree")
         doc, why = fs.load_baseline(self.base_path)
         self.assertIsNone(why)
         self.assertEqual(doc["files"], tree_a)
@@ -424,6 +545,47 @@ class ChildRunnerTests(unittest.TestCase):
 
 
 class RealRepositoryTests(unittest.TestCase):
+    def test_the_gate_runner_records_every_outcome(self):
+        """`_gate` runs the whole discovered suite (no filtering) and records each test's outcome and skip reason,
+        including class-level skips; its exit status is unittest's."""
+        d = Path(tempfile.mkdtemp(prefix="fast-suite-gate-"))
+        self.addCleanup(shutil.rmtree, d, True)
+        (d / "tests").mkdir()
+        (d / "tests/__init__.py").write_text("")
+        (d / "tests/test_mix.py").write_text(textwrap.dedent('''
+            import unittest
+            class M(unittest.TestCase):
+                def test_ok(self): pass
+                @unittest.skip("documented reason")
+                def test_skip(self): pass
+                @unittest.expectedFailure
+                def test_xfail(self): self.fail()
+            class K(unittest.TestCase):
+                @classmethod
+                def setUpClass(cls): raise unittest.SkipTest("whole class")
+                def test_never(self): pass
+            '''))
+        out = d / "r.json"
+        rc = subprocess.run([sys.executable, str(ROOT / "tools/fast_suite.py"), "_gate", "--start", str(d / "tests"),
+                             "--top", str(d), "--results", str(out)], cwd=tempfile.gettempdir(),
+                            capture_output=True, text=True).returncode
+        self.assertEqual(rc, 0)
+        got = {t["id"]: (t["outcome"], t["reason"]) for t in json.loads(out.read_text())["tests"]}
+        self.assertEqual(got["tests.test_mix.M.test_ok"], ("pass", None))
+        self.assertEqual(got["tests.test_mix.M.test_skip"], ("skip", "documented reason"))
+        self.assertEqual(got["tests.test_mix.M.test_xfail"], ("expected_failure", None))
+        self.assertEqual(got["setUpClass (tests.test_mix.K)"], ("skip", "whole class"))
+        doc = json.loads(out.read_text())
+        self.assertEqual(doc["tests_run"], 3)
+        self.assertEqual({t["id"]: t["runs"] for t in doc["tests"]}["tests.test_mix.M.test_ok"], 1)
+        (d / "tests/test_bad.py").write_text("import unittest\nclass F(unittest.TestCase):\n    def test_f(self): self.fail()\n")
+        rc = subprocess.run([sys.executable, str(ROOT / "tools/fast_suite.py"), "_gate", "--start", str(d / "tests"),
+                             "--top", str(d), "--results", str(out)], cwd=tempfile.gettempdir(),
+                            capture_output=True, text=True).returncode
+        self.assertNotEqual(rc, 0)
+        self.assertEqual({t["id"]: t["outcome"] for t in json.loads(out.read_text())["tests"]}["tests.test_bad.F.test_f"],
+                         "failure")
+
     def test_the_three_exclusions_name_real_tests(self):
         for tid in fs.EXHAUSTIVE:
             with self.subTest(tid=tid):
@@ -439,10 +601,19 @@ class RealRepositoryTests(unittest.TestCase):
         self.assertNotIn("web_app", closure)
 
     def test_gate_commands_are_the_full_unfiltered_suites(self):
-        cmds = {name: cmd for name, cmd, _ in fs.gate_commands(ROOT)}
-        self.assertEqual(cmds["core"][1:], ["-m", "unittest", "discover", "-s", str(ROOT / "tests"), "-t", str(ROOT)])
-        self.assertNotIn("_exec", cmds["core"])
-        self.assertEqual(cmds["browser"], ["bash", str(ROOT / "tools/run_e2e.sh")])
+        res = Path("/r")
+        cmds = {name: cmd for name, cmd, _ in fs.gate_commands(ROOT, res)}
+        tool = str(ROOT / "tools" / "fast_suite.py")
+        self.assertEqual(cmds["core"][1:], [tool, "_gate", "--start", str(ROOT / "tests"), "--top", str(ROOT),
+                                            "--results", str(res / "core.results.json")])
+        self.assertEqual(cmds["web"][1:], [tool, "_gate", "--start", str(ROOT / "tests"), "--top", str(ROOT),
+                                           "--results", str(res / "web.results.json"), "-p", "test_web*.py"])
+        self.assertEqual(cmds["browser"], ["env", f"SPE_GATE_RESULTS={res / 'browser.results.json'}", "bash",
+                                           str(ROOT / "tools/run_e2e.sh")])
+        for cmd in cmds.values():
+            self.assertFalse({"_exec", "--exclude", "-k"} & set(cmd), "no filtering")
+        script = (ROOT / "tools/run_e2e.sh").read_text()
+        self.assertIn('_gate --start "$REPO/tests_e2e" --top "$REPO" --results "$SPE_GATE_RESULTS"', script)
         self.assertEqual((fs.CORE_LIMIT, fs.WEB_LIMIT, fs.E2E_LIMIT), (9000, 3600, 3600))
 
 

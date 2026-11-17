@@ -226,6 +226,29 @@ and both uses, gets the same blocker as production; `sitting_answers` and every 
 identical; the T1–T6 timelines (design MEM-03..06) give the documented table from the shadow for every rule, with
 every shadow verdict equal to production's. No registered difference was needed.
 
+**Registered equivalence exception EQX-01 (2026-11-16, owner decision S4 r3; ADVS4R-03).** The ONLY permitted
+difference between the shadow and production. Scope: rule C (`key_honest`) only, when a showing of the answer's own
+item in its gap carries the answer's own link but ingest left it UNOWNED (contradictory fingerprint or session,
+CYC14-02). The shadow does not skip it as "own" (`is_own`, ADVS4-04), so the answer is not key-honest. Production
+`evidence._qualifies_now` skips it by raw tag (`tag in own`) and qualifies the answer. Fixture
+(`tests/test_refactor_s4_remediation.RuleCEquivalenceExceptionTests`):
+- answer A: sure-correct Q0009 at t;
+- reveal row at t − 1 min naming A, with `content_fingerprint="sha256:bad"`;
+- sure-correct sibling Q0023 at t + 7 d − 30 s.
+
+Outputs:
+
+| Path | `qualifies(A, C)` | sibling evidence / first_attempt |
+|---|---|---|
+| Production | True | None / None |
+| Shadow | False | `revealed_repeat` / `prior_exposure` |
+
+Rationale: the shadow applies the one owner-aware ownership rule (O-rule) that production already uses for
+previous-showing checks; production's Rule C is not the installed rule (A is interim). Production is NOT changed
+here; alignment is deferred to owner decision P-4. Every other case, including every other rule C case, remains
+subject to exact equivalence. The corpus differential is unfiltered, and the regression test checks neighbouring rule C
+variants and rules A, B and E against production.
+
 **Deferred to S5 (not done in S4).** The design lists `previous_exposure`, `_other_between`,
 `unit_previous_exposure`, `owner_of`, `conflicting_ids` and `own_answer_exempt` as becoming thin wrappers in S4.
 They are NOT rewired here: a wrapper over the typed ledger needs every consumer to hold a ledger, which is exactly
