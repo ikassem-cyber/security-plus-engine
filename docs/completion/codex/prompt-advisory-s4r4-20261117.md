@@ -1,0 +1,20 @@
+ADVISORY RE-REVIEW (Evidence refactor stage S4, round r4 — FINAL S4 round, 2026-11-17): NOT a formal mastery audit cycle; does not count toward the 18-cycle budget. You are an independent, strictly read-only reviewer (Codex CLI, sandbox read-only). Read CLAUDE.md.
+- Do NOT modify any file in the snapshot. NEVER read data/user/ (learner-data integrity is verified by the implementer's recorded SHA-256 hashes). No git writes. Probes only in memory or in disposable locations outside the snapshot. PYTHONPATH=src, PYTHONDONTWRITEBYTECODE=1.
+- An implementation claim or a passing test suite alone is NOT sufficient evidence; establish each conclusion independently.
+
+Previous review: docs/completion/codex/advisory-s4r3-20261117-result.md (FAIL: ADVS4S-01..03 medium, ADVS4S-04 low). Owner decision for this round:
+- ADVS4S-01 and ADVS4S-02 are ACCEPTED LIMITATIONS only for DELIBERATE concurrent replacement/modification under a trusted single-operator threat model. The acceptance does NOT cover stale results accepted through ordinary execution, leftover files, failed commands, interrupted runs or other non-adversarial conditions; any such path had to be fixed minimally, test-first.
+- ADVS4S-03 and ADVS4S-04 must be fixed test-first; `--accept-inventory-change` must never override zero-test or unsuccessful-run rejection.
+- Minimal scope; no production changes.
+Implementer dispositions: docs/completion/s4-remediation-20261116.md ("S4 round r4", including the note on an aborted gate attempt); limitation texts: docs/completion/fast-suite/README.md (ADVS4R-01, ADVS4S-01, ADVS4S-02); code tools/fast_suite.py; tests tests/test_fast_suite.py; gate logs and results docs/completion/s4r4/gate-logs/; inventory docs/completion/fast-suite/gate-inventory.json (its changes log should show the r4 entry with a reason).
+
+Review, each independently:
+1. ADVS4S-03: are results with `successful` not true, `tests_run` zero, a pass/expected-failure record with zero starts, or unknown outcomes always refused, including with `--accept-inventory-change`? Regression coverage adequate?
+2. ADVS4S-04: are skipped subTests recorded separately from the parent's execution, does the runner never reject its own valid results, and are execution counts and outcomes still strictly validated (e.g. a started test with no outcome, subtest failures, the browser's no-skip rule, permitted subtest skips)?
+3. ADVS4S-01 boundary (particular attention): can stale results be accepted WITHOUT deliberate concurrent interference — leftover files in the log dir, interrupted or killed earlier runs, failed or timed-out commands, overlapping `gates` runs sharing a --log-dir, crashes after writing, partial writes, reruns? Is what remains genuinely confined to deliberate concurrent replacement, and is the private per-run results directory correct and cleaned up?
+4. ADVS4S-02: is the only remaining path a deliberate edit of the inventory DURING a run? Are changes outside a run still refused (hash bound to the baseline), and does the accept path still log a reason?
+5. Accuracy of the ADVS4R-01, ADVS4S-01 and ADVS4S-02 limitation descriptions (mechanism, assumptions, residual risk) against the code; report any ADDITIONAL defect those limitations would hide.
+6. Unchanged: production code (including Rule C), approved lessons, questions, PBQs, evidence/mastery/policy/reveal-gate/web code and learner-facing behaviour; production imports no shadow module; EQX-01 and the FL-14 removal guard still hold.
+7. Convergence vs advisory-s4r3.
+
+Output: each issue as "**ADVS4T-NN — <critical|high|medium|low> — OPEN: <title>**" with location, exact code, reproduction and proposed fix. List ADVS4R-01, ADVS4S-01, ADVS4S-02 separately as "ACCEPTED LIMITATION" with your accuracy/scope assessment (state explicitly whether each is ACCURATELY SCOPED). Tables: ADVS4S-01..04 status; per-area verdicts 1-7. Summary count line by severity (open only, excluding the accepted limitations). Final line exactly "**Overall verdict: PASS**" (no open critical/high/medium other than accurately scoped accepted limitations) or "**Overall verdict: FAIL**". No style-only findings.

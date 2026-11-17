@@ -99,3 +99,17 @@ tests. It was stopped after about 10 seconds, during core, before any result was
 were untouched and the learner hashes unchanged. Its scratch log folder name had been reused from an older run, so
 its stale web and browser logs were discarded rather than kept as if they were evidence. The run was then redone
 with a logged inventory change.
+
+## Final review advisory-s4r4-20261117: FAIL → **S4 SHADOW — NOT ACCEPTED, FROZEN** (2026-11-17); hard stop, no r5
+
+Resolved: **ADVS4S-03** (absolute rules; acceptance never overrides them) and the **accidental part of ADVS4S-01**
+(private per-run results directory). **ADVS4R-01** and **ADVS4S-01** are accepted limitations, judged ACCURATELY
+SCOPED. **ADVS4S-02** was judged NOT ACCURATELY SCOPED as documented, because of ADVS4T-01. Production, Rule C,
+lessons, questions, PBQs, EQX-01 and the FL-14 removal guard are unchanged and verified. Open:
+
+| Finding | Sev. | Mechanism | Root cause |
+|---|---|---|---|
+| ADVS4T-01 | med | two ordinary overlapping `gates` runs: run B, an `--accept-inventory-change` run, rewrites the inventory while run A is active; A validates against the inventory it read at start but promotes its baseline with the hash of B's inventory | inventory read at start and hashed at end, and inventory/baseline promotion not serialised between runs; the documented ADVS4S-02 assumption ("nothing edits the inventory during a run") is broken by a supported, non-deliberate operation |
+| ADVS4T-02 | low | a skipped subTest with a message label (`self.subTest("optional backend")`, with or without parameters) records its parent as an error, so a valid run fails | the parent id is reconstructed from the subtest's display text (`split(" (")`) instead of taken from `test.test_case.id()` |
+
+Neither finding has a learner-facing or production effect. S4 shadow code is frozen at checkpoint 68a0226.
