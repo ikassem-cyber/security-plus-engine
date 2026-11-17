@@ -55,6 +55,7 @@ RESULTS_SCHEMA = "spe-gate-results/1"
 NO_SKIP_GATES = frozenset({"browser"})  # missing Playwright / Chromium must never pass as skips
 EXECUTED = ("pass", "expected_failure")
 NOT_PASSED = ("failure", "error", "unexpected_success")
+OUTCOMES = EXECUTED + NOT_PASSED + ("skip",)
 PKG = "src/security_plus_engine/"
 
 DIFF04 = "tests.test_diff04_selection_pin.SelectionPinTests.test_session_plans_match_the_pre_refactor_golden"
@@ -349,9 +350,12 @@ def write_inventory(doc: dict, path: Path) -> None:
 
 
 class Observed(dict):
-    """{test id: (outcome, skip reason)} plus `runs` {test id: times started} and `tests_run` (unittest's count)."""
+    """{test id: (outcome, skip reason)} plus `runs` {test id: times started}, `tests_run` (unittest's count),
+    `successful` (the runner's wasSuccessful()) and `subtest_skips` {subtest id: reason} (ADVS4S-04)."""
     runs: dict
     tests_run: int
+    successful: object
+    subtest_skips: dict
 
 
 def read_results(path: Path) -> Observed | None:
@@ -365,7 +369,11 @@ def read_results(path: Path) -> Observed | None:
             or type(doc.get("tests_run")) is not int:
         return None
     out = Observed()
-    out.runs, out.tests_run = {}, doc["tests_run"]
+    out.runs, out.tests_run, out.successful, out.subtest_skips = {}, doc["tests_run"], doc.get("successful"), {}
+    for t in doc.get("subtest_skips", []):
+        if not (isinstance(t, dict) and isinstance(t.get("id"), str)) or t["id"] in out.subtest_skips:
+            return None
+        out.subtest_skips[t["id"]] = t.get("reason")
     for t in doc["tests"]:
         runs = t.get("runs", 0) if isinstance(t, dict) else None
         if not (isinstance(t, dict) and isinstance(t.get("id"), str) and isinstance(t.get("outcome"), str)
@@ -384,15 +392,25 @@ def check_gate(name: str, observed: dict | None, expected: dict | None) -> list[
     if observed is None:
         return [f"{name}: no per-test results (the gate runner did not record its run)"]
     problems = []
-    if not any(o in EXECUTED for o, _ in observed.values()):
+    # ADVS4S-03: absolute rules; `--accept-inventory-change` never overrides them (it only sets expected=None)
+    if observed.successful is not True:
+        problems.append(f"{name}: run was not successful (successful={observed.successful!r})")
+    if observed.tests_run <= 0 or not any(o in EXECUTED and observed.runs.get(t, 0) >= 1
+                                          for t, (o, _) in observed.items()):
         problems.append(f"{name}: executed zero tests")
+    unknown = sorted(t for t, (o, _) in observed.items() if o not in OUTCOMES)
+    if unknown:
+        problems.append(f"{name}: unknown outcome for {unknown[:5]}")
+    unstarted = sorted(t for t, (o, _) in observed.items() if o in EXECUTED and observed.runs.get(t, 0) < 1)
+    if unstarted:
+        problems.append(f"{name}: recorded as passed but never started: {unstarted[:5]}")
     bad = sorted(t for t, (o, _) in observed.items() if o in NOT_PASSED)
     if bad:
         problems.append(f"{name}: {len(bad)} test(s) did not pass: {bad[:5]}")
     skips = sorted(t for t, (o, _) in observed.items() if o == "skip")
-    if name in NO_SKIP_GATES and skips:
+    if name in NO_SKIP_GATES and (skips or observed.subtest_skips):
         problems.append(f"{name}: the browser gate permits no skips; skipped: "
-                        f"{[(t, observed[t][1]) for t in skips[:5]]}")
+                        f"{([(t, observed[t][1]) for t in skips] + sorted(observed.subtest_skips.items()))[:5]}")
     if expected is not None:
         want, permitted = expected.get("tests", {}), expected.get("permitted_skips", {})
         for t in skips:
@@ -400,6 +418,14 @@ def check_gate(name: str, observed: dict | None, expected: dict | None) -> list[
                 problems.append(f"{name}: skip not permitted: {t} ({observed[t][1]!r})")
             elif permitted[t] != observed[t][1]:
                 problems.append(f"{name}: skip reason changed for {t}: {observed[t][1]!r} (permitted: {permitted[t]!r})")
+        permitted_sub = expected.get("permitted_subtest_skips", {})
+        for t, why in sorted(observed.subtest_skips.items()):
+            if t not in permitted_sub:
+                problems.append(f"{name}: subtest skip not permitted: {t} ({why!r})")
+            elif permitted_sub[t] != why:
+                problems.append(f"{name}: subtest skip reason changed for {t}: {why!r} (permitted: {permitted_sub[t]!r})")
+        problems += [f"{name}: permitted subtest skip did not occur: {t}"
+                     for t in sorted(set(permitted_sub) - set(observed.subtest_skips))[:5]]
         missing, added = sorted(set(want) - set(observed)), sorted(set(observed) - set(want))
         problems += [f"{name}: missing {t}" for t in missing[:10]] + [f"{name}: added {t}" for t in added[:10]]
         if len(missing) > 10 or len(added) > 10:
@@ -419,7 +445,8 @@ def check_gate(name: str, observed: dict | None, expected: dict | None) -> list[
 def inventory_from(observed: dict[str, Observed]) -> dict:
     return {g: {"tests": {t: o for t, (o, _) in sorted(r.items())},
                 "permitted_skips": {t: why for t, (o, why) in sorted(r.items()) if o == "skip"},
-                "runs": {t: n for t, n in sorted(r.runs.items()) if n > 1}, "tests_run": r.tests_run}
+                "runs": {t: n for t, n in sorted(r.runs.items()) if n > 1}, "tests_run": r.tests_run,
+                **({"permitted_subtest_skips": dict(sorted(r.subtest_skips.items()))} if r.subtest_skips else {})}
             for g, r in observed.items()}
 
 
@@ -543,6 +570,9 @@ def gates(root: Path = ROOT, log_dir: Path | None = None, runner=run_logged, bas
             why = "the test inventory does not match the verified baseline (changed outside `gates`)"
     holder = Path(tempfile.mkdtemp(prefix="spe-gates-src-"))
     snap = holder / "tree"
+    # ADVS4S-01 (accidental boundary): each run reads results only from its OWN new private directory, so a leftover
+    # file or an overlapping run sharing --log-dir can never supply them; copies are kept in log_dir as evidence
+    private = Path(tempfile.mkdtemp(prefix="spe-gates-results-"))
     frozen, after_snap, snap_problems = None, None, []
     try:
         if why is None:
@@ -550,10 +580,10 @@ def gates(root: Path = ROOT, log_dir: Path | None = None, runner=run_logged, bas
             why = "tree changed while it was being frozen" if frozen != before else probe(snap)
         if why is None:
             with tempfile.TemporaryDirectory(prefix="spe-gates-cwd-") as cwd:
-                for name, cmd, limit in gate_commands(snap, log_dir):
+                for name, cmd, limit in gate_commands(snap, private):
                     log = log_dir / f"gate_{name}.log"
-                    res = log_dir / f"{name}.results.json"
-                    res.unlink(missing_ok=True)  # never read an earlier run's results
+                    res = private / f"{name}.results.json"
+                    (log_dir / res.name).unlink(missing_ok=True)  # no stale evidence copy beside this run's log
                     start = time.monotonic()
                     rc = runner(_frozen_env(snap) + cmd, log, limit, cwd)
                     results[name] = {"rc": rc, "seconds": round(time.monotonic() - start), "summary": summary(log)}
@@ -561,6 +591,8 @@ def gates(root: Path = ROOT, log_dir: Path | None = None, runner=run_logged, bas
                     if rc != 0:
                         break
                     observed[name] = read_results(res)
+                    if res.exists():
+                        shutil.copyfile(res, log_dir / res.name)
                     expected = None if accept_inventory is not None else (inventory or {}).get("gates", {}).get(
                         name, {"tests": {}, "permitted_skips": {}})
                     incomplete = check_gate(name, observed[name], expected)
@@ -575,6 +607,7 @@ def gates(root: Path = ROOT, log_dir: Path | None = None, runner=run_logged, bas
             after_snap, snap_problems = manifest(snap)
     finally:
         thaw(holder)
+        shutil.rmtree(private, ignore_errors=True)
     after, problems_after = manifest(root)
     if why is None:
         why = ("a gate failed or did not run" if rc != 0 or len(results) != 3 else
@@ -649,6 +682,8 @@ def _gate(start: str, top: str, results: str, pattern: str = "test*.py", verbosi
     sys.path[:] = [p for p in sys.path if p != here]  # as with `python -m unittest`: tools/ is not importable
     records: dict[str, tuple[str, str | None]] = {}
     starts: dict[str, int] = {}
+    subtest_skips: dict[str, str] = {}
+    from unittest.case import _SubTest
     rank = {"pass": 0, "skip": 1, "expected_failure": 1, "unexpected_success": 2, "failure": 3, "error": 4}
 
     def rec(test, outcome, reason=None):
@@ -666,7 +701,11 @@ def _gate(start: str, top: str, results: str, pattern: str = "test*.py", verbosi
             super().addSuccess(test); rec(test, "pass")  # noqa: E702
 
         def addSkip(self, test, reason):
-            super().addSkip(test, reason); rec(test, "skip", str(reason))  # noqa: E702
+            super().addSkip(test, reason)
+            if isinstance(test, _SubTest):  # ADVS4S-04: a skipped subTest, recorded apart from its parent's run
+                subtest_skips[test.id()] = str(reason)
+            else:
+                rec(test, "skip", str(reason))
 
         def addExpectedFailure(self, test, err):
             super().addExpectedFailure(test, err); rec(test, "expected_failure")  # noqa: E702
@@ -687,11 +726,16 @@ def _gate(start: str, top: str, results: str, pattern: str = "test*.py", verbosi
 
     suite = unittest.TestLoader().discover(start, pattern=pattern, top_level_dir=top)
     result = unittest.TextTestRunner(verbosity=verbosity, resultclass=Recording).run(suite)
+    parents = {sid.split(" (", 1)[0] for sid in subtest_skips}
+    for tid in starts:  # a started test with no terminal outcome: unittest omits addSuccess when a subTest skipped
+        if tid not in records:
+            records[tid] = ("pass", None) if tid in parents else ("error", "started but no outcome was recorded")
     doc = {"schema": RESULTS_SCHEMA, "tests_run": result.testsRun, "successful": result.wasSuccessful(),
            "tests": [{"id": t, "outcome": o, "reason": why, "runs": starts.get(t, 0)}
-                     for t, (o, why) in sorted(records.items())]}
+                     for t, (o, why) in sorted(records.items())],
+           "subtest_skips": [{"id": t, "reason": why} for t, why in sorted(subtest_skips.items())]}
     Path(results).write_text(json.dumps(doc, indent=1) + "\n", encoding="utf-8")
-    return 0 if result.wasSuccessful() else 1
+    return 0 if result.wasSuccessful() and not any(o == "error" for o, _ in records.values()) else 1
 
 
 def main(argv=None) -> int:

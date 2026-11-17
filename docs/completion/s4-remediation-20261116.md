@@ -81,3 +81,21 @@ passed. Open:
 Common root cause: the parent trusts result and inventory files as unauthenticated, freshly written inputs. The
 check is "a well-formed file exists" rather than "this run, against this tree and this inventory, executed these
 tests". No learner-facing or production effect: the shadow is still unused by production; all `src/` hashes match r2.
+
+## S4 round r4 (2026-11-17, owner decision; final S4 round, hard stop after review)
+
+| Item | Disposition | Regression check |
+|---|---|---|
+| ADVS4S-01 | **Accidental reuse examined first.** A leftover, interrupted or failed run never supplied results: the per-gate unlink plus rc-0-only reading already refused them (`test_a_leftover_results_file_is_never_read` passed before any change). One non-adversarial path existed: two `gates` runs overlapping on the same `--log-dir` read a fixed path there. Smallest fix: results are read only from a new private per-run temp dir and copied to `--log-dir` afterwards. The remaining deliberate-replacement mechanism is an **ACCEPTED LIMITATION** (README). | `test_an_overlapping_run_sharing_the_log_dir_cannot_supply_results` (failed before), `test_a_leftover_results_file_is_never_read`, `test_results_are_kept_in_the_log_dir_as_evidence` |
+| ADVS4S-02 | **ACCEPTED LIMITATION** (README): a mid-run edit of the inventory is not detected; changes made outside a run are still refused by the hash bound to the baseline | (none by design) |
+| ADVS4S-03 | absolute rules in `check_gate`: `successful is True`; `tests_run > 0` and at least one passed/xfail record with at least 1 start; no pass/xfail record with 0 starts; known outcomes only; never overridden by `--accept-inventory-change` | `test_unsuccessful_zero_run_or_zero_start_results_fail_even_when_accepting`, `test_a_pass_record_with_zero_starts_fails_even_when_accepting`; the reviewer's exact document is refused for 3 reasons |
+| ADVS4S-04 | the runner records a skipped subTest in `subtest_skips` (not as a test record); a started test without a terminal outcome is recorded as pass only if it had subtest skips, otherwise as an error; permitted subtest skips are checked against the inventory; the browser permits none | `test_a_skipped_subtest_is_recorded_separately_and_its_parent_still_counts` (the reviewer's sample; the runner's own file is accepted; counts strict) |
+
+No inventory change was needed: no current test skips a subTest, and `permitted_subtest_skips` defaults to none.
+
+Aborted gate attempt (implementer error, 2026-11-17 01:31Z). The first r4 `gates` run was started without
+`--accept-inventory-change`, although r4 adds six fast-suite tests. It would have been refused correctly, as "added"
+tests. It was stopped after about 10 seconds, during core, before any result was read. The baseline and inventory
+were untouched and the learner hashes unchanged. Its scratch log folder name had been reused from an older run, so
+its stale web and browser logs were discarded rather than kept as if they were evidence. The run was then redone
+with a logged inventory change.

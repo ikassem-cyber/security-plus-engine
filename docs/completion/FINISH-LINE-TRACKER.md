@@ -487,9 +487,13 @@ bytes differ from hashed bytes), **ADVS4S-03 medium** (zero-start "pass" records
 the acceptance flag bypasses the zero-tests rule), **ADVS4S-04 low** (skipped subtests break the runner's own results
 file). Root causes: `docs/completion/s4-remediation-20261116.md`.
 
+**#39 S4 round r4 (2026-11-17, owner decision; final S4 round).** ADVS4S-03 and ADVS4S-04 fixed test-first.
+ADVS4S-01: accidental stale reuse checked first. Leftover, interrupted and failed runs were already refused; one
+accidental path (overlapping runs sharing `--log-dir`) was closed with private per-run results directories. The
+deliberate-replacement mechanism is an **ACCEPTED LIMITATION**. **ADVS4S-02 ACCEPTED LIMITATION** (mid-run inventory
+edit undetected). Each limitation's mechanism, assumption and residual risk:
+`docs/completion/fast-suite/README.md`. Accepted limitations now: ADVS4R-01, ADVS4S-01, ADVS4S-02.
+
 ## D. Next executable task
-None authorised. S4 is NOT accepted (r3 review FAIL: ADVS4S-01..03 medium, ADVS4S-04 low; ADVS4R-01 an accepted
-limitation). Owner decision needed: whether to fix S-01..S-04 (bind results to a parent-issued run id, gate name and
-frozen-tree digest; validate and record the same captured inventory bytes; require positive starts, the outcome
-enumeration and `successful`; record subtest outcomes separately), or to accept S-01 under the single-operator
-threat model as with ADVS4R-01. No r4, no S5 without authorisation.
+S4 r4 (final): full gates, checkpoint, snapshot, ONE independent review; PASS -> "S4 ACCEPTED (SHADOW, WITH DOCUMENTED
+LIMITATIONS)"; FAIL -> "S4 SHADOW — NOT ACCEPTED, FROZEN". Hard stop either way; no r5, no S5.

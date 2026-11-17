@@ -281,7 +281,8 @@ def results_path(cmd):
 
 
 class GatesRecordBaselineTests(Tree):
-    def run_gates(self, rcs, during=None, probe=None, results=None, accept=None, write_results=True, runs=None):
+    def run_gates(self, rcs, during=None, probe=None, results=None, accept=None, write_results=True, runs=None,
+                  doc_extra=None):
         calls, self.seen = [], []
         results = results or DEFAULT_RESULTS
         runs = DEFAULT_RUNS if runs is None else runs
@@ -298,7 +299,9 @@ class GatesRecordBaselineTests(Tree):
                           "runs": 0 if t.startswith("setUp") else runs.get(name, {}).get(t, 1)}
                          for t, (o, why) in results[name].items()]
                 total = sum(x["runs"] for x in tests if not x["id"].startswith("setUp"))
-                out_path.write_text(json.dumps({"schema": fs.RESULTS_SCHEMA, "tests": tests, "tests_run": total}))
+                doc = {"schema": fs.RESULTS_SCHEMA, "tests": tests, "tests_run": total, "successful": True}
+                doc.update((doc_extra or {}).get(name, {}))
+                out_path.write_text(json.dumps(doc))
             if during:
                 during(len(calls), snap)
             return rcs.pop(0)
@@ -357,6 +360,56 @@ class GatesRecordBaselineTests(Tree):
                 self.assert_refused("did not pass", results=self.results_with(
                     "web", set={"tests.test_web_x.W.test_1": [outcome, None]}))
         self.assert_refused("no per-test results", write_results=False)
+
+    # ---- ADVS4S-03: absolute rules the acceptance flag can never override
+    def test_unsuccessful_zero_run_or_zero_start_results_fail_even_when_accepting(self):
+        never = {"browser": {"tests_e2e.never.N.test": ["pass", None]}}
+        cases = {"run was not successful": dict(doc_extra={"web": {"successful": False}}),
+                 "run was not successful (missing flag)": dict(doc_extra={"web": {"successful": None}}),
+                 "executed zero tests": dict(results=self.results_with("browser", replace=never["browser"]),
+                                             runs={**DEFAULT_RUNS, "browser": {"tests_e2e.never.N.test": 0}}),
+                 "unknown outcome": dict(results=self.results_with("core", set={"tests.test_a.A.test_1": ["passed", None]}))}
+        for fragment, kw in cases.items():
+            for accept in (None, "trying to accept it"):
+                with self.subTest(case=fragment, accept=accept):
+                    self.assert_refused(fragment.split(" (")[0], accept=accept, **kw)
+
+    def test_a_pass_record_with_zero_starts_fails_even_when_accepting(self):
+        r = self.results_with("core", set={"tests.test_a.A.test_4": ["pass", None]})
+        runs = {"core": {"tests.test_a.A.test_1": 2, "tests.test_a.A.test_4": 0}}
+        for accept in (None, "trying to accept it"):
+            with self.subTest(accept=accept):
+                self.assert_refused("never started", results=r, runs=runs, accept=accept)
+
+    # ---- ADVS4S-01 boundary: no ACCIDENTAL stale-result acceptance
+    def test_a_leftover_results_file_is_never_read(self):
+        logs = self.root / "logs"
+        logs.mkdir(exist_ok=True)
+        for name in ("core", "web", "browser"):  # an earlier (or interrupted) run's passing results in the log dir
+            (logs / f"{name}.results.json").write_text(json.dumps({"schema": fs.RESULTS_SCHEMA, "successful": True,
+                "tests_run": 1, "tests": [{"id": "t", "outcome": "pass", "reason": None, "runs": 1}]}))
+        self.assert_refused("no per-test results", write_results=False)
+
+    def test_an_overlapping_run_sharing_the_log_dir_cannot_supply_results(self):
+        """Two `gates` runs started with the same --log-dir: the other run's results file in that directory is never
+        read; each run reads only its own private results directory."""
+        logs = self.root / "logs"
+
+        def other_run_writes(n, snap):
+            for name in ("core", "web", "browser"):
+                tests = [{"id": t, "outcome": o, "reason": why, "runs": 0 if t.startswith("setUp") else
+                          DEFAULT_RUNS.get(name, {}).get(t, 1)} for t, (o, why) in DEFAULT_RESULTS[name].items()]
+                (logs / f"{name}.results.json").write_text(json.dumps({"schema": fs.RESULTS_SCHEMA, "successful": True,
+                    "tests": tests, "tests_run": sum(x["runs"] for x in tests)}))
+        self.assert_refused("no per-test results", write_results=False, during=other_run_writes)
+        for _, _, cmd in self.seen:
+            self.assertNotEqual(results_path(cmd).parent.resolve(), logs.resolve(), "results go to a private dir")
+
+    def test_results_are_kept_in_the_log_dir_as_evidence(self):
+        rc, _, out = self.run_gates([0, 0, 0])
+        self.assertEqual(rc, 0, out)
+        for name in ("core", "web", "browser"):
+            self.assertIsNotNone(fs.read_results(self.root / "logs" / f"{name}.results.json"), name)
 
     def test_the_documented_inventory_passes(self):
         rc, calls, out = self.run_gates([0, 0, 0])
@@ -585,6 +638,40 @@ class RealRepositoryTests(unittest.TestCase):
         self.assertNotEqual(rc, 0)
         self.assertEqual({t["id"]: t["outcome"] for t in json.loads(out.read_text())["tests"]}["tests.test_bad.F.test_f"],
                          "failure")
+
+    def test_a_skipped_subtest_is_recorded_separately_and_its_parent_still_counts(self):
+        """ADVS4S-04: unittest reports a skipped subTest on the subtest object and never calls addSuccess for the
+        parent; the runner records the parent's execution and the subtest skip separately."""
+        d = Path(tempfile.mkdtemp(prefix="fast-suite-sub-"))
+        self.addCleanup(shutil.rmtree, d, True)
+        (d / "tests").mkdir()
+        (d / "tests/__init__.py").write_text("")
+        (d / "tests/test_sub.py").write_text(textwrap.dedent('''
+            import unittest
+            class M(unittest.TestCase):
+                def test_mixed(self):
+                    with self.subTest(part=1):
+                        self.skipTest("permitted reason")
+                    with self.subTest(part=2):
+                        self.assertTrue(True)
+            '''))
+        out = d / "r.json"
+        rc = subprocess.run([sys.executable, str(ROOT / "tools/fast_suite.py"), "_gate", "--start", str(d / "tests"),
+                             "--top", str(d), "--results", str(out)], cwd=tempfile.gettempdir(),
+                            capture_output=True, text=True).returncode
+        self.assertEqual(rc, 0)
+        obs = fs.read_results(out)
+        self.assertIsNotNone(obs, "the runner's own valid results file is accepted")
+        self.assertEqual(obs["tests.test_sub.M.test_mixed"], ("pass", None))
+        self.assertEqual((obs.tests_run, obs.runs["tests.test_sub.M.test_mixed"]), (1, 1))
+        key = "tests.test_sub.M.test_mixed (part=1)"
+        self.assertEqual(obs.subtest_skips, {key: "permitted reason"})
+        inv = fs.inventory_from({"core": obs})["core"]
+        self.assertEqual(inv["permitted_subtest_skips"], {key: "permitted reason"})
+        self.assertEqual(fs.check_gate("core", obs, inv), [])
+        self.assertTrue(any("subtest skip not permitted" in p for p in fs.check_gate(
+            "core", obs, dict(inv, permitted_subtest_skips={}))))
+        self.assertTrue(any("permits no skips" in p for p in fs.check_gate("browser", obs, None)))
 
     def test_the_three_exclusions_name_real_tests(self):
         for tid in fs.EXHAUSTIVE:

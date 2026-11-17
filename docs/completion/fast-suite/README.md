@@ -68,6 +68,38 @@ The inventory changes only through `python3 tools/fast_suite.py gates --accept-i
 records the reason and the exact added, removed and changed tests in the inventory's `changes` log for review; the
 absolute rules (zero tests, failures, browser skips) still apply.
 
+**Absolute rules (ADVS4S-03, 2026-11-17).** A gate's results file is refused if any of the following hold; no
+`--accept-inventory-change` overrides them:
+- `successful` is not `true`;
+- `tests_run` is zero, or no passed or expected-failure record has at least one start;
+- a pass or expected-failure record has zero starts;
+- an outcome is not one of pass, skip, expected_failure, failure, error or unexpected_success.
+
+A skipped `subTest` is recorded under `subtest_skips`, separate from its parent's execution, which still counts once
+(ADVS4S-04). Subtest skips must be listed in the inventory's `permitted_subtest_skips` (none today), and the browser
+gate permits none.
+
+**Stale results (ADVS4S-01 boundary).** Each run reads results only from its own new private temporary directory, and
+copies them into `--log-dir` as evidence afterwards. A leftover results file from an earlier or interrupted run, a
+failed command, or a second `gates` run sharing the same `--log-dir` can therefore never supply a gate's results. A
+gate that writes no results, or exits non-zero, fails.
+
+**Accepted limitation ADVS4S-01 (owner decision 2026-11-17).** Results files are not authenticated: they carry no
+run identifier, signature or tree digest. **Assumption:** a trusted single operator; no other process deliberately
+writes into a running gate's private results directory. **Mechanism left open:** a process that, during the run,
+discovers that directory and writes an earlier run's passing results into it (or replaces the runner) is not
+detected. **Residual risk:** a baseline could then record a tree whose tests did not run. Accidental reuse (leftover
+files, interrupted or failed runs, overlapping runs sharing `--log-dir`) is NOT covered by this acceptance; it is
+prevented and tested.
+
+**Accepted limitation ADVS4S-02 (owner decision 2026-11-17).** The expected inventory is read and checked at the
+start of `gates`, but the baseline records the hash of the inventory file as it is at the end, and the inventory
+lives outside the frozen source copy. **Assumption:** nothing edits `gate-inventory.json` while `gates` runs.
+**Mechanism left open:** an edit made during a run is not compared with the bytes that were validated, so the
+baseline would certify the edited inventory without a logged reason. **Residual risk:** an unreviewed inventory
+change could be bound to a verified baseline. Every change made outside a run is still refused: the hash must match
+the previous baseline.
+
 **Accepted limitation (ADVS4R-01, owner decision 2026-11-16).** The frozen copy is not a write barrier: its
 directories are writable, and the same user can restore file permissions. Under the single-operator threat model, a
 process that modifies the copy during a run and restores it before the end is out of scope and is not detected; only
